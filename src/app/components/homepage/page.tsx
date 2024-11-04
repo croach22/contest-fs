@@ -8,16 +8,14 @@ import {
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
-} from "../../../components/ui/accordion"; // Adjust the import path as needed
+} from "../../../components/ui/accordion"; 
 
-// Define Folder type for folders and nested albums
 interface Folder {
   id: number;
   name: string;
   other_albums?: Folder[];
 }
 
-// FolderAccordion Component
 interface FolderAccordionProps {
   folder: Folder;
   nested?: boolean;
@@ -49,14 +47,12 @@ const FolderAccordion: React.FC<FolderAccordionProps> = ({ folder, nested }) => 
   );
 };
 
-// Helper function to render nested folders
 const renderFolders = (folders: Folder[], nested = false) => {
   return folders?.map((folder) => (
     <FolderAccordion folder={folder} nested={nested} key={folder.id} />
   ));
 };
 
-// Main HomePageLayout Component
 const HomePageLayout = ({ children }) => {
   return (
     <div className="flex">
@@ -69,9 +65,8 @@ const HomePageLayout = ({ children }) => {
   );
 };
 
-// Sidebar Component
 const Sidebar = () => {
-  // Sample folder data for demonstration
+
   const folders: Folder[] = [
     {
       id: 1797,
@@ -100,7 +95,6 @@ const Sidebar = () => {
           <div className="text-3xl cursor-pointer text-white">LOGO</div>
         </div>
 
-        {/* Main Accordion for All Content */}
         <Accordion type="multiple" className="w-full">
           <AccordionItem value="all-content" className="w-full">
             <AccordionTrigger className="flex items-center justify-between py-2 px-2 mb-2 hover:bg-gray-700 rounded-lg">
@@ -117,10 +111,8 @@ const Sidebar = () => {
                 <span className="text-white text-base">Recent Photos</span>
               </div>
 
-              {/* Render FolderAccordion with nested folders */}
               {renderFolders(folders)}
 
-              {/* "Create New Folder" option */}
               <div className="flex items-center mt-6 cursor-pointer">
                 <Icon icon="mdi-light:plus" className="h-5 w-5 text-white mr-2" />
                 <span className="text-white text-base">Create New Folder</span>
@@ -141,7 +133,7 @@ const Sidebar = () => {
 // Header Component
 const Header = () => {
   const isHidden = () => {
-    // Implement the logic to check for hidden routes if needed
+    // for hidden routes
   };
 
   return (
