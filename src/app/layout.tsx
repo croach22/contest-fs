@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
-import HomePageLayout from "./components/homepage/page";
 import { StoreProvider } from "@/context/StoreContext";
+import { dark } from '@clerk/themes'
+import HomePageLayout from "./components/homepage/page";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -27,14 +28,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider appearance={{
+      baseTheme: dark,
+    }}>
       <html lang="en">
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
           <StoreProvider>
-            <HomePageLayout>{children}</HomePageLayout>
+          <HomePageLayout>
+            {children}
+            </HomePageLayout>
           </StoreProvider>
+
         </body>
       </html>
     </ClerkProvider>

@@ -91,8 +91,6 @@ const Sidebar = () => {
           <div className="h-8 w-auto cursor-pointer">
             <ClikLogo />
           </div>
-          <div className="border-r h-9 border-[1px] mx-2"></div>
-          <div className="text-3xl cursor-pointer text-white">LOGO</div>
         </div>
 
         <Accordion type="multiple" className="w-full">
@@ -143,21 +141,22 @@ const Header = () => {
           className={`${isHidden() ? "invisible" : "mx-4"}`}
           placeholder="Search by keyword"
         />
-        <button className="bg-white text-black px-[24px] py-[10px] rounded-md shadow-md">
+        <button className="bg-white text-black px-[24px] py-[10px] !rounded-md shadow-md">
           Search
         </button>
-        <div className="flex space-x-2">
-          <Link href="/signup" legacyBehavior>
-            <a className="w-auto p-2 px-10 btn border-clik-royce-blue border hidden md:block">
-              Signup
+        <Link href="/userProfile" legacyBehavior>
+            <a className="w-auto p-2 px-10 btn bg-white border hidden md:block">
+             Profile
             </a>
           </Link>
-          <Link href="/login" legacyBehavior>
+        {/* <div className="flex space-x-2">
+         
+          <Link href="userProfile" legacyBehavior>
             <a className="w-auto p-2 px-10 btn btn-blue hidden md:block">
               Login
             </a>
           </Link>
-        </div>
+        </div> */}
       </header>
     </div>
   );
