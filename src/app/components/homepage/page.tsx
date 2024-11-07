@@ -154,7 +154,7 @@ export const Header = () => {
         />
         <Button className="rounded-full bg-white">Search</Button>
         <Button asChild className="bg-white rounded-full">
-          <Link href="/userProfile">Profile</Link>
+          <Link href="/user-profile">Profile</Link>
         </Button>
       </header>
     </div>
