@@ -6,6 +6,11 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+.auth-backGround{
+  background-image: url("../app/assets/images/click-auth-bg.png");
+  background-size: cover;
+}
+
 .cls-1 {
   fill: url(#linear-gradient);
 }

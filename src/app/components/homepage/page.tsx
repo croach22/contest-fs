@@ -8,7 +8,9 @@ import {
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
-} from "../../../components/ui/accordion"; 
+} from "../../../components/ui/accordion";
+import { Button } from "@/components/ui/button";
+import { SignOutButton } from '@clerk/nextjs'
 
 interface Folder {
   id: number;
@@ -21,7 +23,10 @@ interface FolderAccordionProps {
   nested?: boolean;
 }
 
-const FolderAccordion: React.FC<FolderAccordionProps> = ({ folder, nested }) => {
+const FolderAccordion: React.FC<FolderAccordionProps> = ({
+  folder,
+  nested,
+}) => {
   return (
     <Accordion type="multiple" className="w-full">
       <AccordionItem value={String(folder.id)} className="w-full">
@@ -33,13 +38,17 @@ const FolderAccordion: React.FC<FolderAccordionProps> = ({ folder, nested }) => 
           <div className="flex items-center gap-2">
             <Icon icon="mdi-light:folder" className="h-5 w-5 text-white" />
             <span className="text-white text-base">
-              {folder.name.length > 12 ? `${folder.name.slice(0, 12)}...` : folder.name}
+              {folder.name.length > 12
+                ? `${folder.name.slice(0, 12)}...`
+                : folder.name}
             </span>
           </div>
         </AccordionTrigger>
         <AccordionContent className="ml-6 mt-2">
           {folder.other_albums && folder.other_albums.length > 0 && (
-            <div className="pl-2">{renderFolders(folder.other_albums, true)}</div>
+            <div className="pl-2">
+              {renderFolders(folder.other_albums, true)}
+            </div>
           )}
         </AccordionContent>
       </AccordionItem>
@@ -53,7 +62,7 @@ const renderFolders = (folders: Folder[], nested = false) => {
   ));
 };
 
-const HomePageLayout = ({ children }) => {
+const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="flex">
       <Sidebar />
@@ -65,8 +74,7 @@ const HomePageLayout = ({ children }) => {
   );
 };
 
-const Sidebar = () => {
-
+export const Sidebar = () => {
   const folders: Folder[] = [
     {
       id: 1797,
@@ -103,16 +111,21 @@ const Sidebar = () => {
             </AccordionTrigger>
 
             <AccordionContent className="ml-6 mt-2">
-              {/* "Recent Photos" */}
               <div className="flex items-center mb-4 cursor-pointer">
-                <Icon icon="mingcute:time-line" className="h-5 w-5 text-white mr-2" />
+                <Icon
+                  icon="mingcute:time-line"
+                  className="h-5 w-5 text-white mr-2"
+                />
                 <span className="text-white text-base">Recent Photos</span>
               </div>
 
               {renderFolders(folders)}
 
               <div className="flex items-center mt-6 cursor-pointer">
-                <Icon icon="mdi-light:plus" className="h-5 w-5 text-white mr-2" />
+                <Icon
+                  icon="mdi-light:plus"
+                  className="h-5 w-5 text-white mr-2"
+                />
                 <span className="text-white text-base">Create New Folder</span>
               </div>
             </AccordionContent>
@@ -121,42 +134,28 @@ const Sidebar = () => {
       </div>
 
       <div className="flex items-center cursor-pointer mb-8">
-        <Icon icon="ri:logout-circle-r-line" className="h-5 w-5 mr-3 text-white" />
-        <span className="text-sm text-white">Logout</span>
+        <Icon
+          icon="ri:logout-circle-r-line"
+          className="h-5 w-5 mr-3 text-white"
+        />
+        <SignOutButton><span className="text-sm text-white">Logout</span></SignOutButton>
       </div>
     </div>
   );
 };
 
-// Header Component
-const Header = () => {
-  const isHidden = () => {
-    // for hidden routes
-  };
-
+export const Header = () => {
   return (
     <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-black">
       <header className="container flex items-center justify-center mx-auto p-4 gap-2">
         <SearchBar
-          className={`${isHidden() ? "invisible" : "mx-4"}`}
+          // className={`${isHidden() ? "invisible" : "mx-4"}`}
           placeholder="Search by keyword"
         />
-        <button className="bg-white text-black px-[24px] py-[10px] !rounded-md shadow-md">
-          Search
-        </button>
-        <Link href="/userProfile" legacyBehavior>
-            <a className="w-auto p-2 px-10 btn bg-white border hidden md:block">
-             Profile
-            </a>
-          </Link>
-        {/* <div className="flex space-x-2">
-         
-          <Link href="userProfile" legacyBehavior>
-            <a className="w-auto p-2 px-10 btn btn-blue hidden md:block">
-              Login
-            </a>
-          </Link>
-        </div> */}
+        <Button className="rounded-full bg-white">Search</Button>
+        <Button asChild className="bg-white rounded-full">
+          <Link href="/userProfile">Profile</Link>
+        </Button>
       </header>
     </div>
   );

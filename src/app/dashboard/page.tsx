@@ -1,7 +1,9 @@
-"use client"
+import React from "react";
+import HomePage from "./homepage/page";
 
-const Dashboard = () => {
-  return <div>dashbaord</div>;
+const page = () => {
+  return <div><HomePage/></div>;
 };
 
-export default Dashboard;
+export default page;
+
