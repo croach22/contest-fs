@@ -20,6 +20,9 @@ export function middleware(request: NextRequest) {
   if (request.nextUrl.pathname === "/" && !value) {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   } 
+  if (request.nextUrl.pathname === "/dashboard" && !value) {
+    return NextResponse.redirect(new URL("/sign-in", request.url));
+  } 
 }
 
 export const config = {
