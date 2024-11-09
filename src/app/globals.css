@@ -9,6 +9,8 @@ body {
 .auth-backGround{
   background-image: url("../app/assets/images/click-auth-bg.png");
   background-size: cover;
+  min-height: 100vh;
+  height: 100%;
 }
 
 .cls-1 {

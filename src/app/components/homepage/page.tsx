@@ -32,7 +32,7 @@ const FolderAccordion: React.FC<FolderAccordionProps> = ({
       <AccordionItem value={String(folder.id)} className="w-full">
         <AccordionTrigger
           className={`flex items-center justify-between cursor-pointer ${
-            nested ? "ml-4" : "mb-2"
+            nested ? "ml-2" : "mb-0"
           } py-2 px-2 hover:bg-gray-700 rounded-lg`}
         >
           <div className="flex items-center gap-2">
@@ -44,13 +44,15 @@ const FolderAccordion: React.FC<FolderAccordionProps> = ({
             </span>
           </div>
         </AccordionTrigger>
-        <AccordionContent className="ml-6 mt-2">
-          {folder.other_albums && folder.other_albums.length > 0 && (
+        {folder.other_albums && folder.other_albums.length > 0 && (
+
+        <AccordionContent className="ml-2">
             <div className="pl-2">
               {renderFolders(folder.other_albums, true)}
             </div>
-          )}
+        
         </AccordionContent>
+          )}
       </AccordionItem>
     </Accordion>
   );
@@ -68,7 +70,7 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
       <Sidebar />
       <div className="flex-1">
         <Header />
-        <main className="container mx-auto p-4">{children}</main>
+        <main className="container mx-auto p-4 bg-black h-full">{children}</main>
       </div>
     </div>
   );
@@ -103,15 +105,14 @@ export const Sidebar = () => {
 
         <Accordion type="multiple" className="w-full">
           <AccordionItem value="all-content" className="w-full">
-            <AccordionTrigger className="flex items-center justify-between py-2 px-2 mb-2 hover:bg-gray-700 rounded-lg">
-              <div className="flex items-center gap-2">
-                <Icon icon="mdi-light:folder" className="h-5 w-5 text-white" />
+            <AccordionTrigger className="flex items-center justify-between py-2 px-2 hover:bg-gray-700 rounded-lg">
+              <div className="flex items-center gap-2.5">
+                <Icon icon="entypo:images" className="h-5 w-5 text-white" />
                 <span className="text-white text-base">All Content</span>
               </div>
             </AccordionTrigger>
-
             <AccordionContent className="ml-6 mt-2">
-              <div className="flex items-center mb-4 cursor-pointer">
+              <div className="flex items-center ml-2 mb-2 cursor-pointer">
                 <Icon
                   icon="mingcute:time-line"
                   className="h-5 w-5 text-white mr-2"
@@ -121,7 +122,7 @@ export const Sidebar = () => {
 
               {renderFolders(folders)}
 
-              <div className="flex items-center mt-6 cursor-pointer">
+              <div className="flex items-center  ml-2 mt-2 cursor-pointer">
                 <Icon
                   icon="mdi-light:plus"
                   className="h-5 w-5 text-white mr-2"
@@ -152,8 +153,8 @@ export const Header = () => {
           // className={`${isHidden() ? "invisible" : "mx-4"}`}
           placeholder="Search by keyword"
         />
-        <Button className="rounded-full bg-white">Search</Button>
-        <Button asChild className="bg-white rounded-full">
+        <Button className="rounded-full bg-white px-[24px] !py-[10px]" size="lg">Search</Button>
+        <Button asChild className="bg-white rounded-full px-[24px] !py-[10px]" size="lg">
           <Link href="/user-profile">Profile</Link>
         </Button>
       </header>

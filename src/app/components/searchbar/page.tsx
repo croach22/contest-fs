@@ -42,8 +42,8 @@ const SearchBar: React.FC<SearchBarProps> = ({
         icon="ion:search"
         className="absolute left-3 top-1/2 transform -translate-y-1/2 text-xl text-white mr-8"
       />
-      <div className="flex items-center w-full border border-gray-600 rounded-md bg-black text-white pr-4 py-1">
-        <div className="flex flex-wrap items-center pl-8 space-x-2 flex-grow">
+      <div className="flex items-center w-full border border-gray-600 rounded-md bg-black text-white pr-4 py-[10px]">
+        <div className="flex flex-wrap items-center pl-10 space-x-2 flex-grow">
           {tags?.map((tag, index) => (
             <div
               key={index}
