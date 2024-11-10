@@ -15,8 +15,14 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import SearchResults from "@/app/components/searchResults/page";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import SearchResults from "@/components/searchResults/page";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 
 const OrganizationUIComponent = () => {
   const staticFolders = [
@@ -112,48 +118,48 @@ const OrganizationUIComponent = () => {
           <div className="!truncate min-w-0 text-white">{folder.name}</div>
         </div>
         <DropdownMenu>
-        <DropdownMenuTrigger>
-          <Icon
-            icon="ph:dots-three-vertical"
-            className="flex-shrink-0 cursor-pointer text-white text-xl"
-          />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent className="text-white bg-black">
-          <DropdownMenuItem asChild>
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="ghost">Rename Folder</Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                <DialogHeader>
-                  <DialogTitle className="text-center text-xl font-semibold mb-4">
-                    RENAME FOLDER
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="mb-6">
-                  <input
-                    type="text"
-                    placeholder="Enter folder name"
-                    defaultValue="Weekly Podcast"
-                    className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
-                  />
-                </div>
-                <Button className="w-full bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2">
-                  Save
-                </Button>
-              </DialogContent>
-            </Dialog>
-          </DropdownMenuItem>
-          <DropdownMenuItem>Delete Folder</DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+          <DropdownMenuTrigger>
+            <Icon
+              icon="ph:dots-three-vertical"
+              className="flex-shrink-0 cursor-pointer text-white text-xl"
+            />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="text-white bg-black">
+            <DropdownMenuItem asChild>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <Button variant="ghost">Rename Folder</Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                  <DialogHeader>
+                    <DialogTitle className="text-center text-xl font-semibold mb-4">
+                      RENAME FOLDER
+                    </DialogTitle>
+                  </DialogHeader>
+                  <div className="mb-6">
+                    <input
+                      type="text"
+                      placeholder="Enter folder name"
+                      defaultValue="Weekly Podcast"
+                      className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
+                    />
+                  </div>
+                  <Button className="w-full bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2">
+                    Save
+                  </Button>
+                </DialogContent>
+              </Dialog>
+            </DropdownMenuItem>
+            <DropdownMenuItem>Delete Folder</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     );
   };
 
-  // if(true) {
-  //   return <SearchResults/>
-  // }
+  if (true) {
+    return <SearchResults />;
+  }
 
   return (
     <div className="container mx-auto bg-black">
@@ -164,17 +170,17 @@ const OrganizationUIComponent = () => {
         <div className="relative flex w-max items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Icon
-                  icon="flowbite:bars-from-left-outline"
-                  className="text-3xl cursor-pointer text-white"
-                />
+              <Icon
+                icon="flowbite:bars-from-left-outline"
+                className="text-3xl cursor-pointer text-white"
+              />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-56 bg-black text-white">
               <DropdownMenuLabel>Filter</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuRadioGroup
-                // value={contentType}
-                // onValueChange={setContentType}
+              // value={contentType}
+              // onValueChange={setContentType}
               >
                 <DropdownMenuRadioItem value="all">
                   All Content
@@ -186,12 +192,12 @@ const OrganizationUIComponent = () => {
                   Videos
                 </DropdownMenuRadioItem>
               </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator className="text-white"/>
+              <DropdownMenuSeparator className="text-white" />
               <DropdownMenuLabel>Sort By</DropdownMenuLabel>
-              <DropdownMenuSeparator className="text-white"/>
+              <DropdownMenuSeparator className="text-white" />
               <DropdownMenuRadioGroup
-                // value={sortOrder}
-                // onValueChange={setSortOrder}
+              // value={sortOrder}
+              // onValueChange={setSortOrder}
               >
                 <DropdownMenuRadioItem value="newest">
                   Newest to Oldest
@@ -259,8 +265,6 @@ const OrganizationUIComponent = () => {
       )}
     </div>
   );
-
-
 };
 
 export default OrganizationUIComponent;

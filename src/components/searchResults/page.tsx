@@ -5,7 +5,7 @@ import {
   formatDate,
   formatTime,
   formatTimeSecond,
-} from "../../../lib/utils";
+} from "../../lib/utils";
 import Loader from "../loader/page";
 
 // Sample static data

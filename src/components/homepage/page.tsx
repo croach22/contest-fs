@@ -8,7 +8,7 @@ import {
   AccordionItem,
   AccordionTrigger,
   AccordionContent,
-} from "../../../components/ui/accordion";
+} from "../ui/accordion";
 import { Button } from "@/components/ui/button";
 import { SignOutButton } from '@clerk/nextjs'
 
