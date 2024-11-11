@@ -10,7 +10,8 @@ import {
   AccordionContent,
 } from "../ui/accordion";
 import { Button } from "@/components/ui/button";
-import { SignOutButton } from '@clerk/nextjs'
+import { SignOutButton } from "@clerk/nextjs";
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 
 interface Folder {
   id: number;
@@ -45,14 +46,12 @@ const FolderAccordion: React.FC<FolderAccordionProps> = ({
           </div>
         </AccordionTrigger>
         {folder.other_albums && folder.other_albums.length > 0 && (
-
-        <AccordionContent className="ml-2">
+          <AccordionContent className="ml-2">
             <div className="pl-2">
               {renderFolders(folder.other_albums, true)}
             </div>
-        
-        </AccordionContent>
-          )}
+          </AccordionContent>
+        )}
       </AccordionItem>
     </Accordion>
   );
@@ -70,7 +69,9 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
       <Sidebar />
       <div className="flex-1">
         <Header />
-        <main className="container mx-auto p-4 bg-black h-full">{children}</main>
+        <main className="container mx-auto p-4 bg-black h-full">
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -121,14 +122,48 @@ export const Sidebar = () => {
               </div>
 
               {renderFolders(folders)}
-
-              <div className="flex items-center  ml-2 mt-2 cursor-pointer">
-                <Icon
-                  icon="mdi-light:plus"
-                  className="h-5 w-5 text-white mr-2"
-                />
-                <span className="text-white text-base">Create New Folder</span>
-              </div>
+              <Dialog>
+                <DialogTrigger asChild>
+                  <div className="flex items-center  ml-2 mt-2 cursor-pointer">
+                    <Icon
+                      icon="mdi-light:plus"
+                      className="h-5 w-5 text-white mr-2"
+                    />
+                    <span className="text-white text-base">
+                      Create New Folder
+                    </span>
+                  </div>
+                </DialogTrigger>
+                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                  <DialogHeader>
+                    <DialogTitle className="text-center text-xl font-semibold mb-4">
+                      CREATE A NEW FOLDER
+                    </DialogTitle>
+                  </DialogHeader>
+                  <div className="mb-6">
+                    <input
+                      type="text"
+                      placeholder="New Folder"
+                      className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                  <DialogClose asChild>
+                    <Button
+                      variant="ghost"
+                      className="bg-[#9B9B9B] text-white rounded-md py-2 hover:bg-[#9B9B9B]"
+                    >
+                      Cancel
+                    </Button>
+                    </DialogClose>
+                    <DialogClose asChild>
+                    <Button className="bg-white text-black rounded-md py-2">
+                      Continue
+                    </Button>
+                    </DialogClose>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </AccordionContent>
           </AccordionItem>
         </Accordion>
@@ -139,7 +174,9 @@ export const Sidebar = () => {
           icon="ri:logout-circle-r-line"
           className="h-5 w-5 mr-3 text-white"
         />
-        <SignOutButton><span className="text-sm text-white">Logout</span></SignOutButton>
+        <SignOutButton>
+          <span className="text-sm text-white">Logout</span>
+        </SignOutButton>
       </div>
     </div>
   );
@@ -153,8 +190,17 @@ export const Header = () => {
           // className={`${isHidden() ? "invisible" : "mx-4"}`}
           placeholder="Search by keyword"
         />
-        <Button className="rounded-full bg-white px-[24px] !py-[10px]" size="lg">Search</Button>
-        <Button asChild className="bg-white rounded-full px-[24px] !py-[10px]" size="lg">
+        <Button
+          className="rounded-full bg-white px-[24px] !py-[10px]"
+          size="lg"
+        >
+          Search
+        </Button>
+        <Button
+          asChild
+          className="bg-white rounded-full px-[24px] !py-[10px]"
+          size="lg"
+        >
           <Link href="/user-profile">Profile</Link>
         </Button>
       </header>

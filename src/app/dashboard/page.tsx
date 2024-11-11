@@ -1,6 +1,6 @@
+import dynamic from "next/dynamic";
 import React from "react";
-import HomePage from "./homepage/page";
-
+const HomePage = dynamic(() => import("./homepage/page"), { ssr: false });
 const page = () => {
   return <div><HomePage/></div>;
 };

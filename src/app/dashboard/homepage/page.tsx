@@ -1,79 +1,142 @@
 "use client";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import Link from "next/link";
-import myImage from "../../assets/images/dummy-image.png";
 import Image from "next/image";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
-import SearchResults from "@/components/searchResults/page";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { getAllOrganizationContent } from "@/app/api/services/search";
+import useProtectedApiCall from "@/hooks/useProtectedApiCall";
+import { useStore } from "@/context/StoreContext";
+import { formatDate, formatTime } from "@/lib/utils";
+import Loader from "@/components/loader/page";
+import { observer } from "mobx-react-lite";
 
-const OrganizationUIComponent = () => {
-  const staticFolders = [
-    { id: 1, name: "Folder 1" },
-    { id: 2, name: "Folder 2" },
-    { id: 3, name: "Folder 3" },
-  ];
+const staticFolders = [
+  { id: 1, name: "Folder 1" },
+  { id: 2, name: "Folder 2" },
+  { id: 3, name: "Folder 3" },
+];
 
-  const staticOrganizationContent = [
-    {
-      file_id: 1,
-      filename: "Video 1",
-      created_time: "2023-10-12",
-      variants: {
-        p480: {
-          thumbnail_url: "https://via.placeholder.com/150",
-          duration_in_ms: 60000,
-        },
-        full: { video_url: "https://via.placeholder.com/150" },
-      },
-    },
-    {
-      file_id: 2,
-      filename: "Video 2",
-      created_time: "2023-10-13",
-      variants: {
-        p480: {
-          thumbnail_url: "https://via.placeholder.com/150",
-          duration_in_ms: 120000,
-        },
-        full: { video_url: "https://via.placeholder.com/150" },
-      },
-    },
-  ];
-
-  const [loading, setLoading] = useState(false);
+const OrganizationUIComponent : React.FC = observer(() => {
+  const {OrganizationContentStore } = useStore()
+  const [page, setPage] = useState(OrganizationContentStore.page);
+  const [loading, setLoading] = useState(OrganizationContentStore.loading);
   const [organizationContent, setOrganizationContent] = useState(
-    staticOrganizationContent,
+    OrganizationContentStore.organizationContent
+  );
+  const [totalPages, setTotalPages] = useState(OrganizationContentStore.totalPages);
+  const [hasMore, setHasMore] = useState(OrganizationContentStore.hasMore);
+  const [sortOrder, setSortOrder] = useState(OrganizationContentStore.sortOrder);
+  const [totalContentLength, setTotalContentLength] = useState<number | string>(
+    OrganizationContentStore.totalContentLength
   );
 
+  const observerRef = useRef<IntersectionObserver | null>(null);
+  
+  // Infinite scroll observer
+  const lastAssetElementRef = useCallback(
+    (node: HTMLDivElement) => {
+      if (loading || !hasMore) return;
+      if (observerRef.current) observerRef.current.disconnect();
+      observerRef.current = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting) {
+          const newPage = page + 1;
+          setPage(newPage);
+          OrganizationContentStore.setPage(newPage);
+        }
+      });
+      if (node) observerRef.current.observe(node);
+    },
+    [loading, hasMore, page, OrganizationContentStore]
+  );
+
+  const { makeProtectedApiCall } = useProtectedApiCall();
+
+  useEffect(() => {
+    if (page === 1) {
+      handleFetchContent(page);
+    }
+  }, [page]);
+  
+  useEffect(() => {
+    if (page > 1 && page <= totalPages) {
+      handleFetchContent(page);
+    }
+  }, [page, totalPages]);
+  
+  const handleFetchContent = async (pageNumber: number) => {
+    setLoading(true);
+    await getAllOrganizationContent(
+      makeProtectedApiCall,
+      "25cc35e2-eb1c-4ac8-906b-3a70462c3866",
+      pageNumber,
+      10,
+      "new",
+      (response) => {
+        const { results, pagination } = response;
+        setTotalContentLength(pagination?.totalHits);
+        setOrganizationContent((prevContent) => [...prevContent, ...results]);
+        setTotalPages(pagination.totalPages);
+        setHasMore(pageNumber < pagination.totalPages);
+  
+        // Sync MobX store with local state
+        OrganizationContentStore.appendOrganizationContent(results);
+        OrganizationContentStore.setTotalPages(pagination.totalPages);
+        OrganizationContentStore.setTotalContentLength(pagination.totalHits);
+        OrganizationContentStore.setHasMore(pageNumber < pagination.totalPages);
+        OrganizationContentStore.setLoading(false);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Failed to fetch content:", error);
+      }
+    );
+  };
+
+  useEffect(() => {
+    setLoading(OrganizationContentStore.loading);
+    setOrganizationContent(OrganizationContentStore.organizationContent);
+    setTotalPages(OrganizationContentStore.totalPages);
+    setTotalContentLength(OrganizationContentStore.totalContentLength);
+    setSortOrder(OrganizationContentStore.sortOrder);
+    setHasMore(OrganizationContentStore.hasMore);
+  }, [OrganizationContentStore]);
+
+
+  // useEffect(()=>{
+  //   handleFetchContent()
+  // },[accessToken])
+  
   const VideoItem = React.forwardRef(({ asset, index }, ref) => {
     return (
       <div className={`relative cursor-pointer`}>
         <div className="relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-md">
           <Image
-            src={myImage}
+            src={asset?.variants?.full?.url}
             alt={asset.filename}
             className="w-full h-full object-cover rounded-md"
+            width={100}
+            height={100}
           />
           <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
-            10:12
+            {formatTime(asset?.variants?.full?.width)}
           </div>
         </div>
         <div className="absolute right-[0px] top-[10px]">
@@ -85,6 +148,10 @@ const OrganizationUIComponent = () => {
               />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="text-white bg-black">
+            <DropdownMenuItem>
+                <Icon icon="ic:baseline-open-in-full" className="text-white" />{" "}
+                Open
+              </DropdownMenuItem>
               <DropdownMenuItem>
                 <Icon icon="bytesize:download" className="text-white" />{" "}
                 Download
@@ -101,7 +168,7 @@ const OrganizationUIComponent = () => {
         <div className="mt-2 flex justify-between items-center">
           <p className="text-white truncate max-w-[70%]">{asset.filename}</p>
           <p className="text-gray-400 text-sm whitespace-nowrap">
-            {asset?.created_time}
+            {formatDate(asset?.created_time)}
           </p>
         </div>
       </div>
@@ -118,120 +185,125 @@ const OrganizationUIComponent = () => {
           <div className="!truncate min-w-0 text-white">{folder.name}</div>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Icon
-              icon="ph:dots-three-vertical"
-              className="flex-shrink-0 cursor-pointer text-white text-xl"
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="text-white bg-black">
-            <DropdownMenuItem asChild>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="ghost">Rename Folder</Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                  <DialogHeader>
-                    <DialogTitle className="text-center text-xl font-semibold mb-4">
-                      RENAME FOLDER
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="mb-6">
-                    <input
-                      type="text"
-                      placeholder="Enter folder name"
-                      defaultValue="Weekly Podcast"
-                      className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
-                    />
-                  </div>
-                  <Button className="w-full bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2">
-                    Save
+        <DropdownMenuTrigger>
+          <Icon
+            icon="ph:dots-three-vertical"
+            className="flex-shrink-0 cursor-pointer text-white text-xl"
+          />
+        </DropdownMenuTrigger>
+        <DropdownMenuContent className="text-white bg-black flex flex-col">
+          <DropdownMenuItem asChild>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost">Rename Folder</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                <DialogHeader>
+                  <DialogTitle className="text-center text-xl font-semibold mb-4">
+                    RENAME FOLDER
+                  </DialogTitle>
+                </DialogHeader>
+                <div className="mb-6">
+                  <input
+                    type="text"
+                    placeholder="Enter folder name"
+                    defaultValue="Weekly Podcast"
+                    className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
+                  />
+                </div>
+                <DialogClose asChild>
+                <Button className="w-full bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2" DialogClose>
+                  Save
+                </Button>
+                </DialogClose>
+              </DialogContent>
+            </Dialog>
+          </DropdownMenuItem>
+
+          <DropdownMenuItem asChild>
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button variant="ghost">Delete Folder</Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-semibold mb-2">
+                    Delete Folder
+                  </DialogTitle>
+                </DialogHeader>
+                <p className="mb-6 text-gray-400">
+                  Are you sure you want to delete this folder? This action cannot be undone.
+                </p>
+                <div className="flex justify-end gap-2">
+                <DialogClose asChild>
+                  <Button variant="ghost" className="bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2">
+                    Cancel
                   </Button>
-                </DialogContent>
-              </Dialog>
-            </DropdownMenuItem>
-            <DropdownMenuItem>Delete Folder</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+                </DialogClose>
+                <DialogClose asChild>
+                  <Button className="bg-gray-100 text-black rounded-md py-2">
+                    Folder Content
+                  </Button>
+                </DialogClose>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       </div>
     );
   };
-
-  if (true) {
-    return <SearchResults />;
-  }
-
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-4">
-        <h1 className="text-white lg:text-2xl text-xl font-medium flex gap-2 items-center">
-          My Content
+        <h1 className="text-white lg:text-2xl text-xl font-medium flex gap-4 items-center">
+          My Content  <div className="text-sm text-[#868686]">{totalContentLength} total items</div>
         </h1>
         <div className="relative flex w-max items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Icon
-                icon="flowbite:bars-from-left-outline"
-                className="text-3xl cursor-pointer text-white"
-              />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56 bg-black text-white">
-              <DropdownMenuLabel>Filter</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-              // value={contentType}
-              // onValueChange={setContentType}
-              >
-                <DropdownMenuRadioItem value="all">
-                  All Content
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="photos">
-                  Photos
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="videos">
-                  Videos
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator className="text-white" />
-              <DropdownMenuLabel>Sort By</DropdownMenuLabel>
-              <DropdownMenuSeparator className="text-white" />
-              <DropdownMenuRadioGroup
-              // value={sortOrder}
-              // onValueChange={setSortOrder}
-              >
-                <DropdownMenuRadioItem value="newest">
-                  Newest to Oldest
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="oldest">
-                  Oldest to Newest
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+        <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Icon
+          icon="flowbite:bars-from-left-outline"
+          className="text-3xl cursor-pointer text-white"
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56 bg-black text-white">
+        <DropdownMenuLabel>Filter</DropdownMenuLabel>
+        <DropdownMenuSeparator />
 
-          {/* <DropdownFilter
-            title={ */}
+        <DropdownMenuCheckboxItem
+        >
+          All Content
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+        >
+          Photos
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+        >
+          Videos
+        </DropdownMenuCheckboxItem>
 
-          {/* }
-            options={filterOptions}
-          /> */}
-          {/* <select
-            className="appearance-none p-2 bg-black text-white border border-gray-600 rounded-md pr-8 customselect"
-            // onChange={handleSortOrderChange}
-            // value={
-            //   sortOrder === "new" ? "Newest to Oldest" : "Oldest to Newest"
-            // }
-          >
-            <option>Newest to Oldest</option>
-            <option>Oldest to Newest</option>
-          </select> */}
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuCheckboxItem
+        >
+          Newest to Oldest
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem
+        >
+          Oldest to Newest
+        </DropdownMenuCheckboxItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
           <Button
             asChild
             className="border text-white rounded-full px-[24px] !py-[10px]"
             size="lg"
           >
             <Link href="">
-              {" "}
               <Icon icon="icon-park-outline:upload-two" className="text-lg" />
               Upload Content
             </Link>
@@ -244,13 +316,40 @@ const OrganizationUIComponent = () => {
         {staticFolders.map((folder) => (
           <FolderItem key={folder.id} folder={folder} />
         ))}
+        <Dialog>
+      <DialogTrigger asChild>
         <button className="flex items-center gap-2 max-w-[238px] max-h-[52px] w-full bg-[#4B4B4B] rounded-md py-4 pl-4 pr-2 text-base text-white">
-          <Icon
-            icon="fluent:folder-add-28-regular"
-            className="h-5 w-5 text-white"
-          />{" "}
+          <Icon icon="fluent:folder-add-28-regular" className="h-5 w-5 text-white" />
           Create New Folder
         </button>
+      </DialogTrigger>
+      <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+        <DialogHeader>
+          <DialogTitle className="text-center text-xl font-semibold mb-4">
+            CREATE A NEW FOLDER
+          </DialogTitle>
+        </DialogHeader>
+        <div className="mb-6">
+          <input
+            type="text"
+            placeholder="New Folder"
+            className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+        <DialogClose asChild>
+          <Button variant="ghost" className="bg-[#9B9B9B] text-white rounded-md py-2 hover:bg-[#9B9B9B]">
+            Cancel
+          </Button>
+          </DialogClose>
+          <DialogClose asChild>
+          <Button className="bg-white text-black rounded-md py-2">
+            Continue
+          </Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
       </div>
 
       {/* Content grid */}
@@ -259,12 +358,17 @@ const OrganizationUIComponent = () => {
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
           {organizationContent.map((asset, index) => (
-            <VideoItem key={asset.file_id} asset={asset} index={index} />
+            <VideoItem key={asset.file_id} asset={asset} index={index} ref={
+              index === organizationContent.length - 1
+                ? lastAssetElementRef
+                : null
+            }/>
           ))}
         </div>
       )}
+      {loading && <Loader/>}
     </div>
   );
-};
+});
 
 export default OrganizationUIComponent;
