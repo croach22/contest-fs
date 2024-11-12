@@ -7,4 +7,3 @@ export const ENDPOINTS = {
   export const API_PATHS = {
     SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`
   };
-  

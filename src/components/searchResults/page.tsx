@@ -7,6 +7,8 @@ import {
   formatTimeSecond,
 } from "../../lib/utils";
 import Loader from "../loader/page";
+import Image from "next/image";
+import myImage from "../../app/assets/images/dummy-image.png"
 
 // Sample static data
 const staticData = {
@@ -105,8 +107,8 @@ const SearchResults = () => {
                     query: { file_id: asset.file_id, isSearch: true },
                   }}
                 >
-                  <img
-                    src={asset.variants.p480.thumbnail_url}
+                  <Image
+                    src={myImage}
                     alt={asset.filename}
                     className="object-cover rounded-lg w-full h-full sm:max-w-[350px] sm:max-h-[225px] cursor-pointer"
                   />
