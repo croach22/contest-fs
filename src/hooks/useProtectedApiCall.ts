@@ -1,10 +1,11 @@
 import { useCallback } from "react";
 import useAuthToken from "./useAuthToken";
 import handleProtectedApiCall from "../app/api/config/handleProtectedApiCall";
+import { APIMethods } from "@/interfaces/common-interfaces";
 
 export type makeProtectedApiCallType = (
   apiPath: string,
-  method: string,
+  method: APIMethods,
   requestBody: Record<string, unknown>,
   successCallback: <T>(callbackPayload: T) => void,
   failureCallback: (errorMessage?: string) => void,

@@ -1,8 +1,9 @@
+import { APIMethods } from "@/interfaces/common-interfaces";
 import FetchProtectedApiCall from "./FetchProtectedApiCall";
 
 const handleProtectedApiCall = async (
   apiPath: string,
-  method: string,
+  method: APIMethods,
   requestBody: Record<string, unknown>,
   accessToken: string | null,
   successCallback: <T>(callbackPayload: T) => void,

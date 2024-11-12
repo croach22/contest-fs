@@ -1,8 +1,10 @@
 // import { cookies } from "next/headers";
 
+import { APIMethods } from "@/interfaces/common-interfaces";
+
 const FetchProtectedApiCall = async (
     apiPath: string,
-    method: string,
+    method: APIMethods,
     requestBody: Record<string, unknown>,
     accessToken: string | null
   ) => {
@@ -19,7 +21,7 @@ const FetchProtectedApiCall = async (
       headers: headers,
     };
     
-    if (method === "POST" || method === "PUT" || method === "PATCH") {
+    if (['POST', 'PATCH', 'PUT'].includes(method)) {
       request.body = JSON.stringify(requestBody);
     }
     return fetch(apiPath, request);

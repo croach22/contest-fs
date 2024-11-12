@@ -27,7 +27,8 @@ import { useStore } from "@/context/StoreContext";
 import { formatDate, formatTime } from "@/lib/utils";
 import Loader from "@/components/loader/page";
 import { observer } from "mobx-react-lite";
-
+import FileUploadingProgress from "@/components/file-uploading-progress/fileUploadingProgress";
+import { useAuth } from "@clerk/nextjs";
 const staticFolders = [
   { id: 1, name: "Folder 1" },
   { id: 2, name: "Folder 2" },
@@ -35,6 +36,7 @@ const staticFolders = [
 ];
 
 const OrganizationUIComponent : React.FC = observer(() => {
+  const { getToken } = useAuth();
   const {OrganizationContentStore } = useStore()
   const [page, setPage] = useState(OrganizationContentStore.page);
   const [loading, setLoading] = useState(OrganizationContentStore.loading);
@@ -47,9 +49,40 @@ const OrganizationUIComponent : React.FC = observer(() => {
   const [totalContentLength, setTotalContentLength] = useState<number | string>(
     OrganizationContentStore.totalContentLength
   );
-
   const observerRef = useRef<IntersectionObserver | null>(null);
-  
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const handleClick = () => {
+    fileInputRef?.current?.click();
+  };
+  const [filesForUpload, setFilesForUpload] = useState<File[]>([])
+  const uploadFile = async (file: File)=> {
+    const token = await getToken()  // TODO - Temp fix for getting latest token
+    console.log("access token from clerk =-?", token)
+    const isDuplicate = filesForUpload.some(f => f.name == file.name)
+    if(!isDuplicate) {
+      // TODO - Here we have to add the codebase for uploading file
+      // TODO- step 1 => get the presigned URL
+      // TODO- step 2 => upload using XHR instead of fetch/axios
+      setFilesForUpload((previousFile) => [...previousFile, file])
+    }
+
+  }
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    event.preventDefault();
+    const selectedFiles = event.target.files;
+    console.log("selected files =>", selectedFiles)
+    // const filesDataToUpload = [...filesData];
+    // const token = await getToken();
+    if(selectedFiles !== null) {
+      for (const file of selectedFiles) {
+        if (selectedFiles !== null) {
+          await uploadFile(file)
+        }
+      }
+    }
+  };
   // Infinite scroll observer
   const lastAssetElementRef = useCallback(
     (node: HTMLDivElement) => {
@@ -305,6 +338,7 @@ const OrganizationUIComponent : React.FC = observer(() => {
       </DropdownMenuContent>
     </DropdownMenu>
           <Button
+            onClick={handleClick}
             asChild
             className="border text-white rounded-md px-[16px] !py-[12px]"
             size="lg"
@@ -363,16 +397,24 @@ const OrganizationUIComponent : React.FC = observer(() => {
         <div className="text-center text-white text-lg">No data found.</div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-          {organizationContent.map((asset, index) => (
+          {/* {organizationContent.map((asset, index) => (
             <VideoItem key={asset.file_id} asset={asset} index={index} ref={
               index === organizationContent.length - 1
                 ? lastAssetElementRef
                 : null
             }/>
-          ))}
+          ))} */}
         </div>
       )}
       {loading && <Loader/>}
+      <input
+            ref={fileInputRef}
+            type="file"
+            style={{ display: "none" }}
+            onChange={handleFileChange}
+            multiple={true}
+          />
+          {filesForUpload.length > 0 ? <FileUploadingProgress allFiles={filesForUpload} /> : null}
     </div>
   );
 });
