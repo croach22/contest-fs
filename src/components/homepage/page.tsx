@@ -130,39 +130,36 @@ export const Sidebar = () => {
                       className="h-5 w-5 text-white mr-2"
                     />
                     <span className="text-white text-base">
-                      Create New Folder
+                    Create new folder
                     </span>
                   </div>
                 </DialogTrigger>
                 <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                  <DialogHeader>
-                    <DialogTitle className="text-center text-xl font-semibold mb-4">
-                      CREATE A NEW FOLDER
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="mb-6">
-                    <input
-                      type="text"
-                      placeholder="New Folder"
-                      className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                  <DialogClose asChild>
-                    <Button
-                      variant="ghost"
-                      className="bg-[#9B9B9B] text-white rounded-md py-2 hover:bg-[#9B9B9B]"
-                    >
-                      Cancel
-                    </Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                    <Button className="bg-white text-black rounded-md py-2">
-                      Continue
-                    </Button>
-                    </DialogClose>
-                  </div>
-                </DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-left text-xl font-semibold mb-4">
+          Create a new folder
+          </DialogTitle>
+        </DialogHeader>
+        <div className="mb-6">
+          <input
+            type="text"
+            placeholder="New Folder"
+            className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+        <DialogClose asChild>
+          <Button variant="ghost" className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]">
+            Cancel
+          </Button>
+          </DialogClose>
+          <DialogClose asChild>
+          <Button className="bg-white text-black rounded-md py-2">
+            Continue
+          </Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
               </Dialog>
             </AccordionContent>
           </AccordionItem>
@@ -191,14 +188,14 @@ export const Header = () => {
           placeholder="Search by keyword"
         />
         <Button
-          className="rounded-full bg-white px-[24px] !py-[10px]"
+          className="rounded-md bg-white px-[24px] !py-[10px]"
           size="lg"
         >
           Search
         </Button>
         <Button
           asChild
-          className="bg-white rounded-full px-[24px] !py-[10px]"
+          className="bg-white rounded-md px-[24px] !py-[10px]"
           size="lg"
         >
           <Link href="/user-profile">Profile</Link>

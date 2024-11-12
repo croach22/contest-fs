@@ -166,8 +166,8 @@ const OrganizationUIComponent : React.FC = observer(() => {
           </DropdownMenu>
         </div>
         <div className="mt-2 flex justify-between items-center">
-          <p className="text-white truncate max-w-[70%]">{asset.filename}</p>
-          <p className="text-gray-400 text-sm whitespace-nowrap">
+          <p className="text-white truncate max-w-[70%] text-base">{asset.filename}</p>
+          <p className="text-gray-400 text-xs whitespace-nowrap">
             {formatDate(asset?.created_time)}
           </p>
         </div>
@@ -178,7 +178,7 @@ const OrganizationUIComponent : React.FC = observer(() => {
   const FolderItem = ({ folder }) => {
     return (
       <div
-        className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-white rounded-md py-4 pl-4 pr-2 text-base`}
+        className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md py-4 pl-4 pr-2 text-base`}
       >
         <div className="flex gap-2 items-center cursor-pointer">
           <Icon icon="mdi-light:folder" className="h-5 w-5 text-white" />
@@ -198,25 +198,31 @@ const OrganizationUIComponent : React.FC = observer(() => {
                 <Button variant="ghost">Rename Folder</Button>
               </DialogTrigger>
               <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                <DialogHeader>
-                  <DialogTitle className="text-center text-xl font-semibold mb-4">
-                    RENAME FOLDER
-                  </DialogTitle>
-                </DialogHeader>
-                <div className="mb-6">
-                  <input
-                    type="text"
-                    placeholder="Enter folder name"
-                    defaultValue="Weekly Podcast"
-                    className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
-                  />
-                </div>
-                <DialogClose asChild>
-                <Button className="w-full bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2" DialogClose>
-                  Save
-                </Button>
-                </DialogClose>
-              </DialogContent>
+        <DialogHeader>
+          <DialogTitle className="text-xl font-semibold mb-2">
+            Rename Folder
+          </DialogTitle>
+        </DialogHeader>
+        <div className="mb-4">
+          <input
+            type="text"
+            placeholder="New Folder"
+            className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
+          />
+        </div>
+        <div className="flex justify-end gap-2">
+        <DialogClose asChild>
+          <Button variant="ghost" className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]">
+            Cancel
+          </Button>
+          </DialogClose>
+          <DialogClose asChild>
+          <Button className="bg-white text-black rounded-md py-2">
+            Continue
+          </Button>
+          </DialogClose>
+        </div>
+      </DialogContent>
             </Dialog>
           </DropdownMenuItem>
 
@@ -231,12 +237,12 @@ const OrganizationUIComponent : React.FC = observer(() => {
                     Delete Folder
                   </DialogTitle>
                 </DialogHeader>
-                <p className="mb-6 text-gray-400">
+                <p className="mb-2 text-white">
                   Are you sure you want to delete this folder? This action cannot be undone.
                 </p>
                 <div className="flex justify-end gap-2">
                 <DialogClose asChild>
-                  <Button variant="ghost" className="bg-gray-700 hover:bg-gray-600 text-white rounded-md py-2">
+                  <Button variant="ghost" className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]">
                     Cancel
                   </Button>
                 </DialogClose>
@@ -256,9 +262,9 @@ const OrganizationUIComponent : React.FC = observer(() => {
   };
   return (
     <div className="container mx-auto bg-black">
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-white lg:text-2xl text-xl font-medium flex gap-4 items-center">
-          My Content  <div className="text-sm text-[#868686]">{totalContentLength} total items</div>
+      <div className="flex justify-between items-center mb-9">
+        <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
+          My Content  <div className="text-base text-[#868686]">{totalContentLength} total items</div>
         </h1>
         <div className="relative flex w-max items-center gap-2">
         <DropdownMenu>
@@ -300,7 +306,7 @@ const OrganizationUIComponent : React.FC = observer(() => {
     </DropdownMenu>
           <Button
             asChild
-            className="border text-white rounded-full px-[24px] !py-[10px]"
+            className="border text-white rounded-md px-[16px] !py-[12px]"
             size="lg"
           >
             <Link href="">
@@ -312,7 +318,7 @@ const OrganizationUIComponent : React.FC = observer(() => {
       </div>
 
       {/* Folder list */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
         {staticFolders.map((folder) => (
           <FolderItem key={folder.id} folder={folder} />
         ))}
@@ -325,20 +331,20 @@ const OrganizationUIComponent : React.FC = observer(() => {
       </DialogTrigger>
       <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
         <DialogHeader>
-          <DialogTitle className="text-center text-xl font-semibold mb-4">
-            CREATE A NEW FOLDER
+          <DialogTitle className="text-left text-xl font-semibold mb-4">
+          Create a new folder
           </DialogTitle>
         </DialogHeader>
         <div className="mb-6">
           <input
             type="text"
             placeholder="New Folder"
-            className="w-full bg-gray-800 text-white placeholder-gray-400 p-2 rounded focus:outline-none focus:ring-2 focus:ring-gray-700"
+            className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
           />
         </div>
         <div className="flex justify-end gap-2">
         <DialogClose asChild>
-          <Button variant="ghost" className="bg-[#9B9B9B] text-white rounded-md py-2 hover:bg-[#9B9B9B]">
+          <Button variant="ghost" className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]">
             Cancel
           </Button>
           </DialogClose>
