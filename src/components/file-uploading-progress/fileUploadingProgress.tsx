@@ -1,8 +1,9 @@
 "use client";
+import { fileDetails } from "@/app/dashboard/homepage/page";
 import React, { useState } from "react";
 
 export type PropTypes = {
-  allFiles: File[];
+  allFiles: fileDetails[];
 };
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles } = props;
@@ -161,7 +162,7 @@ function FileUploadingProgress(props: PropTypes) {
               </button>
             </div>
           </div> */}
-              {allFiles.map((file: File, index: number) => (
+              {allFiles.map((file: fileDetails, index: number) => (
                 <div key={index} className="flex gap-2 px-4 py-2 items-center">
                   {/* <svg
                 viewBox="0 0 24 24"
@@ -194,19 +195,19 @@ function FileUploadingProgress(props: PropTypes) {
                   </svg>
                   <div className="flex flex-col text-white flex-1">
                     <label className="text-xs mb-1">
-                      <a href="">{file.name}</a>
+                      <a href="">{file.file.name}</a>
                     </label>
                     <div className="w-full bg-gray-200 mb-1 rounded-full h-1 dark:bg-gray-700">
                       <div
                         className="bg-green-600 h-1 rounded-full"
                         style={{
-                          width: "45%",
+                          width: file.progress.toString() + "%",
                         }}
                       ></div>
                     </div>
                     <div className="flex w-full gap-2 items-center">
                       <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
-                        {file.name.split(".").pop()}
+                        {file.file.name.split(".").pop()}
                       </span>
                       <span className="text-[10px] text-[#bbb5ae]">
                         Uploaded to{" "}
@@ -216,12 +217,14 @@ function FileUploadingProgress(props: PropTypes) {
                       </span>
                     </div>
                   </div>
-
-                  <div className="flex gap-2 items-center">
+                  {
+                    file.progress < 100 ?                  <div className="flex gap-2 items-center">
                     <button className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto">
                       Cancel
                     </button>
-                  </div>
+                  </div> : null
+                  }
+
                 </div>
               ))}
             </div>
@@ -304,7 +307,7 @@ function FileUploadingProgress(props: PropTypes) {
               <span className="text-white text-xs font-semibold">
                 Upload successful!
               </span>
-              <p className="text-[10px] text-white">7 of 7 uploads complete</p>
+              <p className="text-[10px] text-white">{allFiles.filter(f => f.progress > 99.99).length} of {allFiles.length} uploads complete</p>
             </div>
             {!showDetails ? (
               <div className="flex gap-1">

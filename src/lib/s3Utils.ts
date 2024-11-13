@@ -1,33 +1,45 @@
+import { API_PATHS } from '@/app/api/config/endpoints';
 import handleProtectedApiCall from '@/app/api/config/handleProtectedApiCall';
 import { v4 as uuid } from 'uuid'
 const INGEST_BUCKET = 'clik-media-content-staging'
-const getPresignedURL = async (file: File, token: string) => {
-  const presignedurl: string = '';
-  const paylaod = {
+export const getPresignedURL = async <T extends { url: string }>(
+  file: File,
+  token: string,
+  successCallback: (callbackPayload: T) => Promise<void>
+) => {
+  const payload = {
     key: buildKey(file),
     bucket: INGEST_BUCKET,
     eventId: null,
     sub: "",
     filename: file.name,
     metadata: buildMetadata(file)
-  }
+  };
+
   await handleProtectedApiCall(
-    '/presignedurl',
+    `${API_PATHS.PRESIGNED_URL}`,
     'POST',
-    paylaod,
+    payload,
     token,
     (response) => {
-      console.log("response =?0", response)
+      return successCallback(response);
     },
     (errorMessage) => {
-      console.log('errorMessage =?', errorMessage)
+      console.log('errorMessage =?', errorMessage);
     }
-  )
+  );
+};
+
+export const uploadFiletoS3 = async (url: string, file: File, token: string, successCallback: <T>(callbackPayload: T) => void, failureCallback: <T>(callbackPayload: T) => void) => {
+  
+  await fetch(url, {
+    body: file,
+    method: 'PUT'
+  }).then((response) => successCallback(response)).catch((error) => failureCallback(error))
 }
 
-
 const buildKey = (file: File) => {
-  const organizationId = uuid() //TODO- Need to made this dynamic
+  const organizationId = "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d" //TODO- Need to made this dynamic
   return `content-uploads/${organizationId}/${uuid()}_${
     file.name
   }`;
@@ -38,7 +50,7 @@ const buildMetadata = (file: File) => {
     displayable: "true",
     filename: file.name,
     sub: "", // TODO - Need to make this dynamic
-    organization_id: uuid(), // TODO- Need to make this dynmaic,
+    organization_id: "9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d", // TODO- Need to make this dynmaic,
     album_id: "992",  // TODO - Need to make this dynamic
   };
 };
