@@ -66,14 +66,14 @@ const renderFolders = (folders: Folder[], nested = false) => {
 const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
   return (
     <div className="flex h-screen">
-      <Sidebar />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header />
-        <main className="flex-1 overflow-y-auto container mx-auto p-4 bg-black">
-          {children}
-        </main>
-      </div>
+    <Sidebar />
+    <div className="flex-1 flex flex-col overflow-hidden">
+      <Header />
+      <main className="flex-1 overflow-y-auto w-full p-4 bg-black">
+        {children}
+      </main>
     </div>
+  </div>
   );
 };
 
