@@ -1,16 +1,19 @@
-import { enableStaticRendering } from 'mobx-react-lite';
-import AuthStore from './AuthStore';
-import OrganizationContentStore from './OrganizationContentStore';
+import { enableStaticRendering } from "mobx-react-lite";
+import OrganizationContentStore from "./OrganizationContentStore";
+import AlbumsFolderStore from "./AlbumsFolderStore";
+import AuthCheckStore from "./AuthStore";
 
-const isServer = typeof window === 'undefined';
+const isServer = typeof window === "undefined";
 enableStaticRendering(isServer);
 
 export class RootStore {
-    authStore:AuthStore
-    OrganizationContentStore:OrganizationContentStore
+  AuthCheckStore: AuthCheckStore;
+  OrganizationContentStore: OrganizationContentStore;
+  AlbumsFolderStore: AlbumsFolderStore;
   constructor() {
-    this.authStore = new AuthStore();
-    this.OrganizationContentStore = new OrganizationContentStore()
+    this.AuthCheckStore = new AuthCheckStore();
+    this.OrganizationContentStore = new OrganizationContentStore();
+    this.AlbumsFolderStore = new AlbumsFolderStore();
   }
 }
 

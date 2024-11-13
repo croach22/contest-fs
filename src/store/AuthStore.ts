@@ -1,24 +1,15 @@
-// stores/AuthStore.ts
 import { makeAutoObservable } from "mobx";
 
-class AuthStore {
-  authToken: string | null = null;
+class AuthCheckStore {
+  isFromSignUp = false;  // Initialize as a boolean
 
   constructor() {
     makeAutoObservable(this);
   }
 
-  setAuthToken(token: string) {
-    this.authToken = token;
-  }
-
-  clearAuthToken() {
-    this.authToken = null;
-  }
-
-  get isAuthenticated(): boolean {
-    return this.authToken !== null;
-  }
+  // Action to update the isFromSignUp state
+  setIsFromSignUp = (isSignup: boolean) => {
+    this.isFromSignUp = isSignup;
+  };
 }
-
-export default AuthStore;
+export default AuthCheckStore;
