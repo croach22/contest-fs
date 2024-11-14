@@ -6,6 +6,7 @@ import "react-range-slider-input/dist/style.css";
 import { useRouter } from "next/navigation";
 import ReactPlayer from "react-player";
 import { formatDate, formatTimeSecond } from "../../../lib/utils";
+import { getVideoDownloadUrl } from "@/app/api/services/download";
 
 // Static Data Mockup
 const DEFAULT_RESOLUTION = 1080;
@@ -53,8 +54,8 @@ const VideoDetails = () => {
       setVideoDuration(videoDuration || 0);
 
       const currentTime = videoElement.currentTime;
-      const newStartTime = Math.max(0, currentTime - 15);
-      const newEndTime = Math.min(videoDuration, currentTime + 15);
+      const newStartTime: number = Math.max(0, currentTime - 15);
+      const newEndTime: number = Math.min(videoDuration, currentTime + 15);
 
       setStartTime(newStartTime);
       setEndTime(newEndTime);
@@ -64,10 +65,47 @@ const VideoDetails = () => {
     }
   };
 
+  const downloadVideo = async (blob: unknown) => {
+    try {
+      const url = window.URL.createObjectURL(blob as Blob);
+
+      const link = document.createElement("a");
+      link.style.display = "none";
+      link.href = url;
+      link.download = "trimmed-video.mp4";
+      //`${location.state?.asset?.filename}-trimmed.mp4` ||  "inserting above when its done"
+      document.body.appendChild(link);
+
+      link.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(link);
+
+      console.log("Download triggered successfully");
+    } catch (error) {
+      console.error("Error downloading the video:", error);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
   const trimAndDownloadVideo = async () => {
+    // if (!videoDetailsData) return;-
     try {
       setIsProcessing(true);
-      setIsProcessing(false);
+      await getVideoDownloadUrl(
+        24, //  videoDetailsData.file_id
+        startTime,
+        endTime,
+        DEFAULT_RESOLUTION,
+        async (blob) => {
+          await downloadVideo(blob);
+          setIsProcessing(false);
+        },
+        () => {
+          console.error("Failed to get video download URL");
+          setIsProcessing(false);
+        },
+      );
     } catch (error) {
       console.error("Error trimming video:", error);
       setIsProcessing(false);

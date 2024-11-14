@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { Icon } from "@iconify/react";
 import ClikLogo from "../clicklogo/page";
-import SearchBar from "../searchbar/page";
 import {
   Accordion,
   AccordionItem,
@@ -20,17 +19,28 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { usePathname } from "next/navigation";
+import { Folder, FolderAccordionProps } from "@/types/folder";
+import { useState } from "react";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import Image from "next/image";
+import { Input } from "../ui/input";
 
-interface Folder {
-  id: number;
-  name: string;
-  other_albums?: Folder[];
-}
-
-interface FolderAccordionProps {
-  folder: Folder;
-  nested?: boolean;
-}
+const folders: Folder[] = [
+  {
+    id: 1797,
+    name: "click-gallery-1",
+    other_albums: [
+      {
+        id: 1824,
+        name: "jalpesh-dev",
+        other_albums: [{ id: 1827, name: "jalpesh-dev-1" }],
+      },
+      { id: 1822, name: "jal-1-children" },
+    ],
+  },
+  { id: 1819, name: "click-gallery-3" },
+  { id: 1794, name: "click-jalpesh" },
+];
 
 const FolderAccordion: React.FC<FolderAccordionProps> = ({
   folder,
@@ -97,22 +107,35 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
 };
 
 export const Sidebar = () => {
-  const folders: Folder[] = [
-    {
-      id: 1797,
-      name: "click-gallery-1",
-      other_albums: [
-        {
-          id: 1824,
-          name: "jalpesh-dev",
-          other_albums: [{ id: 1827, name: "jalpesh-dev-1" }],
-        },
-        { id: 1822, name: "jal-1-children" },
-      ],
-    },
-    { id: 1819, name: "click-gallery-3" },
-    { id: 1794, name: "click-jalpesh" },
-  ];
+  const [fileName, setFileName] = useState<string>("");
+
+  const handleSubmitCreateFile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fileName) {
+      alert("Filename should be not blank");
+    }
+    // will implement later
+    // const createAlbumRequestData = {
+    //   name: fileName,
+    //   // organization_id: userStore.organizationId,
+    //   // user_id: userStore.userId,
+    //   parent_album_id: albumsFolderStore.selectedAlbumId ? albumsFolderStore.selectedAlbumId : null,
+    // };
+
+    // albumsFolderStore.createAlbum(
+    //   createAlbumRequestData,
+    //   userStore.organizationId,
+    //   () => {
+    //     // fetchOrganizationContent(userStore.organizationId, page, sortOrder);
+    //     // if (userStore.organizationId) {
+    //     //   albumsFolderStore.fetchAlbums(userStore.organizationId);
+    //     // }
+    //     // albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId || folderListid)
+    //     // setFileName("");
+    //   },
+    //   () => console.log("err")
+    // );
+  };
 
   return (
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
@@ -122,7 +145,6 @@ export const Sidebar = () => {
             <ClikLogo />
           </div>
         </div>
-
         <Accordion type="multiple" className="w-full">
           <AccordionItem value="all-content" className="w-full">
             <AccordionTrigger className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg">
@@ -154,74 +176,83 @@ export const Sidebar = () => {
                       Create a new folder
                     </DialogTitle>
                   </DialogHeader>
-                  <div className="mb-6">
-                    <input
-                      type="text"
-                      placeholder="New Folder"
-                      className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <DialogClose asChild>
-                      <Button
-                        variant="ghost"
-                        className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                      >
-                        Cancel
-                      </Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                      <Button className="bg-white text-black rounded-md py-2">
-                        Continue
-                      </Button>
-                    </DialogClose>
-                  </div>
+                  <form onSubmit={handleSubmitCreateFile}>
+                    <div className="mb-6">
+                      <input
+                        type="text"
+                        placeholder="New Folder"
+                        name="fileName"
+                        className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
+                        value={fileName}
+                        onChange={(e) => setFileName(e.target.value)}
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <DialogClose asChild>
+                        <Button
+                          variant="ghost"
+                          className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                        >
+                          Cancel
+                        </Button>
+                      </DialogClose>
+                      <DialogClose asChild>
+                        <Button
+                          className="bg-white text-black rounded-md py-2"
+                          type="submit"
+                        >
+                          Continue
+                        </Button>
+                      </DialogClose>
+                    </div>
+                  </form>
                 </DialogContent>
               </Dialog>
             </AccordionContent>
           </AccordionItem>
         </Accordion>
       </div>
+      <div>
+        <Dialog>
+          <DialogTrigger asChild>
+            <div className="flex items-center cursor-pointer mb-8 ml-2">
+              <Icon
+                icon="ri:logout-circle-r-line"
+                className="h-5 w-5 mr-3 text-white"
+              />
+              <span className="text-sm text-white">Logout</span>
+            </div>
+          </DialogTrigger>
 
-      <Dialog>
-        <DialogTrigger asChild>
-          <div className="flex items-center cursor-pointer mb-8 ml-2">
-            <Icon
-              icon="ri:logout-circle-r-line"
-              className="h-5 w-5 mr-3 text-white"
-            />
-            <span className="text-sm text-white">Logout</span>
-          </div>
-        </DialogTrigger>
+          <DialogContent className="max-w-sm bg-black text-white rounded-lg p-6 shadow-lg">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-semibold mb-4">
+                Confirm Logout
+              </DialogTitle>
+            </DialogHeader>
+            <p className="text-sm mb-6">Are you sure you want to log out?</p>
 
-        <DialogContent className="max-w-sm bg-black text-white rounded-lg p-6 shadow-lg">
-          <DialogHeader>
-            <DialogTitle className="text-xl font-semibold mb-4">
-              Confirm Logout
-            </DialogTitle>
-          </DialogHeader>
-          <p className="text-sm mb-6">Are you sure you want to log out?</p>
-
-          <div className="flex justify-end gap-2">
-            <DialogClose asChild>
-              <Button
-                variant="ghost"
-                className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-              >
-                Cancel
-              </Button>
-            </DialogClose>
-
-            <DialogClose asChild>
-              <SignOutButton>
-                <Button className="bg-white text-black rounded-md py-2">
-                  Logout
+            <div className="flex justify-end gap-2">
+              <DialogClose asChild>
+                <Button
+                  variant="ghost"
+                  className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                >
+                  Cancel
                 </Button>
-              </SignOutButton>
-            </DialogClose>
-          </div>
-        </DialogContent>
-      </Dialog>
+              </DialogClose>
+
+              <DialogClose asChild>
+                <SignOutButton>
+                  <Button className="bg-white text-black rounded-md py-2">
+                    Logout
+                  </Button>
+                </SignOutButton>
+              </DialogClose>
+            </div>
+          </DialogContent>
+        </Dialog>
+      </div>
     </div>
   );
 };
@@ -241,7 +272,10 @@ export const Header = ({ isHidden }) => {
         ) : (
           <div></div>
         )}
-        <SearchBar placeholder="Search by keyword" />
+        <Input
+          className="border border-[#9B9B9B] !placeholder:[#94A3B8] text-[#94A3B8]"
+          placeholder="2345 items to search"
+        />
         <Button className="rounded-md bg-white px-[24px] !py-[10px]" size="lg">
           Search
         </Button>

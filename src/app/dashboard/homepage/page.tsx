@@ -80,6 +80,22 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     external_id: user?.id,
   };
 
+  const handleDeleteFolder = async () => {
+    if (selectedFolderId) {
+      albumsFolderStore.deleteAlbum(
+        selectedFolderId,
+        "org-Id",
+        () => {
+          albumsFolderStore.fetchAlbums("org- ID");
+          albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId); // || folder list ID
+        },
+        (err) => {
+          console.log("err", err);
+        },
+      );
+    }
+  };
+
   useEffect(() => {
     if (AuthCheckStore.isFromSignUp) {
       createUser(
@@ -138,7 +154,6 @@ const OrganizationUIComponent: React.FC = observer(async () => {
   useEffect(() => {
     albumsFolderStore.fetchAlbums("25cc35e2-eb1c-4ac8-906b-3a70462c3866");
   }, [albumsFolderStore]);
-  
 
   useEffect(() => {
     setLoading(OrganizationContentStore.loading);
@@ -174,7 +189,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent className="text-white bg-black text-sm">
               <DropdownMenuItem>
-                <Icon icon="ic:baseline-open-in-full" className="text-white" />{" "}
+                <Icon icon="ic:baseline-open-in-full" className="text-white" />
                 Open
               </DropdownMenuItem>
               <DropdownMenuItem>
@@ -298,7 +313,10 @@ const OrganizationUIComponent: React.FC = observer(async () => {
                       </Button>
                     </DialogClose>
                     <DialogClose asChild>
-                      <Button className="bg-gray-100 text-black rounded-md py-2">
+                      <Button
+                        className="bg-gray-100 text-black rounded-md py-2"
+                        onClick={handleDeleteFolder}
+                      >
                         Folder Content
                       </Button>
                     </DialogClose>
