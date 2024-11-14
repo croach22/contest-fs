@@ -1,16 +1,23 @@
 "use client";
-import { fileDetails } from "@/app/dashboard/homepage/page";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { fileDetails, UPLOAD_STATUS } from "../file-uploader/fileUploader";
 
 export type PropTypes = {
-  allFiles: fileDetails[];
+  allFiles: fileDetails[]
+  onCancelUpload: (file: fileDetails) => void
+  setShowProgressBar: (flag: boolean) => void
 };
 function FileUploadingProgress(props: PropTypes) {
-  const { allFiles } = props;
+  const { allFiles, onCancelUpload, setShowProgressBar } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
-  const [currentFilter, setCurrentFilter] = useState<
-    "All" | "Completed" | "Skipped" | "Failed"
-  >("All");
+  const [filteredFiles, setFilteredFiles] = useState<fileDetails[]>(allFiles);
+  const [currentFilter, setCurrentFilter] = useState<UPLOAD_STATUS>("All");
+  useEffect(() => {
+    if (currentFilter === "All") {
+      setFilteredFiles([...allFiles]);
+    }
+  }, [allFiles, allFiles.length, currentFilter]);
+
   const filterButtons = [
     {
       id: 1,
@@ -18,6 +25,7 @@ function FileUploadingProgress(props: PropTypes) {
       filter: "All",
       onClick: () => {
         setCurrentFilter("All");
+        setFilteredFiles([...allFiles]);
       },
     },
     {
@@ -26,6 +34,9 @@ function FileUploadingProgress(props: PropTypes) {
       filter: "Completed",
       onClick: () => {
         setCurrentFilter("Completed");
+        setFilteredFiles(
+          [...allFiles].filter((file) => file.status === "Completed"),
+        );
       },
     },
     {
@@ -34,6 +45,9 @@ function FileUploadingProgress(props: PropTypes) {
       filter: "Skipped",
       onClick: () => {
         setCurrentFilter("Skipped");
+        setFilteredFiles(
+          [...allFiles].filter((file) => file.status === "Skipped"),
+        );
       },
     },
     {
@@ -42,12 +56,70 @@ function FileUploadingProgress(props: PropTypes) {
       filter: "Failed",
       onClick: () => {
         setCurrentFilter("Failed");
+        setFilteredFiles(
+          [...allFiles].filter((file) => file.status === "Failed"),
+        );
       },
     },
   ];
   const toggleAccordion = () => {
     setShowDetails(!showDetails);
   };
+
+  const handleCancelClik = (file: fileDetails) => {
+    onCancelUpload(file)
+  }
+
+  const getIcon = (fileDetails: fileDetails) => {
+    if (fileDetails.status === 'Completed') {
+      return (
+        <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        width="24"
+        height="24"
+        role="status"
+        focusable="false"
+        aria-label="Upload complete"
+      >
+        <path
+          d="M12 4c-5.159 0-8 2.841-8 8s2.841 8 8 8 8-2.841 8-8-2.841-8-8-8Zm0 14.5c-4.374 0-6.5-2.126-6.5-6.5 0-4.374 2.126-6.5 6.5-6.5 4.374 0 6.5 2.126 6.5 6.5 0 4.374-2.126 6.5-6.5 6.5Z"
+          fill="#bbb5ae"
+          vectorEffect="non-scaling-stroke"
+        ></path>
+        <path
+          d="m11 13.44-1.97-1.97-1.06 1.06L11 15.56l5.03-5.03-1.06-1.06L11 13.44Z"
+          fill="#bbb5ae"
+          vectorEffect="non-scaling-stroke"
+        ></path>
+      </svg>
+      )
+    }
+    if(fileDetails.status === 'Failed') {
+      return (
+        <svg
+        xmlns="http://www.w3.org/2000/svg"
+        height="24px"
+        viewBox="0 -960 960 960"
+        width="24px"
+        fill="#bbb5ae"
+            >
+                    <path d="m336-280 144-144 144 144 56-56-144-144 144-144-56-56-144 144-144-144-56 56 144 144-144 144 56 56ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
+        </svg>
+      )
+    }
+    return (
+      <svg
+      xmlns="http://www.w3.org/2000/svg"
+      height="20"
+      viewBox="0 -960 960 960"
+      width="20px"
+      fill="#bbb5ae"
+    >
+      <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
+    </svg>
+    )
+  }
   return (
     <React.Fragment>
       <div className="fixed right-4 bottom-4 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden">
@@ -77,7 +149,7 @@ function FileUploadingProgress(props: PropTypes) {
                     ></path>
                   </svg>
                 </button>
-                <button className="h-auto w-auto p-0 text-white">
+                <button onClick={() => setShowProgressBar(false)} className="h-auto w-auto p-0 text-white">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -110,121 +182,43 @@ function FileUploadingProgress(props: PropTypes) {
               ))}
             </div>
             <div className="max-h-52 overflow-auto custom-scroll">
-              {/* <div className="flex gap-2 px-4 py-2 items-center">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              width="24"
-              height="24"
-              role="status"
-              focusable="false"
-              aria-label="Upload complete"
-            >
-              <path
-                d="M12 4c-5.159 0-8 2.841-8 8s2.841 8 8 8 8-2.841 8-8-2.841-8-8-8Zm0 14.5c-4.374 0-6.5-2.126-6.5-6.5 0-4.374 2.126-6.5 6.5-6.5 4.374 0 6.5 2.126 6.5 6.5 0 4.374-2.126 6.5-6.5 6.5Z"
-                fill="#bbb5ae"
-                vectorEffect="non-scaling-stroke"
-              ></path>
-              <path
-                d="m11 13.44-1.97-1.97-1.06 1.06L11 15.56l5.03-5.03-1.06-1.06L11 13.44Z"
-                fill="#bbb5ae"
-                vectorEffect="non-scaling-stroke"
-              ></path>
-            </svg>
-            <div className="flex flex-col text-white flex-1">
-              <label className="text-xs mb-1">
-                <a href="">pexels-nicole-av…32392-2749481.jpg</a>
-              </label>
-              <div className="w-full bg-gray-200 mb-1 rounded-full h-1 dark:bg-gray-700">
-                <div
-                  className="bg-green-600 h-1 rounded-full"
-                  style={{
-                    width: "45%"
-                  }}
-                ></div>
-              </div>
-              <div className="flex w-full gap-2 items-center">
-                <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
-                  JPG
-                </span>
-                <span className="text-[10px] text-[#bbb5ae]">
-                  Uploaded to{" "}
-                  <a href="#" className="underline">
-                    Wallpapers
-                  </a>
-                </span>
-              </div>
-            </div>
-
-            <div className="flex gap-2 items-center">
-              <button className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto">
-                Cancel
-              </button>
-            </div>
-          </div> */}
-              {allFiles.map((file: fileDetails, index: number) => (
+              {filteredFiles.map((fileDetails: fileDetails, index: number) => (
                 <div key={index} className="flex gap-2 px-4 py-2 items-center">
-                  {/* <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                width="24"
-                height="24"
-                role="status"
-                focusable="false"
-                aria-label="Upload complete"
-              >
-                <path
-                  d="M12 4c-5.159 0-8 2.841-8 8s2.841 8 8 8 8-2.841 8-8-2.841-8-8-8Zm0 14.5c-4.374 0-6.5-2.126-6.5-6.5 0-4.374 2.126-6.5 6.5-6.5 4.374 0 6.5 2.126 6.5 6.5 0 4.374-2.126 6.5-6.5 6.5Z"
-                  fill="#bbb5ae"
-                  vectorEffect="non-scaling-stroke"
-                ></path>
-                <path
-                  d="m11 13.44-1.97-1.97-1.06 1.06L11 15.56l5.03-5.03-1.06-1.06L11 13.44Z"
-                  fill="#bbb5ae"
-                  vectorEffect="non-scaling-stroke"
-                ></path>
-              </svg> */}
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    height="20"
-                    viewBox="0 -960 960 960"
-                    width="20px"
-                    fill="#bbb5ae"
-                  >
-                    <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
-                  </svg>
+                  {
+                    getIcon(fileDetails)
+                  }
+
                   <div className="flex flex-col text-white flex-1">
                     <label className="text-xs mb-1">
-                      <a href="">{file.file.name}</a>
+                      <a href="">{fileDetails.file.name}</a>
                     </label>
                     <div className="w-full bg-gray-200 mb-1 rounded-full h-1 dark:bg-gray-700">
                       <div
-                        className="bg-green-600 h-1 rounded-full"
+                        className={`${fileDetails.status === 'Failed' ? 'bg-red-600' : 'bg-green-600'} h-1 rounded-full`}
                         style={{
-                          width: file.progress.toString() + "%",
+                          width: fileDetails.progress.toString() + "%",
                         }}
                       ></div>
                     </div>
                     <div className="flex w-full gap-2 items-center">
                       <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
-                        {file.file.name.split(".").pop()}
+                        {fileDetails.file.name.split(".").pop()}
                       </span>
                       <span className="text-[10px] text-[#bbb5ae]">
-                        Uploaded to{" "}
+                        {fileDetails.status === 'Completed' ? 'Uploaded ' : (fileDetails.status === 'Failed' ? 'Cancelled Uploading ' : 'Uploading ') } to{" "}
                         <a href="#" className="underline">
                           {"DYNAMIC ALBUM ID HERE"}
                         </a>
                       </span>
                     </div>
                   </div>
-                  {
-                    file.progress < 100 ?                  <div className="flex gap-2 items-center">
-                    <button className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto">
-                      Cancel
-                    </button>
-                  </div> : null
-                  }
-
+                  {fileDetails.progress < 100 && fileDetails.status !== 'Failed' ? (
+                    <div className="flex gap-2 items-center">
+                      <button onClick={() => handleCancelClik(fileDetails)} className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto">
+                        Cancel
+                      </button>
+                    </div>
+                  ) : null}
                 </div>
               ))}
             </div>
@@ -232,8 +226,8 @@ function FileUploadingProgress(props: PropTypes) {
         ) : null}
 
         <div className="p-2">
-          <div className="flex rounded-[8px] overflow-hidden bg-[#378a67] h-14 pr-4">
-            <div className="flex gap-2 bg-[#2a7253]">
+          <div className={`flex rounded-[8px] overflow-hidden ${allFiles.every(f => f.status !== 'Completed') ? 'bg-[#353b96]' : ( allFiles.every(f => f.status == 'Failed') ? 'bg-[#973737]' :'bg-[#378a67]')} h-14 pr-4`}>
+            <div className={`flex gap-2 bg-[#2a7253] ${allFiles.every(f => f.status !== 'Completed') ? 'bg-[#2a2f72]' : (allFiles.every(f => f.status == 'Failed') ? 'bg-[#722a2a]': 'bg-[#2a7253]')}`}>
               <span>
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -305,9 +299,14 @@ function FileUploadingProgress(props: PropTypes) {
             </div>
             <div className="flex-1 p-2">
               <span className="text-white text-xs font-semibold">
-                Upload successful!
+                {
+                  allFiles.every(f => f.status !== 'Completed') ? ( allFiles.every(f => f.status == 'Failed') ? 'Upload cancelled' :'Uploading your files') : 'Upload successful!'
+                }
               </span>
-              <p className="text-[10px] text-white">{allFiles.filter(f => f.progress > 99.99).length} of {allFiles.length} uploads complete</p>
+              <p className="text-[10px] text-white">
+                {allFiles.filter((f) => f.progress > 99.99).length} of{" "}
+                {allFiles.filter(f => f.status !== 'Failed').length} uploads complete
+              </p>
             </div>
             {!showDetails ? (
               <div className="flex gap-1">
@@ -332,7 +331,7 @@ function FileUploadingProgress(props: PropTypes) {
                     ></path>
                   </svg>
                 </button>
-                <button className="h-auto w-auto p-0 text-white">
+                <button className="h-auto test w-auto p-0 text-white">
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"

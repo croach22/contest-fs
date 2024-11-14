@@ -1,7 +1,6 @@
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
-import Link from "next/link";
 import Image from "next/image";
 import {
   DropdownMenu,
@@ -71,46 +70,46 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   const { makeProtectedApiCall } = useProtectedApiCall();
 
-  // useEffect(() => {
-  //   if (page === 1) {
-  //     handleFetchContent(page);
-  //   }
-  // }, [page]);
+  useEffect(() => {
+    if (page === 1) {
+      handleFetchContent(page);
+    }
+  }, [page]);
 
-  // useEffect(() => {
-  //   if (page > 1 && page <= totalPages) {
-  //     handleFetchContent(page);
-  //   }
-  // }, [page, totalPages]);
+  useEffect(() => {
+    if (page > 1 && page <= totalPages) {
+      handleFetchContent(page);
+    }
+  }, [page, totalPages]);
 
-  // const handleFetchContent = async (pageNumber: number) => {
-  //   setLoading(true);
-  //   await getAllOrganizationContent(
-  //     makeProtectedApiCall,
-  //     "25cc35e2-eb1c-4ac8-906b-3a70462c3866",
-  //     pageNumber,
-  //     10,
-  //     "new",
-  //     (response) => {
-  //       const { results, pagination } = response;
-  //       setTotalContentLength(pagination?.totalHits);
-  //       setOrganizationContent((prevContent) => [...prevContent, ...results]);
-  //       setTotalPages(pagination.totalPages);
-  //       setHasMore(pageNumber < pagination.totalPages);
+  const handleFetchContent = async (pageNumber: number) => {
+    setLoading(true);
+    await getAllOrganizationContent(
+      makeProtectedApiCall,
+      "25cc35e2-eb1c-4ac8-906b-3a70462c3866",
+      pageNumber,
+      10,
+      "new",
+      (response) => {
+        const { results, pagination } = response;
+        setTotalContentLength(pagination?.totalHits);
+        setOrganizationContent((prevContent) => [...prevContent, ...results]);
+        setTotalPages(pagination.totalPages);
+        setHasMore(pageNumber < pagination.totalPages);
 
-  //       // Sync MobX store with local state
-  //       OrganizationContentStore.appendOrganizationContent(results);
-  //       OrganizationContentStore.setTotalPages(pagination.totalPages);
-  //       OrganizationContentStore.setTotalContentLength(pagination.totalHits);
-  //       OrganizationContentStore.setHasMore(pageNumber < pagination.totalPages);
-  //       OrganizationContentStore.setLoading(false);
-  //       setLoading(false);
-  //     },
-  //     (error) => {
-  //       console.error("Failed to fetch content:", error);
-  //     },
-  //   );
-  // };
+        // Sync MobX store with local state
+        OrganizationContentStore.appendOrganizationContent(results);
+        OrganizationContentStore.setTotalPages(pagination.totalPages);
+        OrganizationContentStore.setTotalContentLength(pagination.totalHits);
+        OrganizationContentStore.setHasMore(pageNumber < pagination.totalPages);
+        OrganizationContentStore.setLoading(false);
+        setLoading(false);
+      },
+      (error) => {
+        console.error("Failed to fetch content:", error);
+      },
+    );
+  };
 
   useEffect(() => {
     setLoading(OrganizationContentStore.loading);

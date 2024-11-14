@@ -7,72 +7,114 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 
+export type UPLOAD_STATUS = "All" | "Completed" | "Skipped" | "Failed";
+export type fileDetails = {
+  id: string;
+  file: File;
+  progress: number;
+  status: UPLOAD_STATUS;
+  xhr?: XMLHttpRequest;
+};
 
-export type fileDetails = { id: string; file: File; progress: number };
 const FileUploader: React.FC = () => {
   const { getToken } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
   const handleClick = () => {
     fileInputRef?.current?.click();
   };
   const [filesForUpload, setFilesForUpload] = useState<fileDetails[]>([]);
+
+  const handleCancelClik = (fileDetails: fileDetails) => {
+    fileDetails.xhr?.abort()
+    setFilesForUpload(
+      filesForUpload.map((file: fileDetails) => {
+        if (file.id === fileDetails.id) {
+          file.status = "Failed";
+          return file;
+        }
+        return file;
+      }),
+    );
+  };
   const uploadFileAndTrackProgress = async (
     fileDetails: fileDetails,
     presignedUrl: string,
   ) => {
-    return new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("PUT", presignedUrl, true);
-      xhr.setRequestHeader("Content-Type", fileDetails.file.type);
+    if (fileDetails.status === "All") {
+      setShowProgressBar(true)
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        fileDetails.xhr = xhr
+        xhr.open("PUT", presignedUrl, true);
+        xhr.setRequestHeader("Content-Type", fileDetails.file.type);
 
-      // Track upload progress
-      xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-          const progress = (event.loaded / event.total) * 100;
-          setFilesForUpload((prevFiles) =>
-            prevFiles.map((previousDetails) =>
-              previousDetails.id === fileDetails.id ? { ...previousDetails, progress } : previousDetails
-            )
-          );
-          console.log(`Upload progress: ${progress.toFixed(2)}%`);
-          // You can update progress in your state here to show in the UI
-        }
-      };
+        // Track upload progress
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const progress = (event.loaded / event.total) * 100;
+            const status: UPLOAD_STATUS =
+              progress.toFixed(2) == "100" ? "Completed" : "All";
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((previousDetails) =>
+                previousDetails.id === fileDetails.id
+                  ? { ...previousDetails, progress, status }
+                  : previousDetails,
+              ),
+            );
+          }
+        };
 
-      // Handle completion
-      xhr.onload = () => {
-        if (xhr.status === 200) {
-          resolve(xhr.responseText);
-        } else {
-          reject(new Error("Upload failed"));
-        }
-      };
+        // Handle completion
+        xhr.onload = () => {
+          if (xhr.status === 200) {
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((previousDetails) =>
+                previousDetails.id === fileDetails.id
+                  ? { ...previousDetails, status: "Completed" }
+                  : previousDetails,
+              ),
+            );
+            resolve(xhr.responseText);
+          } else {
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((previousDetails) =>
+                previousDetails.id === fileDetails.id
+                  ? { ...previousDetails, status: "Failed" }
+                  : previousDetails,
+              ),
+            );
+            reject(new Error("Upload failed"));
+          }
+        };
 
-      // Handle errors
-      xhr.onerror = () => reject(new Error("Upload error"));
-      xhr.ontimeout = () => reject(new Error("Upload timeout"));
+        // Handle errors
+        xhr.onerror = () => reject(new Error("Upload error"));
+        xhr.ontimeout = () => reject(new Error("Upload timeout"));
 
-      // Send the file
-      xhr.send(fileDetails.file);
-    });
+        // Send the file
+        xhr.send(fileDetails.file);
+      });
+    }
   };
   const uploadFile = async (file: File) => {
     const token = await getToken(); // TODO - Temp fix for getting latest token
-    console.log("access token from clerk =-?", token);
-    filesForUpload.map((f) => {
-      console.log("file =?", f)
-      const condition = f.file.name == file.name && f.progress != 100.00
-      console.log(condition)
-    }
-    )
-    const isDuplicate = filesForUpload.some((f) => f.file.name == file.name && f.progress != 100.00);
+    const isDuplicate = filesForUpload.some(
+      (f) => f.file.name == file.name && f.status === "All",
+    );
     if (!isDuplicate) {
-      const fileDetails = { id: uuid(), file, progress: 0 };
+      const fileDetails: fileDetails = {
+        id: uuid(),
+        file,
+        progress: 0,
+        status: file.size < MAX_FILE_SIZE ? "All" : "Failed",
+      };
+
       await getPresignedURL(
         file,
         token as string,
         async (response: { url: string }) => {
-          await uploadFileAndTrackProgress(fileDetails, response.url)
+          await uploadFileAndTrackProgress(fileDetails, response.url);
         },
       );
       setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
@@ -82,9 +124,7 @@ const FileUploader: React.FC = () => {
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
     event.preventDefault();
-    debugger
     const selectedFiles = event.target.files;
-    console.log("selected files =>", selectedFiles);
     if (selectedFiles !== null) {
       for (const file of selectedFiles) {
         if (selectedFiles !== null) {
@@ -92,6 +132,7 @@ const FileUploader: React.FC = () => {
         }
       }
     }
+    event.target.value = null as unknown as string;
   };
 
   return (
@@ -110,8 +151,12 @@ const FileUploader: React.FC = () => {
           multiple={true}
         />
       </div>
-      {filesForUpload.length > 0 ? (
-        <FileUploadingProgress allFiles={filesForUpload} />
+      {showProgressBar ? (
+        <FileUploadingProgress
+          allFiles={filesForUpload}
+          onCancelUpload= {handleCancelClik}
+          setShowProgressBar = {setShowProgressBar}
+        />
       ) : null}
     </>
   );
