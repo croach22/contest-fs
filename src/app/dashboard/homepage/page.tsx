@@ -138,6 +138,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
   useEffect(() => {
     albumsFolderStore.fetchAlbums("25cc35e2-eb1c-4ac8-906b-3a70462c3866");
   }, [albumsFolderStore]);
+  
 
   useEffect(() => {
     setLoading(OrganizationContentStore.loading);
