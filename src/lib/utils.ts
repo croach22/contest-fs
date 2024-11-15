@@ -164,3 +164,9 @@ export const formatTimeHours = (seconds: number) => {
     .toString()
     .padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
+
+export enum LoginType {
+  default,
+  signIn,
+  signUp
+}

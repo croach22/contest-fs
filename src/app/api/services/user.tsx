@@ -4,8 +4,9 @@ import handleProtectedApiCall from "../config/handleProtectedApiCall";
 export interface CreateUserType {
   first_name: string | null | undefined;
   last_name: string | null | undefined;
-  email: any;
-  phone_number: any;
+  email: string | null | undefined;
+  phone_number: string | null | undefined;
+  external_id: string | null | undefined;
 }
 
 export const createUser = async (

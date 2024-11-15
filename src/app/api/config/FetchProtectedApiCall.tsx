@@ -6,7 +6,7 @@ const fetchProtectedApiCall = async (
   requestBody: Record<string, unknown>,
 ) => {
   const headers: HeadersInit = new Headers();
-  const accessToken = await getCookie("__session");
+  const accessToken = localStorage.getItem("authToken");
 
   headers.append("Content-Type", "application/json");
   if (accessToken) {
