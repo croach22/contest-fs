@@ -4,7 +4,6 @@ import { v4 as uuid } from 'uuid'
 const INGEST_BUCKET = 'clik-media-content-staging'
 export const getPresignedURL = async <T extends { url: string }>(
   file: File,
-  token: string,
   successCallback: (callbackPayload: T) => Promise<void>
 ) => {
   const payload = {
@@ -20,7 +19,6 @@ export const getPresignedURL = async <T extends { url: string }>(
     `${API_PATHS.PRESIGNED_URL}`,
     'POST',
     payload,
-    token,
     (response) => {
       return successCallback(response);
     },

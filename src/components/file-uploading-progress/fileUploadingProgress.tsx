@@ -1,17 +1,19 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { fileDetails, UPLOAD_STATUS } from "../file-uploader/fileUploader";
+import { fileDetails } from "../file-uploader/fileUploader";
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 
 export type PropTypes = {
-  allFiles: fileDetails[]
-  onCancelUpload: (file: fileDetails) => void
-  setShowProgressBar: (flag: boolean) => void
+  allFiles: fileDetails[];
+  onCancelUpload: (file: fileDetails) => void;
+  setShowProgressBar: (flag: boolean) => void;
 };
+export type FileFilters = "All" | "Completed" | "Skipped" | "Failed";
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles, onCancelUpload, setShowProgressBar } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
   const [filteredFiles, setFilteredFiles] = useState<fileDetails[]>(allFiles);
-  const [currentFilter, setCurrentFilter] = useState<UPLOAD_STATUS>("All");
+  const [currentFilter, setCurrentFilter] = useState<FileFilters>("All");
   useEffect(() => {
     if (currentFilter === "All") {
       setFilteredFiles([...allFiles]);
@@ -35,7 +37,9 @@ function FileUploadingProgress(props: PropTypes) {
       onClick: () => {
         setCurrentFilter("Completed");
         setFilteredFiles(
-          [...allFiles].filter((file) => file.status === "Completed"),
+          [...allFiles].filter(
+            (file) => file.status === FILE_UPLOAD_STATUS.COMPLETED,
+          ),
         );
       },
     },
@@ -46,7 +50,9 @@ function FileUploadingProgress(props: PropTypes) {
       onClick: () => {
         setCurrentFilter("Skipped");
         setFilteredFiles(
-          [...allFiles].filter((file) => file.status === "Skipped"),
+          [...allFiles].filter(
+            (file) => file.status === FILE_UPLOAD_STATUS.FAILED,
+          ), //TODO - Need to add appropriate condition here
         );
       },
     },
@@ -57,7 +63,9 @@ function FileUploadingProgress(props: PropTypes) {
       onClick: () => {
         setCurrentFilter("Failed");
         setFilteredFiles(
-          [...allFiles].filter((file) => file.status === "Failed"),
+          [...allFiles].filter(
+            (file) => [FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(file.status),
+          ),
         );
       },
     },
@@ -67,62 +75,121 @@ function FileUploadingProgress(props: PropTypes) {
   };
 
   const handleCancelClik = (file: fileDetails) => {
-    onCancelUpload(file)
-  }
+    onCancelUpload(file);
+  };
 
   const getIcon = (fileDetails: fileDetails) => {
-    if (fileDetails.status === 'Completed') {
+    if (fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED) {
       return (
         <svg
-        viewBox="0 0 24 24"
-        fill="none"
-        width="24"
-        height="24"
-        role="status"
-        focusable="false"
-        aria-label="Upload complete"
-      >
-        <path
-          d="M12 4c-5.159 0-8 2.841-8 8s2.841 8 8 8 8-2.841 8-8-2.841-8-8-8Zm0 14.5c-4.374 0-6.5-2.126-6.5-6.5 0-4.374 2.126-6.5 6.5-6.5 4.374 0 6.5 2.126 6.5 6.5 0 4.374-2.126 6.5-6.5 6.5Z"
-          fill="#bbb5ae"
-          vectorEffect="non-scaling-stroke"
-        ></path>
-        <path
-          d="m11 13.44-1.97-1.97-1.06 1.06L11 15.56l5.03-5.03-1.06-1.06L11 13.44Z"
-          fill="#bbb5ae"
-          vectorEffect="non-scaling-stroke"
-        ></path>
-      </svg>
-      )
-    }
-    if(fileDetails.status === 'Failed') {
-      return (
-        <svg
-        xmlns="http://www.w3.org/2000/svg"
-        height="24px"
-        viewBox="0 -960 960 960"
-        width="24px"
-        fill="#bbb5ae"
-            >
-                    <path d="m336-280 144-144 144 144 56-56-144-144 144-144-56-56-144 144-144-144-56 56 144 144-144 144 56 56ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
+          viewBox="0 0 24 24"
+          fill="none"
+          width="24"
+          height="24"
+          role="status"
+          focusable="false"
+          aria-label="Upload complete"
+        >
+          <path
+            d="M12 4c-5.159 0-8 2.841-8 8s2.841 8 8 8 8-2.841 8-8-2.841-8-8-8Zm0 14.5c-4.374 0-6.5-2.126-6.5-6.5 0-4.374 2.126-6.5 6.5-6.5 4.374 0 6.5 2.126 6.5 6.5 0 4.374-2.126 6.5-6.5 6.5Z"
+            fill="#bbb5ae"
+            vectorEffect="non-scaling-stroke"
+          ></path>
+          <path
+            d="m11 13.44-1.97-1.97-1.06 1.06L11 15.56l5.03-5.03-1.06-1.06L11 13.44Z"
+            fill="#bbb5ae"
+            vectorEffect="non-scaling-stroke"
+          ></path>
         </svg>
-      )
+      );
+    }
+    if (fileDetails.status === FILE_UPLOAD_STATUS.FAILED) {
+      return (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          height="24px"
+          viewBox="0 -960 960 960"
+          width="24px"
+          fill="#bbb5ae"
+        >
+          <path d="m336-280 144-144 144 144 56-56-144-144 144-144-56-56-144 144-144-144-56 56 144 144-144 144 56 56ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
+        </svg>
+      );
     }
     return (
       <svg
-      xmlns="http://www.w3.org/2000/svg"
-      height="20"
-      viewBox="0 -960 960 960"
-      width="20px"
-      fill="#bbb5ae"
-    >
-      <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
-    </svg>
+        xmlns="http://www.w3.org/2000/svg"
+        height="20"
+        viewBox="0 -960 960 960"
+        width="20px"
+        fill="#bbb5ae"
+      >
+        <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
+      </svg>
+    );
+  };
+
+  const getProgressBarColor = (fileStatus: FILE_UPLOAD_STATUS) => {
+    return ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(fileStatus)
+      ? "bg-green-600"
+      : "bg-red-600";
+  };
+  const getCheckIconColor = () => {
+    if (
+      allFiles.some((file) =>
+        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED].includes(
+          file.status,
+        ),
+      )
     )
-  }
+      return "bg-[#353b96]";
+    if (
+      allFiles.every((file) =>
+        [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
+          file.status,
+        ),
+      )
+    )
+      return "bg-[#973737]";
+    if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
+      return "bg-[#378a67]";
+
+    const totalFiles = allFiles.length
+    const uploadedFiles = allFiles.filter(f => f.status === FILE_UPLOAD_STATUS.COMPLETED).length
+    const nonUploadedFiles = allFiles.filter(f => [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(f.status)).length
+    if (uploadedFiles + nonUploadedFiles === totalFiles) return 'bg-[#378a67]'
+    return "bg-[#353b96]";
+  };
+
+  const getBarColor = () => {
+    if (
+      allFiles.some((file) =>
+        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED].includes(
+          file.status,
+        ),
+      )
+    )
+      return "bg-[#2a2f72]";
+    if (
+      allFiles.every((file) =>
+        [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
+          file.status,
+        ),
+      )
+    )
+      return "bg-[#722a2a]";
+    if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
+      return "bg-[#2a7253]";
+
+    const totalFiles = allFiles.length
+    const uploadedFiles = allFiles.filter(f => f.status === FILE_UPLOAD_STATUS.COMPLETED).length
+    const nonUploadedFiles = allFiles.filter(f => [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(f.status)).length
+    if (uploadedFiles + nonUploadedFiles === totalFiles) return 'bg-[#2a7253]'
+    return "bg-[#2a2f72]";
+  };
   return (
     <React.Fragment>
-      <div className="fixed right-4 bottom-4 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden">
+      <div className="fixed right-4 bottom-4 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-10">
         {showDetails ? (
           <React.Fragment>
             <div className="flex items-center justify-between  py-3 px-4">
@@ -149,7 +216,10 @@ function FileUploadingProgress(props: PropTypes) {
                     ></path>
                   </svg>
                 </button>
-                <button onClick={() => setShowProgressBar(false)} className="h-auto w-auto p-0 text-white">
+                <button
+                  onClick={() => setShowProgressBar(false)}
+                  className="h-auto w-auto p-0 text-white"
+                >
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -184,9 +254,7 @@ function FileUploadingProgress(props: PropTypes) {
             <div className="max-h-52 overflow-auto custom-scroll">
               {filteredFiles.map((fileDetails: fileDetails, index: number) => (
                 <div key={index} className="flex gap-2 px-4 py-2 items-center">
-                  {
-                    getIcon(fileDetails)
-                  }
+                  {getIcon(fileDetails)}
 
                   <div className="flex flex-col text-white flex-1">
                     <label className="text-xs mb-1">
@@ -194,7 +262,7 @@ function FileUploadingProgress(props: PropTypes) {
                     </label>
                     <div className="w-full bg-gray-200 mb-1 rounded-full h-1 dark:bg-gray-700">
                       <div
-                        className={`${fileDetails.status === 'Failed' ? 'bg-red-600' : 'bg-green-600'} h-1 rounded-full`}
+                        className={`${getProgressBarColor(fileDetails.status)} h-1 rounded-full`}
                         style={{
                           width: fileDetails.progress.toString() + "%",
                         }}
@@ -205,16 +273,28 @@ function FileUploadingProgress(props: PropTypes) {
                         {fileDetails.file.name.split(".").pop()}
                       </span>
                       <span className="text-[10px] text-[#bbb5ae]">
-                        {fileDetails.status === 'Completed' ? 'Uploaded ' : (fileDetails.status === 'Failed' ? 'Cancelled Uploading ' : 'Uploading ') } to{" "}
+                        {fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
+                          ? "Uploaded "
+                          : [
+                                FILE_UPLOAD_STATUS.FAILED,
+                                FILE_UPLOAD_STATUS.CANCELLED,
+                              ].includes(fileDetails.status)
+                            ? "Cancelled Uploading "
+                            : "Uploading "}{" "}
+                        to{" "}
                         <a href="#" className="underline">
                           {"DYNAMIC ALBUM ID HERE"}
                         </a>
                       </span>
                     </div>
                   </div>
-                  {fileDetails.progress < 100 && fileDetails.status !== 'Failed' ? (
+                  {fileDetails.progress < 100 &&
+                  ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(fileDetails.status) ? (
                     <div className="flex gap-2 items-center">
-                      <button onClick={() => handleCancelClik(fileDetails)} className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto">
+                      <button
+                        onClick={() => handleCancelClik(fileDetails)}
+                        className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto"
+                      >
                         Cancel
                       </button>
                     </div>
@@ -226,86 +306,113 @@ function FileUploadingProgress(props: PropTypes) {
         ) : null}
 
         <div className="p-2">
-          <div className={`flex rounded-[8px] overflow-hidden ${allFiles.every(f => f.status !== 'Completed') ? 'bg-[#353b96]' : ( allFiles.every(f => f.status == 'Failed') ? 'bg-[#973737]' :'bg-[#378a67]')} h-14 pr-4`}>
-            <div className={`flex gap-2 bg-[#2a7253] ${allFiles.every(f => f.status !== 'Completed') ? 'bg-[#2a2f72]' : (allFiles.every(f => f.status == 'Failed') ? 'bg-[#722a2a]': 'bg-[#2a7253]')}`}>
+          <div
+            className={`flex rounded-[8px] overflow-hidden ${getBarColor()} h-14 pr-4`}
+          >
+            <div className={`flex gap-2 ${getCheckIconColor()}`}>
               <span>
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  xmlnsXlink="http://www.w3.org/1999/xlink"
-                  viewBox="0 0 64 64"
-                  width="64"
-                  height="64"
-                  preserveAspectRatio="xMidYMid meet"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    transform: "translate3d(0px, 0px, 0px)",
-                    contentVisibility: "visible",
-                  }}
-                >
-                  <defs>
-                    <clipPath id="__lottie_element_218">
-                      <rect width="64" height="64" x="0" y="0"></rect>
-                    </clipPath>
-                    <image xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAgCAYAAAABtRhCAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAJHpUWHRDcmVhdG9yAAAImXNMyU9KVXBMK0ktUnBNS0tNLikGAEF6Bs5qehXFAAABvklEQVRIibWWfXGDQBDF32UqAAeNg+KgVEGREAmtg0pAAhKoA+ogEi4OiILXPwKdzWOPXAh9M5khs3v729v72oAFkdwDqAFUAEoAzwnXE4AjgB5AF0KIS3E9UEWy53r1JKtcWPMASNVo/CCwHsCrk8e3KZmnCpeSvzu2nxDCfLYkW8luIPlFslgoiMYoxjGDxGrVsRaHI8kyF+SAyzGGVW0dosxsLwEOJDs7OgO6l5nGyVBJJgcpkWaaBTSJWlW6K6MMcGG5wDGGrV6zw2WHTepsdgBejO0E4BPA2/jLVWe+K0jifwvL64MfecdutaJsyJ3YB/Ntz2MTQhiwTlfjFJjScSVsplzgZnpKGUIIIWV7RDsAZ/O/+geGjXkGr2+QuDVNzmHn3Qb17TDZML2jD14Wq8+cwAqNa406y3YDoD53B3XQlmI11IH1npM+J6ugDmz23Fnn0oH2OWs6rplWaeCthzwBHbiwe3nZjd6YvK5hhEbO1dsgo5/XTsZsmAlWUNoKo5bztZrU8ZFjlSiXp8Wyr5mt1/5NoLvayXvAekGQ5MfmoBHm7d5phqt72BRM70XVJvevBSbbRaOsNuQXkXaQ8biMpyMAAAAASUVORK5CYII="></image>
-                    <clipPath id="__lottie_element_223">
-                      <path d="M0,0 L28,0 L28,32 L0,32z"></path>
-                    </clipPath>
-                  </defs>
-                  <g clipPath="url(#__lottie_element_218)">
-                    <g
-                      clipPath="url(#__lottie_element_223)"
-                      style={{ display: "block" }}
-                      transform="matrix(0.9563047289848328,-0.2923716902732849,0.2923716902732849,0.9563047289848328,13.933786392211914,-29.207672119140625)"
-                      opacity="1"
-                    >
+                {allFiles.some((f) =>
+                  [
+                    FILE_UPLOAD_STATUS.IN_PROGRESS,
+                    FILE_UPLOAD_STATUS.SCHEDULED,
+                  ].includes(f.status),
+                ) ? (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    height="52"
+                    viewBox="0 -960 960 960"
+                    width="48"
+                    fill="#bbb5ae"
+                  >
+                    <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
+                  </svg>
+                ) : (
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    xmlnsXlink="http://www.w3.org/1999/xlink"
+                    viewBox="0 0 64 64"
+                    width="64"
+                    height="64"
+                    preserveAspectRatio="xMidYMid meet"
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      transform: "translate3d(0px, 0px, 0px)",
+                      contentVisibility: "visible",
+                    }}
+                  >
+                    <defs>
+                      <clipPath id="__lottie_element_218">
+                        <rect width="64" height="64" x="0" y="0"></rect>
+                      </clipPath>
+                      <image xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAgCAYAAAABtRhCAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAJHpUWHRDcmVhdG9yAAAImXNMyU9KVXBMK0ktUnBNS0tNLikGAEF6Bs5qehXFAAABvklEQVRIibWWfXGDQBDF32UqAAeNg+KgVEGREAmtg0pAAhKoA+ogEi4OiILXPwKdzWOPXAh9M5khs3v729v72oAFkdwDqAFUAEoAzwnXE4AjgB5AF0KIS3E9UEWy53r1JKtcWPMASNVo/CCwHsCrk8e3KZmnCpeSvzu2nxDCfLYkW8luIPlFslgoiMYoxjGDxGrVsRaHI8kyF+SAyzGGVW0dosxsLwEOJDs7OgO6l5nGyVBJJgcpkWaaBTSJWlW6K6MMcGG5wDGGrV6zw2WHTepsdgBejO0E4BPA2/jLVWe+K0jifwvL64MfecdutaJsyJ3YB/Ntz2MTQhiwTlfjFJjScSVsplzgZnpKGUIIIWV7RDsAZ/O/+geGjXkGr2+QuDVNzmHn3Qb17TDZML2jD14Wq8+cwAqNa406y3YDoD53B3XQlmI11IH1npM+J6ugDmz23Fnn0oH2OWs6rplWaeCthzwBHbiwe3nZjd6YvK5hhEbO1dsgo5/XTsZsmAlWUNoKo5bztZrU8ZFjlSiXp8Wyr5mt1/5NoLvayXvAekGQ5MfmoBHm7d5phqt72BRM70XVJvevBSbbRaOsNuQXkXaQ8biMpyMAAAAASUVORK5CYII="></image>
+                      <clipPath id="__lottie_element_223">
+                        <path d="M0,0 L28,0 L28,32 L0,32z"></path>
+                      </clipPath>
+                    </defs>
+                    <g clipPath="url(#__lottie_element_218)">
+                      <g
+                        clipPath="url(#__lottie_element_223)"
+                        style={{ display: "block" }}
+                        transform="matrix(0.9563047289848328,-0.2923716902732849,0.2923716902732849,0.9563047289848328,13.933786392211914,-29.207672119140625)"
+                        opacity="1"
+                      >
+                        <g
+                          style={{ display: "block" }}
+                          transform="matrix(1,0,0,1,0,0)"
+                          opacity="1"
+                        >
+                          <image
+                            width="28px"
+                            height="32px"
+                            preserveAspectRatio="xMidYMid slice"
+                            xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAgCAYAAAABtRhCAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAJHpUWHRDcmVhdG9yAAAImXNMyU9KVXBMK0ktUnBNS0tNLikGAEF6Bs5qehXFAAABvklEQVRIibWWfXGDQBDF32UqAAeNg+KgVEGREAmtg0pAAhKoA+ogEi4OiILXPwKdzWOPXAh9M5khs3v729v72oAFkdwDqAFUAEoAzwnXE4AjgB5AF0KIS3E9UEWy53r1JKtcWPMASNVo/CCwHsCrk8e3KZmnCpeSvzu2nxDCfLYkW8luIPlFslgoiMYoxjGDxGrVsRaHI8kyF+SAyzGGVW0dosxsLwEOJDs7OgO6l5nGyVBJJgcpkWaaBTSJWlW6K6MMcGG5wDGGrV6zw2WHTepsdgBejO0E4BPA2/jLVWe+K0jifwvL64MfecdutaJsyJ3YB/Ntz2MTQhiwTlfjFJjScSVsplzgZnpKGUIIIWV7RDsAZ/O/+geGjXkGr2+QuDVNzmHn3Qb17TDZML2jD14Wq8+cwAqNa406y3YDoD53B3XQlmI11IH1npM+J6ugDmz23Fnn0oH2OWs6rplWaeCthzwBHbiwe3nZjd6YvK5hhEbO1dsgo5/XTsZsmAlWUNoKo5bztZrU8ZFjlSiXp8Wyr5mt1/5NoLvayXvAekGQ5MfmoBHm7d5phqt72BRM70XVJvevBSbbRaOsNuQXkXaQ8biMpyMAAAAASUVORK5CYII="
+                          ></image>
+                        </g>
+                      </g>
                       <g
                         style={{ display: "block" }}
-                        transform="matrix(1,0,0,1,0,0)"
+                        transform="matrix(1,0,0,1,9.24799919128418,13.726999282836914)"
                         opacity="1"
                       >
-                        <image
-                          width="28px"
-                          height="32px"
-                          preserveAspectRatio="xMidYMid slice"
-                          xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAgCAYAAAABtRhCAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAJHpUWHRDcmVhdG9yAAAImXNMyU9KVXBMK0ktUnBNS0tNLikGAEF6Bs5qehXFAAABvklEQVRIibWWfXGDQBDF32UqAAeNg+KgVEGREAmtg0pAAhKoA+ogEi4OiILXPwKdzWOPXAh9M5khs3v729v72oAFkdwDqAFUAEoAzwnXE4AjgB5AF0KIS3E9UEWy53r1JKtcWPMASNVo/CCwHsCrk8e3KZmnCpeSvzu2nxDCfLYkW8luIPlFslgoiMYoxjGDxGrVsRaHI8kyF+SAyzGGVW0dosxsLwEOJDs7OgO6l5nGyVBJJgcpkWaaBTSJWlW6K6MMcGG5wDGGrV6zw2WHTepsdgBejO0E4BPA2/jLVWe+K0jifwvL64MfecdutaJsyJ3YB/Ntz2MTQhiwTlfjFJjScSVsplzgZnpKGUIIIWV7RDsAZ/O/+geGjXkGr2+QuDVNzmHn3Qb17TDZML2jD14Wq8+cwAqNa406y3YDoD53B3XQlmI11IH1npM+J6ugDmz23Fnn0oH2OWs6rplWaeCthzwBHbiwe3nZjd6YvK5hhEbO1dsgo5/XTsZsmAlWUNoKo5bztZrU8ZFjlSiXp8Wyr5mt1/5NoLvayXvAekGQ5MfmoBHm7d5phqt72BRM70XVJvevBSbbRaOsNuQXkXaQ8biMpyMAAAAASUVORK5CYII="
-                        ></image>
+                        <g
+                          opacity="1"
+                          transform="matrix(1,0,0,1,22.75200080871582,18.273000717163086)"
+                        >
+                          <path
+                            strokeLinecap="butt"
+                            strokeLinejoin="miter"
+                            fillOpacity="0"
+                            strokeMiterlimit="10"
+                            stroke="rgb(255,255,255)"
+                            strokeOpacity="1"
+                            strokeWidth="4"
+                            d=" M-12.751999855041504,-0.7919999957084656 C-12.751999855041504,-0.7919999957084656 -3.671999931335449,8.27299976348877 -3.671999931335449,8.27299976348877 C-3.671999931335449,8.27299976348877 12.751999855041504,-8.27299976348877 12.751999855041504,-8.27299976348877"
+                          ></path>
+                        </g>
                       </g>
                     </g>
-                    <g
-                      style={{ display: "block" }}
-                      transform="matrix(1,0,0,1,9.24799919128418,13.726999282836914)"
-                      opacity="1"
-                    >
-                      <g
-                        opacity="1"
-                        transform="matrix(1,0,0,1,22.75200080871582,18.273000717163086)"
-                      >
-                        <path
-                          strokeLinecap="butt"
-                          strokeLinejoin="miter"
-                          fillOpacity="0"
-                          strokeMiterlimit="10"
-                          stroke="rgb(255,255,255)"
-                          strokeOpacity="1"
-                          strokeWidth="4"
-                          d=" M-12.751999855041504,-0.7919999957084656 C-12.751999855041504,-0.7919999957084656 -3.671999931335449,8.27299976348877 -3.671999931335449,8.27299976348877 C-3.671999931335449,8.27299976348877 12.751999855041504,-8.27299976348877 12.751999855041504,-8.27299976348877"
-                        ></path>
-                      </g>
-                    </g>
-                  </g>
-                </svg>
+                  </svg>
+                )}
               </span>
             </div>
             <div className="flex-1 p-2">
               <span className="text-white text-xs font-semibold">
-                {
-                  allFiles.every(f => f.status !== 'Completed') ? ( allFiles.every(f => f.status == 'Failed') ? 'Upload cancelled' :'Uploading your files') : 'Upload successful!'
-                }
+                {allFiles.every(
+                  (f) => f.status !== FILE_UPLOAD_STATUS.COMPLETED,
+                )
+                  ? allFiles.every((f) => [FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(f.status))
+                    ? "Upload cancelled"
+                    : "Uploading your files"
+                  : "Upload successful!"}
               </span>
               <p className="text-[10px] text-white">
                 {allFiles.filter((f) => f.progress > 99.99).length} of{" "}
-                {allFiles.filter(f => f.status !== 'Failed').length} uploads complete
+                {
+                  allFiles.filter((f) => f.status !== FILE_UPLOAD_STATUS.FAILED)
+                    .length
+                }{" "}
+                uploads complete
               </p>
             </div>
             {!showDetails ? (

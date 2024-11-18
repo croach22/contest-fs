@@ -2,22 +2,19 @@
 import React, { useRef, useState } from "react";
 import { getPresignedURL } from "@/lib/s3Utils";
 import { v4 as uuid } from "uuid";
-import { useAuth } from "@clerk/nextjs";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
-
-export type UPLOAD_STATUS = "All" | "Completed" | "Skipped" | "Failed";
 export type fileDetails = {
   id: string;
   file: File;
   progress: number;
-  status: UPLOAD_STATUS;
+  status: FILE_UPLOAD_STATUS;
   xhr?: XMLHttpRequest;
 };
 
 const FileUploader: React.FC = () => {
-  const { getToken } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
   const handleClick = () => {
@@ -30,7 +27,7 @@ const FileUploader: React.FC = () => {
     setFilesForUpload(
       filesForUpload.map((file: fileDetails) => {
         if (file.id === fileDetails.id) {
-          file.status = "Failed";
+          file.status = FILE_UPLOAD_STATUS.CANCELLED;
           return file;
         }
         return file;
@@ -41,7 +38,7 @@ const FileUploader: React.FC = () => {
     fileDetails: fileDetails,
     presignedUrl: string,
   ) => {
-    if (fileDetails.status === "All") {
+    if (fileDetails.status === FILE_UPLOAD_STATUS.SCHEDULED) {
       setShowProgressBar(true)
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
@@ -53,8 +50,8 @@ const FileUploader: React.FC = () => {
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
             const progress = (event.loaded / event.total) * 100;
-            const status: UPLOAD_STATUS =
-              progress.toFixed(2) == "100" ? "Completed" : "All";
+            const status: FILE_UPLOAD_STATUS =
+              progress.toFixed(2) == "100" ? FILE_UPLOAD_STATUS.COMPLETED : FILE_UPLOAD_STATUS.IN_PROGRESS;
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
@@ -71,7 +68,7 @@ const FileUploader: React.FC = () => {
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
-                  ? { ...previousDetails, status: "Completed" }
+                  ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
                   : previousDetails,
               ),
             );
@@ -80,7 +77,7 @@ const FileUploader: React.FC = () => {
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
-                  ? { ...previousDetails, status: "Failed" }
+                  ? { ...previousDetails, status: FILE_UPLOAD_STATUS.FAILED}
                   : previousDetails,
               ),
             );
@@ -98,21 +95,19 @@ const FileUploader: React.FC = () => {
     }
   };
   const uploadFile = async (file: File) => {
-    const token = await getToken(); // TODO - Temp fix for getting latest token
     const isDuplicate = filesForUpload.some(
-      (f) => f.file.name == file.name && f.status === "All",
+      (f) => f.file.name == file.name && ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(f.status),
     );
     if (!isDuplicate) {
       const fileDetails: fileDetails = {
         id: uuid(),
         file,
         progress: 0,
-        status: file.size < MAX_FILE_SIZE ? "All" : "Failed",
+        status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.FAILED,
       };
 
       await getPresignedURL(
         file,
-        token as string,
         async (response: { url: string }) => {
           await uploadFileAndTrackProgress(fileDetails, response.url);
         },
