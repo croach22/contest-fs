@@ -152,6 +152,10 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     );
   };
 
+  const handleUploadContent=()=>{
+    console.log("albumsFolderStore.selectedAlbumId", albumsFolderStore.selectedAlbumId);
+  }
+
   useEffect(() => {
     const fetchAlbumsData = async () => {
       if (!albumsFolderStore.selectedAlbumId) {
@@ -217,6 +221,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
             asChild
             className="border text-white rounded-md px-[16px] !py-[12px]"
             size="lg"
+            onClick={handleUploadContent}
           >
             <Link href="">
               <Icon icon="icon-park-outline:upload-two" className="text-lg" />
