@@ -21,19 +21,30 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { getAllOrganizationContent } from "@/app/api/services/search";
-import useProtectedApiCall from "@/hooks/useProtectedApiCall";
 import { useStore } from "@/context/StoreContext";
-import { formatDate, formatTime } from "@/lib/utils";
+import { formatDate, formatTime, LoginType } from "@/lib/utils";
 import Loader from "@/components/loader/page";
 import { observer } from "mobx-react-lite";
-const staticFolders = [
-  { id: 1, name: "Folder 1" },
-  { id: 2, name: "Folder 2" },
-  { id: 3, name: "Folder 3" },
-];
+import { useAuth, useUser } from "@clerk/nextjs";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { createUser } from "@/app/api/services/user";
+import VideoItem from "@/components/videoItem/page";
+import FolderItem from "@/components/folderItem/page";
+import CreateFolder from "@/components/createFolder/page";
 import FileUploader from "@/components/file-uploader/fileUploader";
-const OrganizationUIComponent: React.FC = observer(() => {
-  const { OrganizationContentStore } = useStore();
+const staticFolders = [
+  { id: 1, name: "click-gallery-1" },
+  { id: 2, name: "click-gallery-3" },
+  { id: 3, name: "click-jalpesh" },
+];
+
+const OrganizationUIComponent: React.FC = observer(async () => {
+  const { getToken } = useAuth();
+  const { OrganizationContentStore, AlbumsFolderStore, UserStore } =
+    useStore();
+
+  const { user } = useUser();
+
   const [page, setPage] = useState(OrganizationContentStore.page);
   const [loading, setLoading] = useState(OrganizationContentStore.loading);
   const [organizationContent, setOrganizationContent] = useState(
@@ -50,7 +61,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
     OrganizationContentStore.totalContentLength,
   );
   const observerRef = useRef<IntersectionObserver | null>(null);
-
   // Infinite scroll observer
   const lastAssetElementRef = useCallback(
     (node: HTMLDivElement) => {
@@ -68,7 +78,53 @@ const OrganizationUIComponent: React.FC = observer(() => {
     [loading, hasMore, page, OrganizationContentStore],
   );
 
-  const { makeProtectedApiCall } = useProtectedApiCall();
+  
+
+  const handleDeleteFolder = async () => {
+    if (selectedFolderId) {
+      albumsFolderStore.deleteAlbum(
+        selectedFolderId,
+        "org-Id",
+        () => {
+          albumsFolderStore.fetchAlbums("org- ID");
+          albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId); // || folder list ID
+        },
+        (err) => {
+          console.log("err", err);
+        },
+      );
+    }
+  };
+
+  const setAccessToken = async () => {
+    const template = 'ClikJWT'
+    const accessToken = await getToken({ template })
+    localStorage.setItem("authToken", accessToken!)
+  }
+
+  useEffect(() => {
+      setAccessToken()
+    
+    if (UserStore.isFrom === LoginType.signUp) {
+      createUser(
+        {
+          first_name: user?.firstName,
+          last_name: user?.lastName,
+          email: user?.emailAddresses[0].emailAddress,
+          phone_number: user?.phoneNumbers[0].phoneNumber,
+          external_id: user?.id,
+        },
+        (res) => {
+          console.log(res, "res");
+          UserStore.setIsFrom(LoginType.default);
+        },
+        (err) => {
+          console.log(err, "err");
+          UserStore.setIsFrom(LoginType.default);
+        },
+      );
+    }
+  }, []);
 
   useEffect(() => {
     if (page === 1) {
@@ -85,7 +141,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
   const handleFetchContent = async (pageNumber: number) => {
     setLoading(true);
     await getAllOrganizationContent(
-      makeProtectedApiCall,
       "25cc35e2-eb1c-4ac8-906b-3a70462c3866",
       pageNumber,
       10,
@@ -110,6 +165,9 @@ const OrganizationUIComponent: React.FC = observer(() => {
       },
     );
   };
+  useEffect(() => {
+    albumsFolderStore.fetchAlbums("25cc35e2-eb1c-4ac8-906b-3a70462c3866");
+  }, [albumsFolderStore]);
 
   useEffect(() => {
     setLoading(OrganizationContentStore.loading);
@@ -119,156 +177,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
     setSortOrder(OrganizationContentStore.sortOrder);
     setHasMore(OrganizationContentStore.hasMore);
   }, [OrganizationContentStore]);
-
-  // useEffect(()=>{
-  //   handleFetchContent()
-  // },[accessToken])
-
-  const VideoItem = React.forwardRef(({ asset, index }, ref) => {
-    return (
-      <div className={`relative cursor-pointer`}>
-        <div className="relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-md">
-          <Image
-            src={asset?.variants?.full?.url}
-            alt={asset.filename}
-            className="w-full h-full object-cover rounded-md"
-            width={100}
-            height={100}
-          />
-          <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
-            {formatTime(asset?.variants?.full?.width)}
-          </div>
-        </div>
-        <div className="absolute right-[0px] top-[10px]">
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <Icon
-                icon="ph:dots-three-vertical"
-                className="flex-shrink-0 cursor-pointer text-white text-xl"
-              />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="text-white bg-black">
-              <DropdownMenuItem>
-                <Icon icon="ic:baseline-open-in-full" className="text-white" />{" "}
-                Open
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Icon icon="bytesize:download" className="text-white" />{" "}
-                Download
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Icon icon="cil:pencil" /> Rename
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Icon icon="fluent:delete-20-regular" /> Delete Folder
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <div className="mt-2 flex justify-between items-center">
-          <p className="text-white truncate max-w-[70%] text-base">
-            {asset.filename}
-          </p>
-          <p className="text-gray-400 text-xs whitespace-nowrap">
-            {formatDate(asset?.created_time)}
-          </p>
-        </div>
-      </div>
-    );
-  });
-
-  const FolderItem = ({ folder }) => {
-    return (
-      <div
-        className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md py-4 pl-4 pr-2 text-base`}
-      >
-        <div className="flex gap-2 items-center cursor-pointer">
-          <Icon icon="mdi-light:folder" className="h-5 w-5 text-white" />
-          <div className="!truncate min-w-0 text-white">{folder.name}</div>
-        </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger>
-            <Icon
-              icon="ph:dots-three-vertical"
-              className="flex-shrink-0 cursor-pointer text-white text-xl"
-            />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent className="text-white bg-black flex flex-col">
-            <DropdownMenuItem asChild>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="ghost">Rename Folder</Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                  <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold mb-2">
-                      Rename Folder
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="mb-4">
-                    <input
-                      type="text"
-                      placeholder="New Folder"
-                      className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <DialogClose asChild>
-                      <Button
-                        variant="ghost"
-                        className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                      >
-                        Cancel
-                      </Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                      <Button className="bg-white text-black rounded-md py-2">
-                        Continue
-                      </Button>
-                    </DialogClose>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </DropdownMenuItem>
-
-            <DropdownMenuItem asChild>
-              <Dialog>
-                <DialogTrigger asChild>
-                  <Button variant="ghost">Delete Folder</Button>
-                </DialogTrigger>
-                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                  <DialogHeader>
-                    <DialogTitle className="text-lg font-semibold mb-2">
-                      Delete Folder
-                    </DialogTitle>
-                  </DialogHeader>
-                  <p className="mb-2 text-white">
-                    Are you sure you want to delete this folder? This action
-                    cannot be undone.
-                  </p>
-                  <div className="flex justify-end gap-2">
-                    <DialogClose asChild>
-                      <Button
-                        variant="ghost"
-                        className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                      >
-                        Cancel
-                      </Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                      <Button className="bg-gray-100 text-black rounded-md py-2">
-                        Folder Content
-                      </Button>
-                    </DialogClose>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    );
-  };
+  
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
@@ -312,48 +221,9 @@ const OrganizationUIComponent: React.FC = observer(() => {
       {/* Folder list */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
         {staticFolders.map((folder) => (
-          <FolderItem key={folder.id} folder={folder} />
+          <FolderItem key={folder.id} folder={folder} handleDeleteFolder={handleDeleteFolder}/>
         ))}
-        <Dialog>
-          <DialogTrigger asChild>
-            <button className="flex items-center gap-2 max-w-[238px] max-h-[52px] w-full bg-[#4B4B4B] rounded-md py-4 pl-4 pr-2 text-base text-white">
-              <Icon
-                icon="fluent:folder-add-28-regular"
-                className="h-5 w-5 text-white"
-              />
-              Create New Folder
-            </button>
-          </DialogTrigger>
-          <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-            <DialogHeader>
-              <DialogTitle className="text-left text-xl font-semibold mb-4">
-                Create a new folder
-              </DialogTitle>
-            </DialogHeader>
-            <div className="mb-6">
-              <input
-                type="text"
-                placeholder="New Folder"
-                className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
-              />
-            </div>
-            <div className="flex justify-end gap-2">
-              <DialogClose asChild>
-                <Button
-                  variant="ghost"
-                  className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                >
-                  Cancel
-                </Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button className="bg-white text-black rounded-md py-2">
-                  Continue
-                </Button>
-              </DialogClose>
-            </div>
-          </DialogContent>
-        </Dialog>
+       <CreateFolder isNew={true}/>
       </div>
 
       {/* Content grid */}
