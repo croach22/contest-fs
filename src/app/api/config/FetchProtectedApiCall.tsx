@@ -1,7 +1,5 @@
-import { getCookie } from "cookies-next";
 
-const fetchProtectedApiCall = async (
-  apiPath: string,
+const fetchProtectedApiCall = async (  apiPath: string,
   method: string,
   requestBody: Record<string, unknown>,
 ) => {

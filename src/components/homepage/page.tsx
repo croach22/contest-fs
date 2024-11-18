@@ -20,39 +20,25 @@ import {
 } from "../ui/dialog";
 import { usePathname } from "next/navigation";
 import { Folder, FolderAccordionProps } from "@/types/folder";
-import { useState } from "react";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import Image from "next/image";
 import { Input } from "../ui/input";
-
-const folders: Folder[] = [
-  {
-    id: 1797,
-    name: "click-gallery-1",
-    other_albums: [
-      {
-        id: 1824,
-        name: "jalpesh-dev",
-        other_albums: [{ id: 1827, name: "jalpesh-dev-1" }],
-      },
-      { id: 1822, name: "jal-1-children" },
-    ],
-  },
-  { id: 1819, name: "click-gallery-3" },
-  { id: 1794, name: "click-jalpesh" },
-];
+import CreateFolder from "../createFolder/page";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useEffect } from "react";
+import { useStore } from "@/context/StoreContext";
 
 const FolderAccordion: React.FC<FolderAccordionProps> = ({
   folder,
   nested,
 }) => {
+  const handleAccordionClick= (id:number) =>{
+    albumsFolderStore.setSelectedAlbumId(id)
+  }
   return (
     <Accordion type="multiple" className="w-full">
-      <AccordionItem value={String(folder.id)} className="w-full">
+      <AccordionItem value={String(folder.id)} className="w-full" onClick={()=>handleAccordionClick(folder.id)}>
         <AccordionTrigger
-          className={`flex items-center justify-between cursor-pointer ${
-            nested ? "ml-2" : "mb-0"
-          } py-2 px-2 hover:bg-[#393939] rounded-lg`}
+          className={`flex items-center justify-between cursor-pointer ${nested ? "ml-2" : "mb-0"
+            } py-2 px-2 hover:bg-[#393939] rounded-lg`}
         >
           <div className="flex items-center gap-2">
             <Icon
@@ -77,13 +63,32 @@ const FolderAccordion: React.FC<FolderAccordionProps> = ({
 };
 
 const renderFolders = (folders: Folder[], nested = false) => {
-  return folders?.map((folder) => (
+  return folders?.map((folder) => ( 
     <FolderAccordion folder={folder} nested={nested} key={folder.id} />
   ));
 };
 
 const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
+  const { UserStore } = useStore();
+  useEffect(() => {
+    if (!UserStore.user) {
+      UserStore.fetchUser();
+    }
+  }, [UserStore]);
+  useEffect(() => {
+    const fetchAlbums = async () => {
+      await albumsFolderStore.fetchAlbums(
+        UserStore.user?.user_organizations[0]?.organization_id
+      );
+    };
+    fetchAlbums();
+  }, [UserStore.user?.user_organizations[0]?.organization_id]);
+
+  useEffect(() => {
+    console.log("albumsFolderStore?.albums", albumsFolderStore?.albums.length);
+  }, [albumsFolderStore?.albums]);
+  
 
   const isHidden = () => {
     return pathname === "/dashboard/videoDetails";
@@ -107,36 +112,6 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
 };
 
 export const Sidebar = () => {
-  const [fileName, setFileName] = useState<string>("");
-
-  const handleSubmitCreateFile = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!fileName) {
-      alert("Filename should be not blank");
-    }
-    // will implement later
-    // const createAlbumRequestData = {
-    //   name: fileName,
-    //   // organization_id: userStore.organizationId,
-    //   // user_id: userStore.userId,
-    //   parent_album_id: albumsFolderStore.selectedAlbumId ? albumsFolderStore.selectedAlbumId : null,
-    // };
-
-    // albumsFolderStore.createAlbum(
-    //   createAlbumRequestData,
-    //   userStore.organizationId,
-    //   () => {
-    //     // fetchOrganizationContent(userStore.organizationId, page, sortOrder);
-    //     // if (userStore.organizationId) {
-    //     //   albumsFolderStore.fetchAlbums(userStore.organizationId);
-    //     // }
-    //     // albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId || folderListid)
-    //     // setFileName("");
-    //   },
-    //   () => console.log("err")
-    // );
-  };
-
   return (
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
       <div>
@@ -147,67 +122,18 @@ export const Sidebar = () => {
         </div>
         <Accordion type="multiple" className="w-full">
           <AccordionItem value="all-content" className="w-full">
-            <AccordionTrigger className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg">
+            <AccordionTrigger className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg" onClick={()=>{
+              albumsFolderStore.setSelectedAlbumId(null)
+              console.log("albumsFolderStore?.albums", albumsFolderStore?.albums.length);
+            }}>
               <div className="flex items-center gap-2.5">
                 <Icon icon="entypo:images" className="h-5 w-5 text-white" />
                 <span className="text-white text-sm">All Content</span>
               </div>
             </AccordionTrigger>
             <AccordionContent className="ml-6 mt-2">
-              {renderFolders(folders)}
-              <Dialog>
-                <DialogTrigger
-                  asChild
-                  className="hover:bg-[#393939] rounded-md p-2"
-                >
-                  <div className="flex items-center cursor-pointer">
-                    <Icon
-                      icon="mdi:plus"
-                      className="h-5 w-5 text-white mr-2 !font-extrabold"
-                    />
-                    <span className="text-white text-sm">
-                      Create new folder
-                    </span>
-                  </div>
-                </DialogTrigger>
-                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                  <DialogHeader>
-                    <DialogTitle className="text-left text-xl font-semibold mb-4">
-                      Create a new folder
-                    </DialogTitle>
-                  </DialogHeader>
-                  <form onSubmit={handleSubmitCreateFile}>
-                    <div className="mb-6">
-                      <input
-                        type="text"
-                        placeholder="New Folder"
-                        name="fileName"
-                        className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
-                        value={fileName}
-                        onChange={(e) => setFileName(e.target.value)}
-                      />
-                    </div>
-                    <div className="flex justify-end gap-2">
-                      <DialogClose asChild>
-                        <Button
-                          variant="ghost"
-                          className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                        >
-                          Cancel
-                        </Button>
-                      </DialogClose>
-                      <DialogClose asChild>
-                        <Button
-                          className="bg-white text-black rounded-md py-2"
-                          type="submit"
-                        >
-                          Continue
-                        </Button>
-                      </DialogClose>
-                    </div>
-                  </form>
-                </DialogContent>
-              </Dialog>
+              {renderFolders(albumsFolderStore?.albums)}
+              <CreateFolder isNew={true} />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
@@ -257,7 +183,7 @@ export const Sidebar = () => {
   );
 };
 
-export const Header = ({ isHidden }) => {
+export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
   return (
     <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-black">
       <header

@@ -28,6 +28,5 @@ export function initializeStore(): RootStore {
   if (!store) {
     store = new RootStore();
   }
-
   return store;
 }

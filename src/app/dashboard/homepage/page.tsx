@@ -2,12 +2,10 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import Link from "next/link";
-import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -15,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { getAllOrganizationContent } from "@/app/api/services/search";
 import { useStore } from "@/context/StoreContext";
-import {  LoginType } from "@/lib/utils";
+import { LoginType } from "@/lib/utils";
 import Loader from "@/components/loader/page";
 import { observer } from "mobx-react-lite";
 import { useAuth, useUser } from "@clerk/nextjs";
@@ -24,18 +22,11 @@ import { createUser } from "@/app/api/services/user";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem/page";
 import CreateFolder from "@/components/createFolder/page";
-const staticFolders = [
-  { id: 1, name: "click-gallery-1" },
-  { id: 2, name: "click-gallery-3" },
-  { id: 3, name: "click-jalpesh" },
-];
 
 const OrganizationUIComponent: React.FC = observer(async () => {
   const { getToken } = useAuth();
-  const { OrganizationContentStore, AlbumsFolderStore, UserStore } =
-    useStore();
-
   const { user } = useUser();
+  const { OrganizationContentStore, UserStore } = useStore();
 
   const [page, setPage] = useState(OrganizationContentStore.page);
   const [loading, setLoading] = useState(OrganizationContentStore.loading);
@@ -70,33 +61,36 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     [loading, hasMore, page, OrganizationContentStore],
   );
 
-  
-
-  const handleDeleteFolder = async () => {
-    if (selectedFolderId) {
-      albumsFolderStore.deleteAlbum(
-        selectedFolderId,
-        "org-Id",
-        () => {
-          albumsFolderStore.fetchAlbums("org- ID");
-          albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId); // || folder list ID
-        },
-        (err) => {
-          console.log("err", err);
-        },
-      );
-    }
-  };
-
-  const setAccessToken = async () => {
-    const template = 'ClikJWT'
-    const accessToken = await getToken({ template })
-    localStorage.setItem("authToken", accessToken!)
+  const handleDeleteFolder = async (folderId: number) => {
+    albumsFolderStore.deleteAlbum(
+      folderId,
+      UserStore.user?.user_organizations[0].organization_id,
+      () => {
+        albumsFolderStore.fetchAlbums(UserStore.user?.user_organizations[0].organization_id);
+        albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
+      },
+      () => { },
+    );
   }
 
+
+  const setAccessToken = async () => {
+    const template = "ClikJWT";
+    const accessToken = await getToken({ template });
+    localStorage.setItem("authToken", accessToken!);
+  };
+
   useEffect(() => {
-      setAccessToken()
-    
+    if (!UserStore.user) {
+      UserStore.fetchUser();
+    }
+    const userData = UserStore.user
+    localStorage.setItem("userData", userData)
+    // if()
+  }, [UserStore]);
+
+  useEffect(() => {
+    setAccessToken();
     if (UserStore.isFrom === LoginType.signUp) {
       createUser(
         {
@@ -122,18 +116,18 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     if (page === 1) {
       handleFetchContent(page);
     }
-  }, [page]);
+  }, [page,UserStore.user?.user_organizations]);
 
   useEffect(() => {
     if (page > 1 && page <= totalPages) {
       handleFetchContent(page);
     }
-  }, [page, totalPages]);
+  }, [page, totalPages,UserStore.user?.user_organizations]);
 
   const handleFetchContent = async (pageNumber: number) => {
     setLoading(true);
     await getAllOrganizationContent(
-      "25cc35e2-eb1c-4ac8-906b-3a70462c3866",
+      UserStore.user?.user_organizations[0].organization_id,
       pageNumber,
       10,
       "new",
@@ -152,14 +146,27 @@ const OrganizationUIComponent: React.FC = observer(async () => {
         OrganizationContentStore.setLoading(false);
         setLoading(false);
       },
-      (error) => {
-        console.error("Failed to fetch content:", error);
+      () => {
+        console.error("Failed to fetch content:");
       },
     );
   };
+
   useEffect(() => {
-    albumsFolderStore.fetchAlbums("25cc35e2-eb1c-4ac8-906b-3a70462c3866");
-  }, [albumsFolderStore]);
+    const fetchAlbumsData = async () => {
+      if (!albumsFolderStore.selectedAlbumId) {
+        await albumsFolderStore.fetchAlbums(
+          UserStore.user?.user_organizations[0].organization_id,
+        );
+      } else {
+        await albumsFolderStore.fetchAlbumsbyId(
+          albumsFolderStore.selectedAlbumId,
+        );
+      }
+    };
+
+    fetchAlbumsData().catch((err) => console.error("Error fetching albums:", err));
+  }, [albumsFolderStore.selectedAlbumId, UserStore.user]);
 
   useEffect(() => {
     setLoading(OrganizationContentStore.loading);
@@ -169,7 +176,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     setSortOrder(OrganizationContentStore.sortOrder);
     setHasMore(OrganizationContentStore.hasMore);
   }, [OrganizationContentStore]);
-  
+
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
@@ -221,10 +228,31 @@ const OrganizationUIComponent: React.FC = observer(async () => {
 
       {/* Folder list */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
-        {staticFolders.map((folder) => (
-          <FolderItem key={folder.id} folder={folder} handleDeleteFolder={handleDeleteFolder}/>
-        ))}
-       <CreateFolder isNew={true}/>
+        {albumsFolderStore.loading ? (
+          // Display a loader when loading is true
+          <div className="flex justify-center items-center col-span-full">
+            <div className="loader"><Loader /></div>
+          </div>
+        ) : (
+          albumsFolderStore.selectedAlbumId ? (
+            albumsFolderStore?.albumsbyID?.map((item) =>
+              item.other_albums.map((folder) => (
+                <FolderItem key={folder.id} folder={folder} />
+              ))
+            )
+          ) : (
+            albumsFolderStore.albums &&
+            albumsFolderStore.albums.length > 0 &&
+            albumsFolderStore.albums.map((folder) => (
+              <FolderItem
+                key={folder.id}
+                folder={folder}
+                handleDeleteFolder={() => handleDeleteFolder(folder.id)}
+              />
+            ))
+          )
+        )}
+        <CreateFolder isNew={true} isBgColor={true} />
       </div>
 
       {/* Content grid */}

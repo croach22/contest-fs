@@ -5,6 +5,7 @@ import getAlbum, {
   CreateAlbum,
   deleteAlbum,
   getAlbumById,
+  updateAlbum,
 } from "@/app/api/services/album";
 
 class AlbumsFolderStore {
@@ -12,6 +13,7 @@ class AlbumsFolderStore {
   loading = false;
   error: string | null = null;
   selectedAlbumId: number | null = null;
+  selectedFolderId:number | null = null;
   albumsbyID: Album[] = [];
 
   constructor() {
@@ -21,6 +23,10 @@ class AlbumsFolderStore {
   setSelectedAlbumId = (albumId: number) => {
     this.selectedAlbumId = albumId;
   };
+
+  setselectedFolderId = (folderId : number) => {
+    this.selectedFolderId = folderId
+  }
 
   fetchAlbums = async (organizationId: string | undefined) => {
     if (!organizationId) return;
@@ -79,34 +85,34 @@ class AlbumsFolderStore {
     }
   };
 
-  //   updateAlbum = async (
-  //     albumData: Partial<Album>,
-  //     onSuccess: () => void,
-  //     onError: () => void
-  //   ) => {
-  //     this.loading = true;
-  //     this.error = null;
+    updateAlbum = async (
+      albumData: Partial<Album>,
+      onSuccess: () => void,
+      onError: () => void
+    ) => {
+      this.loading = true;
+      this.error = null;
 
-  //     try {
-  //       await updateAlbum(
-  //         albumData,
-  //         () => {
-  //           onSuccess();
-  //         },
-  //         (err: string) => {
-  //           onError();
-  //         }
-  //       );
-  //     } catch (error) {
-  //       this.error = "An unexpected error occurred while updating the album";
-  //       console.error(
-  //         "An unexpected error occurred while updating the album:",
-  //         error
-  //       );
-  //     } finally {
-  //       this.loading = false;
-  //     }
-  //   };
+      try {
+        await updateAlbum(
+          albumData,
+          () => {
+            onSuccess();
+          },
+          (err: string) => {
+            onError();
+          }
+        );
+      } catch (error) {
+        this.error = "An unexpected error occurred while updating the album";
+        console.error(
+          "An unexpected error occurred while updating the album:",
+          error
+        );
+      } finally {
+        this.loading = false;
+      }
+    };
 
   deleteAlbum = async (
     albumId: number,

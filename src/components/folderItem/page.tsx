@@ -14,8 +14,15 @@ import {
     DialogTrigger,
   } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
+import CreateFolder from "../createFolder/page";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 
-const FolderItem = ({ folder, handleDeleteFolder }) => {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const FolderItem = ({ folder, handleDeleteFolder }:any) => {
+  const {name,id} = folder 
+  const handleSelectId =()=>{
+    albumsFolderStore.setselectedFolderId(folder.id)
+  }
     return (
       <div
         className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base`}
@@ -26,11 +33,11 @@ const FolderItem = ({ folder, handleDeleteFolder }) => {
             className="h-5 w-5 text-white"
           />
           <div className="text-white text-sm truncate max-w-[3rem] sm:max-w-[6rem] md:max-w-[8rem] lg:max-w-[12rem] font-medium">
-            {folder?.name}
+            {name}
           </div>
         </div>
         <DropdownMenu>
-          <DropdownMenuTrigger>
+          <DropdownMenuTrigger onClick={handleSelectId}>
             <Icon
               icon="entypo:dots-three-vertical"
               className="flex-shrink-0 cursor-pointer text-white text-base"
@@ -45,44 +52,7 @@ const FolderItem = ({ folder, handleDeleteFolder }) => {
               Open
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Dialog>
-                <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
-                  <Icon
-                    icon="fluent:edit-12-regular"
-                    className="text-white text-base"
-                  />{" "}
-                  Rename Folder
-                </DialogTrigger>
-                <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                  <DialogHeader>
-                    <DialogTitle className="text-xl font-semibold mb-2">
-                      Rename Folder
-                    </DialogTitle>
-                  </DialogHeader>
-                  <div className="mb-4">
-                    <input
-                      type="text"
-                      placeholder="New Folder"
-                      className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
-                    />
-                  </div>
-                  <div className="flex justify-end gap-2">
-                    <DialogClose asChild>
-                      <Button
-                        variant="ghost"
-                        className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                      >
-                        Cancel
-                      </Button>
-                    </DialogClose>
-                    <DialogClose asChild>
-                      <Button className="bg-white text-black rounded-md py-2">
-                        Continue
-                      </Button>
-                    </DialogClose>
-                  </div>
-                </DialogContent>
-              </Dialog>
+             <CreateFolder isNew={false} folderId={folder.id}/>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild>
@@ -113,7 +83,7 @@ const FolderItem = ({ folder, handleDeleteFolder }) => {
                     <DialogClose asChild>
                       <Button
                         className="bg-gray-100 text-black rounded-md py-2"
-                        onClick={handleDeleteFolder}
+                        onClick={()=>handleDeleteFolder(id)}
                       >
                         Folder Content
                       </Button>

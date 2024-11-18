@@ -22,3 +22,16 @@ export const createUser = async (
     failureCallback,
   );
 };
+
+export const getUser = async (
+  successCallback: <User>(callbackPayload: User) => void,
+  failureCallback: () => void
+) => {
+  await handleProtectedApiCall(
+    API_PATHS.USER,
+    "GET",
+    {},
+    successCallback,
+    failureCallback
+  );
+};
