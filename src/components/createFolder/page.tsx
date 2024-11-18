@@ -1,0 +1,135 @@
+import React, { useState } from "react";
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@iconify/react";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useStore } from "@/context/StoreContext";
+
+interface createFolderProps {
+    isNew?: boolean,
+    isBgColor?: boolean
+    folderId?: number
+}
+
+const CreateFolder = ({ isNew, isBgColor = false, folderId }: createFolderProps) => {
+    const [fileName, setFileName] = useState<string>("");
+    const { UserStore } = useStore();
+    const userData = UserStore.user
+    const handleSubmitFile = async (e: React.FormEvent) => {
+        e.preventDefault();
+
+        if (!fileName) {
+            alert("Filename should be not blank");
+        }
+        if (isNew && userData && !folderId) {
+            const createAlbumRequestData = {
+                name: fileName,
+                organization_id: userData?.user_organizations[0].organization_id,
+                user_id: userData?.id,
+                parent_album_id: albumsFolderStore.selectedAlbumId
+                    ? albumsFolderStore.selectedAlbumId
+                    : null,
+            };
+
+            albumsFolderStore.createAlbum(
+                createAlbumRequestData,
+                userData?.user_organizations[0].organization_id,
+                () => {
+                    albumsFolderStore.fetchAlbumsbyId(
+                        albumsFolderStore.selectedAlbumId || userData?.id,
+                    );
+                    albumsFolderStore.fetchAlbums(userData?.user_organizations[0].organization_id)
+                    setFileName("");
+                },
+                () => { setFileName("") },
+            );
+        } else {
+            const updateAlbumObject = albumsFolderStore.albums.find(
+                (folder) => folder.id === folderId,
+            );
+            if (!updateAlbumObject) return;
+
+            const updateAlbumRequestData = {
+                id: updateAlbumObject.id,
+                name: fileName,
+                event_id: updateAlbumObject.event_id,
+                user_id: updateAlbumObject.user_id,
+                organization_id: updateAlbumObject.organization_id,
+                parent_album_id: null,
+                child_albums: updateAlbumObject.child_albums || [],
+            };
+
+            albumsFolderStore.updateAlbum(
+                updateAlbumRequestData,
+                () => {
+                    setFileName("");
+                    albumsFolderStore.fetchAlbums(userData?.user_organizations[0].organization_id)
+                },
+                () => { setFileName("") }
+            );
+        }
+    };
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild className={`hover:bg-[#393939] rounded-md p-2 ${isBgColor ? "bg-[#393939]" : ""}`}>
+                <div className="flex items-center cursor-pointer">
+                    <Icon
+                        icon={isNew ? "mdi:plus" : "cil:pencil"}
+                        className="h-5 w-5 text-white mr-2 !font-extrabold"
+                    />
+                    <span className="text-white text-sm">
+                        {" "}
+                        {isNew ? "Create New Folder" : "Rename Folder"}
+                    </span>
+                </div>
+            </DialogTrigger>
+            <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                <DialogHeader>
+                    <DialogTitle className="text-left text-xl font-semibold mb-4">
+                        {isNew ? "Create New Folder" : "Rename Folder"}
+                    </DialogTitle>
+                </DialogHeader>
+                <form onSubmit={handleSubmitFile}>
+                    <div className="mb-6">
+                        <input
+                            type="text"
+                            placeholder={isNew ? "New folder" : "Rename folder"}
+                            name="fileName"
+                            className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
+                            value={fileName}
+                            onChange={(e) => setFileName(e.target.value)}
+                        />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                        <DialogClose asChild>
+                            <Button
+                                variant="ghost"
+                                className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                            >
+                                Cancel
+                            </Button>
+                        </DialogClose>
+                        <DialogClose asChild>
+                            <Button
+                                className="bg-white text-black rounded-md py-2"
+                                type="submit"
+                            >
+                                Continue
+                            </Button>
+                        </DialogClose>
+                    </div>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+};
+
+export default CreateFolder;

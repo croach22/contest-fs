@@ -1,5 +1,5 @@
 import React from "react";
-import HomePageLayout from "../components/homepage/page";
+import HomePageLayout from "../../components/homepage/page";
 
 interface LayoutProps {
   children: React.ReactNode;

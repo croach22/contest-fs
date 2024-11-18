@@ -1,11 +1,22 @@
-import { enableStaticRendering } from 'mobx-react-lite';
+import { enableStaticRendering } from "mobx-react-lite";
+import OrganizationContentStore from "./OrganizationContentStore";
+import AlbumsFolderStore from "./AlbumsFolderStore";
+import UserStore from "./UserStore";
+import ConfigStore from "./ConfigStore";
 
-const isServer = typeof window === 'undefined';
+const isServer = typeof window === "undefined";
 enableStaticRendering(isServer);
 
 export class RootStore {
-
+  UserStore: UserStore;
+  OrganizationContentStore: OrganizationContentStore;
+  AlbumsFolderStore: AlbumsFolderStore;
+  ConfigStore:ConfigStore;
   constructor() {
+    this.UserStore = new UserStore();
+    this.OrganizationContentStore = new OrganizationContentStore();
+    this.AlbumsFolderStore = new AlbumsFolderStore();
+    this.ConfigStore = new ConfigStore()
   }
 }
 
@@ -17,6 +28,5 @@ export function initializeStore(): RootStore {
   if (!store) {
     store = new RootStore();
   }
-
   return store;
 }
