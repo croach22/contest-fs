@@ -1,7 +1,7 @@
-export const BASE = "https://xwxa46jk58.execute-api.us-east-1.amazonaws.com";
-export const BASE_V2 = "https://staging.api-v2.clikphotos.app";
+import { configStore } from "@/store/ConfigStore";
+const BASE_V2=configStore.apiV2Server
 
-export const ENDPOINTS = {
+export const ENDPOINTS = {  
   SEARCH: "search",
   ALBUM: "albums",
   DOWNLOAD: "download",
