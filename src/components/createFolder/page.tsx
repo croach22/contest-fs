@@ -6,12 +6,12 @@ import {
     DialogHeader,
     DialogTitle,
     DialogTrigger,
-  } from "@/components/ui/dialog";
-  import { Button } from "@/components/ui/button";
-  import { Icon } from "@iconify/react";
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@iconify/react";
 
 
-const CreateFolder = ({isNew}) => {
+const CreateFolder = ({ isNew }) => {
     return <Dialog>
         <DialogTrigger asChild>
             <button className="flex items-center gap-2 max-w-[208px] max-h-[40px] w-full bg-[#4B4B4B] font-medium rounded-md py-4 pl-4 pr-2 text-sm text-white">
@@ -19,7 +19,7 @@ const CreateFolder = ({isNew}) => {
                     icon="fluent:folder-add-28-regular"
                     className="h-5 w-5 text-white"
                 />
-                {isNew ? "Create New Folder":"Rename Folder"}
+                {isNew ? "Create New Folder" : "Rename Folder"}
             </button>
         </DialogTrigger>
         <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
