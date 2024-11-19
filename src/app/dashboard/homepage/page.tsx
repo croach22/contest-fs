@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
@@ -66,13 +67,14 @@ const OrganizationUIComponent: React.FC = observer(async () => {
       folderId,
       UserStore.user?.user_organizations[0].organization_id,
       () => {
-        albumsFolderStore.fetchAlbums(UserStore.user?.user_organizations[0].organization_id);
+        albumsFolderStore.fetchAlbums(
+          UserStore.user?.user_organizations[0].organization_id,
+        );
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => { },
+      () => {},
     );
-  }
-
+  };
 
   const setAccessToken = async () => {
     const template = "ClikJWT";
@@ -84,8 +86,8 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     if (!UserStore.user) {
       UserStore.fetchUser();
     }
-    const userData = UserStore.user
-    localStorage.setItem("userData", userData)
+    const userData = UserStore.user;
+    localStorage.setItem("userData", userData);
     // if()
   }, [UserStore]);
 
@@ -100,11 +102,11 @@ const OrganizationUIComponent: React.FC = observer(async () => {
           phone_number: user?.phoneNumbers[0].phoneNumber,
           external_id: user?.id,
         },
-        (res) => {
+        (res:any) => {
           console.log(res, "res");
           UserStore.setIsFrom(LoginType.default);
         },
-        (err) => {
+        (err:any) => {
           console.log(err, "err");
           UserStore.setIsFrom(LoginType.default);
         },
@@ -116,13 +118,13 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     if (page === 1) {
       handleFetchContent(page);
     }
-  }, [page,UserStore.user?.user_organizations]);
+  }, [page, UserStore.user?.user_organizations]);
 
   useEffect(() => {
     if (page > 1 && page <= totalPages) {
       handleFetchContent(page);
     }
-  }, [page, totalPages,UserStore.user?.user_organizations]);
+  }, [page, totalPages, UserStore.user?.user_organizations]);
 
   const handleFetchContent = async (pageNumber: number) => {
     setLoading(true);
@@ -152,10 +154,6 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     );
   };
 
-  const handleUploadContent=()=>{
-    console.log("albumsFolderStore.selectedAlbumId", albumsFolderStore.selectedAlbumId);
-  }
-
   useEffect(() => {
     const fetchAlbumsData = async () => {
       if (!albumsFolderStore.selectedAlbumId) {
@@ -169,7 +167,9 @@ const OrganizationUIComponent: React.FC = observer(async () => {
       }
     };
 
-    fetchAlbumsData().catch((err) => console.error("Error fetching albums:", err));
+    fetchAlbumsData().catch((err) =>
+      console.error("Error fetching albums:", err),
+    );
   }, [albumsFolderStore.selectedAlbumId, UserStore.user]);
 
   useEffect(() => {
@@ -236,28 +236,28 @@ const OrganizationUIComponent: React.FC = observer(async () => {
         {albumsFolderStore.loading ? (
           // Display a loader when loading is true
           <div className="flex justify-center items-center col-span-full">
-            <div className="loader"><Loader /></div>
+            <div className="loader">
+              <Loader />
+            </div>
           </div>
-        ) : (
-          albumsFolderStore.selectedAlbumId ? (
-            albumsFolderStore?.albumsbyID?.map((item) =>
-              item.other_albums.map((folder) => (
-                <FolderItem key={folder.id} folder={folder} />
-              ))
-            )
-          ) : (
-            albumsFolderStore.albums &&
-            albumsFolderStore.albums.length > 0 &&
-            albumsFolderStore.albums.map((folder) => (
-              <FolderItem
-                key={folder.id}
-                folder={folder}
-                handleDeleteFolder={() => handleDeleteFolder(folder.id)}
-              />
-            ))
+        ) : albumsFolderStore.selectedAlbumId ? (
+          albumsFolderStore?.albumsbyID?.map((item) =>
+            item.other_albums.map((folder) => (
+              <FolderItem key={folder.id} folder={folder} />
+            )),
           )
+        ) : (
+          albumsFolderStore.albums &&
+          albumsFolderStore.albums.length > 0 &&
+          albumsFolderStore.albums.map((folder) => (
+            <FolderItem
+              key={folder.id}
+              folder={folder}
+              handleDeleteFolder={handleDeleteFolder}
+            />
+          ))
         )}
-        <CreateFolder isNew={true} isBgColor={true} />
+        <CreateFolder isNew={true} isBgColor={true} isRename={false} />
       </div>
 
       {/* Content grid */}

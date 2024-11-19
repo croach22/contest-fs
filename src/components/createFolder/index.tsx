@@ -16,9 +16,10 @@ interface createFolderProps {
     isNew?: boolean,
     isBgColor?: boolean
     folderId?: number
+    isRename?:boolean
 }
 
-const CreateFolder = ({ isNew, isBgColor = false, folderId }: createFolderProps) => {
+const CreateFolder = ({ isNew, isBgColor = false, folderId,isRename=false }: createFolderProps) => {
     const [fileName, setFileName] = useState<string>("");
     const { UserStore } = useStore();
     const userData = UserStore.user
@@ -27,8 +28,9 @@ const CreateFolder = ({ isNew, isBgColor = false, folderId }: createFolderProps)
 
         if (!fileName) {
             alert("Filename should be not blank");
+            return;
         }
-        if (isNew && userData && !folderId) {
+        if (isNew && userData && !folderId && !isRename) {
             const createAlbumRequestData = {
                 name: fileName,
                 organization_id: userData?.user_organizations[0].organization_id,

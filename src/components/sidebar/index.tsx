@@ -38,7 +38,7 @@ export const Sidebar = observer( () => {
             </AccordionTrigger>
             <AccordionContent className="ml-6 mt-2 accordionScrollar">
               {renderFolders(albumsFolderStore?.albums)}
-              <CreateFolder isNew={true} />
+              <CreateFolder isNew={true} isRename={false}/>
             </AccordionContent>
           </AccordionItem>
         </Accordion>
