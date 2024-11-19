@@ -14,14 +14,14 @@ import { Button } from "@/components/ui/button";
 import { getAllOrganizationContent } from "@/app/api/services/search";
 import { useStore } from "@/context/StoreContext";
 import { LoginType } from "@/lib/utils";
-import Loader from "@/components/loader/page";
+import Loader from "@/components/loader";
 import { observer } from "mobx-react-lite";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { createUser } from "@/app/api/services/user";
 import VideoItem from "@/components/videoItem/page";
-import FolderItem from "@/components/folderItem/page";
-import CreateFolder from "@/components/createFolder/page";
+import FolderItem from "@/components/folderItem";
+import CreateFolder from "@/components/createFolder";
 
 const OrganizationUIComponent: React.FC = observer(async () => {
   const { getToken } = useAuth();

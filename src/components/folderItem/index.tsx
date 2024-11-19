@@ -14,7 +14,7 @@ import {
     DialogTrigger,
   } from "@/components/ui/dialog";
   import { Button } from "@/components/ui/button";
-import CreateFolder from "../createFolder/page";
+import CreateFolder from "../createFolder";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

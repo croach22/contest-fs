@@ -6,7 +6,7 @@ import {
   formatTime,
   formatTimeSecond,
 } from "../../lib/utils";
-import Loader from "../loader/page";
+import Loader from "../loader";
 import Image from "next/image";
 import myImage from "../../app/assets/images/dummy-image.png"
 
