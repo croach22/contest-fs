@@ -25,9 +25,8 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
         onClick={() => handleAccordionClick(folder.id)}
       >
         <AccordionTrigger
-          className={`flex items-center justify-between cursor-pointer ${
-            nested ? "ml-2" : "mb-0"
-          } py-2 px-2 hover:bg-[#393939] rounded-lg`}
+          className={`flex items-center justify-between cursor-pointer ${nested ? "ml-2" : "mb-0"
+            } py-2 px-2 hover:bg-[#393939] rounded-lg`}
         >
           <div className="flex items-center gap-2">
             <Icon
@@ -39,14 +38,14 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
             </span>
           </div>
         </AccordionTrigger>
-        {folder.other_albums && folder.other_albums.length > 0 && (
-          <AccordionContent className="ml-2">
-            <div className="pl-2">
-              {renderFolders(folder.other_albums, true)}
-            </div>
-          </AccordionContent>
-        )}
       </AccordionItem>
+      {folder.other_albums && folder.other_albums.length > 0 && (
+        <AccordionContent className="ml-2">
+          <div className="pl-2">
+            {renderFolders(folder.other_albums, true)}
+          </div>
+        </AccordionContent>
+      )}
     </Accordion>
   );
 };

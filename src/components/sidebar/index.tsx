@@ -11,9 +11,14 @@ import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTr
 import ClikLogo from "../clicklogo";
 import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
+import { useEffect } from "react";
 
 export const Sidebar = () => {
-    
+
+  useEffect(() => {
+    console.log('albumsFolderStore?.albums', albumsFolderStore?.albums)
+  }, [])
+
   return (
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
       <div>
