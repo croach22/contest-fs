@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { ReactEventHandler, useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import Link from "next/link";
 import {
@@ -37,6 +37,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
   const [totalPages, setTotalPages] = useState(
     OrganizationContentStore.totalPages,
   );
+  const [lastSelectedVideoIndex, setLastSelectedVideoIndex] = useState(null);
   const [hasMore, setHasMore] = useState(OrganizationContentStore.hasMore);
   const [sortOrder, setSortOrder] = useState(
     OrganizationContentStore.sortOrder,
@@ -44,6 +45,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
   const [totalContentLength, setTotalContentLength] = useState<number | string>(
     OrganizationContentStore.totalContentLength,
   );
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const observerRef = useRef<IntersectionObserver | null>(null);
   // Infinite scroll observer
   const lastAssetElementRef = useCallback(
@@ -86,9 +88,6 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     if (!UserStore.user) {
       UserStore.fetchUser();
     }
-    const userData = UserStore.user;
-    localStorage.setItem("userData", userData);
-    // if()
   }, [UserStore]);
 
   useEffect(() => {
@@ -102,11 +101,11 @@ const OrganizationUIComponent: React.FC = observer(async () => {
           phone_number: user?.phoneNumbers[0].phoneNumber,
           external_id: user?.id,
         },
-        (res:any) => {
+        (res: any) => {
           console.log(res, "res");
           UserStore.setIsFrom(LoginType.default);
         },
-        (err:any) => {
+        (err: any) => {
           console.log(err, "err");
           UserStore.setIsFrom(LoginType.default);
         },
@@ -136,11 +135,9 @@ const OrganizationUIComponent: React.FC = observer(async () => {
       (response) => {
         const { results, pagination } = response;
         setTotalContentLength(pagination?.totalHits);
-        setOrganizationContent((prevContent) => [...prevContent, ...results]);
+        setOrganizationContent((prevContent) => [...results]);
         setTotalPages(pagination.totalPages);
         setHasMore(pageNumber < pagination.totalPages);
-
-        // Sync MobX store with local state
         OrganizationContentStore.appendOrganizationContent(results);
         OrganizationContentStore.setTotalPages(pagination.totalPages);
         OrganizationContentStore.setTotalContentLength(pagination.totalHits);
@@ -180,6 +177,25 @@ const OrganizationUIComponent: React.FC = observer(async () => {
     setSortOrder(OrganizationContentStore.sortOrder);
     setHasMore(OrganizationContentStore.hasMore);
   }, [OrganizationContentStore]);
+
+  const handleSelectItem = (id, index, event) => {
+    if (event.shiftKey && lastSelectedVideoIndex !== null) {
+      const start = Math.min(lastSelectedVideoIndex, index);
+      const end = Math.max(lastSelectedVideoIndex, index);
+      const rangeIds = organizationContent.slice(start, end + 1).map((item) => item.file_id);
+      console.log("first",rangeIds,lastSelectedVideoIndex,"last");
+      setSelectedIds((prevSelectedIds) => {
+        return [...new Set([...prevSelectedIds, ...rangeIds])];
+      });
+    } else if (event.ctrlKey || event.metaKey) {
+      setSelectedIds((prevSelectedIds) =>
+        prevSelectedIds.includes(id)
+          ? prevSelectedIds.filter((selectedId) => selectedId !== id) 
+          : [...prevSelectedIds, id] 
+      );
+      setLastSelectedVideoIndex(index); 
+    }
+  };
 
   return (
     <div className="container mx-auto bg-black">
@@ -221,7 +237,6 @@ const OrganizationUIComponent: React.FC = observer(async () => {
             asChild
             className="border text-white rounded-md px-[16px] !py-[12px]"
             size="lg"
-            onClick={handleUploadContent}
           >
             <Link href="">
               <Icon icon="icon-park-outline:upload-two" className="text-lg" />
@@ -234,7 +249,6 @@ const OrganizationUIComponent: React.FC = observer(async () => {
       {/* Folder list */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
         {albumsFolderStore.loading ? (
-          // Display a loader when loading is true
           <div className="flex justify-center items-center col-span-full">
             <div className="loader">
               <Loader />
@@ -269,7 +283,12 @@ const OrganizationUIComponent: React.FC = observer(async () => {
             <VideoItem
               key={asset.file_id}
               asset={asset}
+              selectedIds={selectedIds}
+              // assets={organizationContent}
+              // selectedIndex={lastSelectedVideoIndex}
+              // setSelectedIndex={setLastSelectedVideoIndex}
               index={index}
+              handleClick={(event : ReactEventHandler)=>handleSelectItem(asset.file_id,index,event)}
               ref={
                 index === organizationContent.length - 1
                   ? lastAssetElementRef
