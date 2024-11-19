@@ -23,7 +23,7 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
         )}
         <Input
           className="border border-[#9B9B9B] !placeholder:[#94A3B8] text-[#94A3B8]"
-          placeholder="2345 items to search"
+          placeholder="Type to search..."
         />
         <Button className="rounded-md bg-white px-[24px] !py-[10px]" size="lg">
           Search

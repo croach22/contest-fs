@@ -83,3 +83,12 @@ body {
 .main-content::-webkit-scrollbar {
   display: none !important;
 }
+.accordionScrollar{
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.accordionScrollar::-webkit-scrollbar {
+  display: none;
+}
