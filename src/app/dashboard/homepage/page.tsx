@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -23,6 +24,7 @@ import { createUser } from "@/app/api/services/user";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
 import CreateFolder from "@/components/createFolder";
+import FileUploader from "@/components/file-uploader/fileUploader";
 
 const OrganizationUIComponent: React.FC = observer(async () => {
   const { getToken } = useAuth();
@@ -72,7 +74,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
         );
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => {},
+      () => { },
     );
   };
 
@@ -102,11 +104,11 @@ const OrganizationUIComponent: React.FC = observer(async () => {
           phone_number: user?.phoneNumbers[0].phoneNumber,
           external_id: user?.id,
         },
-        (res:any) => {
+        (res: any) => {
           console.log(res, "res");
           UserStore.setIsFrom(LoginType.default);
         },
-        (err:any) => {
+        (err: any) => {
           console.log(err, "err");
           UserStore.setIsFrom(LoginType.default);
         },
@@ -217,17 +219,7 @@ const OrganizationUIComponent: React.FC = observer(async () => {
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            asChild
-            className="border text-white rounded-md px-[16px] !py-[12px]"
-            size="lg"
-            onClick={handleUploadContent}
-          >
-            <Link href="">
-              <Icon icon="icon-park-outline:upload-two" className="text-lg" />
-              Upload Content
-            </Link>
-          </Button>
+          <FileUploader />
         </div>
       </div>
 

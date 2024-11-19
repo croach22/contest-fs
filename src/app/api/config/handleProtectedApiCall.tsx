@@ -1,5 +1,4 @@
-import fetchProtectedApiCall from "./fetchProtectedApiCall";
-
+import fetchProtectedApiCall from "./FetchProtectedApiCall";
 const handleProtectedApiCall = async (
   apiPath: string,
   method: string,

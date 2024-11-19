@@ -13,7 +13,7 @@ class AlbumsFolderStore {
   loading = false;
   error: string | null = null;
   selectedAlbumId: number | null = null;
-  selectedFolderId:number | null = null;
+  selectedFolderId: number | null = null;
   albumsbyID: Album[] = [];
 
   constructor() {
@@ -24,7 +24,7 @@ class AlbumsFolderStore {
     this.selectedAlbumId = albumId;
   };
 
-  setselectedFolderId = (folderId : number) => {
+  setselectedFolderId = (folderId: number) => {
     this.selectedFolderId = folderId
   }
 
@@ -85,34 +85,34 @@ class AlbumsFolderStore {
     }
   };
 
-    updateAlbum = async (
-      albumData: Partial<Album>,
-      onSuccess: () => void,
-      onError: () => void
-    ) => {
-      this.loading = true;
-      this.error = null;
+  updateAlbum = async (
+    albumData: Partial<Album>,
+    onSuccess: () => void,
+    onError: () => void
+  ) => {
+    this.loading = true;
+    this.error = null;
 
-      try {
-        await updateAlbum(
-          albumData,
-          () => {
-            onSuccess();
-          },
-          (err: string) => {
-            onError();
-          }
-        );
-      } catch (error) {
-        this.error = "An unexpected error occurred while updating the album";
-        console.error(
-          "An unexpected error occurred while updating the album:",
-          error
-        );
-      } finally {
-        this.loading = false;
-      }
-    };
+    try {
+      await updateAlbum(
+        albumData,
+        () => {
+          onSuccess();
+        },
+        (err: string) => {
+          onError();
+        }
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while updating the album";
+      console.error(
+        "An unexpected error occurred while updating the album:",
+        error
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
 
   deleteAlbum = async (
     albumId: number,
@@ -145,7 +145,7 @@ class AlbumsFolderStore {
     }
   };
 
-  fetchAlbumsbyId = async (albumId: number) => {
+  fetchAlbumsbyId = async (albumId: number | null) => {
     if (!albumId) return;
     this.loading = true;
     this.error = null;
