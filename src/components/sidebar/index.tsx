@@ -22,13 +22,10 @@ import { observer } from "mobx-react-lite";
 import { Button } from "../ui/button";
 import Link from "next/link";
 import Image from "next/image";
-import PodTeam from "../../app/assets/images/pod-team.svg"
 import { useUser } from "@clerk/nextjs";
 
 export const Sidebar = observer(() => {
-
-const {user}=useUser()
-console.log("🚀 ~ Sidebar ~ user:", user?.organizationMemberships[0])
+  const { user } = useUser();
 
   return (
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
@@ -60,18 +57,31 @@ console.log("🚀 ~ Sidebar ~ user:", user?.organizationMemberships[0])
         </Accordion>
       </div>
       <div>
-      <Link href="/organization-profile">
-          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
-            <Image
-              src={PodTeam}
-              alt="Logout Icon"
-              width={20}
-              height={20}
-              className="mr-3 text-white"
-            />
-            <span className="text-sm text-white">Pod Team</span>
-          </div>
-        </Link>
+        {user?.organizationMemberships?.length > 0 ? (
+          <Link href="/organization-profile">
+            <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+              <Image
+                src={
+                  user && user?.organizationMemberships[0].organization.imageUrl
+                }
+                alt="profile"
+                width={20}
+                height={20}
+                className="mr-3 text-white"
+              />
+              <span className="text-sm text-white">
+                {user?.organizationMemberships[0].organization.name}
+              </span>
+            </div>
+          </Link>
+        ) : (
+          <Link href="/create-organization">
+            <div className="flex items-center gap-2 cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+              <Icon icon="mdi:plus" className="h-5 w-5 text-white" />
+              <span className="text-sm text-white">Create Organization</span>
+            </div>
+          </Link>
+        )}
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex items-center cursor-pointer mb-8 ml-2">
