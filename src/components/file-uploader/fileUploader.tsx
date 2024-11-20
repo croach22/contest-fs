@@ -6,6 +6,7 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
+
 export type fileDetails = {
   id: string;
   file: File;
@@ -41,8 +42,8 @@ const FileUploader: React.FC = () => {
     fileDetails: fileDetails,
     presignedUrl: string,
   ) => {
+    setShowProgressBar(true)
     if (fileDetails.status === FILE_UPLOAD_STATUS.SCHEDULED) {
-      setShowProgressBar(true)
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         fileDetails.xhr = xhr
@@ -106,7 +107,7 @@ const FileUploader: React.FC = () => {
         id: uuid(),
         file,
         progress: 0,
-        status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.FAILED,
+        status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.CANCELLED,
       };
 
       console.log("album id: ", albumsFolderStore.selectedAlbumId, user?.id);

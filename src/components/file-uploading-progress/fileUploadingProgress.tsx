@@ -51,8 +51,8 @@ function FileUploadingProgress(props: PropTypes) {
         setCurrentFilter("Skipped");
         setFilteredFiles(
           [...allFiles].filter(
-            (file) => file.status === FILE_UPLOAD_STATUS.FAILED,
-          ), //TODO - Need to add appropriate condition here
+            (file) => [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(file.status),
+          ),
         );
       },
     },
@@ -64,7 +64,7 @@ function FileUploadingProgress(props: PropTypes) {
         setCurrentFilter("Failed");
         setFilteredFiles(
           [...allFiles].filter(
-            (file) => [FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(file.status),
+            (file) => [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
           ),
         );
       },
