@@ -20,8 +20,16 @@ import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
 import { observer } from "mobx-react-lite";
 import { Button } from "../ui/button";
+import Link from "next/link";
+import Image from "next/image";
+import PodTeam from "../../app/assets/images/pod-team.svg"
+import { useUser } from "@clerk/nextjs";
 
 export const Sidebar = observer(() => {
+
+const {user}=useUser()
+console.log("🚀 ~ Sidebar ~ user:", user?.organizationMemberships[0])
+
   return (
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
       <div>
@@ -52,6 +60,18 @@ export const Sidebar = observer(() => {
         </Accordion>
       </div>
       <div>
+      <Link href="/organization-profile">
+          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+            <Image
+              src={PodTeam}
+              alt="Logout Icon"
+              width={20}
+              height={20}
+              className="mr-3 text-white"
+            />
+            <span className="text-sm text-white">Pod Team</span>
+          </div>
+        </Link>
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex items-center cursor-pointer mb-8 ml-2">
