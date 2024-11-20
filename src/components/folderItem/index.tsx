@@ -26,6 +26,11 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   return (
     <div
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base`}
+      onDoubleClick={()=>{
+        albumsFolderStore.setSelectedAlbumId(folder.id);
+        albumsFolderStore.setselectedFolderId(folder.id);
+        albumsFolderStore.setSelectedFolderName(name);
+      }}
     >
       <div className="flex gap-2 items-center cursor-pointer w-full">
         <Icon
