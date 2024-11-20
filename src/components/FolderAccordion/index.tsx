@@ -13,44 +13,43 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
   nested,
 }) => {
-  const handleAccordionClick = (id: number) => {
+  const handleAccordionClick = (id: number, folderName: string) => {
     albumsFolderStore.setSelectedAlbumId(id);
+    albumsFolderStore.setSelectedFolderName(folderName);
+    albumsFolderStore.setselectedFolderId(id);
   };
 
   return (
     <Accordion type="multiple" className="w-full">
-    <AccordionItem
-      value={String(folder.id)}
-      className="w-full"
-    >
-      <AccordionTrigger
-        className={`flex items-center justify-between cursor-pointer ${
-          nested ? "ml-0" : "mb-0"
-        } py-2 px-2 hover:bg-[#393939] rounded-lg`}
-        onClick={(e) => {
-          e.stopPropagation();
-          handleAccordionClick(folder.id);
-        }}
-      >
-        <div className="flex items-center gap-2">
-          <Icon
-            icon="material-symbols:folder-outline"
-            className="h-5 w-5 text-white"
-          />
-          <span className="text-white text-base truncate max-w-[3rem] sm:max-w-[6rem] md:max-w-[8rem] lg:max-w-[12rem]">
-            {folder.name}
-          </span>
-        </div>
-      </AccordionTrigger>
-      {folder.other_albums && folder.other_albums.length > 0 && (
-        <AccordionContent className="ml-4">
-          <div className="pl-2">
-            {renderFolders(folder.other_albums, true)}
+      <AccordionItem value={String(folder.id)} className="w-full">
+        <AccordionTrigger
+          className={`flex items-center justify-between cursor-pointer ${
+            nested ? "ml-0" : "mb-0"
+          } py-2 px-2 hover:bg-[#393939] rounded-lg`}
+          onClick={(e) => {
+            e.stopPropagation();
+            handleAccordionClick(folder.id, folder.name);
+          }}
+        >
+          <div className="flex items-center gap-2">
+            <Icon
+              icon="material-symbols:folder-outline"
+              className="h-5 w-5 text-white"
+            />
+            <span className="text-white text-base truncate max-w-[3rem] sm:max-w-[6rem] md:max-w-[8rem] lg:max-w-[12rem]">
+              {folder.name}
+            </span>
           </div>
-        </AccordionContent>
-      )}
-    </AccordionItem>
-  </Accordion>
+        </AccordionTrigger>
+        {folder.other_albums && folder.other_albums.length > 0 && (
+          <AccordionContent className="ml-4">
+            <div className="pl-2">
+              {renderFolders(folder.other_albums, true)}
+            </div>
+          </AccordionContent>
+        )}
+      </AccordionItem>
+    </Accordion>
   );
 };
 

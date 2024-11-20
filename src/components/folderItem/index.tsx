@@ -19,10 +19,10 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
-  const { name, id } = folder
+  const { name, id } = folder;
   const handleSelectId = () => {
-    albumsFolderStore.setselectedFolderId(folder.id)
-  }
+    albumsFolderStore.setselectedFolderId(folder.id);
+  };
   return (
     <div
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base`}
@@ -44,7 +44,14 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           />
         </DropdownMenuTrigger>
         <DropdownMenuContent className="text-white bg-black flex flex-col text-sm">
-          <DropdownMenuItem className="flex items-center gap-2 px-3 py-2 rounded-md" onClick={() => albumsFolderStore.setSelectedAlbumId(folder.id)}>
+          <DropdownMenuItem
+            className="flex items-center gap-2 px-3 py-2 rounded-md"
+            onClick={() => {
+              albumsFolderStore.setSelectedAlbumId(folder.id);
+              albumsFolderStore.setselectedFolderId(folder.id);
+              albumsFolderStore.setSelectedFolderName(name);
+            }}
+          >
             <Icon
               icon="ic:baseline-open-in-full"
               className="text-white text-base"
@@ -52,7 +59,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <CreateFolder isNew={false} folderId={folder.id} isRename={true}/>
+            <CreateFolder isNew={false} folderId={folder.id} isRename={true} />
           </DropdownMenuItem>
 
           <DropdownMenuItem asChild>
@@ -98,4 +105,4 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   );
 };
 
-export default FolderItem
+export default FolderItem;

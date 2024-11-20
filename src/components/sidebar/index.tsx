@@ -7,14 +7,21 @@ import {
 } from "../ui/accordion";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { SignOutButton } from "@clerk/nextjs";
-import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
 import ClikLogo from "../clicklogo";
 import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
-import { observer } from "mobx-react-lite"
+import { observer } from "mobx-react-lite";
+import { Button } from "../ui/button";
 
-export const Sidebar = observer( () => {
-    
+export const Sidebar = observer(() => {
   return (
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
       <div>
@@ -29,6 +36,7 @@ export const Sidebar = observer( () => {
               className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
               onClick={() => {
                 albumsFolderStore.setSelectedAlbumId(null);
+                albumsFolderStore.setSelectedFolderName("My Content");
               }}
             >
               <div className="flex items-center gap-2.5">
@@ -38,7 +46,7 @@ export const Sidebar = observer( () => {
             </AccordionTrigger>
             <AccordionContent className="ml-6 mt-2 accordionScrollar">
               {renderFolders(albumsFolderStore?.albums)}
-              <CreateFolder isNew={true} isRename={false}/>
+              <CreateFolder isNew={true} isRename={false} />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
@@ -64,19 +72,23 @@ export const Sidebar = observer( () => {
             <p className="text-sm mb-6">Are you sure you want to log out?</p>
 
             <div className="flex justify-end gap-2">
-              <DialogClose asChild>
-                <button
+              <DialogClose>
+                <Button
                   className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                  variant="ghost"
                 >
                   Cancel
-                </button>
+                </Button>
               </DialogClose>
 
-              <DialogClose asChild>
+              <DialogClose>
                 <SignOutButton>
-                  <button className="bg-white text-black rounded-md py-2">
+                  <Button
+                    className="bg-white text-black rounded-md py-2 hover:bg-white"
+                    variant="ghost"
+                  >
                     Logout
-                  </button>
+                  </Button>
                 </SignOutButton>
               </DialogClose>
             </div>
