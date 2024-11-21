@@ -31,6 +31,7 @@ import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
 import CreateFolder from "@/components/createFolder";
 import { Album } from "../api/services/album";
+import FileUploader from "@/components/file-uploader/fileUploader";
 
 const OrganizationUIComponent: React.FC = observer(() => {
   const { getToken } = useAuth();
@@ -79,7 +80,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         );
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => {},
+      () => { },
     );
   };
 
@@ -87,33 +88,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
     () => UserStore.user?.user_organizations[0]?.organization_id,
     [UserStore.user],
   );
-
-  const setAccessToken = async () => {
-    const template = "ClikJWT";
-    const accessToken = await getToken({ template });
-    localStorage.setItem("authToken", accessToken!);
-  };
-
-  useEffect(() => {
-    if (!UserStore.user) UserStore.fetchUser(()=>{},()=>{});
-  }, [UserStore]);
-
-  useEffect(() => {
-    setAccessToken();
-    if (UserStore.isFrom === LoginType.signUp) {
-      createUser(
-        {
-          first_name: user?.firstName,
-          last_name: user?.lastName,
-          email: user?.emailAddresses[0].emailAddress,
-          phone_number: user?.phoneNumbers[0].phoneNumber,
-          external_id: user?.id,
-        },
-        () => UserStore.setIsFrom(LoginType.default),
-        () => UserStore.setIsFrom(LoginType.default),
-      );
-    }
-  }, []);
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
@@ -191,15 +165,15 @@ const OrganizationUIComponent: React.FC = observer(() => {
       <div className="flex justify-between items-center mb-9">
         <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
           {!albumsFolderStore.selectedAlbumId ||
-          !albumsFolderStore.selectedFolderId
+            !albumsFolderStore.selectedFolderId
             ? "My Content"
             : albumsFolderStore.selectedFolderName}
           <div className="text-base text-[#868686]">
             {!albumsFolderStore.selectedAlbumId
               ? albumsFolderStore?.albums?.length
               : albumsFolderStore?.albumsbyID?.map(
-                  (item: any) => item.other_albums,
-                ).length}{" "}
+                (item: any) => item.other_albums,
+              ).length}{" "}
             total items
           </div>
         </h1>
@@ -228,15 +202,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button
-            className="border text-white rounded-md px-[16px] !py-[12px] flex"
-            size="lg"
-          >
-            <Link href="" className="flex gap-2 items-center">
-              <Icon icon="icon-park-outline:upload-two" className="text-lg" />
-              Upload Content
-            </Link>
-          </Button>
+          <FileUploader />
         </div>
       </div>
 

@@ -1,0 +1,187 @@
+"use client";
+import React, { useRef, useState } from "react";
+import { getPresignedURL } from "@/lib/s3Utils";
+import { v4 as uuid } from "uuid";
+import { Icon } from "@iconify/react/dist/iconify.js";
+import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
+const ALLOWED_CONTENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/bmp",
+  "image/webp",
+  "image/tiff",
+  "image/heif",
+  "video/mp4",
+  "video/x-msvideo",
+  "video/quicktime",
+  "video/mpeg",
+  "video/webm",
+  "video/ogg",
+  "video/x-matroska",
+]
+export type fileDetails = {
+  id: string;
+  file: File;
+  progress: number;
+  status: FILE_UPLOAD_STATUS;
+  xhr?: XMLHttpRequest;
+};
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useUser } from "@clerk/nextjs";
+import { useStore } from "@/context/StoreContext";
+
+const FileUploader: React.FC = () => {
+  const { UserStore } = useStore();
+  const organizatinId = UserStore.user?.user_organizations[0].organization_id
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
+  const handleClick = () => {
+    fileInputRef?.current?.click();
+  };
+  const [filesForUpload, setFilesForUpload] = useState<fileDetails[]>([]);
+  const { user } = useUser();
+
+  const handleCancelClik = (fileDetails: fileDetails) => {
+    fileDetails.xhr?.abort()
+    setFilesForUpload(
+      filesForUpload.map((file: fileDetails) => {
+        if (file.id === fileDetails.id) {
+          file.status = FILE_UPLOAD_STATUS.CANCELLED;
+          return file;
+        }
+        return file;
+      }),
+    );
+  };
+  const uploadFileAndTrackProgress = async (
+    fileDetails: fileDetails,
+    presignedUrl: string,
+  ) => {
+    setShowProgressBar(true)
+    if (fileDetails.status === FILE_UPLOAD_STATUS.SCHEDULED) {
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        fileDetails.xhr = xhr
+        xhr.open("PUT", presignedUrl, true);
+        xhr.setRequestHeader("Content-Type", fileDetails.file.type);
+
+        // Track upload progress
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            const progress = (event.loaded / event.total) * 100;
+            const status: FILE_UPLOAD_STATUS =
+              progress.toFixed(2) == "100" ? FILE_UPLOAD_STATUS.COMPLETED : FILE_UPLOAD_STATUS.IN_PROGRESS;
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((previousDetails) =>
+                previousDetails.id === fileDetails.id
+                  ? { ...previousDetails, progress, status }
+                  : previousDetails,
+              ),
+            );
+          }
+        };
+
+        // Handle completion
+        xhr.onload = () => {
+          if (xhr.status === 200) {
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((previousDetails) =>
+                previousDetails.id === fileDetails.id
+                  ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
+                  : previousDetails,
+              ),
+            );
+            resolve(xhr.responseText);
+          } else {
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((previousDetails) =>
+                previousDetails.id === fileDetails.id
+                  ? { ...previousDetails, status: FILE_UPLOAD_STATUS.FAILED }
+                  : previousDetails,
+              ),
+            );
+            reject(new Error("Upload failed"));
+          }
+        };
+
+        // Handle errors
+        xhr.onerror = () => reject(new Error("Upload error"));
+        xhr.ontimeout = () => reject(new Error("Upload timeout"));
+
+        // Send the file
+        xhr.send(fileDetails.file);
+      });
+    }
+  };
+  const uploadFile = async (file: File) => {
+    const isDuplicate = filesForUpload.some(
+      (f) => f.file.name == file.name && ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(f.status),
+    );
+    if (!isDuplicate) {
+      const fileDetails: fileDetails = {
+        id: uuid(),
+        file,
+        progress: 0,
+        status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.CANCELLED,
+      };
+
+      console.log("album id: ", albumsFolderStore.selectedAlbumId, user?.id);
+
+      await getPresignedURL(
+        file,
+        user?.id ?? "",
+        organizatinId as string,
+        async (response: { url: string }) => {
+          await uploadFileAndTrackProgress(fileDetails, response.url);
+        },
+      );
+      setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
+    }
+  };
+  const handleFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    event.preventDefault();
+    const selectedFiles = event.target.files;
+    if (selectedFiles !== null) {
+      for (const file of selectedFiles) {
+        if (selectedFiles !== null) {
+          await uploadFile(file);
+        }
+      }
+    }
+    event.target.value = null as unknown as string;
+  };
+
+  return (
+    <>
+      <div onClick={handleClick} className="">
+        <button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
+          <Icon icon="icon-park-outline:upload-two" className="text-lg" />
+          Upload Content
+        </button>
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          style={{ display: "none" }}
+          onChange={handleFileChange}
+          multiple={true}
+          accept={ALLOWED_CONTENT_TYPES.join(", ")}
+        />
+      </div>
+      {showProgressBar ? (
+        <FileUploadingProgress
+          allFiles={filesForUpload}
+          onCancelUpload={handleCancelClik}
+          setShowProgressBar={setShowProgressBar}
+        />
+      ) : null}
+    </>
+  );
+};
+
+export default FileUploader;

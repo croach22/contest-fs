@@ -148,7 +148,7 @@ class AlbumsFolderStore {
     }
   };
 
-  fetchAlbumsbyId = async (albumId: number) => {
+  fetchAlbumsbyId = async (albumId: number | null) => {
     if (!albumId) return;
     this.loading = true;
     this.error = null;
