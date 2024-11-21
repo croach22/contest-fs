@@ -76,7 +76,12 @@ const Home = observer(() => {
         user?.organizationMemberships &&
         user?.organizationMemberships.length > 0
       ) {
-        router.push("/dashboard");
+        await UserStore.fetchUser(
+          () => {
+            router.push("/dashboard");
+          },
+          () => { },
+        );
       }
     }
   };

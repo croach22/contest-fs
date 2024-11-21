@@ -7,6 +7,7 @@ import getAlbum, {
   getAlbumById,
   updateAlbum,
 } from "@/app/api/services/album";
+import { movePhotoData } from "@/app/api/services/photo";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
@@ -169,6 +170,40 @@ class AlbumsFolderStore {
         "An unexpected error occurred while fetching albums:",
         error,
       );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  movePhoto = async (
+    organizationId: string | undefined,
+    albumId: number,
+    photoId: number[],
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await movePhotoData(
+        organizationId,
+        albumId,
+        photoId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while moving the photo";
+      console.error(
+        "An unexpected error occurred while moving the photo:",
+        error,
+      );
+      onError();
     } finally {
       this.loading = false;
     }

@@ -16,22 +16,46 @@ import {
 import { Button } from "@/components/ui/button";
 import CreateFolder from "../createFolder";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useDrop } from "react-dnd";
+import CustomDragLayer from "../customdragLayer";
+import { useMemo } from "react";
+import { useStore } from "@/context/StoreContext";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
+  const {  UserStore } = useStore();
+  const userOrganizationId = useMemo(
+    () => UserStore.user?.user_organizations[0]?.organization_id,
+    [UserStore.user],
+  );
+
+  const [{isOver,canDrop}, dropRef] = useDrop({
+    accept: "video",
+    drop: (item) => {
+      // albumsFolderStore.movePhoto(userOrganizationId,item,()=>{},()=>{})
+    },
+    collect: (monitor) => ({
+      isOver: monitor.isOver(),
+      canDrop: monitor.canDrop(),
+    }),
+  });
+
+
   const { name, id } = folder;
   const handleSelectId = () => {
     albumsFolderStore.setselectedFolderId(folder.id);
   };
   return (
     <div
-      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base`}
+      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]":""}  `}
       onDoubleClick={()=>{
         albumsFolderStore.setSelectedAlbumId(folder.id);
         albumsFolderStore.setselectedFolderId(folder.id);
         albumsFolderStore.setSelectedFolderName(name);
       }}
+      ref={dropRef}
     >
+      <CustomDragLayer/>
       <div className="flex gap-2 items-center cursor-pointer w-full">
         <Icon
           icon="material-symbols:folder-outline"

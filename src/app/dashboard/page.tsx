@@ -1,6 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-
 import React, {
   useCallback,
   useEffect,
@@ -18,24 +17,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
 import { getAllOrganizationContent } from "@/app/api/services/search";
 import { useStore } from "@/context/StoreContext";
-import { LoginType } from "@/lib/utils";
 import Loader from "@/components/loader";
 import { observer } from "mobx-react-lite";
-import { useAuth, useUser } from "@clerk/nextjs";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { createUser } from "@/app/api/services/user";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
 import CreateFolder from "@/components/createFolder";
 import { Album } from "../api/services/album";
 import FileUploader from "@/components/file-uploader/fileUploader";
+import { DndProvider } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
 
 const OrganizationUIComponent: React.FC = observer(() => {
-  const { getToken } = useAuth();
-  const { user } = useUser();
   const { OrganizationContentStore, UserStore } = useStore();
 
   const [state, setState] = useState({
@@ -161,6 +156,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
   };
 
   return (
+    <DndProvider backend={HTML5Backend}>
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
         <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
@@ -256,6 +252,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         </div>
       )}
     </div>
+    </DndProvider>
   );
 });
 

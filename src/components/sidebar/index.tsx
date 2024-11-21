@@ -23,11 +23,14 @@ import { Button } from "../ui/button";
 import Link from "next/link";
 import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
+import { DndProvider } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
 
 export const Sidebar = observer(() => {
   const { user } = useUser();
 
   return (
+    <DndProvider backend={HTML5Backend}>
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
       <div>
         <div className="flex items-center gap-2 mb-8">
@@ -75,12 +78,12 @@ export const Sidebar = observer(() => {
               </span>
             </div>
           </Link>
-          <Link href="/organization-switcher">
+          {/* <Link href="/organization-switcher">
             <div className="flex items-center gap-2 cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
               <Icon icon="grommet-icons:organization" className="h-5 w-5 text-white" />
               <span className="text-sm text-white">Organization Switcher</span>
             </div>
-          </Link>
+          </Link> */}
         </>
         ) : (
           <Link href="/create-organization">
@@ -134,5 +137,6 @@ export const Sidebar = observer(() => {
         </Dialog>
       </div>
     </div>
+    </DndProvider>
   );
 });

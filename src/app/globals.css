@@ -104,7 +104,7 @@ body {
   display: none !important;
 }
 .accordionScrollar{
-  max-height: 350px;
+  max-height: 300px;
   overflow-y: auto;
   scrollbar-width: none;
   -ms-overflow-style: none;

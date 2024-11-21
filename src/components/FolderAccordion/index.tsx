@@ -8,6 +8,7 @@ import {
 import { Icon } from "@iconify/react";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { Folder } from "@/types/folder";
+import { useDrop } from "react-dnd";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
@@ -19,13 +20,24 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
     albumsFolderStore.setselectedFolderId(id);
   };
 
+  const [{isOver,canDrop}, dropRef] = useDrop({
+    accept: "video",
+    drop: (item) => {
+      console.log(item,"item")
+    },
+    collect: (monitor) => ({
+      isOver: monitor.isOver(),
+      canDrop: monitor.canDrop(),
+    }),
+  });
+
   return (
     <Accordion type="multiple" className="w-full">
-      <AccordionItem value={String(folder.id)} className="w-full">
+      <AccordionItem value={String(folder.id)} className="w-full" ref={dropRef}>
         <AccordionTrigger
           className={`flex items-center justify-between cursor-pointer ${
             nested ? "ml-0" : "mb-0"
-          } py-2 px-2 hover:bg-[#393939] rounded-lg`}
+          } py-2 px-2 hover:bg-[#393939] rounded-lg ${isOver && canDrop ? "bg-[#4B4B4B]":""}`}
           onClick={(e) => {
             e.stopPropagation();
             handleAccordionClick(folder.id, folder.name);
