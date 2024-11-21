@@ -1,7 +1,9 @@
 import { API_PATHS } from "../config/endpoints";
 import handleProtectedApiCall from "../config/handleProtectedApiCall";
 
+
 export interface CreateUserType {
+  [key: string]: unknown;
   first_name: string | null | undefined;
   last_name: string | null | undefined;
   email: string | null | undefined;

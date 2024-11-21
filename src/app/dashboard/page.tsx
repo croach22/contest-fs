@@ -95,7 +95,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
   };
 
   useEffect(() => {
-    if (!UserStore.user) UserStore.fetchUser();
+    if (!UserStore.user) UserStore.fetchUser(()=>{},()=>{});
   }, [UserStore]);
 
   useEffect(() => {

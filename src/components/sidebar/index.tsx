@@ -58,6 +58,7 @@ export const Sidebar = observer(() => {
       </div>
       <div>
         {user?.organizationMemberships?.length > 0 ? (
+          <>
           <Link href="/organization-profile">
             <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
               <Image
@@ -74,6 +75,12 @@ export const Sidebar = observer(() => {
               </span>
             </div>
           </Link>
+          <Link href="/organization-switcher">
+          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2 text-white">
+            Switcher
+            </div>
+        </Link>
+        </>
         ) : (
           <Link href="/create-organization">
             <div className="flex items-center gap-2 cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
