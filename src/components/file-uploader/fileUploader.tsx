@@ -6,7 +6,22 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
-
+const ALLOWED_CONTENT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/bmp",
+  "image/webp",
+  "image/tiff",
+  "image/heif",
+  "video/mp4",
+  "video/x-msvideo",
+  "video/quicktime",
+  "video/mpeg",
+  "video/webm",
+  "video/ogg",
+  "video/x-matroska",
+]
 export type fileDetails = {
   id: string;
   file: File;
@@ -16,8 +31,11 @@ export type fileDetails = {
 };
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useUser } from "@clerk/nextjs";
+import { useStore } from "@/context/StoreContext";
 
 const FileUploader: React.FC = () => {
+  const { UserStore } = useStore();
+  const organizatinId = UserStore.user?.user_organizations[0].organization_id
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
   const handleClick = () => {
@@ -115,6 +133,7 @@ const FileUploader: React.FC = () => {
       await getPresignedURL(
         file,
         user?.id ?? "",
+        organizatinId as string,
         async (response: { url: string }) => {
           await uploadFileAndTrackProgress(fileDetails, response.url);
         },
@@ -151,6 +170,7 @@ const FileUploader: React.FC = () => {
           style={{ display: "none" }}
           onChange={handleFileChange}
           multiple={true}
+          accept={ALLOWED_CONTENT_TYPES.join(", ")}
         />
       </div>
       {showProgressBar ? (
