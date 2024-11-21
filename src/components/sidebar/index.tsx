@@ -76,10 +76,11 @@ export const Sidebar = observer(() => {
             </div>
           </Link>
           <Link href="/organization-switcher">
-          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2 text-white">
-            Switcher
+            <div className="flex items-center gap-2 cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+              <Icon icon="grommet-icons:organization" className="h-5 w-5 text-white" />
+              <span className="text-sm text-white">Organization Switcher</span>
             </div>
-        </Link>
+          </Link>
         </>
         ) : (
           <Link href="/create-organization">
