@@ -1,12 +1,49 @@
 import { formatDate, formatTime } from "@/lib/utils";
-import React from "react";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
+import React, { memo, useEffect } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../ui/dropdown-menu";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import Image from "next/image";
+import { useDrag } from "react-dnd";
+import  Image  from "next/image";
 
- const VideoItem = React.forwardRef(({ asset, index }, ref) => {
+const VideoItem = memo(
+  React.forwardRef(({ asset, selectedIds, handleClick }, ref) => {
+    const isSelected = selectedIds.includes(asset.file_id);
+
+    const [{ isDragging }, dragRef,preview] = useDrag({
+      type: "video",
+      item: {
+        ids: selectedIds.includes(asset.file_id)
+          ? selectedIds
+          : [asset.file_id],
+      },
+      collect: (monitor) => ({
+        isDragging: monitor.isDragging(),
+      }),
+    });
+
+    useEffect(() => {
+      if (typeof window !== "undefined") {
+        const img = new window.Image();
+        img.src =
+          "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+        preview(img, { captureDraggingState: true });
+      }
+    }, [preview]);
+
     return (
-      <div className={`relative cursor-pointer`}>
+      <div
+        className={`relative cursor-pointer ${isSelected ? "bg-[#393939] rounded-md" : ""} p-2`}
+        onClick={handleClick}
+        ref={(node) => {
+          dragRef(node);
+          if (ref) ref(node);
+        }}
+      >
         <div className="relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-md">
           <Image
             src={asset?.variants?.full?.url}
@@ -19,7 +56,7 @@ import Image from "next/image";
             {formatTime(asset?.variants?.full?.width)}
           </div>
         </div>
-        <div className="absolute right-[0px] top-[10px]">
+        <div className="absolute right-[15px] top-[17px]">
           <DropdownMenu>
             <DropdownMenuTrigger>
               <Icon
@@ -55,6 +92,7 @@ import Image from "next/image";
         </div>
       </div>
     );
-  });
+  }),
+);
 
-  export default VideoItem
+export default VideoItem;

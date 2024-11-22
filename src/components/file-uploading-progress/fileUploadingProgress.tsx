@@ -276,20 +276,20 @@ function FileUploadingProgress(props: PropTypes) {
                         {fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
                           ? "Uploaded "
                           : [
-                                FILE_UPLOAD_STATUS.FAILED,
-                                FILE_UPLOAD_STATUS.CANCELLED,
-                              ].includes(fileDetails.status)
+                            FILE_UPLOAD_STATUS.FAILED,
+                            FILE_UPLOAD_STATUS.CANCELLED,
+                          ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
                             : "Uploading "}{" "}
                         to{" "}
                         <a href="#" className="underline">
-                          {fileDetails?.albumDetails?.name} 
+                          {fileDetails?.albumDetails?.name}
                         </a>
                       </span>
                     </div>
                   </div>
                   {fileDetails.progress < 100 &&
-                  ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(fileDetails.status) ? (
+                    ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(fileDetails.status) ? (
                     <div className="flex gap-2 items-center">
                       <button
                         onClick={() => handleCancelClik(fileDetails)}

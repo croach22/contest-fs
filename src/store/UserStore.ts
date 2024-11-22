@@ -46,7 +46,10 @@ class UserStore {
     this.isFrom = isFrom;
   };
 
-  async fetchUser() {
+   fetchUser = async(
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
     this.setLoading(true);
     this.setError(null);
 
@@ -54,10 +57,12 @@ class UserStore {
       (user: User) => {
         this.setUser(user);
         this.setLoading(false);
+        onSuccess()
       },
       () => {
         this.setError("Failed to fetch user data");
         this.setLoading(false);
+        onError()
       }
     );
   }

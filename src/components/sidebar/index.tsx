@@ -7,15 +7,30 @@ import {
 } from "../ui/accordion";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { SignOutButton } from "@clerk/nextjs";
-import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
 import ClikLogo from "../clicklogo";
 import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
-import { observer } from "mobx-react-lite"
+import { observer } from "mobx-react-lite";
+import { Button } from "../ui/button";
+import Link from "next/link";
+import Image from "next/image";
+import { useUser } from "@clerk/nextjs";
+import { DndProvider } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
 
-export const Sidebar = observer( () => {
-    
+export const Sidebar = observer(() => {
+  const { user } = useUser();
+
   return (
+    <DndProvider backend={HTML5Backend}>
     <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
       <div>
         <div className="flex items-center gap-2 mb-8">
@@ -29,6 +44,7 @@ export const Sidebar = observer( () => {
               className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
               onClick={() => {
                 albumsFolderStore.setSelectedAlbumId(null);
+                albumsFolderStore.setSelectedFolderName("My Content");
               }}
             >
               <div className="flex items-center gap-2.5">
@@ -38,12 +54,45 @@ export const Sidebar = observer( () => {
             </AccordionTrigger>
             <AccordionContent className="ml-6 mt-2 accordionScrollar">
               {renderFolders(albumsFolderStore?.albums)}
-              <CreateFolder isNew={true} isRename={false}/>
+              <CreateFolder isNew={true} isRename={false} />
             </AccordionContent>
           </AccordionItem>
         </Accordion>
       </div>
       <div>
+        {user?.organizationMemberships?.length > 0 ? (
+          <>
+          <Link href="/organization-profile">
+            <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+              <Image
+                src={
+                  user && user?.organizationMemberships[0].organization.imageUrl
+                }
+                alt="profile"
+                width={20}
+                height={20}
+                className="mr-3 text-white"
+              />
+              <span className="text-sm text-white">
+                {user?.organizationMemberships[0].organization.name}
+              </span>
+            </div>
+          </Link>
+          {/* <Link href="/organization-switcher">
+            <div className="flex items-center gap-2 cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+              <Icon icon="grommet-icons:organization" className="h-5 w-5 text-white" />
+              <span className="text-sm text-white">Organization Switcher</span>
+            </div>
+          </Link> */}
+        </>
+        ) : (
+          <Link href="/create-organization">
+            <div className="flex items-center gap-2 cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
+              <Icon icon="mdi:plus" className="h-5 w-5 text-white" />
+              <span className="text-sm text-white">Create Organization</span>
+            </div>
+          </Link>
+        )}
         <Dialog>
           <DialogTrigger asChild>
             <div className="flex items-center cursor-pointer mb-8 ml-2">
@@ -64,19 +113,23 @@ export const Sidebar = observer( () => {
             <p className="text-sm mb-6">Are you sure you want to log out?</p>
 
             <div className="flex justify-end gap-2">
-              <DialogClose asChild>
-                <button
+              <DialogClose>
+                <Button
                   className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                  variant="ghost"
                 >
                   Cancel
-                </button>
+                </Button>
               </DialogClose>
 
-              <DialogClose asChild>
+              <DialogClose>
                 <SignOutButton>
-                  <button className="bg-white text-black rounded-md py-2">
+                  <Button
+                    className="bg-white text-black rounded-md py-2 hover:bg-white"
+                    variant="ghost"
+                  >
                     Logout
-                  </button>
+                  </Button>
                 </SignOutButton>
               </DialogClose>
             </div>
@@ -84,5 +137,6 @@ export const Sidebar = observer( () => {
         </Dialog>
       </div>
     </div>
+    </DndProvider>
   );
 });

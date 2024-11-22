@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Input } from "../ui/input";
 import { Button } from "@/components/ui/button";
 import ClikLogo from "../clicklogo";
+import { Icon } from "@iconify/react/dist/iconify.js";
 
 export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
   return (
@@ -28,13 +29,9 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
         <Button className="rounded-md bg-white px-[24px] !py-[10px]" size="lg">
           Search
         </Button>
-        <Button
-          asChild
-          className="bg-white rounded-md px-[24px] !py-[10px]"
-          size="lg"
-        >
-          <Link href="/user-profile">Profile</Link>
-        </Button>
+          <Link href="/user-profile">
+            <Icon icon="pajamas:profile" className="text-6xl h-7 w-7 cursor-pointer text-white" />
+          </Link>
       </header>
     </div>
   );

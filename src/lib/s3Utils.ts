@@ -4,7 +4,7 @@ import { v4 as uuid } from 'uuid'
 const INGEST_BUCKET = 'clikalbum-media-ingest-staging'
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 
-export const getPresignedURL = async <T extends { url: string }> (
+export const getPresignedURL = async <T extends { url: string }>(
   file: File,
   sub: string,
   organizationId: string,

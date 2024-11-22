@@ -1,12 +1,12 @@
 import { configStore } from "@/store/ConfigStore";
-const BASE_V2=configStore.apiV2Server
+const BASE_V2 = configStore.apiV2Server
 
-export const ENDPOINTS = {  
+export const ENDPOINTS = {
   SEARCH: "search",
   ALBUM: "albums",
   DOWNLOAD: "download",
   PHOTO: "photo",
-  USER:"user",
+  USER: "user",
   PRESIGNED: "presignedurl/video"
 };
 export const API_PATHS = {
@@ -14,6 +14,6 @@ export const API_PATHS = {
   ALBUM: `${BASE_V2}/${ENDPOINTS.ALBUM}`,
   DOWNLOAD: `${BASE_V2}/${ENDPOINTS.DOWNLOAD}`,
   PHOTO: `${BASE_V2}/${ENDPOINTS.PHOTO}`,
-  USER:`${BASE_V2}/${ENDPOINTS.USER}`,
+  USER: `${BASE_V2}/${ENDPOINTS.USER}`,
   PRESIGNED_URL: `${BASE_V2}/${ENDPOINTS.PRESIGNED}`
 };
