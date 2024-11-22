@@ -7,7 +7,7 @@ export const ENDPOINTS = {
   DOWNLOAD: "download",
   PHOTO: "photo",
   USER:"user",
-  PRESIGNED: "presignedurl"
+  PRESIGNED: "presignedurl/video"
 };
 export const API_PATHS = {
   SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,

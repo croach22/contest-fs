@@ -13,7 +13,6 @@ export const getPresignedURL = async <T extends { url: string }> (
   const payload = {
     key: buildKey(file, organizationId),
     bucket: INGEST_BUCKET,
-    event_id: 1662, // Need to get Rid of this
     filename: file.name,
     imageMetadata: buildMetadata(file, sub, organizationId),
     contentType: file.type
@@ -42,7 +41,6 @@ const buildMetadata = (file: File, sub: string, organizationId: string) => {
     displayable: "true",
     filename: file.name,
     organization_id: organizationId,
-    album_id: albumsFolderStore.selectedAlbumId,
-    event_id: 1662 // Need to get rid of this
+    album_id: albumsFolderStore.selectedAlbumId
   }
 };

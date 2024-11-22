@@ -5,6 +5,11 @@ import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useUser } from "@clerk/nextjs";
+import { useStore } from "@/context/StoreContext";
+import { Album } from "@/app/api/services/album";
+
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const ALLOWED_CONTENT_TYPES = [
   "image/jpeg",
@@ -27,11 +32,9 @@ export type fileDetails = {
   file: File;
   progress: number;
   status: FILE_UPLOAD_STATUS;
+  albumDetails: Album | null | undefined
   xhr?: XMLHttpRequest;
 };
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { useUser } from "@clerk/nextjs";
-import { useStore } from "@/context/StoreContext";
 
 const FileUploader: React.FC = () => {
   const { UserStore } = useStore();
@@ -126,9 +129,8 @@ const FileUploader: React.FC = () => {
         file,
         progress: 0,
         status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.CANCELLED,
+        albumDetails: albumsFolderStore.selectedAlbumId !== null ? albumsFolderStore.albumsbyID.find(album => album.id === albumsFolderStore.selectedAlbumId) : null
       };
-
-      console.log("album id: ", albumsFolderStore.selectedAlbumId, user?.id);
 
       await getPresignedURL(
         file,

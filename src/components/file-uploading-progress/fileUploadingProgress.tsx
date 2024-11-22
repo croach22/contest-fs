@@ -283,7 +283,7 @@ function FileUploadingProgress(props: PropTypes) {
                             : "Uploading "}{" "}
                         to{" "}
                         <a href="#" className="underline">
-                          {"DYNAMIC ALBUM ID HERE"}
+                          {fileDetails?.albumDetails?.name} 
                         </a>
                       </span>
                     </div>
