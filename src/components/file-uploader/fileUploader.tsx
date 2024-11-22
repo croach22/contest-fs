@@ -26,19 +26,19 @@ const ALLOWED_CONTENT_TYPES = [
   "video/webm",
   "video/ogg",
   "video/x-matroska",
-]
+];
 export type fileDetails = {
   id: string;
   file: File;
   progress: number;
   status: FILE_UPLOAD_STATUS;
-  albumDetails: Album | null | undefined
+  albumDetails: Album | null | undefined;
   xhr?: XMLHttpRequest;
 };
 
 const FileUploader: React.FC = () => {
   const { UserStore } = useStore();
-  const organizatinId = UserStore.user?.user_organizations[0].organization_id
+  const organizatinId = UserStore.user?.user_organizations[0].organization_id;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
   const handleClick = () => {
@@ -48,7 +48,7 @@ const FileUploader: React.FC = () => {
   const { user } = useUser();
 
   const handleCancelClik = (fileDetails: fileDetails) => {
-    fileDetails.xhr?.abort()
+    fileDetails.xhr?.abort();
     setFilesForUpload(
       filesForUpload.map((file: fileDetails) => {
         if (file.id === fileDetails.id) {
@@ -63,11 +63,11 @@ const FileUploader: React.FC = () => {
     fileDetails: fileDetails,
     presignedUrl: string,
   ) => {
-    setShowProgressBar(true)
+    setShowProgressBar(true);
     if (fileDetails.status === FILE_UPLOAD_STATUS.SCHEDULED) {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        fileDetails.xhr = xhr
+        fileDetails.xhr = xhr;
         xhr.open("PUT", presignedUrl, true);
         xhr.setRequestHeader("Content-Type", fileDetails.file.type);
 
@@ -76,7 +76,9 @@ const FileUploader: React.FC = () => {
           if (event.lengthComputable) {
             const progress = (event.loaded / event.total) * 100;
             const status: FILE_UPLOAD_STATUS =
-              progress.toFixed(2) == "100" ? FILE_UPLOAD_STATUS.COMPLETED : FILE_UPLOAD_STATUS.IN_PROGRESS;
+              progress.toFixed(2) == "100"
+                ? FILE_UPLOAD_STATUS.COMPLETED
+                : FILE_UPLOAD_STATUS.IN_PROGRESS;
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
@@ -121,15 +123,27 @@ const FileUploader: React.FC = () => {
   };
   const uploadFile = async (file: File) => {
     const isDuplicate = filesForUpload.some(
-      (f) => f.file.name == file.name && ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(f.status),
+      (f) =>
+        f.file.name == file.name &&
+        ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(
+          f.status,
+        ),
     );
     if (!isDuplicate) {
       const fileDetails: fileDetails = {
         id: uuid(),
         file,
         progress: 0,
-        status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.CANCELLED,
-        albumDetails: albumsFolderStore.selectedAlbumId !== null ? albumsFolderStore.albumsbyID.find(album => album.id === albumsFolderStore.selectedAlbumId) : null
+        status:
+          file.size < MAX_FILE_SIZE
+            ? FILE_UPLOAD_STATUS.SCHEDULED
+            : FILE_UPLOAD_STATUS.CANCELLED,
+        albumDetails:
+          albumsFolderStore.selectedAlbumId !== null
+            ? albumsFolderStore.albumsbyID.find(
+                (album) => album.id === albumsFolderStore.selectedAlbumId,
+              )
+            : null,
       };
 
       await getPresignedURL(
@@ -138,6 +152,13 @@ const FileUploader: React.FC = () => {
         organizatinId as string,
         async (response: { url: string }) => {
           await uploadFileAndTrackProgress(fileDetails, response.url);
+          if (!albumsFolderStore.selectedAlbumId) {
+            await albumsFolderStore.fetchAlbums(organizatinId);
+          } else {
+            await albumsFolderStore.fetchAlbumsbyId(
+              albumsFolderStore.selectedAlbumId,
+            );
+          }
         },
       );
       setFilesForUpload((previousFile) => [...previousFile, fileDetails]);

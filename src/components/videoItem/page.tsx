@@ -1,3 +1,4 @@
+"use client"
 import { formatDate, formatTime } from "@/lib/utils";
 import React, { memo, useEffect } from "react";
 import {
@@ -9,22 +10,29 @@ import {
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useDrag } from "react-dnd";
 import  Image  from "next/image";
+import { useRouter } from 'next/navigation';
+import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
 const VideoItem = memo(
   React.forwardRef(({ asset, selectedIds, handleClick }, ref) => {
-    const isSelected = selectedIds.includes(asset.file_id);
-
+    const isSelected = selectedIds.includes(asset.id);
+    const router = useRouter();
     const [{ isDragging }, dragRef,preview] = useDrag({
       type: "video",
       item: {
-        ids: selectedIds.includes(asset.file_id)
+        ids: selectedIds.includes(asset.id)
           ? selectedIds
-          : [asset.file_id],
+          : [asset.id],
       },
       collect: (monitor) => ({
         isDragging: monitor.isDragging(),
       }),
     });
+
+    const handleNavigate = () => {
+      router.push(`/dashboard/videoDetails`);
+      videoDetailsStore.setSelectedVideoData(asset)
+    };
 
     useEffect(() => {
       if (typeof window !== "undefined") {
@@ -39,6 +47,7 @@ const VideoItem = memo(
       <div
         className={`relative cursor-pointer ${isSelected ? "bg-[#393939] rounded-md" : ""}  ${isDragging && isSelected ? "opacity-50" : ""} p-2`}
         onClick={handleClick}
+        onDoubleClick={handleNavigate}
         ref={(node) => {
           dragRef(node);
           if (ref) ref(node);
@@ -46,15 +55,15 @@ const VideoItem = memo(
       >
         <div className="relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-md">
           <Image
-            src={asset?.variants?.full?.url}
+            src={asset?.variants?.p240?.thumbnail_url}
             alt={asset.filename}
             className="w-full h-full object-cover rounded-md"
             width={100}
             height={100}
           />
           <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
-            {formatTime(asset?.variants?.full?.width)}
-          </div>
+            {formatTime(asset?.variants?.p240?.duration_in_ms)}
+          </div>  
         </div>
         <div className="absolute right-[15px] top-[17px]">
           <DropdownMenu>

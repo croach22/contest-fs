@@ -3,6 +3,7 @@ import OrganizationContentStore from "./OrganizationContentStore";
 import AlbumsFolderStore from "./AlbumsFolderStore";
 import UserStore from "./UserStore";
 import ConfigStore from "./ConfigStore";
+import VideoDetailsStore from "./VideoDetailsStore";
 
 const isServer = typeof window === "undefined";
 enableStaticRendering(isServer);
@@ -12,11 +13,13 @@ export class RootStore {
   OrganizationContentStore: OrganizationContentStore;
   AlbumsFolderStore: AlbumsFolderStore;
   ConfigStore:ConfigStore;
+  VideoDetailsStore:VideoDetailsStore;
   constructor() {
     this.UserStore = new UserStore();
     this.OrganizationContentStore = new OrganizationContentStore();
     this.AlbumsFolderStore = new AlbumsFolderStore();
     this.ConfigStore = new ConfigStore()
+    this.VideoDetailsStore = new VideoDetailsStore()
   }
 }
 

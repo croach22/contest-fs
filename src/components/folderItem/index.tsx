@@ -21,6 +21,7 @@ import CustomDragLayer from "../customdragLayer";
 import { useMemo } from "react";
 import { useStore } from "@/context/StoreContext";
 import { FolderMoveIdProps } from "@/types/folder";
+import { movePhotoData } from "@/app/api/services/photo";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
@@ -29,10 +30,13 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
     () => UserStore.user?.user_organizations[0]?.organization_id,
     [UserStore.user],
   );
-  const [{isOver,canDrop}, dropRef] = useDrop({
+  const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
     drop: (item:FolderMoveIdProps) => {
-      // albumsFolderStore.movePhoto(userOrganizationId,item,()=>{},()=>{})
+      movePhotoData(userOrganizationId, folder.id, item.ids,()=>{},()=>{})
+    },
+    hover: (item, monitor) => {
+      if (!monitor.isOver({ shallow: true })) return;
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),

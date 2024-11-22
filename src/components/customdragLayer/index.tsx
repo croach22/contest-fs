@@ -7,7 +7,7 @@ const CustomDragLayer: React.FC = () => {
     item: monitor.getItem(),
     currentOffset: monitor.getSourceClientOffset(),
   }));
-
+  
   if (!isDragging || !item || !currentOffset) return null;
 
   const { x, y } = currentOffset;

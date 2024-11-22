@@ -1,12 +1,13 @@
 "use client";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
 import { useRouter } from "next/navigation";
 import ReactPlayer from "react-player";
-import { formatDate, formatTimeSecond } from "../../../lib/utils";
+import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
+import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
 // Static Data Mockup
 const DEFAULT_RESOLUTION = 1080;
@@ -28,7 +29,6 @@ const STATIC_VIDEO_DETAILS = {
 
 const VideoDetails = () => {
   const router = useRouter();
-
   const [showTrimOptions, setShowTrimOptions] = useState(false);
   const [videoDuration, setVideoDuration] = useState(0);
   const [startTime, setStartTime] = useState(0);
@@ -40,6 +40,7 @@ const VideoDetails = () => {
   const [segments, setSegments] = useState(STATIC_VIDEO_DETAILS.segments || []);
 
   const videoRef = useRef<ReactPlayer | null>(null);
+
 
   const highlightedPoints =
     segments?.map((item) => ({ time: item?.start_time })) || [];
@@ -65,6 +66,8 @@ const VideoDetails = () => {
     }
   };
 
+  const videoDetailsData = videoDetailsStore.selectedVideoData
+  
   const downloadVideo = async (blob: unknown) => {
     try {
       const url = window.URL.createObjectURL(blob as Blob);
@@ -139,7 +142,7 @@ const VideoDetails = () => {
           <div className="relative w-full h-auto">
             <ReactPlayer
               ref={videoRef}
-              url={STATIC_VIDEO_DETAILS.variants.p720.video_url}
+              url={videoDetailsData.variants.p240.video_url}
               controls={true}
               onProgress={(progress) =>
                 setPlayedSeconds(progress.playedSeconds)
@@ -230,27 +233,27 @@ const VideoDetails = () => {
           <div className="mt-4">
             <div className="mt-6">
               <p className="text-base font-light text-white">
-                {STATIC_VIDEO_DETAILS.transcript}
+                {/* {STATIC_VIDEO_DETAILS.transcript} */}
               </p>
             </div>
           </div>
         </div>
 
         <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg overflow-y-auto">
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-2">
             <h2 className="font-bold text-lg flex !flex-col gap-1 text-white">
               <p className="text-2xl font-bold">
-                {STATIC_VIDEO_DETAILS.filename}
+                {videoDetailsData.filename}
               </p>
               <p className="text-sm font-normal text-[#9B9B9B]">
-                Content Length : 10:02:23
+              {formatTime(videoDetailsData.variants.p240.duration_in_ms)}
               </p>
             </h2>
             <h2 className="font-bold text-[#9B9B9B] flex !flex-col gap-1">
               <p className="text-sm font-normal">Uploaded by japlesh</p>
               <p className="text-gray-400 text-sm font-normal">
-                {STATIC_VIDEO_DETAILS &&
-                  formatDate(STATIC_VIDEO_DETAILS.created_time)}
+                {
+                  formatDate(videoDetailsData.created_time)}
               </p>
             </h2>
           </div>
@@ -267,7 +270,7 @@ const VideoDetails = () => {
                   <p
                     className={
                       playedSeconds >= item?.start_time &&
-                      playedSeconds < item?.end_time
+                        playedSeconds < item?.end_time
                         ? "text-[#F9838E]"
                         : "text-white"
                     }
@@ -277,7 +280,7 @@ const VideoDetails = () => {
                   <span
                     className={
                       playedSeconds >= item?.start_time &&
-                      playedSeconds < item?.end_time
+                        playedSeconds < item?.end_time
                         ? "text-[#F9838E] underline"
                         : "text-white underline"
                     }

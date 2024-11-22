@@ -1,10 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, {
-  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { Icon } from "@iconify/react";
@@ -16,7 +14,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getAllOrganizationContent } from "@/app/api/services/search";
 import { useStore } from "@/context/StoreContext";
 import Loader from "@/components/loader";
 import { observer } from "mobx-react-lite";
@@ -30,39 +27,12 @@ import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 
 const OrganizationUIComponent: React.FC = observer(() => {
-  const { OrganizationContentStore, UserStore } = useStore();
+  const { UserStore } = useStore();
 
   const [state, setState] = useState({
-    page: OrganizationContentStore.page,
-    loading: OrganizationContentStore.loading,
-    organizationContent: OrganizationContentStore.organizationContent,
-    totalPages: OrganizationContentStore.totalPages,
-    hasMore: OrganizationContentStore.hasMore,
-    sortOrder: OrganizationContentStore.sortOrder,
-    totalContentLength: OrganizationContentStore.totalContentLength,
     selectedIds: [] as number[],
-    lastSelectedVideoIndex: null as number | null,
+    lastSelectedIndex: null as number | null,
   });
-
-  const observerRef = useRef<IntersectionObserver | null>(null);
-  const updateState = (updates: Partial<typeof state>) =>
-    setState((prev) => ({ ...prev, ...updates }));
-
-  const lastAssetElementRef = useCallback(
-    (node: HTMLDivElement) => {
-      if (state.loading || !state.hasMore) return;
-      if (observerRef.current) observerRef.current.disconnect();
-      observerRef.current = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting) {
-          const newPage = state.page + 1;
-          updateState({ page: newPage });
-          OrganizationContentStore.setPage(newPage);
-        }
-      });
-      if (node) observerRef.current.observe(node);
-    },
-    [state.loading, state.hasMore, state.page, OrganizationContentStore],
-  );
 
   const handleDeleteFolder = async (folderId: number) => {
     albumsFolderStore.deleteAlbum(
@@ -80,10 +50,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     if (!UserStore.user) {
-      UserStore.fetchUser(
-        () => {},
-        () => {},
-      );
+      UserStore.fetchUser(() => {}, () => {});
     }
   }, [UserStore.user]);
 
@@ -102,65 +69,42 @@ const OrganizationUIComponent: React.FC = observer(() => {
         );
       }
     };
-    fetchAlbumsData().catch((err) =>
+    fetchAlbumsData().then(() => {
+      setState((prevState) => ({
+        ...prevState,
+        selectedIds: [],
+        lastSelectedIndex: null,
+      }));
+    }).catch((err) =>
       console.error("Error fetching albums:", err),
     );
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
-
-  useEffect(() => {
-    if (state.page > 0 && userOrganizationId) {
-      handleFetchContent(state.page);
-    }
-  }, [state.page, userOrganizationId]);
-
-  const handleFetchContent = async (pageNumber: number) => {
-    updateState({ loading: true });
-    await getAllOrganizationContent(
-      userOrganizationId,
-      pageNumber,
-      10,
-      "new",
-      (response) => {
-        const { results , pagination } : any = response;
-        updateState({
-          organizationContent: [...state.organizationContent, ...results],
-          totalPages: pagination.totalPages,
-          hasMore: pageNumber < pagination.totalPages,
-          totalContentLength: pagination.totalHits,
-          loading: false,
-        });
-        OrganizationContentStore.appendOrganizationContent(results);
-        OrganizationContentStore.setTotalPages(pagination.totalPages);
-        OrganizationContentStore.setTotalContentLength(pagination.totalHits);
-        OrganizationContentStore.setHasMore(pageNumber < pagination.totalPages);
-        OrganizationContentStore.setLoading(false);
-      },
-      () => console.error("Failed to fetch content."),
-    );
-  };
 
   const handleSelectItem = (
     id: number,
     index: number,
     event: React.MouseEvent,
   ) => {
-    if (event.shiftKey && state.lastSelectedVideoIndex !== null) {
-      const start = Math.min(state.lastSelectedVideoIndex, index);
-      const end = Math.max(state.lastSelectedVideoIndex, index);
-      const rangeIds = state.organizationContent
-        .slice(start, end + 1)
-        .map((item) => item.file_id);
-      updateState({
-        selectedIds: [...new Set([...state.selectedIds, ...rangeIds])],
-      });
+    if (event.shiftKey && state.lastSelectedIndex !== null) {
+      const start = Math.min(state.lastSelectedIndex, index);
+      const end = Math.max(state.lastSelectedIndex, index);
+      const currentContent = albumsFolderStore.selectedAlbumId
+        ? albumsFolderStore?.albumsbyID?.flatMap((item: any) => item?.photos || [])
+        : albumsFolderStore?.albums?.flatMap((folder: any) => folder?.photos || []);
+      const rangeIds = currentContent.slice(start, end + 1).map((item: any) => item.id);
+      setState((prevState) => ({
+        ...prevState,
+        selectedIds: [...new Set([...prevState.selectedIds, ...rangeIds])],
+      }));
     } else if (event.ctrlKey || event.metaKey) {
-      const updatedSelectedIds = state.selectedIds.includes(id)
-        ? state.selectedIds.filter((selectedId) => selectedId !== id)
-        : [...state.selectedIds, id];
-      updateState({
-        selectedIds: updatedSelectedIds,
-        lastSelectedVideoIndex: index,
-      });
+      setState((prevState) => ({
+        selectedIds: prevState.selectedIds.includes(id)
+          ? prevState.selectedIds.filter((selectedId) => selectedId !== id)
+          : [...prevState.selectedIds, id],
+        lastSelectedIndex: index,
+      }));
+    } else {
+      setState({ selectedIds: [id], lastSelectedIndex: index });
     }
   };
 
@@ -176,9 +120,9 @@ const OrganizationUIComponent: React.FC = observer(() => {
             <div className="text-base text-[#868686]">
               {!albumsFolderStore.selectedAlbumId
                 ? albumsFolderStore?.albums?.length
-                : albumsFolderStore?.albumsbyID?.map(
-                    (item: any) => item.other_albums,
-                  ).length}{" "}
+                : albumsFolderStore?.albumsbyID?.flatMap(
+                    (item: any) => item.other_albums || [],
+                  ).length} {" "}
               total items
             </div>
           </h1>
@@ -238,26 +182,37 @@ const OrganizationUIComponent: React.FC = observer(() => {
           <CreateFolder isNew={true} isBgColor={true} isRename={false} />
         </div>
 
-        {state.loading && !state.organizationContent.length ? (
+        {albumsFolderStore.loading ? (
           <div className="text-center text-white text-lg">No data found.</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {state.organizationContent.map((asset:any, index) => (
-              <VideoItem
-                key={asset.file_id}
-                asset={asset}
-                selectedIds={state.selectedIds}
-                index={index}
-                handleClick={(event:React.MouseEvent<HTMLButtonElement>) =>
-                  handleSelectItem(asset.file_id, index, event)
-                }
-                ref={
-                  index === state.organizationContent.length - 1
-                    ? lastAssetElementRef
-                    : null
-                }
-              />
-            ))}
+            {albumsFolderStore.selectedAlbumId
+              ? albumsFolderStore?.albumsbyID?.flatMap((item: any) =>
+                  item?.photos?.map((asset: any, index: number) => (
+                    <VideoItem
+                      key={asset.id}
+                      asset={asset}
+                      selectedIds={state.selectedIds}
+                      index={index}
+                      handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
+                        handleSelectItem(asset.id, index, event)
+                      }
+                    />
+                  )),
+                )
+              : albumsFolderStore?.albums?.flatMap((folder: any) =>
+                  folder?.photos?.map((asset: any, index: number) => (
+                    <VideoItem
+                      key={asset.id}
+                      asset={asset}
+                      selectedIds={state.selectedIds}
+                      index={index}
+                      handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
+                        handleSelectItem(asset.id, index, event)
+                      }
+                    />
+                  )),
+                )}
           </div>
         )}
       </div>
