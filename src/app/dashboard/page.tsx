@@ -8,7 +8,6 @@ import React, {
   useState,
 } from "react";
 import { Icon } from "@iconify/react";
-import Link from "next/link";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -103,7 +102,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
         );
       }
     };
-
     fetchAlbumsData().catch((err) =>
       console.error("Error fetching albums:", err),
     );
@@ -123,7 +121,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
       10,
       "new",
       (response) => {
-        const { results, pagination } = response;
+        const { results , pagination } : any = response;
         updateState({
           organizationContent: [...state.organizationContent, ...results],
           totalPages: pagination.totalPages,
@@ -244,13 +242,13 @@ const OrganizationUIComponent: React.FC = observer(() => {
           <div className="text-center text-white text-lg">No data found.</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {state.organizationContent.map((asset, index) => (
+            {state.organizationContent.map((asset:any, index) => (
               <VideoItem
                 key={asset.file_id}
                 asset={asset}
                 selectedIds={state.selectedIds}
                 index={index}
-                handleClick={(event) =>
+                handleClick={(event:React.MouseEvent<HTMLButtonElement>) =>
                   handleSelectItem(asset.file_id, index, event)
                 }
                 ref={

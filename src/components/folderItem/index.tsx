@@ -20,6 +20,7 @@ import { useDrop } from "react-dnd";
 import CustomDragLayer from "../customdragLayer";
 import { useMemo } from "react";
 import { useStore } from "@/context/StoreContext";
+import { FolderMoveIdProps } from "@/types/folder";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
@@ -30,7 +31,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   );
   const [{isOver,canDrop}, dropRef] = useDrop({
     accept: "video",
-    drop: (item) => {
+    drop: (item:FolderMoveIdProps) => {
       // albumsFolderStore.movePhoto(userOrganizationId,item,()=>{},()=>{})
     },
     collect: (monitor) => ({

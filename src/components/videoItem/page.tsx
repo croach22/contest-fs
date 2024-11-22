@@ -37,7 +37,7 @@ const VideoItem = memo(
 
     return (
       <div
-        className={`relative cursor-pointer ${isSelected ? "bg-[#393939] rounded-md" : ""} p-2`}
+        className={`relative cursor-pointer ${isSelected ? "bg-[#393939] rounded-md" : ""}  ${isDragging && isSelected ? "opacity-50" : ""} p-2`}
         onClick={handleClick}
         ref={(node) => {
           dragRef(node);

@@ -7,7 +7,7 @@ import {
 } from "../ui/accordion";
 import { Icon } from "@iconify/react";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { Folder } from "@/types/folder";
+import { Folder, FolderMoveIdProps } from "@/types/folder";
 import { useDrop } from "react-dnd";
 import { movePhotoData } from "@/app/api/services/photo";
 import { useMemo } from "react";
@@ -32,7 +32,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
 
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
-    drop: (item) => {
+    drop: (item:FolderMoveIdProps) => {
       movePhotoData(userOrganizationId, folder.id, item.ids,()=>{},()=>{})
     },
     hover: (item, monitor) => {

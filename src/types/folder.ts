@@ -8,3 +8,7 @@ export interface FolderAccordionProps {
   folder: Folder;
   nested?: boolean;
 }
+
+export interface FolderMoveIdProps {
+  ids : number[]
+}

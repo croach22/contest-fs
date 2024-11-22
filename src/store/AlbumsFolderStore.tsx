@@ -134,7 +134,7 @@ class AlbumsFolderStore {
         async () => {
           onSuccess();
         },
-        (err: string) => {
+        (err: void) => {
           onError();
         },
       );
@@ -149,7 +149,7 @@ class AlbumsFolderStore {
     }
   };
 
-  fetchAlbumsbyId = async (albumId: number | null) => {
+  fetchAlbumsbyId = async (albumId: number | null | string) => {
     if (!albumId) return;
     this.loading = true;
     this.error = null;
