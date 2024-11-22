@@ -97,9 +97,6 @@ const Home = observer(() => {
   }, [user, authToken]);
 
   const redirectToNextScreen = () => {
-    console.log("user",user?.organizationMemberships &&
-      user?.organizationMemberships.length > 0 , user);
-
     if (
       user?.organizationMemberships &&
       user?.organizationMemberships.length > 0

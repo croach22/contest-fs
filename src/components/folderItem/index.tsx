@@ -28,7 +28,6 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
     () => UserStore.user?.user_organizations[0]?.organization_id,
     [UserStore.user],
   );
-
   const [{isOver,canDrop}, dropRef] = useDrop({
     accept: "video",
     drop: (item) => {

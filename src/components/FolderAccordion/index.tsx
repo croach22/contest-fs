@@ -9,21 +9,34 @@ import { Icon } from "@iconify/react";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { Folder } from "@/types/folder";
 import { useDrop } from "react-dnd";
+import { movePhotoData } from "@/app/api/services/photo";
+import { useMemo } from "react";
+import { useStore } from "@/context/StoreContext";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
   nested,
 }) => {
+  const {  UserStore } = useStore();
   const handleAccordionClick = (id: number, folderName: string) => {
     albumsFolderStore.setSelectedAlbumId(id);
     albumsFolderStore.setSelectedFolderName(folderName);
     albumsFolderStore.setselectedFolderId(id);
   };
 
-  const [{isOver,canDrop}, dropRef] = useDrop({
+  const userOrganizationId = useMemo(
+    () => UserStore.user?.user_organizations[0]?.organization_id,
+    [UserStore.user],
+  );
+
+
+  const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
     drop: (item) => {
-      console.log(item,"item")
+      movePhotoData(userOrganizationId, folder.id, item.ids,()=>{},()=>{})
+    },
+    hover: (item, monitor) => {
+      if (!monitor.isOver({ shallow: true })) return;
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),
@@ -37,7 +50,9 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
         <AccordionTrigger
           className={`flex items-center justify-between cursor-pointer ${
             nested ? "ml-0" : "mb-0"
-          } py-2 px-2 hover:bg-[#393939] rounded-lg ${isOver && canDrop ? "bg-[#4B4B4B]":""}`}
+          } py-2 px-2 hover:bg-[#393939] rounded-lg ${
+            isOver && canDrop ? "bg-[#4B4B4B]" : ""
+          }`}
           onClick={(e) => {
             e.stopPropagation();
             handleAccordionClick(folder.id, folder.name);

@@ -29,15 +29,9 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
         <Button className="rounded-md bg-white px-[24px] !py-[10px]" size="lg">
           Search
         </Button>
-        {/* <Button
-          asChild
-          className="rounded-md"
-          size="lg"
-        > */}
           <Link href="/user-profile">
             <Icon icon="pajamas:profile" className="text-6xl h-7 w-7 cursor-pointer text-white" />
           </Link>
-        {/* </Button> */}
       </header>
     </div>
   );

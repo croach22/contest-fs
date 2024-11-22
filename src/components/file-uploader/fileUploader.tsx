@@ -128,8 +128,6 @@ const FileUploader: React.FC = () => {
         status: file.size < MAX_FILE_SIZE ? FILE_UPLOAD_STATUS.SCHEDULED : FILE_UPLOAD_STATUS.CANCELLED,
       };
 
-      console.log("album id: ", albumsFolderStore.selectedAlbumId, user?.id);
-
       await getPresignedURL(
         file,
         user?.id ?? "",
