@@ -1,0 +1,37 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export interface VideoDetails {
+  id: number;
+  album_id: number;
+  created_time: string;
+  user_id: number;
+  filename: string;
+  ingest_key: string;
+  variants: {
+    full?: VideoVariant;
+    p240?: VideoVariantWithDuration;
+    p360?: VideoVariantWithDuration;
+    p480?: VideoVariantWithDuration;
+    p720?: VideoVariantWithDuration;
+    p1080?: VideoVariantWithDuration;
+  };
+  exif: any | null;
+  capture_time: any | null;
+  file_type: string;
+  organization_id: string;
+  video_duration_ms: number | null;
+  display_name: string | null;
+}
+
+interface VideoVariant {
+  video_url: string;
+}
+
+interface VideoVariantWithDuration extends VideoVariant {
+  s3_uri: string;
+  thumbnail_url: string;
+  duration_in_ms: number | undefined;
+}
+
+export interface SelectedIds {
+  selectedIds: number[];
+}

@@ -18,7 +18,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const SearchResults = () => {
   const [state, setState] = useState({ sortOrder: "newest" });
 
-  const handleSortChange = (sortOrder) => {
+  const handleSortChange = (sortOrder:string) => {
     setState((prevState) => ({ ...prevState, sortOrder }));
   };
 

@@ -12,9 +12,17 @@ import { useDrag } from "react-dnd";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
+import { VideoDetails } from "@/types/videoItem";
+
+interface VideoItemProps {
+  asset: VideoDetails; 
+  selectedIds:any; 
+  handleClick: any; 
+}
 
 const VideoItem = memo(
-  React.forwardRef(({ asset, selectedIds, handleClick }, ref) => {
+  React.forwardRef<HTMLDivElement, VideoItemProps>(
+    ({ asset, selectedIds, handleClick }, ref) => {
     const isSelected = selectedIds.includes(asset.id);
     const router = useRouter();
     const [{ isDragging }, dragRef, preview] = useDrag({
@@ -82,7 +90,7 @@ const VideoItem = memo(
             </DropdownMenu>
           </div>
           <Image
-            src={asset?.variants?.p240?.thumbnail_url}
+            src={asset && asset?.variants?.p240?.thumbnail_url}
             alt={asset.filename}
             className="w-full h-full object-cover rounded-md"
             width={100}

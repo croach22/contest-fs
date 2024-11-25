@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 import React, { useRef, useState } from "react";
 import { Icon } from "@iconify/react";
@@ -195,7 +196,7 @@ const VideoDetails = () => {
                 min={sliderMin}
                 max={sliderMax}
                 step={1}
-                onInput={([newStartTime, newEndTime]) => {
+                onInput={([newStartTime, newEndTime]:[number,number]) => {
                   setStartTime(newStartTime);
                   setEndTime(newEndTime);
                 }}
