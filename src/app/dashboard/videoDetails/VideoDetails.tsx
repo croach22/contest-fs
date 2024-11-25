@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
@@ -9,7 +9,6 @@ import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
-// Static Data Mockup
 const DEFAULT_RESOLUTION = 1080;
 
 const VideoDetails = () => {
@@ -25,7 +24,6 @@ const VideoDetails = () => {
   const [segments, setSegments] = useState([]);
 
   const videoRef = useRef<ReactPlayer | null>(null);
-
 
   const highlightedPoints =
     segments?.map((item) => ({ time: item?.start_time })) || [];
@@ -59,7 +57,8 @@ const VideoDetails = () => {
       const link = document.createElement("a");
       link.style.display = "none";
       link.href = url;
-      link.download = `${videoDetailsData.filename}-trimmed-video.mp4` || "trimmed-video.mp4";
+      link.download =
+        `${videoDetailsData.filename}-trimmed-video.mp4` || "trimmed-video.mp4";
       document.body.appendChild(link);
       link.click();
       window.URL.revokeObjectURL(url);
@@ -102,10 +101,6 @@ const VideoDetails = () => {
       videoRef.current.seekTo(seconds, "seconds");
     }
   };
-
-  const handleSeekMouseUp = (second: string) => {
-    videoRef.current?.seekTo(parseInt(second));
-  };
   return (
     <div className="container mx-auto">
       <button
@@ -119,7 +114,7 @@ const VideoDetails = () => {
         <span>Back to search results</span>
       </button>
       <div className="flex flex-col lg:flex-row mt-9 gap-9">
-        <div className="w-full !lg:w-3/5 rounded-lg shadow-lg">
+        <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
           <div className="relative w-full h-auto">
             <ReactPlayer
               ref={videoRef}
@@ -222,22 +217,23 @@ const VideoDetails = () => {
 
         <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg overflow-y-auto">
           <div className="flex justify-between gap-2">
-            <h2 className="font-bold text-lg flex !flex-col gap-1 text-white">
-              <p className="text-2xl font-bold">
+            <div className="font-bold text-lg flex flex-col w-[70%] gap-1 text-white">
+              <div className="text-2xl font-bold truncate max-w-[90%]">
                 {videoDetailsData?.filename}
-              </p>
+              </div>
               <p className="text-sm font-normal text-[#9B9B9B]">
-              {formatTime(videoDetailsData.variants.p720.duration_in_ms)}
+                {formatTime(videoDetailsData?.variants?.p720?.duration_in_ms)}
               </p>
-            </h2>
-            <h2 className="font-bold text-[#9B9B9B] flex !flex-col gap-1">
+            </div>
+            <h2 className="font-bold text-[#9B9B9B] flex flex-col gap-1">
               <p className="text-sm font-normal">Uploaded by japlesh</p>
               <p className="text-gray-400 text-sm font-normal">
-                {
-                  formatDate(videoDetailsData?.created_time)}
+                {formatDate(videoDetailsData?.created_time)}
               </p>
             </h2>
           </div>
+
+          {/* Segments Section */}
           {/* <ul className="space-y-4 mt-6">
             {segments
               ?.slice()

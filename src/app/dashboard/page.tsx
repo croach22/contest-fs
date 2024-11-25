@@ -1,10 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, {
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   DropdownMenu,
@@ -21,7 +17,6 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
 import CreateFolder from "@/components/createFolder";
-import { Album } from "../api/services/album";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
@@ -32,6 +27,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
   const [state, setState] = useState({
     selectedIds: [] as number[],
     lastSelectedIndex: null as number | null,
+    sortOrder: "newest" as "newest" | "oldest",
   });
 
   const handleDeleteFolder = async (folderId: number) => {
@@ -50,14 +46,15 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     if (!UserStore.user) {
-      UserStore.fetchUser(() => {}, () => {});
+      UserStore.fetchUser(
+        () => {},
+        () => {},
+      );
     }
   }, [UserStore.user]);
 
-  const userOrganizationId = useMemo(
-    () => UserStore.user?.user_organizations[0]?.organization_id,
-    [UserStore.user],
-  );
+  const userOrganizationId =
+    UserStore.user?.user_organizations[0]?.organization_id;
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
@@ -69,16 +66,45 @@ const OrganizationUIComponent: React.FC = observer(() => {
         );
       }
     };
-    fetchAlbumsData().then(() => {
-      setState((prevState) => ({
-        ...prevState,
-        selectedIds: [],
-        lastSelectedIndex: null,
-      }));
-    }).catch((err) =>
-      console.error("Error fetching albums:", err),
-    );
+
+    fetchAlbumsData()
+      .then(() => {
+        setState((prevState) => ({
+          ...prevState,
+          selectedIds: [],
+          lastSelectedIndex: null,
+        }));
+      })
+      .catch((err) => console.error("Error fetching albums:", err));
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
+
+  // Get sorted assets based on the current sort order
+  const getSortedAssets = () => {
+    const assets = albumsFolderStore.selectedAlbumId
+      ? albumsFolderStore?.albumsbyID?.flatMap(
+          (item: any) => item?.photos || [],
+        )
+      : albumsFolderStore?.albums?.flatMap(
+          (folder: any) => folder?.photos || [],
+        );
+
+    return assets?.sort((a: any, b: any) => {
+      const timeA = Date.parse(a.created_time);
+      const timeB = Date.parse(b.created_time);
+
+      return state.sortOrder === "newest" ? timeB - timeA : timeA - timeB;
+    });
+  };
+
+  const sortedAssets = getSortedAssets();
+
+  // Handle sort order changes
+  const handleSortChange = (order: "newest" | "oldest") => {
+    setState((prevState) => ({
+      ...prevState,
+      sortOrder: order,
+    }));
+  };
 
   const handleSelectItem = (
     id: number,
@@ -89,9 +115,15 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const start = Math.min(state.lastSelectedIndex, index);
       const end = Math.max(state.lastSelectedIndex, index);
       const currentContent = albumsFolderStore.selectedAlbumId
-        ? albumsFolderStore?.albumsbyID?.flatMap((item: any) => item?.photos || [])
-        : albumsFolderStore?.albums?.flatMap((folder: any) => folder?.photos || []);
-      const rangeIds = currentContent.slice(start, end + 1).map((item: any) => item.id);
+        ? albumsFolderStore?.albumsbyID?.flatMap(
+            (item: any) => item?.photos || [],
+          )
+        : albumsFolderStore?.albums?.flatMap(
+            (folder: any) => folder?.photos || [],
+          );
+      const rangeIds = currentContent
+        .slice(start, end + 1)
+        .map((item: any) => item.id);
       setState((prevState) => ({
         ...prevState,
         selectedIds: [...new Set([...prevState.selectedIds, ...rangeIds])],
@@ -111,6 +143,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="container mx-auto bg-black">
+        {/* Header Section */}
         <div className="flex justify-between items-center mb-9">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
             {!albumsFolderStore.selectedAlbumId ||
@@ -122,11 +155,12 @@ const OrganizationUIComponent: React.FC = observer(() => {
                 ? albumsFolderStore?.albums?.length
                 : albumsFolderStore?.albumsbyID?.flatMap(
                     (item: any) => item.other_albums || [],
-                  ).length} {" "}
+                  ).length}{" "}
               total items
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">
+            {/* Sort Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Icon
@@ -135,18 +169,18 @@ const OrganizationUIComponent: React.FC = observer(() => {
                 />
               </DropdownMenuTrigger>
               <DropdownMenuContent className="w-56 bg-black text-white">
-                <DropdownMenuLabel>Filter</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem>All Content</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem>Photos</DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem>Videos</DropdownMenuCheckboxItem>
-                <DropdownMenuSeparator />
                 <DropdownMenuLabel>Sort By</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  onClick={() => handleSortChange("newest")}
+                  checked={state.sortOrder === "newest"}
+                >
                   Newest to Oldest
                 </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem>
+                <DropdownMenuCheckboxItem
+                  onClick={() => handleSortChange("oldest")}
+                  checked={state.sortOrder === "oldest"}
+                >
                   Oldest to Newest
                 </DropdownMenuCheckboxItem>
               </DropdownMenuContent>
@@ -155,6 +189,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
           </div>
         </div>
 
+        {/* Folder Section */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
           {albumsFolderStore.loading ? (
             <div className="flex justify-center items-center col-span-full">
@@ -162,7 +197,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
             </div>
           ) : albumsFolderStore.selectedAlbumId ? (
             albumsFolderStore?.albumsbyID?.map((item: any) =>
-              item.other_albums.map((folder: Album) => (
+              item.other_albums.map((folder: any) => (
                 <FolderItem
                   key={folder.id}
                   folder={folder}
@@ -171,7 +206,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               )),
             )
           ) : (
-            albumsFolderStore?.albums?.map((folder) => (
+            albumsFolderStore?.albums?.map((folder: any) => (
               <FolderItem
                 key={folder.id}
                 folder={folder}
@@ -182,37 +217,22 @@ const OrganizationUIComponent: React.FC = observer(() => {
           <CreateFolder isNew={true} isBgColor={true} isRename={false} />
         </div>
 
+        {/* Asset Section */}
         {albumsFolderStore.loading ? (
           <div className="text-center text-white text-lg">No data found.</div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {albumsFolderStore.selectedAlbumId
-              ? albumsFolderStore?.albumsbyID?.flatMap((item: any) =>
-                  item?.photos?.map((asset: any, index: number) => (
-                    <VideoItem
-                      key={asset.id}
-                      asset={asset}
-                      selectedIds={state.selectedIds}
-                      index={index}
-                      handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
-                        handleSelectItem(asset.id, index, event)
-                      }
-                    />
-                  )),
-                )
-              : albumsFolderStore?.albums?.flatMap((folder: any) =>
-                  folder?.photos?.map((asset: any, index: number) => (
-                    <VideoItem
-                      key={asset.id}
-                      asset={asset}
-                      selectedIds={state.selectedIds}
-                      index={index}
-                      handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
-                        handleSelectItem(asset.id, index, event)
-                      }
-                    />
-                  )),
-                )}
+            {sortedAssets.map((asset: any, index: number) => (
+              <VideoItem
+                key={asset.id}
+                asset={asset}
+                selectedIds={state.selectedIds}
+                index={index}
+                handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
+                  handleSelectItem(asset.id, index, event)
+                }
+              />
+            ))}
           </div>
         )}
       </div>

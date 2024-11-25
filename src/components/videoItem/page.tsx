@@ -1,4 +1,4 @@
-"use client"
+"use client";
 import { formatDate, formatTime } from "@/lib/utils";
 import React, { memo, useEffect } from "react";
 import {
@@ -9,20 +9,18 @@ import {
 } from "../ui/dropdown-menu";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { useDrag } from "react-dnd";
-import  Image  from "next/image";
-import { useRouter } from 'next/navigation';
+import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
 const VideoItem = memo(
   React.forwardRef(({ asset, selectedIds, handleClick }, ref) => {
     const isSelected = selectedIds.includes(asset.id);
     const router = useRouter();
-    const [{ isDragging }, dragRef,preview] = useDrag({
+    const [{ isDragging }, dragRef, preview] = useDrag({
       type: "video",
       item: {
-        ids: selectedIds.includes(asset.id)
-          ? selectedIds
-          : [asset.id],
+        ids: selectedIds.includes(asset.id) ? selectedIds : [asset.id],
       },
       collect: (monitor) => ({
         isDragging: monitor.isDragging(),
@@ -31,7 +29,7 @@ const VideoItem = memo(
 
     const handleNavigate = () => {
       router.push(`/dashboard/videoDetails/${asset.id}`);
-      videoDetailsStore.setSelectedVideoData(asset)
+      videoDetailsStore.setSelectedVideoData(asset);
     };
 
     useEffect(() => {
@@ -54,6 +52,35 @@ const VideoItem = memo(
         }}
       >
         <div className="relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-md">
+          <div className="absolute right-0 top-2">
+            <DropdownMenu>
+              <DropdownMenuTrigger>
+                <Icon
+                  icon="entypo:dots-three-vertical"
+                  className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
+                />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="text-white bg-black text-sm">
+                <DropdownMenuItem>
+                  <Icon
+                    icon="ic:baseline-open-in-full"
+                    className="text-white"
+                  />
+                  Open
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Icon icon="bytesize:download" className="text-white" />{" "}
+                  Download
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Icon icon="cil:pencil" /> Rename
+                </DropdownMenuItem>
+                <DropdownMenuItem>
+                  <Icon icon="fluent:delete-20-regular" /> Delete Folder
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
           <Image
             src={asset?.variants?.p240?.thumbnail_url}
             alt={asset.filename}
@@ -63,41 +90,15 @@ const VideoItem = memo(
           />
           <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
             {formatTime(asset?.variants?.p240?.duration_in_ms)}
-          </div>  
-        </div>
-        <div className="absolute right-[15px] top-[17px]">
-          <DropdownMenu>
-            <DropdownMenuTrigger>
-              <Icon
-                icon="entypo:dots-three-vertical"
-                className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
-              />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="text-white bg-black text-sm">
-              <DropdownMenuItem>
-                <Icon icon="ic:baseline-open-in-full" className="text-white" />
-                Open
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Icon icon="bytesize:download" className="text-white" />{" "}
-                Download
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Icon icon="cil:pencil" /> Rename
-              </DropdownMenuItem>
-              <DropdownMenuItem>
-                <Icon icon="fluent:delete-20-regular" /> Delete Folder
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        <div className="mt-2 flex justify-between items-center">
-          <p className="text-white truncate max-w-[70%] text-base">
-            {asset.filename}
-          </p>
-          <p className="text-gray-400 text-xs whitespace-nowrap">
-            {formatDate(asset?.created_time)}
-          </p>
+          </div>
+          <div className="mt-2 flex justify-between items-center">
+            <p className="text-white truncate max-w-[70%] text-base">
+              {asset.filename}
+            </p>
+            <p className="text-gray-400 text-xs whitespace-nowrap">
+              {formatDate(asset?.created_time)}
+            </p>
+          </div>
         </div>
       </div>
     );
