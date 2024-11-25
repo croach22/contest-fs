@@ -22,9 +22,11 @@ import { useMemo } from "react";
 import { useStore } from "@/context/StoreContext";
 import { FolderMoveIdProps } from "@/types/folder";
 import { movePhotoData } from "@/app/api/services/photo";
+import { useToast } from "@/hooks/use-toast";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
+  const { toast } = useToast()
   const {  UserStore } = useStore();
   const userOrganizationId = useMemo(
     () => UserStore.user?.user_organizations[0]?.organization_id,
@@ -33,7 +35,12 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
     drop: (item:FolderMoveIdProps) => {
-      movePhotoData(userOrganizationId, folder.id, item.ids,()=>{},()=>{})
+      movePhotoData(userOrganizationId, folder.id, item.ids,()=>{
+        toast({
+          title: "Success",
+          description: "The file has been successfully moved.",
+        });
+      },()=>{})
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;

@@ -30,7 +30,7 @@ const VideoItem = memo(
     });
 
     const handleNavigate = () => {
-      router.push(`/dashboard/videoDetails`);
+      router.push(`/dashboard/videoDetails/${asset.id}`);
       videoDetailsStore.setSelectedVideoData(asset)
     };
 

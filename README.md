@@ -10,11 +10,10 @@
 
 To run this project, you need the following installed on your machine:
 
-- [Node.js](https://nodejs.org/) (v14 or later)
+- [Node.js](https://nodejs.org/) (v18 or later)
 - [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
 
 ### Installation
-
 1.  Clone the repository:
 
     ```bash

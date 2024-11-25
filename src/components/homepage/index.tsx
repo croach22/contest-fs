@@ -7,7 +7,7 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
 
   const isHidden = () => {
-    return pathname === "/dashboard/videoDetails";
+    return pathname.startsWith("/dashboard/videoDetails/");
   };
 
   return (

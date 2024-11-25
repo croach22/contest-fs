@@ -11,21 +11,6 @@ import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
 // Static Data Mockup
 const DEFAULT_RESOLUTION = 1080;
-const STATIC_VIDEO_DETAILS = {
-  filename: "video_file",
-  created_time: "2023-11-11",
-  variants: {
-    p720: {
-      video_url:
-        "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4",
-    },
-  },
-  segments: [
-    { start_time: 10, end_time: 20, text: "Sample segment 1" },
-    { start_time: 30, end_time: 40, text: "Sample segment 2" },
-  ],
-  transcript: "This is a sample transcript for the video content.",
-};
 
 const VideoDetails = () => {
   const router = useRouter();
@@ -37,7 +22,7 @@ const VideoDetails = () => {
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
-  const [segments, setSegments] = useState(STATIC_VIDEO_DETAILS.segments || []);
+  const [segments, setSegments] = useState([]);
 
   const videoRef = useRef<ReactPlayer | null>(null);
 
@@ -66,8 +51,7 @@ const VideoDetails = () => {
     }
   };
 
-  const videoDetailsData = videoDetailsStore.selectedVideoData
-  
+  const videoDetailsData = videoDetailsStore.selectedVideoData;
   const downloadVideo = async (blob: unknown) => {
     try {
       const url = window.URL.createObjectURL(blob as Blob);
@@ -75,10 +59,8 @@ const VideoDetails = () => {
       const link = document.createElement("a");
       link.style.display = "none";
       link.href = url;
-      link.download = "trimmed-video.mp4";
-      //`${location.state?.asset?.filename}-trimmed.mp4` ||  "inserting above when its done"
+      link.download = `${videoDetailsData.filename}-trimmed-video.mp4` || "trimmed-video.mp4";
       document.body.appendChild(link);
-
       link.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
@@ -92,11 +74,11 @@ const VideoDetails = () => {
   };
 
   const trimAndDownloadVideo = async () => {
-    // if (!videoDetailsData) return;-
+    if (!videoDetailsData) return;
     try {
       setIsProcessing(true);
       await getVideoDownloadUrl(
-        24, //  videoDetailsData.file_id
+        videoDetailsData?.id,
         startTime,
         endTime,
         DEFAULT_RESOLUTION,
@@ -124,7 +106,6 @@ const VideoDetails = () => {
   const handleSeekMouseUp = (second: string) => {
     videoRef.current?.seekTo(parseInt(second));
   };
-
   return (
     <div className="container mx-auto">
       <button
@@ -142,7 +123,7 @@ const VideoDetails = () => {
           <div className="relative w-full h-auto">
             <ReactPlayer
               ref={videoRef}
-              url={videoDetailsData.variants.p240.video_url}
+              url={videoDetailsData?.variants?.p720.video_url}
               controls={true}
               onProgress={(progress) =>
                 setPlayedSeconds(progress.playedSeconds)
@@ -243,21 +224,21 @@ const VideoDetails = () => {
           <div className="flex justify-between gap-2">
             <h2 className="font-bold text-lg flex !flex-col gap-1 text-white">
               <p className="text-2xl font-bold">
-                {videoDetailsData.filename}
+                {videoDetailsData?.filename}
               </p>
               <p className="text-sm font-normal text-[#9B9B9B]">
-              {formatTime(videoDetailsData.variants.p240.duration_in_ms)}
+              {formatTime(videoDetailsData.variants.p720.duration_in_ms)}
               </p>
             </h2>
             <h2 className="font-bold text-[#9B9B9B] flex !flex-col gap-1">
               <p className="text-sm font-normal">Uploaded by japlesh</p>
               <p className="text-gray-400 text-sm font-normal">
                 {
-                  formatDate(videoDetailsData.created_time)}
+                  formatDate(videoDetailsData?.created_time)}
               </p>
             </h2>
           </div>
-          <ul className="space-y-4 mt-6">
+          {/* <ul className="space-y-4 mt-6">
             {segments
               ?.slice()
               .sort((a, b) => a.start_time - b.start_time)
@@ -289,7 +270,7 @@ const VideoDetails = () => {
                   </span>
                 </li>
               ))}
-          </ul>
+          </ul> */}
         </div>
       </div>
     </div>
