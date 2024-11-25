@@ -72,8 +72,7 @@ const Home = observer(() => {
           },
           () => { },
         );
-      } else if (UserStore.isFrom === LoginType.default &&
-        user?.organizationMemberships &&
+      } else if (user?.organizationMemberships &&
         user?.organizationMemberships.length > 0
       ) {
         await UserStore.fetchUser(
@@ -82,6 +81,8 @@ const Home = observer(() => {
           },
           () => { },
         );
+      } else {
+        redirectToNextScreen();
       }
     }
   };

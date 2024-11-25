@@ -32,6 +32,7 @@ export default function RootLayout({
       appearance={{
         baseTheme: dark,
       }}
+      dynamic
     >
       <html lang="en">
         <body
