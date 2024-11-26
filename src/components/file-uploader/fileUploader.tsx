@@ -12,20 +12,13 @@ import { Album } from "@/app/api/services/album";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const ALLOWED_CONTENT_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/gif",
-  "image/bmp",
-  "image/webp",
-  "image/tiff",
-  "image/heif",
   "video/mp4",
   "video/x-msvideo",
   "video/quicktime",
   "video/mpeg",
   "video/webm",
   "video/ogg",
-  "video/x-matroska",
+  "video/x-matroska"
 ];
 export type fileDetails = {
   id: string;
