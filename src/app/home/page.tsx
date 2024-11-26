@@ -7,14 +7,14 @@ import { observer } from "mobx-react-lite";
 import { useStore } from "@/context/StoreContext";
 import { createUser } from "../api/services/user";
 import { LoginType } from "@/lib/utils";
-import { useRouter } from 'next/navigation'
+import { useRouter } from "next/navigation";
 
 const Home = observer(() => {
   const { user } = useUser();
   const { getToken } = useAuth();
   const { UserStore } = useStore();
   const [authToken, setAuthToken] = useState<string | null>(null);
-  const router = useRouter()
+  const router = useRouter();
 
   // Fetch and set the access token
   const fetchAccessToken = async () => {
@@ -32,7 +32,6 @@ const Home = observer(() => {
 
   // Create user handler
   const handleCreateUser = async () => {
-
     if (!user?.id || !user.firstName || !authToken) {
       console.warn("User data or token is missing. Retrying token fetch...");
       await fetchAccessToken();
@@ -56,7 +55,7 @@ const Home = observer(() => {
             () => {
               redirectToNextScreen();
             },
-            () => { },
+            () => {},
           );
           console.log(UserStore.user, "User created successfully.");
         },
@@ -70,16 +69,17 @@ const Home = observer(() => {
           () => {
             redirectToNextScreen();
           },
-          () => { },
+          () => {},
         );
-      } else if (user?.organizationMemberships &&
+      } else if (
+        user?.organizationMemberships &&
         user?.organizationMemberships.length > 0
       ) {
         await UserStore.fetchUser(
           () => {
             router.push("/dashboard");
           },
-          () => { },
+          () => {},
         );
       } else {
         redirectToNextScreen();

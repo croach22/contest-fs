@@ -168,7 +168,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
                   className="text-3xl cursor-pointer text-white"
                 />
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 bg-black text-white">
+              <DropdownMenuContent className="w-40 bg-black text-white">
                 <DropdownMenuLabel>Sort By</DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuCheckboxItem

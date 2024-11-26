@@ -38,10 +38,18 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
             <TabsTrigger value="Audio">Audio</TabsTrigger>
           </TabsList>
         </Tabs>
-        <Input
-          className="border border-[#9B9B9B] !placeholder:[#94A3B8] text-[#94A3B8]"
-          placeholder="Type to search..."
-        />
+        <div className="relative w-full">
+          <Input
+            className="pr-10 border border-[#9B9B9B] !placeholder-[#94A3B8] text-[#94A3B8]"
+            placeholder="Type to search..."
+          />
+          <div className="absolute inset-y-0 right-3 flex items-center cursor-pointer">
+            <Icon
+              icon="f7:quote-bubble"
+              className="h-5 w-5 text-white font-bold"
+            />
+          </div>
+        </div>
         <Button
           className="rounded-md bg-white px-[24px] !py-[10px]"
           size="lg"

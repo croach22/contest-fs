@@ -1,9 +1,9 @@
-import { OrganizationSwitcher } from '@clerk/nextjs'
+import { OrganizationSwitcher } from "@clerk/nextjs";
 
 export default function OrganizationSwitcherPage() {
   return (
-    <div className="flex items-center justify-center auth-backGround py-5">
-      <OrganizationSwitcher/>
+    <div className="relative">
+      <div className="auth-backGround absolute top-0 left-2"></div>
     </div>
-  )
+  );
 }

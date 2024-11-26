@@ -9,10 +9,11 @@ import ReactPlayer from "react-player";
 import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
+import { observer } from "mobx-react-lite";
 
 const DEFAULT_RESOLUTION = 1080;
 
-const VideoDetails = () => {
+const VideoDetails = observer(() => {
   const router = useRouter();
   const [showTrimOptions, setShowTrimOptions] = useState(false);
   const [videoDuration, setVideoDuration] = useState(0);
@@ -196,7 +197,7 @@ const VideoDetails = () => {
                 min={sliderMin}
                 max={sliderMax}
                 step={1}
-                onInput={([newStartTime, newEndTime]:[number,number]) => {
+                onInput={([newStartTime, newEndTime]: [number, number]) => {
                   setStartTime(newStartTime);
                   setEndTime(newEndTime);
                 }}
@@ -272,6 +273,6 @@ const VideoDetails = () => {
       </div>
     </div>
   );
-};
+});
 
 export default VideoDetails;

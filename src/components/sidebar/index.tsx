@@ -6,7 +6,7 @@ import {
   AccordionContent,
 } from "../ui/accordion";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { SignOutButton } from "@clerk/nextjs";
+import { OrganizationSwitcher, SignOutButton } from "@clerk/nextjs";
 import {
   Dialog,
   DialogClose,
@@ -25,9 +25,20 @@ import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
+import { useStore } from "@/context/StoreContext";
+import { useEffect } from "react";
 
 export const Sidebar = observer(() => {
   const { user } = useUser();
+  const { UserStore } = useStore();
+  const userOrganizationId =
+    UserStore.user?.user_organizations[0]?.organization_id;
+
+  useEffect(() => {
+    if (!albumsFolderStore.albums) {
+      albumsFolderStore.fetchAlbums(userOrganizationId);
+    }
+  }, [userOrganizationId]);
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -61,29 +72,38 @@ export const Sidebar = observer(() => {
         </div>
         <div>
           {user?.organizationMemberships &&
-          user?.organizationMemberships?.length > 0 ? (
-            <>
-              <Link href="/organization-profile">
-                <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939] p-2">
-                  <Image
-                    src={
-                      user &&
-                      user?.organizationMemberships[0].organization.imageUrl
-                    }
-                    alt="profile"
-                    width={20}
-                    height={20}
-                    className="mr-3 text-white"
-                  />
+            user?.organizationMemberships?.length > 0 && (
+              <>
+                <Link href="/organization-profile">
+                  <div className="flex items-center cursor-pointer rounded-md hover:bg-[#393939] p-2">
+                    <Image
+                      src={
+                        user &&
+                        user?.organizationMemberships[0].organization.imageUrl
+                      }
+                      alt="profile"
+                      width={20}
+                      height={20}
+                      className="mr-3 text-white"
+                    />
+                    <span className="text-sm text-white">
+                      {user?.organizationMemberships[0].organization.name}
+                    </span>
+                  </div>
+                </Link>
+              </>
+            )}
+          {user?.organizationMemberships &&
+            user?.organizationMemberships?.length > 1 && (
+              <>
+                <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
                   <span className="text-sm text-white">
-                    {user?.organizationMemberships[0].organization.name}
+                    <OrganizationSwitcher />
                   </span>
                 </div>
-              </Link>
-            </>
-          ) : (
-            ""
-          )}
+              </>
+            )}
+
           <Dialog>
             <DialogTrigger asChild>
               <div className="flex items-center cursor-pointer mb-8 ml-2">

@@ -3,7 +3,6 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -13,12 +12,13 @@ import Image from "next/image";
 import React, { useState } from "react";
 import DummyImage from "../../../app/assets/images/images-dummy.jpg";
 import DummyImage2 from "../../../app/assets/images/images-dummy-2.jpg";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChevronDownIcon } from "@radix-ui/react-icons";
+import { observer } from "mobx-react-lite";
 
-const SearchResults = () => {
+const SearchResults = observer(() => {
   const [state, setState] = useState({ sortOrder: "newest" });
 
-  const handleSortChange = (sortOrder:string) => {
+  const handleSortChange = (sortOrder: string) => {
     setState((prevState) => ({ ...prevState, sortOrder }));
   };
 
@@ -28,25 +28,12 @@ const SearchResults = () => {
         <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
           12 total items
         </h1>
-        <Tabs
-          defaultValue="Clip"
-          className="text-white bg-[#393939] rounded-full"
-        >
-          <TabsList>
-            <TabsTrigger value="Clip">Clips</TabsTrigger>
-            <TabsTrigger value="Video">Videos</TabsTrigger>
-          </TabsList>
-        </Tabs>
-        <div className="relative flex w-max items-center gap-2">
+        <div className="relative flex max-w-[204px] items-center gap-2 !border-[#727272] border-[1px] rounded-md">
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Icon
-                icon="flowbite:bars-from-left-outline"
-                className="text-3xl cursor-pointer text-white"
-              />
+            <DropdownMenuTrigger className="text-white flex gap-9 items-center px-3 py-1 !border-[#727272] rounded-md justify-between outline-none">
+              Sort By <ChevronDownIcon />
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-56 bg-black text-white">
-              <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+            <DropdownMenuContent className="bg-black text-white" align="center">
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 onClick={() => handleSortChange("newest")}
@@ -72,7 +59,7 @@ const SearchResults = () => {
         </div>
         <div className="max-w-[275px] w-full rounded-t-md">
           <div className="relative">
-            <div className="top-2 absolute right-0">
+            <div className="top-2 absolute right-1">
               <Icon
                 icon="entypo:dots-three-vertical"
                 className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
@@ -108,7 +95,7 @@ const SearchResults = () => {
         </div>
         <div className="max-w-[275px] w-full rounded-t-md">
           <div className="relative">
-            <div className="top-2 absolute right-0">
+            <div className="top-2 absolute right-1">
               <Icon
                 icon="entypo:dots-three-vertical"
                 className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
@@ -140,6 +127,6 @@ const SearchResults = () => {
       </div>
     </div>
   );
-};
+});
 
 export default SearchResults;
