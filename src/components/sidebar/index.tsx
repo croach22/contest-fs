@@ -25,14 +25,18 @@ import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
-import { useStore } from "@/context/StoreContext";
 import { useEffect } from "react";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 export const Sidebar = observer(() => {
   const { user } = useUser();
-  const { UserStore } = useStore();
-  const userOrganizationId =
-    UserStore.user?.user_organizations[0]?.organization_id;
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
+  const userOrganizationId = OrganizationDetails.id;
 
   useEffect(() => {
     if (!albumsFolderStore.albums) {
@@ -77,17 +81,14 @@ export const Sidebar = observer(() => {
                 <Link href="/organization-profile">
                   <div className="flex items-center cursor-pointer rounded-md hover:bg-[#393939] p-2">
                     <Image
-                      src={
-                        user &&
-                        user?.organizationMemberships[0].organization.imageUrl
-                      }
+                      src={OrganizationDetails.imageUrl}
                       alt="profile"
                       width={20}
                       height={20}
                       className="mr-3 text-white"
                     />
                     <span className="text-sm text-white">
-                      {user?.organizationMemberships[0].organization.name}
+                      {OrganizationDetails.name}
                     </span>
                   </div>
                 </Link>

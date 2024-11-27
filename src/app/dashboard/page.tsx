@@ -20,24 +20,28 @@ import CreateFolder from "@/components/createFolder";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
-
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
   const [state, setState] = useState({
     selectedIds: [] as number[],
     lastSelectedIndex: null as number | null,
     sortOrder: "newest" as "newest" | "oldest",
   });
-
+  const userOrganizationId = OrganizationDetails.id;
   const handleDeleteFolder = async (folderId: number) => {
     albumsFolderStore.deleteAlbum(
       folderId,
-      UserStore.user?.user_organizations[0].organization_id,
+      userOrganizationId,
       () => {
-        albumsFolderStore.fetchAlbums(
-          UserStore.user?.user_organizations[0].organization_id,
-        );
+        albumsFolderStore.fetchAlbums(userOrganizationId);
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
       () => {},
@@ -52,9 +56,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
       );
     }
   }, [UserStore.user]);
-
-  const userOrganizationId =
-    UserStore.user?.user_organizations[0]?.organization_id;
 
   useEffect(() => {
     const fetchAlbumsData = async () => {

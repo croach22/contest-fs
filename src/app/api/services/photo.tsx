@@ -22,3 +22,18 @@ export const movePhotoData = async (
     failureCallback,
   );
 };
+
+export const getVideoDetails = async (
+  videoId: number,
+  successCallback: () => void,
+  failureCallback: () => void,
+) => {
+  const url = `${API_PATHS.PHOTO}/${videoId}`;
+  await handleProtectedApiCall(
+    url,
+    "GET",
+    {},
+    successCallback,
+    failureCallback,
+  );
+}
