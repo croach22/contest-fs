@@ -4,7 +4,7 @@ import handleProtectedApiCall from "../config/handleProtectedApiCall";
 export interface CreateAlbum {
   name: string;
   organization_id: string | undefined;
-  user_id: string | undefined;
+  user_id: number | undefined;
   parent_album_id?: number | null;
 }
 

@@ -1,7 +1,9 @@
+import Loader from "@/components/loader";
+
 export default function Home() {
   return (
-    <div>
-      Clik
+    <div className="auth-backGround">
+      <Loader/>
     </div>
   );
 }

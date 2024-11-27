@@ -7,26 +7,32 @@ import getAlbum, {
   getAlbumById,
   updateAlbum,
 } from "@/app/api/services/album";
+import { movePhotoData } from "@/app/api/services/photo";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
   loading = false;
   error: string | null = null;
   selectedAlbumId: number | null = null;
-  selectedFolderId:number | null = null;
+  selectedFolderId: number | null = null;
+  selectedFolderName: string = "";
   albumsbyID: Album[] = [];
 
   constructor() {
     makeAutoObservable(this);
   }
 
-  setSelectedAlbumId = (albumId: number) => {
+  setSelectedAlbumId = (albumId: number | null) => {
     this.selectedAlbumId = albumId;
   };
 
-  setselectedFolderId = (folderId : number) => {
-    this.selectedFolderId = folderId
-  }
+  setselectedFolderId = (folderId: number) => {
+    this.selectedFolderId = folderId;
+  };
+
+  setSelectedFolderName = (folderName: string) => {
+    this.selectedFolderName = folderName;
+  };
 
   fetchAlbums = async (organizationId: string | undefined) => {
     if (!organizationId) return;
@@ -67,7 +73,6 @@ class AlbumsFolderStore {
       await createAlbum(
         albumData,
         async () => {
-          await this.fetchAlbums(orgId);
           onSuccess();
         },
         (err: string) => {
@@ -85,34 +90,34 @@ class AlbumsFolderStore {
     }
   };
 
-    updateAlbum = async (
-      albumData: Partial<Album>,
-      onSuccess: () => void,
-      onError: () => void
-    ) => {
-      this.loading = true;
-      this.error = null;
+  updateAlbum = async (
+    albumData: Partial<Album>,
+    onSuccess: () => void,
+    onError: () => void
+  ) => {
+    this.loading = true;
+    this.error = null;
 
-      try {
-        await updateAlbum(
-          albumData,
-          () => {
-            onSuccess();
-          },
-          (err: string) => {
-            onError();
-          }
-        );
-      } catch (error) {
-        this.error = "An unexpected error occurred while updating the album";
-        console.error(
-          "An unexpected error occurred while updating the album:",
-          error
-        );
-      } finally {
-        this.loading = false;
-      }
-    };
+    try {
+      await updateAlbum(
+        albumData,
+        () => {
+          onSuccess();
+        },
+        (err: string) => {
+          onError();
+        }
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while updating the album";
+      console.error(
+        "An unexpected error occurred while updating the album:",
+        error
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
 
   deleteAlbum = async (
     albumId: number,
@@ -127,10 +132,9 @@ class AlbumsFolderStore {
       await deleteAlbum(
         albumId,
         async () => {
-          await this.fetchAlbums(orgId);
           onSuccess();
         },
-        (err: string) => {
+        (err: void) => {
           onError();
         },
       );
@@ -145,7 +149,7 @@ class AlbumsFolderStore {
     }
   };
 
-  fetchAlbumsbyId = async (albumId: number) => {
+  fetchAlbumsbyId = async (albumId: number | null | string) => {
     if (!albumId) return;
     this.loading = true;
     this.error = null;
@@ -166,6 +170,40 @@ class AlbumsFolderStore {
         "An unexpected error occurred while fetching albums:",
         error,
       );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  movePhoto = async (
+    organizationId: string | undefined,
+    albumId: number,
+    photoId: number[],
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await movePhotoData(
+        organizationId,
+        albumId,
+        photoId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while moving the photo";
+      console.error(
+        "An unexpected error occurred while moving the photo:",
+        error,
+      );
+      onError();
     } finally {
       this.loading = false;
     }

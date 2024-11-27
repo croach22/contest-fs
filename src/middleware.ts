@@ -14,7 +14,7 @@ export function middleware(request: NextRequest) {
   const value = sessionCookie?.value;
 
   if (request.nextUrl.pathname === "/" && value) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL("/home", request.url));
   } 
 
   if (request.nextUrl.pathname === "/" && !value) {

@@ -4,6 +4,7 @@ import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { StoreProvider } from "@/context/StoreContext";
 import { dark } from "@clerk/themes";
+import { Toaster } from "@/components/ui/toaster";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -31,12 +32,14 @@ export default function RootLayout({
       appearance={{
         baseTheme: dark,
       }}
+      dynamic
     >
       <html lang="en">
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
-            <StoreProvider>{children}</StoreProvider>
+          <StoreProvider>{children}</StoreProvider>
+          <Toaster />
         </body>
       </html>
     </ClerkProvider>

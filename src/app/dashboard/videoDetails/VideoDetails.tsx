@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 import React, { useRef, useState } from "react";
 import { Icon } from "@iconify/react";
@@ -5,30 +6,15 @@ import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
 import { useRouter } from "next/navigation";
 import ReactPlayer from "react-player";
-import { formatDate, formatTimeSecond } from "../../../lib/utils";
+import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
+import { videoDetailsStore } from "@/store/VideoDetailsStore";
+import { observer } from "mobx-react-lite";
 
-// Static Data Mockup
 const DEFAULT_RESOLUTION = 1080;
-const STATIC_VIDEO_DETAILS = {
-  filename: "video_file",
-  created_time: "2023-11-11",
-  variants: {
-    p720: {
-      video_url:
-        "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/WhatCarCanYouGetForAGrand.mp4",
-    },
-  },
-  segments: [
-    { start_time: 10, end_time: 20, text: "Sample segment 1" },
-    { start_time: 30, end_time: 40, text: "Sample segment 2" },
-  ],
-  transcript: "This is a sample transcript for the video content.",
-};
 
-const VideoDetails = () => {
+const VideoDetails = observer(() => {
   const router = useRouter();
-
   const [showTrimOptions, setShowTrimOptions] = useState(false);
   const [videoDuration, setVideoDuration] = useState(0);
   const [startTime, setStartTime] = useState(0);
@@ -37,7 +23,7 @@ const VideoDetails = () => {
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
-  const [segments, setSegments] = useState(STATIC_VIDEO_DETAILS.segments || []);
+  const [segments, setSegments] = useState([]);
 
   const videoRef = useRef<ReactPlayer | null>(null);
 
@@ -65,6 +51,7 @@ const VideoDetails = () => {
     }
   };
 
+  const videoDetailsData = videoDetailsStore.selectedVideoData;
   const downloadVideo = async (blob: unknown) => {
     try {
       const url = window.URL.createObjectURL(blob as Blob);
@@ -72,10 +59,9 @@ const VideoDetails = () => {
       const link = document.createElement("a");
       link.style.display = "none";
       link.href = url;
-      link.download = "trimmed-video.mp4";
-      //`${location.state?.asset?.filename}-trimmed.mp4` ||  "inserting above when its done"
+      link.download =
+        `${videoDetailsData.filename}-trimmed-video.mp4` || "trimmed-video.mp4";
       document.body.appendChild(link);
-
       link.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
@@ -89,11 +75,11 @@ const VideoDetails = () => {
   };
 
   const trimAndDownloadVideo = async () => {
-    // if (!videoDetailsData) return;-
+    if (!videoDetailsData) return;
     try {
       setIsProcessing(true);
       await getVideoDownloadUrl(
-        24, //  videoDetailsData.file_id
+        videoDetailsData?.id,
         startTime,
         endTime,
         DEFAULT_RESOLUTION,
@@ -117,11 +103,6 @@ const VideoDetails = () => {
       videoRef.current.seekTo(seconds, "seconds");
     }
   };
-
-  const handleSeekMouseUp = (second: string) => {
-    videoRef.current?.seekTo(parseInt(second));
-  };
-
   return (
     <div className="container mx-auto">
       <button
@@ -135,11 +116,11 @@ const VideoDetails = () => {
         <span>Back to search results</span>
       </button>
       <div className="flex flex-col lg:flex-row mt-9 gap-9">
-        <div className="w-full !lg:w-3/5 rounded-lg shadow-lg">
+        <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
           <div className="relative w-full h-auto">
             <ReactPlayer
               ref={videoRef}
-              url={STATIC_VIDEO_DETAILS.variants.p720.video_url}
+              url={videoDetailsData?.variants?.p720.video_url}
               controls={true}
               onProgress={(progress) =>
                 setPlayedSeconds(progress.playedSeconds)
@@ -216,7 +197,7 @@ const VideoDetails = () => {
                 min={sliderMin}
                 max={sliderMax}
                 step={1}
-                onInput={([newStartTime, newEndTime]) => {
+                onInput={([newStartTime, newEndTime]: [number, number]) => {
                   setStartTime(newStartTime);
                   setEndTime(newEndTime);
                 }}
@@ -230,31 +211,32 @@ const VideoDetails = () => {
           <div className="mt-4">
             <div className="mt-6">
               <p className="text-base font-light text-white">
-                {STATIC_VIDEO_DETAILS.transcript}
+                {/* {STATIC_VIDEO_DETAILS.transcript} */}
               </p>
             </div>
           </div>
         </div>
 
         <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg overflow-y-auto">
-          <div className="flex justify-between">
-            <h2 className="font-bold text-lg flex !flex-col gap-1 text-white">
-              <p className="text-2xl font-bold">
-                {STATIC_VIDEO_DETAILS.filename}
-              </p>
+          <div className="flex justify-between gap-2">
+            <div className="font-bold text-lg flex flex-col w-[70%] gap-1 text-white">
+              <div className="text-2xl font-bold truncate max-w-[90%]">
+                {videoDetailsData?.filename}
+              </div>
               <p className="text-sm font-normal text-[#9B9B9B]">
-                Content Length : 10:02:23
+                {formatTime(videoDetailsData?.variants?.p720?.duration_in_ms)}
               </p>
-            </h2>
-            <h2 className="font-bold text-[#9B9B9B] flex !flex-col gap-1">
+            </div>
+            <h2 className="font-bold text-[#9B9B9B] flex flex-col gap-1">
               <p className="text-sm font-normal">Uploaded by japlesh</p>
               <p className="text-gray-400 text-sm font-normal">
-                {STATIC_VIDEO_DETAILS &&
-                  formatDate(STATIC_VIDEO_DETAILS.created_time)}
+                {formatDate(videoDetailsData?.created_time)}
               </p>
             </h2>
           </div>
-          <ul className="space-y-4 mt-6">
+
+          {/* Segments Section */}
+          {/* <ul className="space-y-4 mt-6">
             {segments
               ?.slice()
               .sort((a, b) => a.start_time - b.start_time)
@@ -267,7 +249,7 @@ const VideoDetails = () => {
                   <p
                     className={
                       playedSeconds >= item?.start_time &&
-                      playedSeconds < item?.end_time
+                        playedSeconds < item?.end_time
                         ? "text-[#F9838E]"
                         : "text-white"
                     }
@@ -277,7 +259,7 @@ const VideoDetails = () => {
                   <span
                     className={
                       playedSeconds >= item?.start_time &&
-                      playedSeconds < item?.end_time
+                        playedSeconds < item?.end_time
                         ? "text-[#F9838E] underline"
                         : "text-white underline"
                     }
@@ -286,11 +268,11 @@ const VideoDetails = () => {
                   </span>
                 </li>
               ))}
-          </ul>
+          </ul> */}
         </div>
       </div>
     </div>
   );
-};
+});
 
 export default VideoDetails;
