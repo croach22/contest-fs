@@ -27,6 +27,7 @@ export type fileDetails = {
   status: FILE_UPLOAD_STATUS;
   albumDetails: Album | null | undefined;
   xhr?: XMLHttpRequest;
+  timeLeft: number
 };
 
 const FileUploader: React.FC = () => {
@@ -61,27 +62,43 @@ const FileUploader: React.FC = () => {
       return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         fileDetails.xhr = xhr;
+      
         xhr.open("PUT", presignedUrl, true);
         xhr.setRequestHeader("Content-Type", fileDetails.file.type);
-
+        const startTime = Date.now();
+      
         // Track upload progress
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
             const progress = (event.loaded / event.total) * 100;
+      
+            // Calculate upload speed and time left
+            const elapsedTime = (Date.now() - startTime) / 1000; // in seconds
+            const uploadSpeed = event.loaded / elapsedTime; // bytes per second
+            const remainingBytes = event.total - event.loaded;
+            const timeLeftInSeconds = remainingBytes / uploadSpeed;
+      
             const status: FILE_UPLOAD_STATUS =
               progress.toFixed(2) == "100"
                 ? FILE_UPLOAD_STATUS.COMPLETED
                 : FILE_UPLOAD_STATUS.IN_PROGRESS;
+      
+            // Update state with progress and estimated time left
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
-                  ? { ...previousDetails, progress, status }
+                  ? {
+                      ...previousDetails,
+                      progress,
+                      status,
+                      timeLeft: timeLeftInSeconds
+                    }
                   : previousDetails,
               ),
             );
           }
         };
-
+      
         // Handle completion
         xhr.onload = () => {
           if (xhr.status === 200) {
@@ -104,11 +121,11 @@ const FileUploader: React.FC = () => {
             reject(new Error("Upload failed"));
           }
         };
-
+      
         // Handle errors
         xhr.onerror = () => reject(new Error("Upload error"));
         xhr.ontimeout = () => reject(new Error("Upload timeout"));
-
+      
         // Send the file
         xhr.send(fileDetails.file);
       });
@@ -137,6 +154,7 @@ const FileUploader: React.FC = () => {
                 (album) => album.id === albumsFolderStore.selectedAlbumId,
               )
             : null,
+        timeLeft: 0
       };
 
       await getPresignedURL(

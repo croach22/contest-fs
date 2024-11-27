@@ -50,8 +50,10 @@ function FileUploadingProgress(props: PropTypes) {
       onClick: () => {
         setCurrentFilter("Skipped");
         setFilteredFiles(
-          [...allFiles].filter(
-            (file) => [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(file.status),
+          [...allFiles].filter((file) =>
+            [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
+              file.status,
+            ),
           ),
         );
       },
@@ -63,13 +65,28 @@ function FileUploadingProgress(props: PropTypes) {
       onClick: () => {
         setCurrentFilter("Failed");
         setFilteredFiles(
-          [...allFiles].filter(
-            (file) => [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
+          [...allFiles].filter((file) =>
+            [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
           ),
         );
       },
     },
   ];
+
+  const formatRemaingTime = (seconds: number): string => {
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+
+    if (hrs > 0) {
+      return `${hrs} ${hrs > 1 ? 'hours' : 'hour'} ${mins} minutes`;
+    } else if (mins > 0) {
+      return `${mins} ${mins > 1 ? 'minutes': 'minute'}`;
+    } else {
+      return `${secs} seconds`;
+    }
+  };
+
   const toggleAccordion = () => {
     setShowDetails(!showDetails);
   };
@@ -130,7 +147,9 @@ function FileUploadingProgress(props: PropTypes) {
   };
 
   const getProgressBarColor = (fileStatus: FILE_UPLOAD_STATUS) => {
-    return ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(fileStatus)
+    return ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(
+      fileStatus,
+    )
       ? "bg-green-600"
       : "bg-red-600";
   };
@@ -154,10 +173,16 @@ function FileUploadingProgress(props: PropTypes) {
     if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
       return "bg-[#378a67]";
 
-    const totalFiles = allFiles.length
-    const uploadedFiles = allFiles.filter(f => f.status === FILE_UPLOAD_STATUS.COMPLETED).length
-    const nonUploadedFiles = allFiles.filter(f => [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(f.status)).length
-    if (uploadedFiles + nonUploadedFiles === totalFiles) return 'bg-[#378a67]'
+    const totalFiles = allFiles.length;
+    const uploadedFiles = allFiles.filter(
+      (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
+    ).length;
+    const nonUploadedFiles = allFiles.filter((f) =>
+      [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
+        f.status,
+      ),
+    ).length;
+    if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#378a67]";
     return "bg-[#353b96]";
   };
 
@@ -181,10 +206,16 @@ function FileUploadingProgress(props: PropTypes) {
     if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
       return "bg-[#2a7253]";
 
-    const totalFiles = allFiles.length
-    const uploadedFiles = allFiles.filter(f => f.status === FILE_UPLOAD_STATUS.COMPLETED).length
-    const nonUploadedFiles = allFiles.filter(f => [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(f.status)).length
-    if (uploadedFiles + nonUploadedFiles === totalFiles) return 'bg-[#2a7253]'
+    const totalFiles = allFiles.length;
+    const uploadedFiles = allFiles.filter(
+      (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
+    ).length;
+    const nonUploadedFiles = allFiles.filter((f) =>
+      [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
+        f.status,
+      ),
+    ).length;
+    if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#2a7253]";
     return "bg-[#2a2f72]";
   };
   return (
@@ -272,24 +303,33 @@ function FileUploadingProgress(props: PropTypes) {
                       <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
                         {fileDetails.file.name.split(".").pop()}
                       </span>
-                      <span className="text-[10px] text-[#bbb5ae]">
+                      <span className="text-[10px] text-[#bbb5ae] flex flex-1">
                         {fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
                           ? "Uploaded "
                           : [
-                            FILE_UPLOAD_STATUS.FAILED,
-                            FILE_UPLOAD_STATUS.CANCELLED,
-                          ].includes(fileDetails.status)
+                                FILE_UPLOAD_STATUS.FAILED,
+                                FILE_UPLOAD_STATUS.CANCELLED,
+                              ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
                             : "Uploading "}{" "}
-                        to{" "}
-                        <a href="#" className="underline">
-                          {fileDetails?.albumDetails?.name}
+                        to{" "} 
+                        <a href="#" className="underline ml-2">
+                        {fileDetails?.albumDetails?.name}
                         </a>
+                        {fileDetails.timeLeft > 0 && fileDetails.status === FILE_UPLOAD_STATUS.IN_PROGRESS ? (
+                          <span className="ml-auto">
+                            {" "}
+                            {formatRemaingTime(fileDetails.timeLeft)} remaining
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                   </div>
                   {fileDetails.progress < 100 &&
-                    ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(fileDetails.status) ? (
+                  ![
+                    FILE_UPLOAD_STATUS.FAILED,
+                    FILE_UPLOAD_STATUS.CANCELLED,
+                  ].includes(fileDetails.status) ? (
                     <div className="flex gap-2 items-center">
                       <button
                         onClick={() => handleCancelClik(fileDetails)}
@@ -401,7 +441,12 @@ function FileUploadingProgress(props: PropTypes) {
                 {allFiles.every(
                   (f) => f.status !== FILE_UPLOAD_STATUS.COMPLETED,
                 )
-                  ? allFiles.every((f) => [FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(f.status))
+                  ? allFiles.every((f) =>
+                      [
+                        FILE_UPLOAD_STATUS.FAILED,
+                        FILE_UPLOAD_STATUS.CANCELLED,
+                      ].includes(f.status),
+                    )
                     ? "Upload cancelled"
                     : "Uploading your files"
                   : "Upload successful!"}
