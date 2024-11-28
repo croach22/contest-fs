@@ -1,4 +1,3 @@
-
 const fetchProtectedApiCall = async (  apiPath: string,
   method: string,
   requestBody: Record<string, unknown>,

@@ -9,20 +9,24 @@ export function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onloadend = () => {
-      if (typeof reader.result === "string") {
-        const base64String = reader.result
-          .replace("data:", "")
-          .replace(/^.+,/, "");
-        resolve(base64String);
+      if (reader.result === null) {
+        reject("Failed to read file: result is null.");
+        return;
       }
-      resolve(reader.result);
+      if (typeof reader.result === "string") {
+        const base64String = reader.result.replace("data:", "").replace(/^.+,/, "");
+        resolve(base64String);
+      } else {
+        reject("File reading result is not a string. It may be an ArrayBuffer.");
+      }
     };
     reader.onerror = (error) => {
-      reject(error);
+      reject(`Error reading file: ${error}`);
     };
     reader.readAsDataURL(file);
   });
 }
+
 
 export const centsToDollars = (cents: number): number => {
   return cents / 100;

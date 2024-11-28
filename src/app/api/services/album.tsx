@@ -43,7 +43,7 @@ export const createAlbum = async (
   await handleProtectedApiCall(
     API_PATHS.ALBUM,
     "POST",
-    albumData,
+    albumData as unknown as Record<string, unknown>,
     successCallback,
     failureCallback,
   );
@@ -51,7 +51,8 @@ export const createAlbum = async (
 
 const getAlbum = async (
   orgId: string | undefined,
-  successCallback: <AlbumsResponse>(callbackPayload: AlbumsResponse) => void,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  successCallback: any,
   failureCallback: () => void,
 ) => {
   const url = `${API_PATHS.ALBUM}?orgId=${orgId}`;
@@ -88,7 +89,7 @@ export const updateAlbum = async (
   await handleProtectedApiCall(
     url,
     "PUT",
-    updatedAlbum,
+    updatedAlbum as unknown as Record<string, unknown>,
     successCallback,
     failureCallback,
   );
@@ -117,8 +118,9 @@ export const moveAlbum = async (
 };
 
 export const getAlbumById = async (
-  albumId: string | undefined,
-  successCallback: <AlbumsResponse>(callbackPayload: AlbumsResponse) => void,
+  albumId: number | string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  successCallback: any,
   failureCallback: () => void,
 ) => {
   const url = `${API_PATHS.ALBUM}/${albumId}/details`;

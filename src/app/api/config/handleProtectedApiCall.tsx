@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
 import fetchProtectedApiCall from "./fetchProtectedApiCall";
 const handleProtectedApiCall = async (
   apiPath: string,

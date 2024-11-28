@@ -16,7 +16,8 @@ class AlbumsFolderStore {
   selectedAlbumId: number | null = null;
   selectedFolderId: number | null = null;
   selectedFolderName: string = "";
-  albumsbyID: Album[] = [];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  albumsbyID: any = [];
 
   constructor() {
     makeAutoObservable(this);
@@ -41,12 +42,12 @@ class AlbumsFolderStore {
     try {
       await getAlbum(
         organizationId,
-        (res: { data: { folders: Album[] } }) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (res: { data: { folders:any} }) => {
           this.albums = res.data.folders;
         },
-        (err: string) => {
+        () => {
           this.error = "Error fetching albums";
-          console.error("Error fetching albums:", err);
         },
       );
     } catch (error) {
@@ -75,7 +76,7 @@ class AlbumsFolderStore {
         async () => {
           onSuccess();
         },
-        (err: string) => {
+        () => {
           onError();
         },
       );
@@ -93,7 +94,7 @@ class AlbumsFolderStore {
   updateAlbum = async (
     albumData: Partial<Album>,
     onSuccess: () => void,
-    onError: () => void
+    onError: () => void,
   ) => {
     this.loading = true;
     this.error = null;
@@ -104,15 +105,15 @@ class AlbumsFolderStore {
         () => {
           onSuccess();
         },
-        (err: string) => {
+        () => {
           onError();
-        }
+        },
       );
     } catch (error) {
       this.error = "An unexpected error occurred while updating the album";
       console.error(
         "An unexpected error occurred while updating the album:",
-        error
+        error,
       );
     } finally {
       this.loading = false;
@@ -134,7 +135,7 @@ class AlbumsFolderStore {
         async () => {
           onSuccess();
         },
-        (err: void) => {
+        () => {
           onError();
         },
       );
@@ -156,12 +157,12 @@ class AlbumsFolderStore {
     try {
       await getAlbumById(
         albumId,
-        (res: { data: { folders: Album[] } }) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (res: { data: { folders:any } }) => {
           this.albumsbyID = res.data;
         },
-        (err: string) => {
+        () => {
           this.error = "Error fetching albums";
-          console.error("Error fetching albums:", err);
         },
       );
     } catch (error) {

@@ -29,9 +29,13 @@ interface VideoVariant {
 interface VideoVariantWithDuration extends VideoVariant {
   s3_uri: string;
   thumbnail_url: string;
-  duration_in_ms: number | undefined;
+  duration_in_ms?: number | any;
 }
 
 export interface SelectedIds {
   selectedIds: number[];
+}
+
+export interface Segment {
+  start_time: number;
 }

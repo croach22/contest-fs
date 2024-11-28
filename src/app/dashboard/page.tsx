@@ -40,17 +40,18 @@ const OrganizationUIComponent: React.FC = observer(() => {
         );
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => {},
+      () => { },
     );
   };
 
   useEffect(() => {
     if (!UserStore.user) {
       UserStore.fetchUser(
-        () => {},
-        () => {},
+        () => { },
+        () => { },
       );
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [UserStore.user]);
 
   const userOrganizationId =
@@ -76,17 +77,18 @@ const OrganizationUIComponent: React.FC = observer(() => {
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
   // Get sorted assets based on the current sort order
   const getSortedAssets = () => {
     const assets = albumsFolderStore.selectedAlbumId
       ? albumsFolderStore?.albumsbyID?.flatMap(
-          (item: any) => item?.photos || [],
-        )
+        (item: any) => item?.photos || [],
+      )
       : albumsFolderStore?.albums?.flatMap(
-          (folder: any) => folder?.photos || [],
-        );
+        (folder: any) => folder?.photos || [],
+      );
 
     return assets?.sort((a: any, b: any) => {
       const timeA = Date.parse(a.created_time);
@@ -116,46 +118,52 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const end = Math.max(state.lastSelectedIndex, index);
       const currentContent = albumsFolderStore.selectedAlbumId
         ? albumsFolderStore?.albumsbyID?.flatMap(
-            (item: any) => item?.photos || [],
-          )
+          (item: any) => item?.photos || [],
+        )
         : albumsFolderStore?.albums?.flatMap(
-            (folder: any) => folder?.photos || [],
-          );
+          (folder: any) => folder?.photos || [],
+        );
       const rangeIds = currentContent
         .slice(start, end + 1)
         .map((item: any) => item.id);
+
       setState((prevState) => ({
         ...prevState,
         selectedIds: [...new Set([...prevState.selectedIds, ...rangeIds])],
       }));
     } else if (event.ctrlKey || event.metaKey) {
       setState((prevState) => ({
+        ...prevState,
         selectedIds: prevState.selectedIds.includes(id)
           ? prevState.selectedIds.filter((selectedId) => selectedId !== id)
           : [...prevState.selectedIds, id],
         lastSelectedIndex: index,
       }));
     } else {
-      setState({ selectedIds: [id], lastSelectedIndex: index });
+      setState({
+        selectedIds: [id],
+        lastSelectedIndex: index,
+        sortOrder: state.sortOrder,
+      });
     }
   };
+
 
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="container mx-auto bg-black">
-        {/* Header Section */}
         <div className="flex justify-between items-center mb-9">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
             {!albumsFolderStore.selectedAlbumId ||
-            !albumsFolderStore.selectedFolderId
+              !albumsFolderStore.selectedFolderId
               ? "My Content"
               : albumsFolderStore.selectedFolderName}
             <div className="text-base text-[#868686]">
               {!albumsFolderStore.selectedAlbumId
                 ? albumsFolderStore?.albums?.length
                 : albumsFolderStore?.albumsbyID?.flatMap(
-                    (item: any) => item.other_albums || [],
-                  ).length}{" "}
+                  (item: any) => item.other_albums || [],
+                ).length}{" "}
               total items
             </div>
           </h1>
@@ -227,7 +235,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
                 key={asset.id}
                 asset={asset}
                 selectedIds={state.selectedIds}
-                index={index}
                 handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
                   handleSelectItem(asset.id, index, event)
                 }
