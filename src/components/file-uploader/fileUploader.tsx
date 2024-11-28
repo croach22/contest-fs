@@ -18,7 +18,7 @@ const ALLOWED_CONTENT_TYPES = [
   "video/mpeg",
   "video/webm",
   "video/ogg",
-  "video/x-matroska"
+  "video/x-matroska",
 ];
 export type fileDetails = {
   id: string;
@@ -27,12 +27,15 @@ export type fileDetails = {
   status: FILE_UPLOAD_STATUS;
   albumDetails: Album | null | undefined;
   xhr?: XMLHttpRequest;
-  timeLeft: number
+  timeLeft: number;
 };
 
 const FileUploader: React.FC = () => {
-  const { session } = useSession()
-  const OrganizationDetails = getLastActiveOrganizationDetails(session?.user.organizationMemberships, session?.lastActiveOrganizationId)
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
   const userOrganizationId = OrganizationDetails.id;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
@@ -89,11 +92,11 @@ const FileUploader: React.FC = () => {
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
                   ? {
-                    ...previousDetails,
-                    progress,
-                    status,
-                    timeLeft: timeLeftInSeconds
-                  }
+                      ...previousDetails,
+                      progress,
+                      status,
+                      timeLeft: timeLeftInSeconds,
+                    }
                   : previousDetails,
               ),
             );
@@ -152,10 +155,10 @@ const FileUploader: React.FC = () => {
         albumDetails:
           albumsFolderStore.selectedAlbumId !== null
             ? albumsFolderStore.albumsbyID.find(
-              (album) => album.id === albumsFolderStore.selectedAlbumId,
-            )
+                (album) => album.id === albumsFolderStore.selectedAlbumId,
+              )
             : null,
-        timeLeft: 0
+        timeLeft: 0,
       };
 
       await getPresignedURL(

@@ -86,7 +86,7 @@ const VideoItem = memo(
                     <Icon icon="cil:pencil" /> Rename
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <Icon icon="fluent:delete-20-regular" /> Delete Folder
+                    <Icon icon="fluent:delete-20-regular" /> Delete file
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
