@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { formatDate, formatTime } from "@/lib/utils";
 import React, { memo, useEffect } from "react";
@@ -21,10 +22,11 @@ interface VideoItemProps {
 }
 
 const VideoItem = memo(
-  React.forwardRef<HTMLDivElement, VideoItemProps>(
+  React.forwardRef<HTMLDivElement, VideoItemProps>( 
     ({ asset, selectedIds, handleClick }, ref) => {
       const isSelected = selectedIds.includes(asset.id);
       const router = useRouter();
+      
       const [{ isDragging }, dragRef, preview] = useDrag({
         type: "video",
         item: {
@@ -49,19 +51,23 @@ const VideoItem = memo(
         }
       }, [preview]);
 
+      const mergedRef = (node: HTMLDivElement | null) => {
+        dragRef(node); 
+        if (typeof ref === "function") {
+          ref(node);  
+        } else if (ref && "current" in ref) {
+          ref.current = node; 
+        }
+      };
+
       return (
         <div
           className={`relative cursor-pointer ${isSelected ? "opacity-30 rounded-md" : ""}  ${isDragging && isSelected ? "opacity-50" : ""}`}
           onClick={handleClick}
           onDoubleClick={handleNavigate}
-          ref={(node) => {
-            dragRef(node);
-            if (ref) ref(node);
-          }}
+          ref={mergedRef}
         >
-          <div
-            className={`relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-t-md`}
-          >
+          <div className={`relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-t-md`}>
             <div className="absolute right-0 top-2">
               <DropdownMenu>
                 <DropdownMenuTrigger>
@@ -92,7 +98,7 @@ const VideoItem = memo(
               </DropdownMenu>
             </div>
             <Image
-              src={asset && asset?.variants?.p240?.thumbnail_url}
+              src={asset && asset?.variants?.p240?.thumbnail_url || ""}
               alt={asset?.filename}
               className="w-full h-full object-cover rounded-t-md"
               width={100}
@@ -103,7 +109,6 @@ const VideoItem = memo(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white ">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {" "}
                 {asset?.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
@@ -115,8 +120,8 @@ const VideoItem = memo(
           </div>
         </div>
       );
-    },
-  ),
+    }
+  )
 );
 
 export default VideoItem;

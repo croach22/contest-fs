@@ -36,7 +36,7 @@ export const getVideoDownloadUrl = async (
     url,
     "GET",
     {},
-    successCallback,
+    successCallback as unknown as (callbackPayload: unknown) => void,
     failureCallback,
     "blob",
   );

@@ -151,7 +151,7 @@ const FileUploader: React.FC = () => {
         albumDetails:
           albumsFolderStore.selectedAlbumId !== null
             ? albumsFolderStore.albumsbyID.find(
-                (album) => album.id === albumsFolderStore.selectedAlbumId,
+                (album: { id: number | null; }) => album.id === albumsFolderStore.selectedAlbumId,
               )
             : null,
         timeLeft: 0

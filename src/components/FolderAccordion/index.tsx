@@ -14,13 +14,15 @@ import { useMemo } from "react";
 import { useStore } from "@/context/StoreContext";
 import CustomDragLayer from "../customdragLayer";
 import { useToast } from "@/hooks/use-toast";
+import React from "react";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
   nested,
 }) => {
-  const {  UserStore } = useStore();
-  const { toast } = useToast()
+  const { UserStore } = useStore();
+  const { toast } = useToast();
+
   const handleAccordionClick = (id: number, folderName: string) => {
     albumsFolderStore.setSelectedAlbumId(id);
     albumsFolderStore.setSelectedFolderName(folderName);
@@ -29,19 +31,25 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
 
   const userOrganizationId = useMemo(
     () => UserStore.user?.user_organizations[0]?.organization_id,
-    [UserStore.user],
+    [UserStore.user]
   );
 
-
+  // React-DnD drop functionality
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
-    drop: (item:FolderMoveIdProps) => {
-      movePhotoData(userOrganizationId, folder.id, item.ids,()=>{
-        toast({
-          title: "Success",
-          description: "The file has been successfully moved.",
-        });
-      },()=>{})
+    drop: (item: FolderMoveIdProps) => {
+      movePhotoData(
+        userOrganizationId,
+        folder.id,
+        item.ids,
+        () => {
+          toast({
+            title: "Success",
+            description: "The file has been successfully moved.",
+          });
+        },
+        () => {}
+      );
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
@@ -52,10 +60,23 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
     }),
   });
 
+  // Directly attach dropRef to AccordionItem's ref
+  const accordionItemRef = React.useRef<HTMLDivElement>(null);
+
+  React.useEffect(() => {
+    if (accordionItemRef.current) {
+      dropRef(accordionItemRef.current);
+    }
+  }, [dropRef]);
+
   return (
     <Accordion type="multiple" className="w-full">
-      <AccordionItem value={String(folder.id)} className="w-full" ref={dropRef}>
-      <CustomDragLayer/>
+      <AccordionItem
+        value={String(folder.id)}
+        className="w-full"
+        ref={accordionItemRef} // Attach the ref here
+      >
+        <CustomDragLayer />
         <AccordionTrigger
           className={`flex items-center justify-between cursor-pointer ${
             nested ? "ml-0" : "mb-0"
@@ -89,6 +110,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   );
 };
 
+// Render folders function
 export const renderFolders = (folders: Folder[], nested = false) => {
   return folders?.map((folder) => (
     <FolderAccordion folder={folder} nested={nested} key={folder.id} />

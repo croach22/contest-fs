@@ -54,7 +54,8 @@ class UserStore {
     this.setError(null);
 
     await getUser(
-      (user: User) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (user: any) => {
         this.setUser(user);
         this.setLoading(false);
         onSuccess()

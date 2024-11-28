@@ -10,6 +10,7 @@ import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
+import { Segment } from "@/types/videoItem";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -23,7 +24,7 @@ const VideoDetails = observer(() => {
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
-  const [segments, setSegments] = useState([]);
+  const [segments, setSegments] = useState<Segment[]>([]);
 
   const videoRef = useRef<ReactPlayer | null>(null);
 
