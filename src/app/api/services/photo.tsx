@@ -37,3 +37,33 @@ export const getVideoDetails = async (
     failureCallback,
   );
 }
+
+export const deletePhotho = async (
+  photoId: number,
+  successCallback: () => void,
+  failureCallback: () => void,
+) => {
+  const url = `${API_PATHS.PHOTO}/${photoId}`;
+  await handleProtectedApiCall(
+    url,
+    "DELETE",
+    {},
+    successCallback,
+    failureCallback,
+  );
+};
+
+export const updatePhoto = async (
+  updatedAlbum: UpdateAlbum,
+  successCallback: () => void,
+  failureCallback: () => void,
+) => {
+  const url = `${API_PATHS.ALBUM}/${updatedAlbum.id}`;
+  await handleProtectedApiCall(
+    url,
+    "PUT",
+    updatedAlbum,
+    successCallback,
+    failureCallback,
+  );
+};

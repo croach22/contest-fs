@@ -21,7 +21,7 @@ type UserOrganization = {
 };
 
 class UserStore {
-  isFrom:LoginType = LoginType.default;  // Initialize as a boolean
+  isFrom:LoginType = LoginType.default;
   user: User | null = null;
   loading: boolean = false;
   error: string | null = null;

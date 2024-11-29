@@ -7,7 +7,7 @@ import getAlbum, {
   getAlbumById,
   updateAlbum,
 } from "@/app/api/services/album";
-import { movePhotoData } from "@/app/api/services/photo";
+import { deletePhotho, movePhotoData } from "@/app/api/services/photo";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
@@ -136,6 +136,38 @@ class AlbumsFolderStore {
         },
         (err: void) => {
           onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while deleting the album";
+      console.error(
+        "An unexpected error occurred while deleting the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  deletePhotoAlbum = async (
+    photoId: number,
+    orgId: string | undefined,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await deletePhotho(
+        photoId,
+        async () => {
+          onSuccess();
+        },
+        (err: void) => {
+          onError();
+         this.error = err
+          
         },
       );
     } catch (error) {

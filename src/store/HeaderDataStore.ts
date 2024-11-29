@@ -2,6 +2,7 @@ import { makeAutoObservable } from "mobx";
 
 class HeaderDataStore {
   audioVisualToggle: string = "Visual";
+  clipVideoToggle: string = "clip";
 
   constructor() {
     makeAutoObservable(this);
@@ -9,6 +10,9 @@ class HeaderDataStore {
 
   setaudioVisualToggle = (toggleValue: string) => {
     this.audioVisualToggle = toggleValue;
+  };
+  setclipVideoToggle = (toggleValue: string) => {
+    this.clipVideoToggle = toggleValue;
   };
 }
 

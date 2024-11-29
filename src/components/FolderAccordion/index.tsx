@@ -21,6 +21,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
 }) => {
   const { toast } = useToast();
   const { session } = useSession();
+
   const handleAccordionClick = (id: number, folderName: string) => {
     albumsFolderStore.setSelectedAlbumId(id);
     albumsFolderStore.setSelectedFolderName(folderName);
@@ -100,3 +101,4 @@ export const renderFolders = (folders: Folder[], nested = false) => {
     <FolderAccordion folder={folder} nested={nested} key={folder.id} />
   ));
 };
+

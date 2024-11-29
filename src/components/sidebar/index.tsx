@@ -20,8 +20,6 @@ import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
 import { observer } from "mobx-react-lite";
 import { Button } from "../ui/button";
-import Link from "next/link";
-import Image from "next/image";
 import { useUser } from "@clerk/nextjs";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
@@ -44,6 +42,19 @@ export const Sidebar = observer(() => {
     }
   }, [userOrganizationId]);
 
+  useEffect(() => {
+    const fetchAlbumsData = async () => {
+      if (!albumsFolderStore.selectedAlbumId) {
+        await albumsFolderStore.fetchAlbums(userOrganizationId);
+      } else {
+        await albumsFolderStore.fetchAlbumsbyId(
+          albumsFolderStore.selectedAlbumId,
+        );
+      }
+    };
+    fetchAlbumsData()
+  }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
+
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
@@ -58,19 +69,23 @@ export const Sidebar = observer(() => {
               <AccordionTrigger
                 className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
                 onClick={() => {
-                  albumsFolderStore.setSelectedAlbumId(null);
-                  albumsFolderStore.setSelectedFolderName("My Content");
+                  albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0].id);
+                  albumsFolderStore.setSelectedFolderName(albumsFolderStore?.albums[0]?.name);
                 }}
               >
                 <div className="flex items-center gap-2.5">
                   <Icon icon="entypo:images" className="h-5 w-5 text-white" />
-                  <span className="text-white text-sm">All Content</span>
+                  <span className="text-white text-sm">
+                    {albumsFolderStore?.albums[0]?.name || "My Content"}
+                  </span>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="ml-6 mt-2 accordionScrollar">
-                {renderFolders(albumsFolderStore?.albums)}
-                <CreateFolder isNew={true} isRename={false} />
-              </AccordionContent>
+              {albumsFolderStore?.albums[0]?.other_albums && albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
+                <AccordionContent className="ml-6 mt-2 accordionScrollar">
+                  {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
+                  <CreateFolder isNew={true} isRename={false} />
+                </AccordionContent>
+              )}
             </AccordionItem>
           </Accordion>
         </div>

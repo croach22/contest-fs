@@ -44,7 +44,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         albumsFolderStore.fetchAlbums(userOrganizationId);
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => {},
+      () => { },
     );
   };
 
@@ -83,11 +83,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
   const getSortedAssets = () => {
     const assets = albumsFolderStore.selectedAlbumId
       ? albumsFolderStore?.albumsbyID?.flatMap(
-          (item: any) => item?.photos || [],
-        )
+        (item: any) => item?.photos || [],
+      )
       : albumsFolderStore?.albums?.flatMap(
-          (folder: any) => folder?.photos || [],
-        );
+        (folder: any) => folder?.photos || [],
+      );
 
     return assets?.sort((a: any, b: any) => {
       const timeA = Date.parse(a.created_time);
@@ -117,11 +117,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const end = Math.max(state.lastSelectedIndex, index);
       const currentContent = albumsFolderStore.selectedAlbumId
         ? albumsFolderStore?.albumsbyID?.flatMap(
-            (item: any) => item?.photos || [],
-          )
+          (item: any) => item?.photos || [],
+        )
         : albumsFolderStore?.albums?.flatMap(
-            (folder: any) => folder?.photos || [],
-          );
+          (folder: any) => folder?.photos || [],
+        );
       const rangeIds = currentContent
         .slice(start, end + 1)
         .map((item: any) => item.id);
@@ -144,24 +144,22 @@ const OrganizationUIComponent: React.FC = observer(() => {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="container mx-auto bg-black">
-        {/* Header Section */}
         <div className="flex justify-between items-center mb-9">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-            {!albumsFolderStore.selectedAlbumId ||
-            !albumsFolderStore.selectedFolderId
-              ? "My Content"
+            {!albumsFolderStore.selectedAlbumId || !albumsFolderStore.selectedFolderId
+              ? albumsFolderStore?.albums?.[0]?.name
               : albumsFolderStore.selectedFolderName}
+
             <div className="text-base text-[#868686]">
               {!albumsFolderStore.selectedAlbumId
-                ? albumsFolderStore?.albums?.length
-                : albumsFolderStore?.albumsbyID?.flatMap(
-                    (item: any) => item.other_albums || [],
-                  ).length}{" "}
+                ? albumsFolderStore?.albums?.[0]?.other_albums?.length
+                : albumsFolderStore?.albumsbyID
+                  ?.flatMap((item: any) => item.other_albums || [])
+                  .length}{" "}
               total items
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">
-            {/* Sort Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Icon
@@ -207,7 +205,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               )),
             )
           ) : (
-            albumsFolderStore?.albums?.map((folder: any) => (
+            albumsFolderStore?.albums[0]?.other_albums?.map((folder: any) => (
               <FolderItem
                 key={folder.id}
                 folder={folder}

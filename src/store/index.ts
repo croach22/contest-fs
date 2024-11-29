@@ -1,5 +1,5 @@
 import { enableStaticRendering } from "mobx-react-lite";
-import OrganizationContentStore from "./OrganizationContentStore";
+import OrganizationContentStore from "./SearchResultsStore";
 import AlbumsFolderStore from "./AlbumsFolderStore";
 import UserStore from "./UserStore";
 import ConfigStore from "./ConfigStore";

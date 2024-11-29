@@ -6,28 +6,75 @@ import ClikLogo from "../clicklogo";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
-import { headerDataStore } from "@/store/headerDataStore";
+import { headerDataStore } from "@/store/HeaderDataStore";
+import { getSearchResults } from "@/app/api/services/search";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Visual");
+  const [searchInput, setSearchInput] = useState("");
+  const [error, setError] = useState("");
+  const [isQuoteButtonSelected, setIsQuoteButtonSelected] = useState(false);
+  const { session } = useSession();
 
   const handleToggleChange = (toggleValue: string) => {
     setActiveTab(toggleValue);
-    headerDataStore.setaudioVisualToggle(toggleValue)
-  }
+    headerDataStore.setaudioVisualToggle(toggleValue);
+  };
+
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
+  const useOrganizationId = OrganizationDetails.id;
+
+  const getQueryType = ():string => {
+    if (activeTab === "Visual") return "visual";
+    if (activeTab === "Audio") {
+      return isQuoteButtonSelected ? "transcript" : "conversation";
+    }
+    return "visual";
+  };
+
+  const fetchSearchResults = async () => {
+    const queryType = getQueryType();
+    await getSearchResults(
+      searchInput,
+      queryType,
+      useOrganizationId,
+      1,
+      25,
+      headerDataStore.clipVideoToggle,
+      (res) => {
+      },
+      () => { },
+    );
+  };
+
+  useEffect(() => {
+    if (searchInput.trim()) {
+      fetchSearchResults();
+    }
+  }, [useOrganizationId, headerDataStore.clipVideoToggle, headerDataStore.audioVisualToggle]);
 
   const handleSearch = () => {
-    router.push("/dashboard/searchResults");
+    if (!searchInput.trim()) {
+      setError("Please enter a search term.");
+      return;
+    }
+    setError("");
+    fetchSearchResults();
+    router.push(`/dashboard/searchResults`);
   };
 
   return (
     <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-black">
       <header
-        className={`container flex items-center justify-center mx-auto p-4 gap-2 ${isHidden() ? "px-[112px]" : ""
-          }`}
+        className={`container flex items-center justify-center mx-auto p-4 gap-2 ${isHidden() ? "px-[112px]" : ""}`}
       >
         {isHidden() ? (
           <div className="flex items-center gap-2">
@@ -50,17 +97,23 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         </Tabs>
         <div className="relative w-full">
           <Input
-            className="pr-10 border border-[#9B9B9B] !placeholder-[#94A3B8] text-[#94A3B8]"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className={`pr-10 border ${error ? "border-red-500" : "border-[#9B9B9B]"} !placeholder-[#94A3B8] text-[#94A3B8]`}
             placeholder="Type to search..."
           />
           {activeTab === "Audio" && (
-            <div className="absolute inset-y-0 right-3 flex items-center cursor-pointer">
+            <div
+              className="absolute inset-y-0 right-3 flex items-center cursor-pointer"
+              onClick={() => setIsQuoteButtonSelected((prev) => !prev)}
+            >
               <Icon
                 icon="f7:quote-bubble"
-                className="h-5 w-5 text-white font-bold"
+                className={`h-5 w-5 font-bold ${isQuoteButtonSelected ? "text-blue-500" : "text-white"}`}
               />
             </div>
           )}
+          {error && <p className="text-red-500 text-sm mt-1">{error}</p>}{" "}
         </div>
         <Button
           className="rounded-md bg-white px-[24px] !py-[10px]"

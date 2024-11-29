@@ -26,19 +26,28 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
-  const { toast } = useToast()
-  const { session } = useSession()
-  const OrganizationDetails = getLastActiveOrganizationDetails(session?.user.organizationMemberships, session?.lastActiveOrganizationId)
+  const { toast } = useToast();
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
   const userOrganizationId = OrganizationDetails.id;
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
     drop: (item: FolderMoveIdProps) => {
-      movePhotoData(userOrganizationId, folder.id, item.ids, () => {
-        toast({
-          title: "Success",
-          description: "The file has been successfully moved.",
-        });
-      }, () => { })
+      movePhotoData(
+        userOrganizationId,
+        folder.id,
+        item.ids,
+        () => {
+          toast({
+            title: "Success",
+            description: "The file has been successfully moved.",
+          });
+        },
+        () => {},
+      );
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
@@ -48,7 +57,6 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
       canDrop: monitor.canDrop(),
     }),
   });
-
 
   const { name, id } = folder;
   const handleSelectId = () => {
@@ -103,7 +111,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           <DropdownMenuItem asChild>
             <Dialog>
               <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
-                <Icon icon="uiw:delete" className="text-white text-base" />{" "}
+                <Icon icon="uiw:delete" className="text-white text-base" />
                 Delete Folder
               </DialogTrigger>
               <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">

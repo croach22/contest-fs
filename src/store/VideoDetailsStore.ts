@@ -5,7 +5,7 @@ class VideoDetailsStore {
     selectedVideoData: any = {};
     loading = false;
     error: string | null = null;
-    videoDetails: any[] = []; // Store video details here
+    videoDetails: any[] = [];
 
     constructor() {
         makeAutoObservable(this);
