@@ -1,3 +1,4 @@
+import { UpdatePhotoAlbum } from "@/types/videoItem";
 import { API_PATHS } from "../config/endpoints";
 import handleProtectedApiCall from "../config/handleProtectedApiCall";
 
@@ -18,6 +19,52 @@ export const movePhotoData = async (
     url,
     "PATCH",
     moveAlbumData,
+    successCallback,
+    failureCallback,
+  );
+};
+
+export const getVideoDetails = async (
+  videoId: number,
+  successCallback: () => void,
+  failureCallback: () => void,
+) => {
+  const url = `${API_PATHS.PHOTO}/${videoId}`;
+  await handleProtectedApiCall(
+    url,
+    "GET",
+    {},
+    successCallback,
+    failureCallback,
+  );
+}
+
+export const deletePhotho = async (
+  photoId: number,
+  successCallback: () => void,
+  failureCallback: () => void,
+) => {
+  const url = `${API_PATHS.PHOTO}/${photoId}`;
+  await handleProtectedApiCall(
+    url,
+    "DELETE",
+    {},
+    successCallback,
+    failureCallback,
+  );
+};
+
+export const updatePhoto = async (
+  updatedAlbum: UpdatePhotoAlbum,
+  fileId:number,
+  successCallback: () => void,
+  failureCallback: () => void,
+) => {
+  const url = `${API_PATHS.PHOTO}/${fileId}`;
+  await handleProtectedApiCall(
+    url,
+    "PATCH",
+    updatedAlbum,
     successCallback,
     failureCallback,
   );

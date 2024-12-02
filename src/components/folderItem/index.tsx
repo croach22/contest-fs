@@ -2,8 +2,6 @@ import { useDrop } from "react-dnd";
 import { Icon } from "@iconify/react";
 import { FolderMoveIdProps } from "@/types/folder";
 import { movePhotoData } from "@/app/api/services/photo";
-import { useMemo } from "react";
-import { useStore } from "@/context/StoreContext";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -12,26 +10,33 @@ import { Button } from "@/components/ui/button";
 import CreateFolder from "../createFolder";
 import CustomDragLayer from "../customdragLayer";
 import React from "react";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   const { toast } = useToast();
-  const { UserStore } = useStore();
-  const userOrganizationId = useMemo(
-    () => UserStore.user?.user_organizations[0]?.organization_id,
-    [UserStore.user]
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
   );
-
-  // Using react-dnd for drag-and-drop
+  const userOrganizationId = OrganizationDetails.id;
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
     drop: (item: FolderMoveIdProps) => {
-      movePhotoData(userOrganizationId, folder.id, item.ids, () => {
-        toast({
-          title: "Success",
-          description: "The file has been successfully moved.",
-        });
-      }, () => {});
+      movePhotoData(
+        userOrganizationId,
+        folder.id,
+        item.ids,
+        () => {
+          toast({
+            title: "Success",
+            description: "The file has been successfully moved.",
+          });
+        },
+        () => {},
+      );
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
@@ -57,9 +62,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
 
   return (
     <div
-      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${
-        isOver && canDrop ? "bg-[#393939]" : ""
-      }`}
+      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""}  `}
       onDoubleClick={() => {
         albumsFolderStore.setSelectedAlbumId(folder.id);
         albumsFolderStore.setselectedFolderId(folder.id);
@@ -100,12 +103,13 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <CreateFolder isNew={false} folderId={folder.id} isRename={true} />
+            <CreateFolder isNew={false} folderId={folder.id} isRename={true} isRenameFile={false}/>
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>
               <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
-                <Icon icon="uiw:delete" className="text-white text-base" /> Delete Folder
+                <Icon icon="uiw:delete" className="text-white text-base" />
+                Delete Folder
               </DialogTrigger>
               <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
                 <DialogHeader>

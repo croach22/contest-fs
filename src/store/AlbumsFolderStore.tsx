@@ -7,7 +7,7 @@ import getAlbum, {
   getAlbumById,
   updateAlbum,
 } from "@/app/api/services/album";
-import { movePhotoData } from "@/app/api/services/photo";
+import { deletePhotho, movePhotoData, updatePhoto } from "@/app/api/services/photo";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
@@ -144,6 +144,69 @@ class AlbumsFolderStore {
       console.error(
         "An unexpected error occurred while deleting the album:",
         error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  deletePhotoAlbum = async (
+    photoId: number,
+    orgId: string | undefined,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await deletePhotho(
+        photoId,
+        async () => {
+          onSuccess();
+        },
+        (err: void) => {
+          onError();
+         this.error = err
+          
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while deleting the album";
+      console.error(
+        "An unexpected error occurred while deleting the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  updatePhotoAlbum = async (
+    albumData: Partial<Album>,
+    fileId:number,
+    onSuccess: () => void,
+    onError: () => void
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await updatePhoto(
+        albumData,
+        fileId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        }
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while updating the album";
+      console.error(
+        "An unexpected error occurred while updating the album:",
+        error
       );
     } finally {
       this.loading = false;

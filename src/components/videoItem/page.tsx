@@ -14,6 +14,12 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { VideoDetails } from "@/types/videoItem";
+import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
+import { Button } from "../ui/button";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useToast } from "@/hooks/use-toast";
+import CreateFolder from "../createFolder";
+
 
 interface VideoItemProps {
   asset: VideoDetails;
@@ -36,11 +42,21 @@ const VideoItem = memo(
           isDragging: monitor.isDragging(),
         }),
       });
-
+      const { toast } = useToast();
       const handleNavigate = () => {
         router.push(`/dashboard/videoDetails/${asset.id}`);
         videoDetailsStore.setSelectedVideoData(asset);
       };
+
+      const handleDeletePhoto = () => {
+        albumsFolderStore.deletePhotoAlbum(asset.id, "", () => {}, () => {
+          toast({
+            variant: "destructive",
+            title: "Failed",
+            description: "You do not have permissions to delete photo",
+          });
+        })
+      }
 
       useEffect(() => {
         if (typeof window !== "undefined") {
@@ -85,14 +101,46 @@ const VideoItem = memo(
                     Open
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <Icon icon="bytesize:download" className="text-white" />{" "}
+                    <Icon icon="bytesize:download" className="text-white" />
                     Download
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <Icon icon="cil:pencil" /> Rename
-                  </DropdownMenuItem>
-                  <DropdownMenuItem>
-                    <Icon icon="fluent:delete-20-regular" /> Delete Folder
+                  <CreateFolder isNew={false} folderId={asset.id} isRename={true} isRenameFile={true} />
+                  <DropdownMenuItem asChild>
+                    <Dialog>
+                      <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
+                        <Icon icon="uiw:delete" className="text-white text-base" />
+                        Delete
+                      </DialogTrigger>
+                      <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                        <DialogHeader>
+                          <DialogTitle className="text-lg font-semibold mb-2">
+                            Delete
+                          </DialogTitle>
+                        </DialogHeader>
+                        <p className="mb-2 text-white">
+                          Are you sure you want to delete this video? This action
+                          cannot be undone.
+                        </p>
+                        <div className="flex justify-end gap-2">
+                          <DialogClose asChild>
+                            <Button
+                              variant="ghost"
+                              className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                            >
+                              Cancel
+                            </Button>
+                          </DialogClose>
+                          <DialogClose asChild>
+                            <Button
+                              className="bg-gray-100 text-black rounded-md py-2"
+                              onClick={() => handleDeletePhoto()}
+                            >
+                              Video
+                            </Button>
+                          </DialogClose>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -109,7 +157,7 @@ const VideoItem = memo(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white ">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.filename}
+                {asset?.display_name !== null ? asset?.display_name : asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <span>{formatDate(asset?.created_time)}</span>
