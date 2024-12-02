@@ -46,12 +46,12 @@ const VideoItem = memo(
         videoDetailsStore.setSelectedVideoData(asset);
       };
 
-      const handleDeletePhoto=()=>{
-        albumsFolderStore.deletePhotoAlbum(asset.id,"",()=>{},()=>{
+      const handleDeletePhoto = () => {
+        albumsFolderStore.deletePhotoAlbum(asset.id, "", () => {}, () => {
           toast({
             variant: "destructive",
             title: "Failed",
-            description:"You do not have permissions to delete photo",
+            description: "You do not have permissions to delete photo",
           });
         })
       }
@@ -95,16 +95,14 @@ const VideoItem = memo(
                     Open
                   </DropdownMenuItem>
                   <DropdownMenuItem>
-                    <Icon icon="bytesize:download" className="text-white" />{" "}
+                    <Icon icon="bytesize:download" className="text-white" />
                     Download
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
-                  <CreateFolder isNew={false} folderId={asset.id} isRename={true} />
-                  </DropdownMenuItem>
+                  <CreateFolder isNew={false} folderId={asset.id} isRename={true} isRenameFile={true} />
                   <DropdownMenuItem asChild>
                     <Dialog>
                       <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
-                        <Icon icon="uiw:delete" className="text-white text-base" />{" "}
+                        <Icon icon="uiw:delete" className="text-white text-base" />
                         Delete
                       </DialogTrigger>
                       <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
@@ -153,7 +151,7 @@ const VideoItem = memo(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white ">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.filename}
+                {asset?.display_name !== null ? asset?.display_name : asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <span>{formatDate(asset?.created_time)}</span>

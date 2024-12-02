@@ -83,7 +83,7 @@ export const Sidebar = observer(() => {
               {albumsFolderStore?.albums[0]?.other_albums && albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
                 <AccordionContent className="ml-6 mt-2 accordionScrollar">
                   {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
-                  <CreateFolder isNew={true} isRename={false} />
+                  <CreateFolder isNew={true} isRename={false} isRenameFile={false}/>
                 </AccordionContent>
               )}
             </AccordionItem>

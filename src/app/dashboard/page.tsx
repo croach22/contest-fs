@@ -49,17 +49,24 @@ const OrganizationUIComponent: React.FC = observer(() => {
   };
 
   useEffect(() => {
+    if (albumsFolderStore?.albums) {
+      albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
+      albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
+    }
+  }, [])
+
+  useEffect(() => {
     if (!UserStore.user) {
       UserStore.fetchUser(
-        () => {},
-        () => {},
+        () => { },
+        () => { },
       );
     }
   }, [UserStore.user]);
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
-      if (!albumsFolderStore.selectedAlbumId) {
+      if (!albumsFolderStore.selectedAlbumId && !albumsFolderStore?.albums?.[0]?.id) {
         await albumsFolderStore.fetchAlbums(userOrganizationId);
       } else {
         await albumsFolderStore.fetchAlbumsbyId(
@@ -77,19 +84,16 @@ const OrganizationUIComponent: React.FC = observer(() => {
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
-  }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
+  }, [albumsFolderStore.selectedAlbumId, userOrganizationId, albumsFolderStore?.albums?.[0]?.id]);
 
-  // Get sorted assets based on the current sort order
   const getSortedAssets = () => {
-    const assets = albumsFolderStore.selectedAlbumId
-      ? albumsFolderStore?.albumsbyID?.flatMap(
-        (item: any) => item?.photos || [],
-      )
-      : albumsFolderStore?.albums?.flatMap(
-        (folder: any) => folder?.photos || [],
-      );
+    const activeAlbumId = albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
 
-    return assets?.sort((a: any, b: any) => {
+    const assets = albumsFolderStore?.albumsbyID?.flatMap(
+      (item: any) => (item?.id === activeAlbumId ? item?.photos || [] : []),
+    ) || [];
+
+    return assets.sort((a: any, b: any) => {
       const timeA = Date.parse(a.created_time);
       const timeB = Date.parse(b.created_time);
 
@@ -155,7 +159,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
                 ? albumsFolderStore?.albums?.[0]?.other_albums?.length
                 : albumsFolderStore?.albumsbyID
                   ?.flatMap((item: any) => item.other_albums || [])
-                  .length}{" "}
+                  .length}
               total items
             </div>
           </h1>
@@ -213,7 +217,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               />
             ))
           )}
-          <CreateFolder isNew={true} isBgColor={true} isRename={false} />
+          <CreateFolder isNew={true} isBgColor={true} isRename={false} isRenameFile={false} />
         </div>
 
         {/* Asset Section */}

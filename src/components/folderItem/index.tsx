@@ -105,7 +105,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <CreateFolder isNew={false} folderId={folder.id} isRename={true} />
+            <CreateFolder isNew={false} folderId={folder.id} isRename={true} isRenameFile={false}/>
           </DropdownMenuItem>
 
           <DropdownMenuItem asChild>

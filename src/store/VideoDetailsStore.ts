@@ -5,7 +5,7 @@ class VideoDetailsStore {
     selectedVideoData: any = {};
     loading = false;
     error: string | null = null;
-    videoDetails: any[] = [];
+    videoDetails: any = {};
 
     constructor() {
         makeAutoObservable(this);
@@ -23,7 +23,7 @@ class VideoDetailsStore {
             await getVideoDetails(
                 videoId,
                 (res) => {
-                    this.videoDetails = res; 
+                    this.videoDetails = res.data; 
                 },
                 (err: string) => {
                     this.error = "Error fetching video details";

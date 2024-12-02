@@ -1,3 +1,4 @@
+import { UpdatePhotoAlbum } from "@/types/videoItem";
 import { API_PATHS } from "../config/endpoints";
 import handleProtectedApiCall from "../config/handleProtectedApiCall";
 
@@ -54,14 +55,15 @@ export const deletePhotho = async (
 };
 
 export const updatePhoto = async (
-  updatedAlbum: UpdateAlbum,
+  updatedAlbum: UpdatePhotoAlbum,
+  fileId:number,
   successCallback: () => void,
   failureCallback: () => void,
 ) => {
-  const url = `${API_PATHS.ALBUM}/${updatedAlbum.id}`;
+  const url = `${API_PATHS.PHOTO}/${fileId}`;
   await handleProtectedApiCall(
     url,
-    "PUT",
+    "PATCH",
     updatedAlbum,
     successCallback,
     failureCallback,

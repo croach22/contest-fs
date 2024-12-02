@@ -57,7 +57,6 @@ const Home = observer(() => {
             },
             () => {},
           );
-          console.log(UserStore.user, "User created successfully.");
         },
         () => {
           UserStore.setIsFrom(LoginType.default);

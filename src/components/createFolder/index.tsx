@@ -19,6 +19,7 @@ interface createFolderProps {
   isBgColor?: boolean;
   folderId?: number;
   isRename?: boolean;
+  isRenameFile?: boolean;
 }
 
 const CreateFolder = ({
@@ -26,6 +27,7 @@ const CreateFolder = ({
   isBgColor = false,
   folderId,
   isRename = false,
+  isRenameFile = false
 }: createFolderProps) => {
   const [fileName, setFileName] = useState<string>("");
   const { UserStore } = useStore();
@@ -43,14 +45,14 @@ const CreateFolder = ({
       alert("Filename should be not blank");
       return;
     }
-    if (isNew && userData && !folderId && !isRename) {
+    if (isNew && userData && !folderId && !isRename && !isRenameFile) {
       const createAlbumRequestData = {
         name: fileName,
         organization_id: useOrganizationId,
         user_id: userData?.id,
         parent_album_id: albumsFolderStore.selectedAlbumId
           ? albumsFolderStore.selectedAlbumId
-          : null,
+          : albumsFolderStore?.albums?.[0]?.id,
       };
 
       albumsFolderStore.createAlbum(
@@ -58,7 +60,7 @@ const CreateFolder = ({
         useOrganizationId,
         () => {
           albumsFolderStore.fetchAlbumsbyId(
-            albumsFolderStore.selectedAlbumId || userData?.id,
+            albumsFolderStore.selectedAlbumId || userData?.id
           );
           albumsFolderStore.fetchAlbums(useOrganizationId);
           setFileName("");
@@ -68,34 +70,58 @@ const CreateFolder = ({
         },
       );
     } else {
-      const updateAlbumObject = albumsFolderStore.albums.find(
-        (folder) => folder.id === folderId,
-      );
-      if (!updateAlbumObject) return;
 
-      const updateAlbumRequestData = {
-        id: updateAlbumObject.id,
-        name: fileName,
-        event_id: updateAlbumObject.event_id,
-        user_id: updateAlbumObject.user_id,
-        organization_id: updateAlbumObject.organization_id,
-        parent_album_id: null,
-        child_albums: updateAlbumObject.child_albums || [],
-      };
+      if (!isRenameFile) {
+        const updateAlbumObject = albumsFolderStore.albums.find(
+          (folder) => folder.id === folderId,
+        );
+        if (!updateAlbumObject) return;
 
-      albumsFolderStore.updateAlbum(
-        updateAlbumRequestData,
-        () => {
+        const updateAlbumRequestData = {
+          id: updateAlbumObject.id,
+          name: fileName,
+          event_id: updateAlbumObject.event_id,
+          user_id: updateAlbumObject.user_id,
+          organization_id: updateAlbumObject.organization_id,
+          parent_album_id: null,
+          child_albums: updateAlbumObject.child_albums || [],
+        };
+
+        albumsFolderStore.updateAlbum(
+          updateAlbumRequestData,
+          () => {
+            setFileName("");
+            albumsFolderStore.fetchAlbums(useOrganizationId);
+          },
+          () => {
+            setFileName("");
+          },
+        );
+      } else {
+
+        const updatePhotoAlbumData = {
+          album_id: albumsFolderStore.selectedAlbumId ? albumsFolderStore.selectedAlbumId : albumsFolderStore?.albums?.[0]?.id,
+          organization_id: useOrganizationId,
+          display_name: fileName
+        }
+        albumsFolderStore.updatePhotoAlbum(updatePhotoAlbumData,folderId, () => { 
           setFileName("");
-          albumsFolderStore.fetchAlbums(useOrganizationId);
-        },
-        () => {
+          const fetchData =async ()=>{
+            if (!albumsFolderStore.selectedAlbumId) {
+              await albumsFolderStore.fetchAlbums(useOrganizationId);
+            } else {
+              await albumsFolderStore.fetchAlbumsbyId(
+                albumsFolderStore.selectedAlbumId,
+              );
+            }
+          }
+          fetchData()
+        }, () => {
           setFileName("");
-        },
-      );
+        })
+      }
     }
   };
-
   return (
     <Dialog>
       <DialogTrigger
@@ -109,21 +135,21 @@ const CreateFolder = ({
           />
           <span className="text-white text-sm">
             {" "}
-            {isNew ? "Create New Folder" : "Rename Folder"}
+            {isNew ? "Create New Folder" : isRenameFile ? "Rename File" : "Rename Folder"}
           </span>
         </div>
       </DialogTrigger>
       <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
         <DialogHeader>
           <DialogTitle className="text-left text-xl font-semibold mb-4">
-            {isNew ? "Create New Folder" : "Rename Folder"}
+            {isNew ? "Create New Folder" : isRenameFile ? "Rename File" : "Rename Folder"}
           </DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmitFile}>
           <div className="mb-6">
             <input
               type="text"
-              placeholder={isNew ? "New folder" : "Rename folder"}
+              placeholder={isNew ? "Create New Folder" : isRenameFile ? "Rename File" : "Rename Folder"}
               name="fileName"
               className="w-full bg-black text-white p-2 rounded border-[#9B9B9B] border focus:outline-none"
               value={fileName}

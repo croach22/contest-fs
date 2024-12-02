@@ -65,8 +65,6 @@ const VisualVideoDetails = observer(() => {
       link.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
-
-      console.log("Download triggered successfully");
     } catch (error) {
       console.error("Error downloading the video:", error);
     } finally {
@@ -103,6 +101,7 @@ const VisualVideoDetails = observer(() => {
       videoRef.current.seekTo(seconds, "seconds");
     }
   };
+  
   return (
     <div className="container mx-auto">
       <button
