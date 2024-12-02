@@ -18,6 +18,7 @@ export interface Album {
   parent_album_id: number | null;
   display_name: string;
   other_albums: Album[];
+  child_albums?:Album[];
 }
 export interface moveAlbumDataType {
   organization_id: string | undefined;

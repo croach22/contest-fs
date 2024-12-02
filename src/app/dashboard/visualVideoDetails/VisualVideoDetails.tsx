@@ -28,7 +28,8 @@ const VisualVideoDetails = observer(() => {
   const videoRef = useRef<ReactPlayer | null>(null);
 
   const highlightedPoints =
-    segments?.map((item) => ({ time: item?.start_time })) || [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    segments?.map((item:any) => ({ time: item?.start_time })) || [];
   const [sliderMin, setSliderMin] = useState(0);
   const [sliderMax, setSliderMax] = useState(10);
 

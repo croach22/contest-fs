@@ -49,7 +49,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       1,
       25,
       headerDataStore.clipVideoToggle,
-      (res) => {
+      () => {
       },
       () => { },
     );
@@ -59,6 +59,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     if (searchInput.trim()) {
       fetchSearchResults();
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useOrganizationId, headerDataStore.clipVideoToggle, headerDataStore.audioVisualToggle]);
 
   const handleSearch = () => {

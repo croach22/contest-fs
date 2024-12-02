@@ -15,6 +15,7 @@ import { headerDataStore } from "@/store/HeaderDataStore";
 import CommonSearchResults from "@/components/commonSearchResults";
 
 const SearchResults = observer(() => {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [state, setState] = useState({ sortOrder: "newest" });
   const handleSortChange = (sortOrder: string) => {
     setState((prevState) => ({ ...prevState, sortOrder }));

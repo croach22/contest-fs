@@ -35,6 +35,7 @@ export const getSearchResults = async (
   page: number,
   pageSize: number,
   searchparamsCV: string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void
 ) => {

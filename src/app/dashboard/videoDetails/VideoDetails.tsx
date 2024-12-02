@@ -27,7 +27,8 @@ const VideoDetails = observer(() => {
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [segments, setSegments] = useState<Segment[]>([]);
-  const params = useParams<{ videoId: number }>();
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const params = useParams<{ videoId: any }>();
   const videoRef = useRef<ReactPlayer | null>(null);
 
   const highlightedPoints =
@@ -56,6 +57,7 @@ const VideoDetails = observer(() => {
 
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(params.videoId);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const videoDetailsData = videoDetailsStore.videoDetails;

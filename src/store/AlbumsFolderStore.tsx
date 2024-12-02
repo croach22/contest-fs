@@ -8,6 +8,7 @@ import getAlbum, {
   updateAlbum,
 } from "@/app/api/services/album";
 import { deletePhotho, movePhotoData, updatePhoto } from "@/app/api/services/photo";
+import { UpdatePhotoAlbum } from "@/types/videoItem";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
@@ -154,7 +155,7 @@ class AlbumsFolderStore {
     photoId: number,
     orgId: string | undefined,
     onSuccess: () => void,
-    onError: () => void,
+    onError:  () => void,
   ) => {
     this.loading = true;
     this.error = null;
@@ -165,10 +166,8 @@ class AlbumsFolderStore {
         async () => {
           onSuccess();
         },
-        (err: void) => {
+        () => {
           onError();
-         this.error = err
-          
         },
       );
     } catch (error) {
@@ -183,7 +182,7 @@ class AlbumsFolderStore {
   };
 
   updatePhotoAlbum = async (
-    albumData: Partial<Album>,
+    albumData:UpdatePhotoAlbum,
     fileId:number,
     onSuccess: () => void,
     onError: () => void

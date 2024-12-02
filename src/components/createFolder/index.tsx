@@ -17,7 +17,8 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 interface createFolderProps {
   isNew?: boolean;
   isBgColor?: boolean;
-  folderId?: number;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  folderId?: any;
   isRename?: boolean;
   isRenameFile?: boolean;
 }
@@ -84,7 +85,7 @@ const CreateFolder = ({
           user_id: updateAlbumObject.user_id,
           organization_id: updateAlbumObject.organization_id,
           parent_album_id: null,
-          child_albums: updateAlbumObject.child_albums || [],
+          child_albums: updateAlbumObject?.child_albums || [],
         };
 
         albumsFolderStore.updateAlbum(

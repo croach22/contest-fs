@@ -26,7 +26,8 @@ export const movePhotoData = async (
 
 export const getVideoDetails = async (
   videoId: number,
-  successCallback: () => void,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  successCallback: any,
   failureCallback: () => void,
 ) => {
   const url = `${API_PATHS.PHOTO}/${videoId}`;
@@ -64,7 +65,7 @@ export const updatePhoto = async (
   await handleProtectedApiCall(
     url,
     "PATCH",
-    updatedAlbum,
+    updatedAlbum as unknown as Record<string, unknown>,
     successCallback,
     failureCallback,
   );
