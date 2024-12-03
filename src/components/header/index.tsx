@@ -32,7 +32,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   );
   const useOrganizationId = OrganizationDetails.id;
 
-  const getQueryType = ():string => {
+  const getQueryType = (): string => {
     if (activeTab === "Visual") return "visual";
     if (activeTab === "Audio") {
       return isQuoteButtonSelected ? "transcript" : "conversation";
@@ -42,6 +42,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
 
   const fetchSearchResults = async () => {
     const queryType = getQueryType();
+    headerDataStore.setloading(true);
     await getSearchResults(
       searchInput,
       queryType,
@@ -49,9 +50,20 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       1,
       25,
       headerDataStore.clipVideoToggle,
-      () => {
+      (res) => {
+        // as of now passed it statically when API get the response then if else condition remove it and enable commented line
+        console.log(res);
+        // if (queryType !== "visual" && headerDataStore.clipVideoToggle === "clip"){
+        //   headerDataStore.setsearchResults(dummyClip)
+        // }else{ 
+        //   headerDataStore.setsearchResults(dummyData)
+        // }
+        headerDataStore.setsearchResults(res)
+        headerDataStore.setloading(false);
       },
-      () => { },
+      () => {
+        headerDataStore.setloading(false);
+      },
     );
   };
 
@@ -59,7 +71,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     if (searchInput.trim()) {
       fetchSearchResults();
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [useOrganizationId, headerDataStore.clipVideoToggle, headerDataStore.audioVisualToggle]);
 
   const handleSearch = () => {
@@ -114,7 +126,11 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
               />
             </div>
           )}
-          {error && <p className="text-red-500 text-sm mt-1">{error}</p>}{" "}
+          {error && (
+            <p className="text-red-500 text-xs absolute -bottom-4">
+              {error}
+            </p>
+          )}
         </div>
         <Button
           className="rounded-md bg-white px-[24px] !py-[10px]"

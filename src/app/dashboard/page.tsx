@@ -105,7 +105,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   const sortedAssets = getSortedAssets();
 
-  // Handle sort order changes
   const handleSortChange = (order: "newest" | "oldest") => {
     setState((prevState) => ({
       ...prevState,
@@ -153,6 +152,17 @@ const OrganizationUIComponent: React.FC = observer(() => {
     }
   };
 
+  const getTotalLengthCount = () => {
+    if (!albumsFolderStore.selectedAlbumId && albumsFolderStore?.albums?.length > 0) {
+      return albumsFolderStore?.albums[0]?.other_albums?.length ?? 0 + albumsFolderStore?.albums[0]?.photos?.length ?? 0
+    } else {
+      if (albumsFolderStore?.albumsbyID?.length > 0) {
+        const item = albumsFolderStore?.albumsbyID[0]
+        return item?.other_albums?.length ?? 0 + item?.photos?.length ?? 0
+      }
+    }
+    return 0
+  }
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -162,14 +172,8 @@ const OrganizationUIComponent: React.FC = observer(() => {
             {!albumsFolderStore.selectedAlbumId || !albumsFolderStore.selectedFolderId
               ? albumsFolderStore?.albums?.[0]?.name
               : albumsFolderStore.selectedFolderName}
-
             <div className="text-base text-[#868686]">
-              {!albumsFolderStore.selectedAlbumId
-                ? albumsFolderStore?.albums?.[0]?.other_albums?.length
-                : albumsFolderStore?.albumsbyID
-                  ?.flatMap((item: any) => item.other_albums || [])
-                  .length}
-              total items
+              {getTotalLengthCount()} total items
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">

@@ -20,7 +20,6 @@ import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
 import { observer } from "mobx-react-lite";
 import { Button } from "../ui/button";
-import { useUser } from "@clerk/nextjs";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { useEffect } from "react";
@@ -28,7 +27,6 @@ import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 export const Sidebar = observer(() => {
-  const { user } = useUser();
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -52,7 +50,7 @@ export const Sidebar = observer(() => {
         );
       }
     };
-    fetchAlbumsData()
+    fetchAlbumsData();
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
   return (
@@ -69,8 +67,12 @@ export const Sidebar = observer(() => {
               <AccordionTrigger
                 className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
                 onClick={() => {
-                  albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0].id);
-                  albumsFolderStore.setSelectedFolderName(albumsFolderStore?.albums[0]?.name);
+                  albumsFolderStore.setSelectedAlbumId(
+                    albumsFolderStore?.albums[0]?.id,
+                  );
+                  albumsFolderStore.setSelectedFolderName(
+                    albumsFolderStore?.albums[0]?.name,
+                  );
                 }}
               >
                 <div className="flex items-center gap-2.5">
@@ -80,27 +82,26 @@ export const Sidebar = observer(() => {
                   </span>
                 </div>
               </AccordionTrigger>
-              {albumsFolderStore?.albums[0]?.other_albums && albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
-                <AccordionContent className="ml-6 mt-2 accordionScrollar">
-                  {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
-                  <CreateFolder isNew={true} isRename={false} isRenameFile={false}/>
-                </AccordionContent>
-              )}
+              {albumsFolderStore?.albums[0]?.other_albums &&
+                albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
+                  <AccordionContent className="ml-6 mt-2 accordionScrollar">
+                    {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
+                    <CreateFolder
+                      isNew={true}
+                      isRename={false}
+                      isRenameFile={false}
+                    />
+                  </AccordionContent>
+                )}
             </AccordionItem>
           </Accordion>
         </div>
         <div>
-          {user?.organizationMemberships &&
-            user?.organizationMemberships?.length > 1 && (
-              <>
-                <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
-                  <span className="text-sm text-white">
-                    <OrganizationSwitcher />
-                  </span>
-                </div>
-              </>
-            )}
-
+          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
+            <span className="text-sm text-white">
+              <OrganizationSwitcher />
+            </span>
+          </div>
           <Dialog>
             <DialogTrigger asChild>
               <div className="flex items-center cursor-pointer mb-8 ml-2">

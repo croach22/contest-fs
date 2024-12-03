@@ -1,8 +1,11 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { makeAutoObservable } from "mobx";
 
 class HeaderDataStore {
-  audioVisualToggle: string = "Visual";
+  audioVisualToggle: string = "visual";
   clipVideoToggle: string = "clip";
+  searchResults :any = [];
+  loading : boolean = false;
 
   constructor() {
     makeAutoObservable(this);
@@ -14,6 +17,12 @@ class HeaderDataStore {
   setclipVideoToggle = (toggleValue: string) => {
     this.clipVideoToggle = toggleValue;
   };
+  setsearchResults = (searchData :any) => {
+    this.searchResults = searchData;
+  }
+  setloading=(loading : boolean)=>{
+    this.loading = loading
+  }
 }
 
 export const headerDataStore = new HeaderDataStore();
