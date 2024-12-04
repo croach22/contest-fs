@@ -6,7 +6,6 @@ import { observer } from "mobx-react-lite";
 import Loader from "../loader";
 
 const AudioClipSearchResults = observer(() => {
-
   return (
     <div className="container mx-auto bg-black">
       {headerDataStore.loading ? (
@@ -42,25 +41,33 @@ const AudioClipSearchResults = observer(() => {
                       className="bg-[#393939] max-h-[126px] text-white rounded-lg flex flex-col md:flex-row items-center p-4"
                     >
                       {/* Thumbnail */}
-                      <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4">
-                        <Image
-                          src={clip?.thumbnailUrl}
-                          alt="Thumbnail"
-                          className="object-cover w-full h-full"
-                          width={500}
-                          height={500}
-                        />
-                      </div>
+                      {clip?.thumbnailUrl ? (
+                        <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4">
+                          <Image
+                            src={clip?.thumbnailUrl}
+                            alt="Thumbnail"
+                            className="object-cover w-full h-full"
+                            width={500}
+                            height={500}
+                          />
+                        </div>
+                      ) : (
+                        <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4 flex items-center justify-center bg-[#2e2e2e]">
+                          <span className="text-gray-500 text-sm">No Image</span>
+                        </div>
+                      )}
 
                       {/* Clip Details */}
                       <div className="flex flex-col flex-1">
-                        <p className="text-base mb-2">{clip.text}</p>
-                        <div className="flex gap-3 items-center">
+                        <p className="text-base mb-2 line-clamp-2">
+                          {clip.text}
+                        </p>
+                        <div className="flex flex-wrap gap-3 items-center">
                           <span className="text-base">
-                            Quote A • {clip.duration}
+                            Quote A • {clip.end - clip.start} Sec
                           </span>
                           <span className="text-[#9B9B9B] text-xs">
-                            {clip.videoName}
+                            {clip.filename}
                           </span>
                         </div>
                       </div>

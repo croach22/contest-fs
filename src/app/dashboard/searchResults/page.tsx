@@ -6,24 +6,32 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
 import { observer } from "mobx-react-lite";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AudioClipSearchResults from "@/components/AudioClipSearchResults";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import CommonSearchResults from "@/components/commonSearchResults";
+import { useRouter } from "next/navigation";
 
 const SearchResults = observer(() => {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [state, setState] = useState({ sortOrder: "newest" });
+  const router = useRouter();
   const handleSortChange = (sortOrder: string) => {
     setState((prevState) => ({ ...prevState, sortOrder }));
   };
+  
+  useEffect(() => {
+    if (!headerDataStore.searchInput.length) {
+      router.push("/dashboard");
+    }
+  }, []);
 
   const handleToggleChange = (toggleValue: string) => {
-    headerDataStore.setclipVideoToggle(toggleValue)
-  }
+    headerDataStore.setclipVideoToggle(toggleValue);
+  };
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
@@ -58,14 +66,14 @@ const SearchResults = observer(() => {
               <DropdownMenuCheckboxItem
                 onClick={() => handleSortChange("newest")}
                 className="pl-4"
-              // checked={state.sortOrder === "newest"}
+                // checked={state.sortOrder === "newest"}
               >
                 Newest to Oldest
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 className="pl-4"
                 onClick={() => handleSortChange("oldest")}
-              // checked={state.sortOrder === "oldest"}
+                // checked={state.sortOrder === "oldest"}
               >
                 Oldest to Newest
               </DropdownMenuCheckboxItem>
@@ -74,9 +82,12 @@ const SearchResults = observer(() => {
         </div>
       </div>
 
-      {headerDataStore.audioVisualToggle === "Audio" && headerDataStore.clipVideoToggle === "clip" ?
-        <AudioClipSearchResults /> : <CommonSearchResults />}
-
+      {headerDataStore.audioVisualToggle === "Audio" &&
+      headerDataStore.clipVideoToggle === "clip" ? (
+        <AudioClipSearchResults />
+      ) : (
+        <CommonSearchResults />
+      )}
     </div>
   );
 });

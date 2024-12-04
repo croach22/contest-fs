@@ -38,7 +38,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       return isQuoteButtonSelected ? "transcript" : "conversation";
     }
     return "visual";
-  };
+  }
 
   const fetchSearchResults = async () => {
     const queryType = getQueryType();
@@ -51,13 +51,6 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       25,
       headerDataStore.clipVideoToggle,
       (res) => {
-        // as of now passed it statically when API get the response then if else condition remove it and enable commented line
-        console.log(res);
-        // if (queryType !== "visual" && headerDataStore.clipVideoToggle === "clip"){
-        //   headerDataStore.setsearchResults(dummyClip)
-        // }else{ 
-        //   headerDataStore.setsearchResults(dummyData)
-        // }
         headerDataStore.setsearchResults(res)
         headerDataStore.setloading(false);
       },
@@ -66,6 +59,9 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       },
     );
   };
+  useEffect(() => {
+    headerDataStore.setsearchInput(searchInput)
+  }, [searchInput])
 
   useEffect(() => {
     if (searchInput.trim()) {
@@ -113,7 +109,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className={`pr-10 border ${error ? "border-red-500" : "border-[#9B9B9B]"} !placeholder-[#94A3B8] text-[#94A3B8]`}
-            placeholder="Type to search..."
+            placeholder="What are you looking for?"
           />
           {activeTab === "Audio" && (
             <div

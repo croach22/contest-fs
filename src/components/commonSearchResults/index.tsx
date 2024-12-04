@@ -3,7 +3,7 @@ import React from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import Image from "next/image";;
 import { useRouter } from "next/navigation";
-import { formatDate, formatTime } from "@/lib/utils";
+import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
@@ -37,7 +37,7 @@ const CommonSearchResults = observer(() => {
                   />
                 </div>
                 <Image
-                  src={item?.variants?.p720?.thumbnail_url}
+                  src={item?.variants?.p720?.thumbnail_url || item?.thumbnailUrl}
                   alt={item?.externalId}
                   className="w-full h-full object-cover rounded-md"
                   width={100}
@@ -53,11 +53,11 @@ const CommonSearchResults = observer(() => {
                 </div>
               </div>
               <div className="p-3 bg-[#363636] rounded-b-md text-white">
-                <h2 className="text-lg font-semibold">{item?.fileId}</h2>
+                <h2 className="text-lg font-semibold">{item?.filename}</h2>
                 <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                   <span>{formatDate(item?.created_time)}</span>
                   <span className="mx-2">•</span>
-                  <span>{item?.fileId}</span>
+                  <span>{formatFileSize(item?.fileSizeBytes)}</span>
                 </div>
               </div>
             </div>

@@ -4,8 +4,9 @@ import { makeAutoObservable } from "mobx";
 class HeaderDataStore {
   audioVisualToggle: string = "visual";
   clipVideoToggle: string = "clip";
-  searchResults :any = [];
-  loading : boolean = false;
+  searchResults: any = [];
+  loading: boolean = false;
+  searchInput: string = "";
 
   constructor() {
     makeAutoObservable(this);
@@ -17,12 +18,15 @@ class HeaderDataStore {
   setclipVideoToggle = (toggleValue: string) => {
     this.clipVideoToggle = toggleValue;
   };
-  setsearchResults = (searchData :any) => {
+  setsearchResults = (searchData: any) => {
     this.searchResults = searchData;
-  }
-  setloading=(loading : boolean)=>{
-    this.loading = loading
-  }
+  };
+  setloading = (loading: boolean) => {
+    this.loading = loading;
+  };
+  setsearchInput = (searchData: string) => {
+    this.searchInput = searchData;
+  };
 }
 
 export const headerDataStore = new HeaderDataStore();
