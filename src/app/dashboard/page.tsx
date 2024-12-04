@@ -155,10 +155,10 @@ const OrganizationUIComponent: React.FC = observer(() => {
   const getTotalLengthCount = () => {
     if (!albumsFolderStore.selectedAlbumId && albumsFolderStore?.albums?.length > 0) {
       return albumsFolderStore?.albums[0]?.other_albums?.length ?? 0 + albumsFolderStore?.albums[0]?.photos?.length ?? 0
-    } else {
+    } else {      
       if (albumsFolderStore?.albumsbyID?.length > 0) {
         const item = albumsFolderStore?.albumsbyID[0]
-        return item?.other_albums?.length ?? 0 + item?.photos?.length ?? 0
+        return item?.other_albums?.length + item?.photos?.length
       }
     }
     return 0
