@@ -44,3 +44,11 @@ export interface UpdatePhotoAlbum {
     organization_id:string,
     display_name: string
 }
+export interface Words {
+  start:number,
+  end:number,
+  value:string
+}
+export interface highlightType {
+  time:number
+}

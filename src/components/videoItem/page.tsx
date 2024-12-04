@@ -20,7 +20,6 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
 import CreateFolder from "../createFolder";
 
-
 interface VideoItemProps {
   asset: VideoDetails;
   selectedIds: any;
@@ -157,7 +156,7 @@ const VideoItem = memo(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white ">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.display_name !== null ? asset?.display_name : asset.filename}
+                {asset?.display_name !== null && asset?.display_name !== "" ? asset?.display_name : asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <span>{formatDate(asset?.created_time)}</span>

@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
 import React, { useEffect, useRef, useState } from "react";
@@ -10,9 +11,11 @@ import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
-import { Segment } from "@/types/videoItem";
+import { highlightType, Segment, Words } from "@/types/videoItem";
 import { useParams } from "next/navigation";
 import Loader from "@/components/loader";
+import DummyImage from "../../assets/images/images-dummy.jpg";
+import Image from "next/image";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -30,11 +33,6 @@ const VideoDetails = observer(() => {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const params = useParams<{ videoId: any }>();
   const videoRef = useRef<ReactPlayer | null>(null);
-
-  const highlightedPoints =
-    segments?.map((item) => ({ time: item?.start_time })) || [];
-  const [sliderMin, setSliderMin] = useState(0);
-  const [sliderMax, setSliderMax] = useState(10);
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);
@@ -57,10 +55,14 @@ const VideoDetails = observer(() => {
 
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(params.videoId);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const videoDetailsData = videoDetailsStore.videoDetails;
+  const highlightedPoints =
+    videoDetailsData?.transcription?.words.map((item: Words) => ({ time: item?.start })) || [];
+  const [sliderMin, setSliderMin] = useState(0);
+  const [sliderMax, setSliderMax] = useState(10);
   const downloadVideo = async (blob: unknown) => {
     try {
       const url = window.URL.createObjectURL(blob as Blob);
@@ -152,7 +154,7 @@ const VideoDetails = observer(() => {
                 {duration > 0 && (
                   <div className="absolute bottom-[-2px] left-13 right-0 mx-auto w-full h-0.5 pointer-events-none">
                     {highlightedPoints.length > 0 &&
-                      highlightedPoints.map((highlight, index) => {
+                      highlightedPoints.map((highlight:highlightType, index: number) => {
                         const position = (highlight.time / duration) * 100;
                         return (
                           <div
@@ -191,7 +193,8 @@ const VideoDetails = observer(() => {
                   <div className="flex justify-between items-center my-4">
                     <div className="flex justify-end mt-2 gap-2 items-center">
                       <span className="text-white text-sm">
-                        {formatTimeSecond(startTime)} to {formatTimeSecond(endTime)}
+                        {formatTimeSecond(startTime)} to{" "}
+                        {formatTimeSecond(endTime)}
                       </span>
                     </div>
                     <button
@@ -230,14 +233,18 @@ const VideoDetails = observer(() => {
               </div>
             </div>
 
-            <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg overflow-y-auto">
+            <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg">
               <div className="flex justify-between gap-2">
                 <div className="font-bold text-lg flex flex-col w-[70%] gap-1 text-white">
                   <div className="text-2xl font-bold truncate max-w-[90%]">
-                    {videoDetailsData?.display_name !== null ? videoDetailsData?.display_name : videoDetailsData?.filename}
+                    {videoDetailsData?.display_name !== null && videoDetailsData?.display_name !== ""
+                      ? videoDetailsData?.display_name
+                      : videoDetailsData?.filename}
                   </div>
                   <p className="text-sm font-normal text-[#9B9B9B]">
-                    {formatTime(videoDetailsData?.variants?.p720?.duration_in_ms)}
+                    {formatTime(
+                      videoDetailsData?.variants?.p720?.duration_in_ms,
+                    )}
                   </p>
                 </div>
                 <h2 className="font-bold text-[#9B9B9B] flex flex-col gap-1">
@@ -248,40 +255,44 @@ const VideoDetails = observer(() => {
                 </h2>
               </div>
 
-              {/* Segments Section */}
-              {/* <ul className="space-y-4 mt-6">
-            {segments
-              ?.slice()
-              .sort((a, b) => a.start_time - b.start_time)
-              .map((item, index) => (
-                <li
-                  key={index}
-                  className="flex justify-between text-base gap-2 cursor-pointer"
-                  onClick={() => handleSeekMouseUp(item?.start_time)}
-                >
-                  <p
-                    className={
-                      playedSeconds >= item?.start_time &&
+              <ul className="space-y-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
+                {videoDetailsData?.transcription?.words
+                  ?.slice()
+                  .sort((a:any, b:any) => a.start - b.start)
+                  .map((item: any, index: number) => (
+                    <div
+                      className={`gap-2 cursor-pointer p-3 rounded-md ${playedSeconds >= item?.start_time &&
                         playedSeconds < item?.end_time
-                        ? "text-[#F9838E]"
-                        : "text-white"
-                    }
-                  >
-                    {`"${item?.text}"`}
-                  </p>
-                  <span
-                    className={
-                      playedSeconds >= item?.start_time &&
-                        playedSeconds < item?.end_time
-                        ? "text-[#F9838E] underline"
-                        : "text-white underline"
-                    }
-                  >
-                    {formatTimeSecond(item?.start_time)}
-                  </span>
-                </li>
-              ))}
-          </ul> */}
+                        ? "bg-[#5E5E5E]"
+                        : "bg-[#242424]"
+                        }`}
+                      key={index}
+                    >
+                      <div>
+                        <div className="flex text-white text-xs mb-3">
+                          <div className="flex gap-2"><Icon icon="ph:waveform" />Audio match</div>
+                          <span className="mx-2">•</span>
+                          <div>75% match</div>
+                        </div>
+                        <li onClick={() => handleDotClick(item?.start)} className="flex justify-between">
+                          <div className="flex gap-3">
+                            <Image
+                              src={DummyImage}
+                              width={500}
+                              height={500}
+                              alt={item?.value}
+                              className="max-w-[104px] max-h-[74px] rounded-md"
+                            />
+                            <p className="text-white text-base">{`"${item?.value}"`}</p>
+                          </div>
+                          <span className="text-white underline text-base">
+                            {formatTimeSecond(item?.start)}
+                          </span>
+                        </li>
+                      </div>
+                    </div>
+                  ))}
+              </ul>
             </div>
           </div>
         </>
