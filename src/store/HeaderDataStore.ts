@@ -7,7 +7,10 @@ class HeaderDataStore {
   searchResults: any = [];
   loading: boolean = false;
   searchInput: string = "";
-  sortOrder: null | string = null;
+  sortOrder: string = "";
+  currentPage = 1;
+  isLoading = false;
+  hasMore = true;
 
   constructor() {
     makeAutoObservable(this);
@@ -29,9 +32,30 @@ class HeaderDataStore {
     this.searchInput = searchData;
   };
 
-  setsortOrder = (sortData: string | null) => {
+  setsortOrder = (sortData: string) => {
     this.sortOrder = sortData;
   };
+
+  appendSearchResults(newResults: any[]) {
+    this.searchResults = [...this.searchResults, ...newResults];
+  }
+
+  incrementPage() {
+    this.currentPage += 1;
+  }
+
+  setLoading(loading: boolean) {
+    this.isLoading = loading;
+  }
+
+  setHasMore(hasMore: boolean) {
+    this.hasMore = hasMore;
+  }
+  resetSearch() {
+    this.searchResults = [];
+    this.currentPage = 1;
+    this.hasMore = true;
+  }
 }
 
 export const headerDataStore = new HeaderDataStore();

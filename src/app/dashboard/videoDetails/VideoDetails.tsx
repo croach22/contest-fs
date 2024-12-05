@@ -60,7 +60,9 @@ const VideoDetails = observer(() => {
 
   const videoDetailsData = videoDetailsStore.videoDetails;
   const highlightedPoints =
-    videoDetailsData?.transcription?.words.map((item: Words) => ({ time: item?.start })) || [];
+    videoDetailsData?.transcription?.words.map((item: Words) => ({
+      time: item?.start,
+    })) || [];
   const [sliderMin, setSliderMin] = useState(0);
   const [sliderMax, setSliderMax] = useState(10);
   const downloadVideo = async (blob: unknown) => {
@@ -154,22 +156,24 @@ const VideoDetails = observer(() => {
                 {duration > 0 && (
                   <div className="absolute bottom-[-2px] left-13 right-0 mx-auto w-full h-0.5 pointer-events-none">
                     {highlightedPoints.length > 0 &&
-                      highlightedPoints.map((highlight:highlightType, index: number) => {
-                        const position = (highlight.time / duration) * 100;
-                        return (
-                          <div
-                            key={index}
-                            className="absolute w-2 h-2 bg-[#F9838E] rounded-full cursor-pointer pointer-events-auto z-10"
-                            style={{
-                              left: `${position}%`,
-                              bottom: "20px",
-                              transform: "translateX(-50%)",
-                              zIndex: 10,
-                            }}
-                            onClick={() => handleDotClick(highlight.time)}
-                          ></div>
-                        );
-                      })}
+                      highlightedPoints.map(
+                        (highlight: highlightType, index: number) => {
+                          const position = (highlight.time / duration) * 100;
+                          return (
+                            <div
+                              key={index}
+                              className="absolute w-2 h-2 bg-[#F9838E] rounded-full cursor-pointer pointer-events-auto z-10"
+                              style={{
+                                left: `${position}%`,
+                                bottom: "20px",
+                                transform: "translateX(-50%)",
+                                zIndex: 10,
+                              }}
+                              onClick={() => handleDotClick(highlight.time)}
+                            ></div>
+                          );
+                        },
+                      )}
                   </div>
                 )}
               </div>
@@ -227,7 +231,9 @@ const VideoDetails = observer(() => {
               <div className="mt-4">
                 <div className="mt-6">
                   <p className="text-base font-light text-white">
-                    {/* {STATIC_VIDEO_DETAILS.transcript} */}
+                    {videoDetailsData?.transcription?.words
+                      .map((word: Words) => word.value)
+                      .join(" ")}
                   </p>
                 </div>
               </div>
@@ -237,7 +243,8 @@ const VideoDetails = observer(() => {
               <div className="flex justify-between gap-2">
                 <div className="font-bold text-lg flex flex-col w-[70%] gap-1 text-white">
                   <div className="text-2xl font-bold truncate max-w-[90%]">
-                    {videoDetailsData?.display_name !== null && videoDetailsData?.display_name !== ""
+                    {videoDetailsData?.display_name !== null &&
+                    videoDetailsData?.display_name !== ""
                       ? videoDetailsData?.display_name
                       : videoDetailsData?.filename}
                   </div>
@@ -258,23 +265,30 @@ const VideoDetails = observer(() => {
               <ul className="space-y-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
                 {videoDetailsData?.transcription?.words
                   ?.slice()
-                  .sort((a:any, b:any) => a.start - b.start)
+                  .sort((a: any, b: any) => a.start - b.start)
                   .map((item: any, index: number) => (
                     <div
-                      className={`gap-2 cursor-pointer p-3 rounded-md ${playedSeconds >= item?.start_time &&
+                      className={`gap-2 cursor-pointer p-3 rounded-md ${
+                        playedSeconds >= item?.start_time &&
                         playedSeconds < item?.end_time
-                        ? "bg-[#5E5E5E]"
-                        : "bg-[#242424]"
-                        }`}
+                          ? "bg-[#5E5E5E]"
+                          : "bg-[#242424]"
+                      }`}
                       key={index}
                     >
                       <div>
                         <div className="flex text-white text-xs mb-3">
-                          <div className="flex gap-2"><Icon icon="ph:waveform" />Audio match</div>
+                          <div className="flex gap-2">
+                            <Icon icon="ph:waveform" />
+                            Audio match
+                          </div>
                           <span className="mx-2">•</span>
                           <div>75% match</div>
                         </div>
-                        <li onClick={() => handleDotClick(item?.start)} className="flex justify-between">
+                        <li
+                          onClick={() => handleDotClick(item?.start)}
+                          className="flex justify-between"
+                        >
                           <div className="flex gap-3">
                             <Image
                               src={DummyImage}
