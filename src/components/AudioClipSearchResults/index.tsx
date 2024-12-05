@@ -4,8 +4,14 @@ import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { observer } from "mobx-react-lite";
 import Loader from "../loader";
+import { useRouter } from "next/navigation";
 
 const AudioClipSearchResults = observer(() => {
+  const router = useRouter();
+  const handleVideoNavigation = (id: number) => {
+    router.push(`/dashboard/videoDetails/${id}`);
+  };
+
   return (
     <div className="container mx-auto bg-black">
       {headerDataStore.loading ? (
@@ -38,7 +44,8 @@ const AudioClipSearchResults = observer(() => {
                   {headerDataStore?.searchResults?.results?.map((clip: any) => (
                     <div
                       key={clip.id}
-                      className="bg-[#393939] max-h-[126px] text-white rounded-lg flex flex-col md:flex-row items-center p-4"
+                      className="bg-[#393939] max-h-[126px] text-white rounded-lg flex flex-col md:flex-row items-center p-4 cursor-pointer"
+                      onClick={() => handleVideoNavigation(clip?.fileId)}
                     >
                       {/* Thumbnail */}
                       {clip?.thumbnailUrl ? (
@@ -53,7 +60,9 @@ const AudioClipSearchResults = observer(() => {
                         </div>
                       ) : (
                         <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4 flex items-center justify-center bg-[#2e2e2e]">
-                          <span className="text-gray-500 text-sm">No Image</span>
+                          <span className="text-gray-500 text-sm">
+                            No Image
+                          </span>
                         </div>
                       )}
 

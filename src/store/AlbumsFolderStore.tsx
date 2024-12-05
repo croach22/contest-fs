@@ -7,7 +7,11 @@ import getAlbum, {
   getAlbumById,
   updateAlbum,
 } from "@/app/api/services/album";
-import { deletePhotho, movePhotoData, updatePhoto } from "@/app/api/services/photo";
+import {
+  deletePhotho,
+  movePhotoData,
+  updatePhoto,
+} from "@/app/api/services/photo";
 import { UpdatePhotoAlbum } from "@/types/videoItem";
 
 class AlbumsFolderStore {
@@ -44,7 +48,7 @@ class AlbumsFolderStore {
       await getAlbum(
         organizationId,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (res: { data: { folders:any} }) => {
+        (res: { data: { folders: any } }) => {
           this.albums = res.data.folders;
         },
         () => {
@@ -155,7 +159,7 @@ class AlbumsFolderStore {
     photoId: number,
     orgId: string | undefined,
     onSuccess: () => void,
-    onError:  () => void,
+    onError: () => void,
   ) => {
     this.loading = true;
     this.error = null;
@@ -182,10 +186,10 @@ class AlbumsFolderStore {
   };
 
   updatePhotoAlbum = async (
-    albumData:UpdatePhotoAlbum,
-    fileId:number,
+    albumData: UpdatePhotoAlbum,
+    fileId: number,
     onSuccess: () => void,
-    onError: () => void
+    onError: () => void,
   ) => {
     this.loading = true;
     this.error = null;
@@ -199,13 +203,13 @@ class AlbumsFolderStore {
         },
         () => {
           onError();
-        }
+        },
       );
     } catch (error) {
       this.error = "An unexpected error occurred while updating the album";
       console.error(
         "An unexpected error occurred while updating the album:",
-        error
+        error,
       );
     } finally {
       this.loading = false;
@@ -220,7 +224,7 @@ class AlbumsFolderStore {
       await getAlbumById(
         albumId,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (res: { data: { folders:any } }) => {
+        (res: { data: { folders: any } }) => {
           this.albumsbyID = res.data;
         },
         () => {

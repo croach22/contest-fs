@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import React from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { headerDataStore } from "@/store/HeaderDataStore";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
@@ -27,6 +28,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
     albumsFolderStore.setSelectedAlbumId(id);
     albumsFolderStore.setSelectedFolderName(folderName);
     albumsFolderStore.setselectedFolderId(id);
+    headerDataStore.setsearchInput("");
   };
 
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -48,7 +50,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
             description: "The file has been successfully moved.",
           });
         },
-        () => {}
+        () => {},
       );
     },
     hover: (item, monitor) => {
@@ -116,4 +118,3 @@ export const renderFolders = (folders: Folder[], nested = false) => {
     <FolderAccordion folder={folder} nested={nested} key={folder.id} />
   ));
 };
-

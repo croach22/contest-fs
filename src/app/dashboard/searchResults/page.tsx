@@ -1,4 +1,5 @@
 "use client";
+
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -6,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
 import { observer } from "mobx-react-lite";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -16,22 +17,22 @@ import CommonSearchResults from "@/components/commonSearchResults";
 import { useRouter } from "next/navigation";
 
 const SearchResults = observer(() => {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [state, setState] = useState({ sortOrder: "newest" });
   const router = useRouter();
-  const handleSortChange = (sortOrder: string) => {
-    setState((prevState) => ({ ...prevState, sortOrder }));
-  };
-  
+
   useEffect(() => {
-    if (!headerDataStore.searchInput.length) {
+    if (headerDataStore.searchInput.trim() === "") {
       router.push("/dashboard");
     }
-  }, []);
+  }, [router, headerDataStore.searchInput]);
+
+  const handleSortChange = (sortOrder: string | null) => {
+    headerDataStore.setsortOrder(sortOrder);
+  };
 
   const handleToggleChange = (toggleValue: string) => {
     headerDataStore.setclipVideoToggle(toggleValue);
   };
+
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
@@ -58,22 +59,26 @@ const SearchResults = observer(() => {
             <DropdownMenuContent className="bg-black text-white" align="center">
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
-                className="font-extrabold pl-4"
-                onClick={() => handleSortChange("mostrelavant")}
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "null" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("null")}
               >
                 Most Relevant
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
-                onClick={() => handleSortChange("newest")}
-                className="pl-4"
-                // checked={state.sortOrder === "newest"}
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "new" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("new")}
               >
                 Newest to Oldest
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
-                className="pl-4"
-                onClick={() => handleSortChange("oldest")}
-                // checked={state.sortOrder === "oldest"}
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "old" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("old")}
               >
                 Oldest to Newest
               </DropdownMenuCheckboxItem>

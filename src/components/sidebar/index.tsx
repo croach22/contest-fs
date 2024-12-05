@@ -25,6 +25,7 @@ import { HTML5Backend } from "react-dnd-html5-backend";
 import { useEffect } from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { headerDataStore } from "@/store/HeaderDataStore";
 
 export const Sidebar = observer(() => {
   const { session } = useSession();
@@ -73,6 +74,7 @@ export const Sidebar = observer(() => {
                   albumsFolderStore.setSelectedFolderName(
                     albumsFolderStore?.albums[0]?.name,
                   );
+                  headerDataStore.setsearchInput("");
                 }}
               >
                 <div className="flex items-center gap-2.5">

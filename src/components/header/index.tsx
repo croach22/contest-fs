@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Input } from "../ui/input";
 import { Button } from "@/components/ui/button";
 import ClikLogo from "../clicklogo";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,7 +16,6 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Visual");
-  const [searchInput, setSearchInput] = useState("");
   const [error, setError] = useState("");
   const [isQuoteButtonSelected, setIsQuoteButtonSelected] = useState(false);
   const { session } = useSession();
@@ -27,10 +26,10 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   };
 
   const OrganizationDetails = getLastActiveOrganizationDetails(
-    session?.user.organizationMemberships,
-    session?.lastActiveOrganizationId,
+    session?.user.organizationMemberships || [],
+    session?.lastActiveOrganizationId || "",
   );
-  const useOrganizationId = OrganizationDetails.id;
+  const useOrganizationId = OrganizationDetails?.id || "";
 
   const getQueryType = (): string => {
     if (activeTab === "Visual") return "visual";
@@ -38,40 +37,45 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       return isQuoteButtonSelected ? "transcript" : "conversation";
     }
     return "visual";
-  }
+  };
 
   const fetchSearchResults = async () => {
+    if (!headerDataStore.searchInput.trim()) return;
     const queryType = getQueryType();
     headerDataStore.setloading(true);
-    await getSearchResults(
-      searchInput,
-      queryType,
-      useOrganizationId,
-      1,
-      25,
-      headerDataStore.clipVideoToggle,
-      (res) => {
-        headerDataStore.setsearchResults(res)
-        headerDataStore.setloading(false);
-      },
-      () => {
-        headerDataStore.setloading(false);
-      },
-    );
+
+    try {
+      await getSearchResults(
+        headerDataStore.searchInput,
+        queryType,
+        useOrganizationId,
+        1,
+        25,
+        headerDataStore.clipVideoToggle,
+        (res) => {
+          headerDataStore.setsearchResults(res);
+        },
+        () => {},
+      );
+    } catch (err) {
+      console.error("Error fetching search results:", err);
+    } finally {
+      headerDataStore.setloading(false);
+    }
   };
-  useEffect(() => {
-    headerDataStore.setsearchInput(searchInput)
-  }, [searchInput])
 
   useEffect(() => {
-    if (searchInput.trim()) {
+    if (headerDataStore.searchInput.trim()) {
       fetchSearchResults();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [useOrganizationId, headerDataStore.clipVideoToggle, headerDataStore.audioVisualToggle]);
+  }, [
+    useOrganizationId,
+    headerDataStore.clipVideoToggle,
+    headerDataStore.audioVisualToggle,
+  ]);
 
   const handleSearch = () => {
-    if (!searchInput.trim()) {
+    if (!headerDataStore.searchInput.trim()) {
       setError("Please enter a search term.");
       return;
     }
@@ -83,7 +87,9 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   return (
     <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-black">
       <header
-        className={`container flex items-center justify-center mx-auto p-4 gap-2 ${isHidden() ? "px-[112px]" : ""}`}
+        className={`container flex items-center justify-center mx-auto p-4 gap-2 ${
+          isHidden() ? "px-[112px]" : ""
+        }`}
       >
         {isHidden() ? (
           <div className="flex items-center gap-2">
@@ -106,9 +112,11 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         </Tabs>
         <div className="relative w-full">
           <Input
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            className={`pr-10 border ${error ? "border-red-500" : "border-[#9B9B9B]"} !placeholder-[#94A3B8] text-[#94A3B8]`}
+            value={headerDataStore.searchInput}
+            onChange={(e) => headerDataStore.setsearchInput(e.target.value)}
+            className={`pr-10 border ${
+              error ? "border-red-500" : "border-[#9B9B9B]"
+            } !placeholder-[#94A3B8] text-[#94A3B8]`}
             placeholder="What are you looking for?"
           />
           {activeTab === "Audio" && (
@@ -118,14 +126,14 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
             >
               <Icon
                 icon="f7:quote-bubble"
-                className={`h-5 w-5 font-bold ${isQuoteButtonSelected ? "text-blue-500" : "text-white"}`}
+                className={`h-5 w-5 font-bold ${
+                  isQuoteButtonSelected ? "text-blue-500" : "text-white"
+                }`}
               />
             </div>
           )}
           {error && (
-            <p className="text-red-500 text-xs absolute -bottom-4">
-              {error}
-            </p>
+            <p className="text-red-500 text-xs absolute -bottom-4">{error}</p>
           )}
         </div>
         <Button

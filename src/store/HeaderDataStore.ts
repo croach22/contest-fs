@@ -7,6 +7,7 @@ class HeaderDataStore {
   searchResults: any = [];
   loading: boolean = false;
   searchInput: string = "";
+  sortOrder: null | string = null;
 
   constructor() {
     makeAutoObservable(this);
@@ -26,6 +27,10 @@ class HeaderDataStore {
   };
   setsearchInput = (searchData: string) => {
     this.searchInput = searchData;
+  };
+
+  setsortOrder = (sortData: string | null) => {
+    this.sortOrder = sortData;
   };
 }
 
