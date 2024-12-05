@@ -27,7 +27,6 @@ export const getAllOrganizationContent = async (
   );
 };
 
-
 export const getSearchResults = async (
   query: string,
   queryType: string,
@@ -35,9 +34,10 @@ export const getSearchResults = async (
   page: number,
   pageSize: number,
   searchparamsCV: string,
+  filter: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
-  failureCallback: () => void
+  failureCallback: () => void,
 ) => {
   const url = encodeParameters(`${API_PATHS.SEARCH}/${searchparamsCV}`, {
     q: query,
@@ -45,6 +45,7 @@ export const getSearchResults = async (
     organizationId: organizationId,
     page: String(page),
     pageSize: String(pageSize),
+    filter: filter,
   });
 
   await handleProtectedApiCall(
@@ -52,6 +53,6 @@ export const getSearchResults = async (
     "GET",
     {},
     successCallback,
-    failureCallback
+    failureCallback,
   );
 };

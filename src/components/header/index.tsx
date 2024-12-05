@@ -52,6 +52,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         1,
         25,
         headerDataStore.clipVideoToggle,
+        headerDataStore.sortOrder,
         (res) => {
           headerDataStore.setsearchResults(res);
         },
@@ -72,6 +73,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     useOrganizationId,
     headerDataStore.clipVideoToggle,
     headerDataStore.audioVisualToggle,
+    headerDataStore.sortOrder,
   ]);
 
   const handleSearch = () => {

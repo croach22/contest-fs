@@ -25,7 +25,7 @@ const SearchResults = observer(() => {
     }
   }, [router, headerDataStore.searchInput]);
 
-  const handleSortChange = (sortOrder: string | null) => {
+  const handleSortChange = (sortOrder: string) => {
     headerDataStore.setsortOrder(sortOrder);
   };
 
@@ -60,9 +60,9 @@ const SearchResults = observer(() => {
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 className={`pl-4 ${
-                  headerDataStore.sortOrder === "null" ? "font-extrabold" : ""
+                  headerDataStore.sortOrder === "" ? "font-extrabold" : ""
                 }`}
-                onClick={() => handleSortChange("null")}
+                onClick={() => handleSortChange("")}
               >
                 Most Relevant
               </DropdownMenuCheckboxItem>
@@ -93,6 +93,7 @@ const SearchResults = observer(() => {
       ) : (
         <CommonSearchResults />
       )}
+      <div id="scroll-anchor" style={{ height: "1px" }} />
     </div>
   );
 });
