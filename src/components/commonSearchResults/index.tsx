@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import Image from "next/image";;
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -11,10 +11,10 @@ import { observer } from "mobx-react-lite";
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
-  const handleVideoNavigation = (id:number) => {
-      router.push(`/dashboard/videoDetails/${id}`);
+  const handleVideoNavigation = (id: number) => {
+    router.push(`/dashboard/videoDetails/${id}`);
   };
-  
+
   return (
     <div>
       {headerDataStore.loading ? (
@@ -23,54 +23,58 @@ const CommonSearchResults = observer(() => {
         </div>
       ) : (
         <>
-         {!headerDataStore.loading &&
+          {!headerDataStore.loading &&
             (!headerDataStore?.searchResults?.results ||
               headerDataStore?.searchResults?.results?.length === 0) && (
               <div className="text-center text-white mt-6">
                 No data available.
               </div>
             )}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-          {headerDataStore.searchResults?.results?.map((item:any) => (
-            <div
-              className="max-w-[275px] w-full rounded-t-md cursor-pointer"
-              onClick={()=>handleVideoNavigation(item?.fileId)}
-              key={item?.externalId}
-            >
-              <div className="relative">
-                <div className="top-2 absolute right-1">
-                  <Icon
-                    icon="entypo:dots-three-vertical"
-                    className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            {headerDataStore.searchResults?.results?.map((item: any) => (
+              <div
+                className="max-w-[275px] w-full rounded-t-md cursor-pointer"
+                onClick={() => handleVideoNavigation(item?.fileId)}
+                key={item?.externalId}
+              >
+                <div className="relative">
+                  <div className="top-2 absolute right-1">
+                    <Icon
+                      icon="entypo:dots-three-vertical"
+                      className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
+                    />
+                  </div>
+                  <Image
+                    src={
+                      item?.variants?.p720?.thumbnail_url || item?.thumbnailUrl
+                    }
+                    alt={item?.externalId}
+                    className="w-full h-full object-cover rounded-md"
+                    width={100}
+                    height={100}
                   />
-                </div>
-                <Image
-                  src={item?.variants?.p720?.thumbnail_url || item?.thumbnailUrl}
-                  alt={item?.externalId}
-                  className="w-full h-full object-cover rounded-md"
-                  width={100}
-                  height={100}
-                />
-                <div className="flex justify-between absolute bottom-2 w-full px-2">
-                  <div className="bg-opacity-50 text-white text-sm">
-                    {item?.clips?.length} clips spotted
+                  <div className="flex justify-between absolute bottom-2 w-full px-2">
+                    <div className="bg-opacity-50 text-white text-sm">
+                      {item?.clips?.length || 0} clips spotted
+                    </div>
+                    <div className="bg-opacity-50 text-white text-sm">
+                      {item?.variants?.p720?.duration_in_ms
+                        ? formatTime(item?.variants?.p720?.duration_in_ms)
+                        : `${item?.start} : ${item?.end}`}
+                    </div>
                   </div>
-                  <div className="bg-opacity-50 text-white text-sm">
-                    {formatTime(item?.variants?.p720?.duration_in_ms)}
+                </div>
+                <div className="p-3 bg-[#363636] rounded-b-md text-white">
+                  <h2 className="text-lg font-semibold">{item?.filename}</h2>
+                  <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
+                    <span>{formatDate(item?.created_time)}</span>
+                    <span className="mx-2">•</span>
+                    <span>{formatFileSize(item?.fileSizeBytes)}</span>
                   </div>
                 </div>
               </div>
-              <div className="p-3 bg-[#363636] rounded-b-md text-white">
-                <h2 className="text-lg font-semibold">{item?.filename}</h2>
-                <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
-                  <span>{formatDate(item?.created_time)}</span>
-                  <span className="mx-2">•</span>
-                  <span>{formatFileSize(item?.fileSizeBytes)}</span>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
         </>
       )}
     </div>

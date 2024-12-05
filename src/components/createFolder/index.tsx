@@ -82,7 +82,6 @@ const CreateFolder = ({
           : albumsFolderStore.albumsbyID[0].other_albums?.find(
               (item: Album) => item.id === folderId,
             );
-
         if (!updateAlbumObject) return;
 
         const updateAlbumRequestData = {
@@ -91,7 +90,9 @@ const CreateFolder = ({
           event_id: updateAlbumObject.event_id,
           user_id: updateAlbumObject.user_id,
           organization_id: updateAlbumObject.organization_id,
-          parent_album_id: null,
+          parent_album_id: !albumsFolderStore.selectedAlbumId
+            ? albumsFolderStore?.albums[0]?.id
+            : albumsFolderStore.albumsbyID[0].id,
           child_albums: updateAlbumObject?.child_albums || [],
         };
 
@@ -99,7 +100,16 @@ const CreateFolder = ({
           updateAlbumRequestData,
           () => {
             setFileName("");
-            albumsFolderStore.fetchAlbums(useOrganizationId);
+            const fetchData = async () => {
+              if (!albumsFolderStore.selectedAlbumId) {
+                await albumsFolderStore.fetchAlbums(useOrganizationId);
+              } else {
+                await albumsFolderStore.fetchAlbumsbyId(
+                  albumsFolderStore.selectedAlbumId,
+                );
+              }
+            };
+            fetchData();
           },
           () => {
             setFileName("");

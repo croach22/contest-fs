@@ -4,8 +4,20 @@ import { FolderMoveIdProps } from "@/types/folder";
 import { movePhotoData } from "@/app/api/services/photo";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import CreateFolder from "../createFolder";
 import CustomDragLayer from "../customdragLayer";
@@ -103,7 +115,12 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <CreateFolder isNew={false} folderId={folder.id} isRename={true} isRenameFile={false}/>
+            <CreateFolder
+              isNew={false}
+              folderId={folder.id}
+              isRename={true}
+              isRenameFile={false}
+            />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>
@@ -118,7 +135,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
                   </DialogTitle>
                 </DialogHeader>
                 <p className="mb-2 text-white">
-                  Are you sure you want to delete this folder? This action cannot be undone.
+                  Are you sure you want to delete this folder? This action
+                  cannot be undone.
                 </p>
                 <div className="flex justify-end gap-2">
                   <DialogClose asChild>
