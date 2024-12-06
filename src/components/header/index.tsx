@@ -57,7 +57,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
           headerDataStore.setsearchResults(res);
         },
         () => {},
-        videoId,
+        headerDataStore.externalId,
       );
     } catch (err) {
       console.error("Error fetching search results:", err);

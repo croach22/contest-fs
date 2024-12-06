@@ -11,6 +11,7 @@ class HeaderDataStore {
   currentPage = 1;
   isLoading = false;
   hasMore = true;
+  externalId: string = "";
 
   constructor() {
     makeAutoObservable(this);
@@ -27,6 +28,9 @@ class HeaderDataStore {
   };
   setloading = (loading: boolean) => {
     this.loading = loading;
+  };
+  setexternalId = (exId: string) => {
+    this.externalId = exId;
   };
   setsearchInput = (searchData: string) => {
     this.searchInput = searchData;
