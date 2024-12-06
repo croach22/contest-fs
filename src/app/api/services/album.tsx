@@ -17,7 +17,9 @@ export interface Album {
   organization_id: string;
   parent_album_id: number | null;
   display_name: string;
-  child_albums: Album[];
+  other_albums: Album[];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  photos?: any;
 }
 export interface moveAlbumDataType {
   organization_id: string | undefined;

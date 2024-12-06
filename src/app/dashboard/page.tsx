@@ -20,46 +20,57 @@ import CreateFolder from "@/components/createFolder";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
-
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
   const [state, setState] = useState({
     selectedIds: [] as number[],
     lastSelectedIndex: null as number | null,
     sortOrder: "newest" as "newest" | "oldest",
   });
-
+  const userOrganizationId = OrganizationDetails.id;
   const handleDeleteFolder = async (folderId: number) => {
     albumsFolderStore.deleteAlbum(
       folderId,
-      UserStore.user?.user_organizations[0].organization_id,
+      userOrganizationId,
       () => {
-        albumsFolderStore.fetchAlbums(
-          UserStore.user?.user_organizations[0].organization_id,
-        );
+        albumsFolderStore.fetchAlbums(userOrganizationId);
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => { },
+      () => {},
     );
   };
 
   useEffect(() => {
+    if (albumsFolderStore?.albums) {
+      albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
+      albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
+    }
+  }, []);
+
+  useEffect(() => {
     if (!UserStore.user) {
       UserStore.fetchUser(
-        () => { },
-        () => { },
+        () => {},
+        () => {},
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [UserStore.user]);
 
-  const userOrganizationId =
-    UserStore.user?.user_organizations[0]?.organization_id;
-
   useEffect(() => {
     const fetchAlbumsData = async () => {
-      if (!albumsFolderStore.selectedAlbumId) {
+      if (
+        !albumsFolderStore.selectedAlbumId &&
+        !albumsFolderStore?.albums?.[0]?.id
+      ) {
         await albumsFolderStore.fetchAlbums(userOrganizationId);
       } else {
         await albumsFolderStore.fetchAlbumsbyId(
@@ -77,20 +88,18 @@ const OrganizationUIComponent: React.FC = observer(() => {
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
-  // Get sorted assets based on the current sort order
   const getSortedAssets = () => {
-    const assets = albumsFolderStore.selectedAlbumId
-      ? albumsFolderStore?.albumsbyID?.flatMap(
-        (item: any) => item?.photos || [],
-      )
-      : albumsFolderStore?.albums?.flatMap(
-        (folder: any) => folder?.photos || [],
-      );
+    const activeAlbumId =
+      albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
 
-    return assets?.sort((a: any, b: any) => {
+    const assets =
+      albumsFolderStore?.albumsbyID?.flatMap((item: any) =>
+        item?.id === activeAlbumId ? item?.photos || [] : [],
+      ) || [];
+
+    return assets.sort((a: any, b: any) => {
       const timeA = Date.parse(a.created_time);
       const timeB = Date.parse(b.created_time);
 
@@ -100,7 +109,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   const sortedAssets = getSortedAssets();
 
-  // Handle sort order changes
   const handleSortChange = (order: "newest" | "oldest") => {
     setState((prevState) => ({
       ...prevState,
@@ -118,11 +126,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const end = Math.max(state.lastSelectedIndex, index);
       const currentContent = albumsFolderStore.selectedAlbumId
         ? albumsFolderStore?.albumsbyID?.flatMap(
-          (item: any) => item?.photos || [],
-        )
+            (item: any) => item?.photos || [],
+          )
         : albumsFolderStore?.albums?.flatMap(
-          (folder: any) => folder?.photos || [],
-        );
+            (folder: any) => folder?.photos || [],
+          );
       const rangeIds = currentContent
         .slice(start, end + 1)
         .map((item: any) => item.id);
@@ -148,27 +156,20 @@ const OrganizationUIComponent: React.FC = observer(() => {
     }
   };
 
-
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="container mx-auto bg-black">
         <div className="flex justify-between items-center mb-9">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
             {!albumsFolderStore.selectedAlbumId ||
-              !albumsFolderStore.selectedFolderId
-              ? "My Content"
+            !albumsFolderStore.selectedFolderId
+              ? albumsFolderStore?.albums?.[0]?.name
               : albumsFolderStore.selectedFolderName}
             <div className="text-base text-[#868686]">
-              {!albumsFolderStore.selectedAlbumId
-                ? albumsFolderStore?.albums?.length
-                : albumsFolderStore?.albumsbyID?.flatMap(
-                  (item: any) => item.other_albums || [],
-                ).length}{" "}
-              total items
+              {albumsFolderStore.totalLengthCount} total items
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">
-            {/* Sort Dropdown */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Icon
@@ -214,7 +215,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               )),
             )
           ) : (
-            albumsFolderStore?.albums?.map((folder: any) => (
+            albumsFolderStore?.albums[0]?.other_albums?.map((folder: any) => (
               <FolderItem
                 key={folder.id}
                 folder={folder}
@@ -222,7 +223,12 @@ const OrganizationUIComponent: React.FC = observer(() => {
               />
             ))
           )}
-          <CreateFolder isNew={true} isBgColor={true} isRename={false} />
+          <CreateFolder
+            isNew={true}
+            isBgColor={true}
+            isRename={false}
+            isRenameFile={false}
+          />
         </div>
 
         {/* Asset Section */}

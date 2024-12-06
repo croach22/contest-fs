@@ -20,25 +20,39 @@ import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
 import { observer } from "mobx-react-lite";
 import { Button } from "../ui/button";
-import Link from "next/link";
-import Image from "next/image";
-import { useUser } from "@clerk/nextjs";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
-import { useStore } from "@/context/StoreContext";
 import { useEffect } from "react";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { headerDataStore } from "@/store/HeaderDataStore";
 
 export const Sidebar = observer(() => {
-  const { user } = useUser();
-  const { UserStore } = useStore();
-  const userOrganizationId =
-    UserStore.user?.user_organizations[0]?.organization_id;
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
+  const userOrganizationId = OrganizationDetails.id;
 
   useEffect(() => {
     if (!albumsFolderStore.albums) {
       albumsFolderStore.fetchAlbums(userOrganizationId);
     }
   }, [userOrganizationId]);
+
+  useEffect(() => {
+    const fetchAlbumsData = async () => {
+      if (!albumsFolderStore.selectedAlbumId) {
+        await albumsFolderStore.fetchAlbums(userOrganizationId);
+      } else {
+        await albumsFolderStore.fetchAlbumsbyId(
+          albumsFolderStore.selectedAlbumId,
+        );
+      }
+    };
+    fetchAlbumsData();
+  }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -54,56 +68,42 @@ export const Sidebar = observer(() => {
               <AccordionTrigger
                 className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
                 onClick={() => {
-                  albumsFolderStore.setSelectedAlbumId(null);
-                  albumsFolderStore.setSelectedFolderName("My Content");
+                  albumsFolderStore.setSelectedAlbumId(
+                    albumsFolderStore?.albums[0]?.id,
+                  );
+                  albumsFolderStore.setSelectedFolderName(
+                    albumsFolderStore?.albums[0]?.name,
+                  );
+                  headerDataStore.setsearchInput("");
                 }}
               >
                 <div className="flex items-center gap-2.5">
                   <Icon icon="entypo:images" className="h-5 w-5 text-white" />
-                  <span className="text-white text-sm">All Content</span>
+                  <span className="text-white text-sm">
+                    {albumsFolderStore?.albums[0]?.name || "My Content"}
+                  </span>
                 </div>
               </AccordionTrigger>
-              <AccordionContent className="ml-6 mt-2 accordionScrollar">
-                {renderFolders(albumsFolderStore?.albums)}
-                <CreateFolder isNew={true} isRename={false} />
-              </AccordionContent>
+              {albumsFolderStore?.albums[0]?.other_albums &&
+                albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
+                  <AccordionContent className="ml-6 mt-2 accordionScrollar">
+                    {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
+                    <CreateFolder
+                      isNew={true}
+                      isRename={false}
+                      isRenameFile={false}
+                    />
+                  </AccordionContent>
+                )}
             </AccordionItem>
           </Accordion>
         </div>
         <div>
-          {user?.organizationMemberships &&
-            user?.organizationMemberships?.length > 0 && (
-              <>
-                <Link href="/organization-profile">
-                  <div className="flex items-center cursor-pointer rounded-md hover:bg-[#393939] p-2">
-                    <Image
-                      src={
-                        user &&
-                        user?.organizationMemberships[0].organization.imageUrl
-                      }
-                      alt="profile"
-                      width={20}
-                      height={20}
-                      className="mr-3 text-white"
-                    />
-                    <span className="text-sm text-white">
-                      {user?.organizationMemberships[0].organization.name}
-                    </span>
-                  </div>
-                </Link>
-              </>
-            )}
-          {user?.organizationMemberships &&
-            user?.organizationMemberships?.length > 1 && (
-              <>
-                <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
-                  <span className="text-sm text-white">
-                    <OrganizationSwitcher />
-                  </span>
-                </div>
-              </>
-            )}
-
+          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
+            <span className="text-sm text-white">
+              <OrganizationSwitcher />
+            </span>
+          </div>
           <Dialog>
             <DialogTrigger asChild>
               <div className="flex items-center cursor-pointer mb-8 ml-2">

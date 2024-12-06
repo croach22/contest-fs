@@ -7,7 +7,7 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
   const pathname = usePathname();
 
   const isHidden = () => {
-    return pathname.startsWith("/dashboard/videoDetails/");
+    return pathname.startsWith("/dashboard/videoDetails/") || pathname.startsWith("/dashboard/visualVideoDetails");
   };
 
   return (
@@ -18,9 +18,8 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
       <div className="flex-1 flex flex-col overflow-hidden">
         <Header isHidden={isHidden} />
         <main
-          className={`flex-1 overflow-y-auto w-full p-4 bg-black main-content ${
-            isHidden() ? "px-[112px]" : ""
-          }`}
+          className={`flex-1 overflow-y-auto w-full p-4 bg-black main-content ${isHidden() ? "px-[112px]" : ""
+            }`}
         >
           {children}
         </main>

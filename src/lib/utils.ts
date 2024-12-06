@@ -1,9 +1,24 @@
-import { clsx, type ClassValue } from "clsx"
-import { twMerge } from "tailwind-merge"
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { clsx, type ClassValue } from "clsx";
+import { twMerge } from "tailwind-merge";
 
 export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs))
+  return twMerge(clsx(inputs));
 }
+
+export const getLastActiveOrganizationDetails = (
+  organizationMemberships: any,
+  lastActiveOrganizationId: string | null | undefined,
+) => {
+  const selectedOrg = organizationMemberships?.find((ele: any) => {
+    return ele.organization.id === lastActiveOrganizationId;
+  });
+  if (selectedOrg !== undefined && selectedOrg !== null) {
+    return selectedOrg.organization;
+  } else {
+    return "";
+  }
+};
 
 export function readFileAsBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -72,7 +87,7 @@ export const buildS3Url = (s3Bucket: string, s3Key: string) => {
 export const resizeImage = (
   file: File,
   maxWidth: number,
-  maxHeight: number
+  maxHeight: number,
 ): Promise<File> => {
   return new Promise((resolve) => {
     const img = new Image();
@@ -107,11 +122,11 @@ export const resizeImage = (
             new File([blob as Blob], file.name, {
               type: "image/jpeg",
               lastModified: Date.now(),
-            })
+            }),
           );
         },
         "image/jpeg",
-        0.9
+        0.9,
       );
     };
     img.src = URL.createObjectURL(file);
@@ -172,5 +187,13 @@ export const formatTimeHours = (seconds: number) => {
 export enum LoginType {
   default,
   signIn,
-  signUp
+  signUp,
+}
+
+export function formatFileSize(bytes :number) {
+  if (bytes === 0) return '0 Bytes';
+  const units = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB'];
+  const index = Math.floor(Math.log(bytes) / Math.log(1024));
+  const size = (bytes / Math.pow(1024, index)).toFixed(2);
+  return `${size} ${units[index]}`;
 }

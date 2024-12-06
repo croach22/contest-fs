@@ -7,7 +7,12 @@ import getAlbum, {
   getAlbumById,
   updateAlbum,
 } from "@/app/api/services/album";
-import { movePhotoData } from "@/app/api/services/photo";
+import {
+  deletePhotho,
+  movePhotoData,
+  updatePhoto,
+} from "@/app/api/services/photo";
+import { UpdatePhotoAlbum } from "@/types/videoItem";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
@@ -43,7 +48,7 @@ class AlbumsFolderStore {
       await getAlbum(
         organizationId,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (res: { data: { folders:any} }) => {
+        (res: { data: { folders: any } }) => {
           this.albums = res.data.folders;
         },
         () => {
@@ -150,6 +155,67 @@ class AlbumsFolderStore {
     }
   };
 
+  deletePhotoAlbum = async (
+    photoId: number,
+    orgId: string | undefined,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await deletePhotho(
+        photoId,
+        async () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while deleting the album";
+      console.error(
+        "An unexpected error occurred while deleting the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  updatePhotoAlbum = async (
+    albumData: UpdatePhotoAlbum,
+    fileId: number,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await updatePhoto(
+        albumData,
+        fileId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while updating the album";
+      console.error(
+        "An unexpected error occurred while updating the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
   fetchAlbumsbyId = async (albumId: number | null | string) => {
     if (!albumId) return;
     this.loading = true;
@@ -158,7 +224,7 @@ class AlbumsFolderStore {
       await getAlbumById(
         albumId,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (res: { data: { folders:any } }) => {
+        (res: { data: { folders: any } }) => {
           this.albumsbyID = res.data;
         },
         () => {
@@ -209,6 +275,20 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
+
+  get totalLengthCount() {
+    if (!this.selectedAlbumId && this.albums?.length > 0) {
+      const firstAlbum = this.albums[0];
+      return (
+        (firstAlbum?.other_albums?.length ?? 0) +
+        (firstAlbum?.photos?.length ?? 0)
+      );
+    } else if (this.albumsbyID?.length > 0) {
+      const item = this.albumsbyID[0];
+      return (item?.other_albums?.length ?? 0) + (item?.photos?.length ?? 0);
+    }
+    return 0;
+  }
 }
 
 export const albumsFolderStore = new AlbumsFolderStore();

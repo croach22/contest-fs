@@ -3,14 +3,90 @@ import Link from "next/link";
 import { Input } from "../ui/input";
 import { Button } from "@/components/ui/button";
 import ClikLogo from "../clicklogo";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { observer } from "mobx-react-lite";
+import { headerDataStore } from "@/store/HeaderDataStore";
+import { getSearchResults } from "@/app/api/services/search";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
-export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
+export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
+  const { videoId } = useParams<{ videoId: string }>();
   const router = useRouter();
+  const [activeTab, setActiveTab] = useState("Visual");
+  const [error, setError] = useState("");
+  const [isQuoteButtonSelected, setIsQuoteButtonSelected] = useState(false);
+  const { session } = useSession();
+
+  const handleToggleChange = (toggleValue: string) => {
+    setActiveTab(toggleValue);
+    headerDataStore.setaudioVisualToggle(toggleValue);
+  };
+
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships || [],
+    session?.lastActiveOrganizationId || "",
+  );
+  const useOrganizationId = OrganizationDetails?.id || "";
+
+  const getQueryType = (): string => {
+    if (activeTab === "Visual") return "visual";
+    if (activeTab === "Audio") {
+      return isQuoteButtonSelected ? "transcript" : "conversation";
+    }
+    return "visual";
+  };
+
+  const fetchSearchResults = async () => {
+    if (!headerDataStore.searchInput.trim()) return;
+    const queryType = getQueryType();
+    headerDataStore.setloading(true);
+    try {
+      await getSearchResults(
+        headerDataStore.searchInput,
+        queryType,
+        useOrganizationId,
+        1,
+        25,
+        videoId ? "clip" : headerDataStore.clipVideoToggle,
+        headerDataStore.sortOrder,
+        (res) => {
+          headerDataStore.setsearchResults(res);
+        },
+        () => {},
+        videoId,
+      );
+    } catch (err) {
+      console.error("Error fetching search results:", err);
+    } finally {
+      headerDataStore.setloading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (headerDataStore.searchInput.trim()) {
+      fetchSearchResults();
+    }
+  }, [
+    useOrganizationId,
+    headerDataStore.clipVideoToggle,
+    headerDataStore.audioVisualToggle,
+    headerDataStore.sortOrder,
+  ]);
+
   const handleSearch = () => {
-    router.push("/dashboard/searchResults");
+    if (!headerDataStore.searchInput.trim()) {
+      setError("Please enter a search term.");
+      return;
+    }
+    setError("");
+    fetchSearchResults();
+    if (!videoId) {
+      router.push(`/dashboard/searchResults`);
+    }
   };
 
   return (
@@ -32,6 +108,7 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
         <Tabs
           defaultValue="Visual"
           className="text-white bg-[#393939] rounded-full"
+          onValueChange={(value) => handleToggleChange(value)}
         >
           <TabsList>
             <TabsTrigger value="Visual">Visual</TabsTrigger>
@@ -40,15 +117,29 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
         </Tabs>
         <div className="relative w-full">
           <Input
-            className="pr-10 border border-[#9B9B9B] !placeholder-[#94A3B8] text-[#94A3B8]"
-            placeholder="Type to search..."
+            value={headerDataStore.searchInput}
+            onChange={(e) => headerDataStore.setsearchInput(e.target.value)}
+            className={`pr-10 border ${
+              error ? "border-red-500" : "border-[#9B9B9B]"
+            } !placeholder-[#94A3B8] text-[white]`}
+            placeholder="What are you looking for?"
           />
-          <div className="absolute inset-y-0 right-3 flex items-center cursor-pointer">
-            <Icon
-              icon="f7:quote-bubble"
-              className="h-5 w-5 text-white font-bold"
-            />
-          </div>
+          {activeTab === "Audio" && (
+            <div
+              className="absolute inset-y-0 right-3 flex items-center cursor-pointer"
+              onClick={() => setIsQuoteButtonSelected((prev) => !prev)}
+            >
+              <Icon
+                icon="f7:quote-bubble"
+                className={`h-5 w-5 font-bold ${
+                  isQuoteButtonSelected ? "text-blue-500" : "text-white"
+                }`}
+              />
+            </div>
+          )}
+          {error && (
+            <p className="text-red-500 text-xs absolute -bottom-4">{error}</p>
+          )}
         </div>
         <Button
           className="rounded-md bg-white px-[24px] !py-[10px]"
@@ -66,4 +157,4 @@ export const Header = ({ isHidden }: { isHidden: () => boolean }) => {
       </header>
     </div>
   );
-};
+});

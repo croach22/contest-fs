@@ -23,7 +23,7 @@ export const getPresignedURL = async <T extends { url: string }>(
     "POST",
     payload,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (response:any) => {
+    (response: any) => {
       return successCallback(response);
     },
     (errorMessage) => {

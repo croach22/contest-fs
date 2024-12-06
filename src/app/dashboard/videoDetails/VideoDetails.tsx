@@ -1,6 +1,7 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 "use client";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
@@ -10,7 +11,11 @@ import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
-import { Segment } from "@/types/videoItem";
+import { highlightType, Segment, Words } from "@/types/videoItem";
+import { useParams } from "next/navigation";
+import Loader from "@/components/loader";
+import DummyImage from "../../assets/images/images-dummy.jpg";
+import Image from "next/image";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -25,13 +30,8 @@ const VideoDetails = observer(() => {
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [segments, setSegments] = useState<Segment[]>([]);
-
+  const params = useParams<{ videoId: string }>();
   const videoRef = useRef<ReactPlayer | null>(null);
-
-  const highlightedPoints =
-    segments?.map((item) => ({ time: item?.start_time })) || [];
-  const [sliderMin, setSliderMin] = useState(0);
-  const [sliderMax, setSliderMax] = useState(10);
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);
@@ -52,7 +52,18 @@ const VideoDetails = observer(() => {
     }
   };
 
-  const videoDetailsData = videoDetailsStore.selectedVideoData;
+  useEffect(() => {
+    videoDetailsStore.fetchVideoDetails(+params.videoId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const videoDetailsData = videoDetailsStore.videoDetails;
+  const highlightedPoints =
+    videoDetailsData?.transcription?.words.map((item: Words) => ({
+      time: item?.start,
+    })) || [];
+  const [sliderMin, setSliderMin] = useState(0);
+  const [sliderMax, setSliderMax] = useState(10);
   const downloadVideo = async (blob: unknown) => {
     try {
       const url = window.URL.createObjectURL(blob as Blob);
@@ -66,8 +77,6 @@ const VideoDetails = observer(() => {
       link.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
-
-      console.log("Download triggered successfully");
     } catch (error) {
       console.error("Error downloading the video:", error);
     } finally {
@@ -106,172 +115,212 @@ const VideoDetails = observer(() => {
   };
   return (
     <div className="container mx-auto">
-      <button
-        className="flex items-center space-x-2 text-white text-sm py-2"
-        onClick={() => router.back()}
-      >
-        <Icon
-          icon="ic:round-chevron-left"
-          className="text-2xl cursor-pointer"
-        />
-        <span>Back to search results</span>
-      </button>
-      <div className="flex flex-col lg:flex-row mt-9 gap-9">
-        <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
-          <div className="relative w-full h-auto">
-            <ReactPlayer
-              ref={videoRef}
-              url={videoDetailsData?.variants?.p720.video_url}
-              controls={true}
-              onProgress={(progress) =>
-                setPlayedSeconds(progress.playedSeconds)
-              }
-              style={{ pointerEvents: "auto" }}
-              onDuration={(duration) => {
-                setDuration(duration);
-                setVideoDuration(duration);
-              }}
-              onReady={() => {
-                const player = videoRef.current?.getInternalPlayer();
-                if (player) setVideoDuration(player.duration || 0);
-              }}
-              className="!w-full !h-full !md:w-[680px] !md:h-[380px]"
+      {videoDetailsStore.loading ? (
+        <div className="flex justify-center items-center h-screen">
+          <Loader />
+        </div>
+      ) : (
+        <>
+          <button
+            className="flex items-center space-x-2 text-white text-sm py-2"
+            onClick={() => router.back()}
+          >
+            <Icon
+              icon="ic:round-chevron-left"
+              className="text-2xl cursor-pointer"
             />
-            {duration > 0 && (
-              <div className="absolute bottom-[-2px] left-13 right-0 mx-auto w-full h-0.5 pointer-events-none">
-                {highlightedPoints.length > 0 &&
-                  highlightedPoints.map((highlight, index) => {
-                    const position = (highlight.time / duration) * 100;
-                    return (
-                      <div
-                        key={index}
-                        className="absolute w-2 h-2 bg-[#F9838E] rounded-full cursor-pointer pointer-events-auto z-10"
-                        style={{
-                          left: `${position}%`,
-                          bottom: "20px",
-                          transform: "translateX(-50%)",
-                          zIndex: 10,
-                        }}
-                        onClick={() => handleDotClick(highlight.time)}
-                      ></div>
-                    );
-                  })}
-              </div>
-            )}
-          </div>
-
-          {!showTrimOptions ? (
-            <div className="flex items-center justify-between">
-              <h1 className="text-2xl font-bold text-white">Transcript</h1>
-              <button
-                className="mt-5 text-black px-4 py-2 rounded bg-white flex items-center gap-2"
-                onClick={handleTrimClick}
-              >
-                <Icon
-                  icon="fluent-mdl2:trim"
-                  className="text-2xl cursor-pointer"
+            <span>Back to search results</span>
+          </button>
+          <div className="flex flex-col lg:flex-row mt-9 gap-9">
+            <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
+              <div className="relative w-full h-auto">
+                <ReactPlayer
+                  ref={videoRef}
+                  url={videoDetailsData?.variants?.p720.video_url}
+                  controls={true}
+                  onProgress={(progress) =>
+                    setPlayedSeconds(progress.playedSeconds)
+                  }
+                  style={{ pointerEvents: "auto" }}
+                  onDuration={(duration) => {
+                    setDuration(duration);
+                    setVideoDuration(duration);
+                  }}
+                  onReady={() => {
+                    const player = videoRef.current?.getInternalPlayer();
+                    if (player) setVideoDuration(player.duration || 0);
+                  }}
+                  className="!w-full !h-full !md:w-[680px] !md:h-[380px]"
                 />
-                Extract clip
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="flex justify-between items-center my-4">
-                <div className="flex justify-end mt-2 gap-2 items-center">
-                  <span className="text-white text-sm">
-                    {formatTimeSecond(startTime)} to {formatTimeSecond(endTime)}
-                  </span>
+                {duration > 0 && (
+                  <div className="absolute bottom-[-2px] left-13 right-0 mx-auto w-full h-0.5 pointer-events-none">
+                    {highlightedPoints.length > 0 &&
+                      highlightedPoints.map(
+                        (highlight: highlightType, index: number) => {
+                          const position = (highlight.time / duration) * 100;
+                          return (
+                            <div
+                              key={index}
+                              className="absolute w-2 h-2 bg-[#F9838E] rounded-full cursor-pointer pointer-events-auto z-10"
+                              style={{
+                                left: `${position}%`,
+                                bottom: "20px",
+                                transform: "translateX(-50%)",
+                                zIndex: 10,
+                              }}
+                              onClick={() => handleDotClick(highlight.time)}
+                            ></div>
+                          );
+                        },
+                      )}
+                  </div>
+                )}
+              </div>
+
+              {!showTrimOptions ? (
+                <div className="flex items-center justify-between">
+                  <h1 className="text-2xl font-bold text-white">Transcript</h1>
+                  <button
+                    className="mt-5 text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+                    onClick={handleTrimClick}
+                  >
+                    <Icon
+                      icon="fluent-mdl2:trim"
+                      className="text-2xl cursor-pointer"
+                    />
+                    Extract clip
+                  </button>
                 </div>
-                <button
-                  className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
-                  onClick={trimAndDownloadVideo}
-                  disabled={isProcessing}
-                >
-                  <Icon icon="iconoir:cloud-download" />
-                  {isProcessing ? "Processing..." : "Download clip"}
-                </button>
-              </div>
-              <RangeSlider
-                className="mt-4"
-                id="range-slider"
-                value={[startTime, endTime]}
-                min={sliderMin}
-                max={sliderMax}
-                step={1}
-                onInput={([newStartTime, newEndTime]: [number, number]) => {
-                  setStartTime(newStartTime);
-                  setEndTime(newEndTime);
-                }}
-              />
-              <div className="text-center mt-2 text-sm text-[#9B9B9B]">
-                Drag the ends to trim clip length for export
-              </div>
-            </>
-          )}
+              ) : (
+                <>
+                  <div className="flex justify-between items-center my-4">
+                    <div className="flex justify-end mt-2 gap-2 items-center">
+                      <span className="text-white text-sm">
+                        {formatTimeSecond(startTime)} to{" "}
+                        {formatTimeSecond(endTime)}
+                      </span>
+                    </div>
+                    <button
+                      className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+                      onClick={trimAndDownloadVideo}
+                      disabled={isProcessing}
+                    >
+                      <Icon icon="iconoir:cloud-download" />
+                      {isProcessing ? "Processing..." : "Download clip"}
+                    </button>
+                  </div>
+                  <RangeSlider
+                    className="mt-4"
+                    id="range-slider"
+                    value={[startTime, endTime]}
+                    min={sliderMin}
+                    max={sliderMax}
+                    step={1}
+                    onInput={([newStartTime, newEndTime]: [number, number]) => {
+                      setStartTime(newStartTime);
+                      setEndTime(newEndTime);
+                    }}
+                  />
+                  <div className="text-center mt-2 text-sm text-[#9B9B9B]">
+                    Drag the ends to trim clip length for export
+                  </div>
+                </>
+              )}
 
-          <div className="mt-4">
-            <div className="mt-6">
-              <p className="text-base font-light text-white">
-                {/* {STATIC_VIDEO_DETAILS.transcript} */}
-              </p>
+              {!showTrimOptions && (
+                <div className="mt-4">
+                  <div className="mt-6">
+                    <p className="text-base font-light text-white">
+                      {videoDetailsData?.transcription?.words
+                        .map((word: Words) => word.value)
+                        .join(" ")}
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
-          </div>
-        </div>
 
-        <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg overflow-y-auto">
-          <div className="flex justify-between gap-2">
-            <div className="font-bold text-lg flex flex-col w-[70%] gap-1 text-white">
-              <div className="text-2xl font-bold truncate max-w-[90%]">
-                {videoDetailsData?.filename}
-              </div>
-              <p className="text-sm font-normal text-[#9B9B9B]">
-                {formatTime(videoDetailsData?.variants?.p720?.duration_in_ms)}
-              </p>
-            </div>
-            <h2 className="font-bold text-[#9B9B9B] flex flex-col gap-1">
-              <p className="text-sm font-normal">Uploaded by japlesh</p>
-              <p className="text-gray-400 text-sm font-normal">
-                {formatDate(videoDetailsData?.created_time)}
-              </p>
-            </h2>
-          </div>
-
-          {/* Segments Section */}
-          {/* <ul className="space-y-4 mt-6">
-            {segments
-              ?.slice()
-              .sort((a, b) => a.start_time - b.start_time)
-              .map((item, index) => (
-                <li
-                  key={index}
-                  className="flex justify-between text-base gap-2 cursor-pointer"
-                  onClick={() => handleSeekMouseUp(item?.start_time)}
-                >
-                  <p
-                    className={
-                      playedSeconds >= item?.start_time &&
-                        playedSeconds < item?.end_time
-                        ? "text-[#F9838E]"
-                        : "text-white"
-                    }
-                  >
-                    {`"${item?.text}"`}
+            <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg">
+              <div className="flex justify-between gap-2">
+                <div className="font-bold text-lg flex flex-col w-[70%] gap-1 text-white">
+                  <div className="text-2xl font-bold truncate max-w-[90%]">
+                    {videoDetailsData?.display_name !== null &&
+                    videoDetailsData?.display_name !== ""
+                      ? videoDetailsData?.display_name
+                      : videoDetailsData?.filename}
+                  </div>
+                  <p className="text-sm font-normal text-[#9B9B9B]">
+                    {formatTime(
+                      videoDetailsData?.variants?.p720?.duration_in_ms,
+                    )}
                   </p>
-                  <span
-                    className={
-                      playedSeconds >= item?.start_time &&
-                        playedSeconds < item?.end_time
-                        ? "text-[#F9838E] underline"
-                        : "text-white underline"
-                    }
-                  >
-                    {formatTimeSecond(item?.start_time)}
-                  </span>
-                </li>
-              ))}
-          </ul> */}
-        </div>
-      </div>
+                </div>
+                <h2 className="font-bold text-[#9B9B9B] flex flex-col gap-1">
+                  <p className="text-sm font-normal"></p>
+                  <p className="text-gray-400 text-sm font-normal">
+                    {formatDate(videoDetailsData?.created_time)}
+                  </p>
+                </h2>
+              </div>
+              {true ? (
+                <div className="mt-6 overflow-y-scroll segments-scrollbar">
+                  <p className="text-base font-light text-white">
+                    {videoDetailsData?.transcription?.words
+                      .map((word: Words) => word.value)
+                      .join(" ")}
+                  </p>
+                </div>
+              ) : (
+                <ul className="space-y-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
+                  {videoDetailsData?.transcription?.words
+                    ?.slice()
+                    .sort((a: any, b: any) => a.start - b.start)
+                    .map((item: any, index: number) => (
+                      <div
+                        className={`gap-2 cursor-pointer p-3 rounded-md ${
+                          playedSeconds >= item?.start_time &&
+                          playedSeconds < item?.end_time
+                            ? "bg-[#5E5E5E]"
+                            : "bg-[#242424]"
+                        }`}
+                        key={index}
+                      >
+                        <div>
+                          <div className="flex text-white text-xs mb-3">
+                            <div className="flex gap-2">
+                              <Icon icon="ph:waveform" />
+                              Audio match
+                            </div>
+                            <span className="mx-2">•</span>
+                            <div>75% match</div>
+                          </div>
+                          <li
+                            onClick={() => handleDotClick(item?.start)}
+                            className="flex justify-between"
+                          >
+                            <div className="flex gap-3">
+                              <Image
+                                src={DummyImage}
+                                width={500}
+                                height={500}
+                                alt={item?.value}
+                                className="max-w-[104px] max-h-[74px] rounded-md"
+                              />
+                              <p className="text-white text-base">{`"${item?.value}"`}</p>
+                            </div>
+                            <span className="text-white underline text-base">
+                              {formatTimeSecond(item?.start)}
+                            </span>
+                          </li>
+                        </div>
+                      </div>
+                    ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 });

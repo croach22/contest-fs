@@ -112,3 +112,22 @@ body {
 .accordionScrollar::-webkit-scrollbar {
   display: none;
 }
+
+.segments-scrollbar::-webkit-scrollbar {
+  width: 8px;
+  padding-left: 10px;
+}
+
+::-webkit-scrollbar-thumb{
+ 
+}
+
+.segments-scrollbar::-webkit-scrollbar-track {
+  background: black;
+}
+
+.segments-scrollbar::-webkit-scrollbar-thumb {
+  background: white;
+  border-radius: 10px ;
+  height: 50px;
+}

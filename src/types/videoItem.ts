@@ -39,3 +39,16 @@ export interface SelectedIds {
 export interface Segment {
   start_time: number;
 }
+export interface UpdatePhotoAlbum {
+    album_id: number,
+    organization_id:string,
+    display_name: string
+}
+export interface Words {
+  start:number,
+  end:number,
+  value:string
+}
+export interface highlightType {
+  time:number
+}
