@@ -14,7 +14,6 @@ import { observer } from "mobx-react-lite";
 import { highlightType, Segment, Words } from "@/types/videoItem";
 import { useParams } from "next/navigation";
 import Loader from "@/components/loader";
-import DummyImage from "../../assets/images/images-dummy.jpg";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
 
