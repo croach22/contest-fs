@@ -13,6 +13,7 @@ export const getSearchResults = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
+  externalId?: string,
 ) => {
   const url = encodeParameters(`${API_PATHS.SEARCH}/${searchparamsCV}`, {
     q: query,
@@ -21,6 +22,7 @@ export const getSearchResults = async (
     page: String(page),
     pageSize: String(pageSize),
     filter: filter,
+    ...(externalId ? { externalId: externalId } : {}),
   });
 
   await handleProtectedApiCall(

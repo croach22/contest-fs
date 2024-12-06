@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import ClikLogo from "../clicklogo";
 import { Icon } from "@iconify/react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -14,6 +14,7 @@ import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
+  const { videoId } = useParams<{ videoId: string }>();
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Visual");
   const [error, setError] = useState("");
@@ -43,7 +44,6 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     if (!headerDataStore.searchInput.trim()) return;
     const queryType = getQueryType();
     headerDataStore.setloading(true);
-
     try {
       await getSearchResults(
         headerDataStore.searchInput,
@@ -51,12 +51,13 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         useOrganizationId,
         1,
         25,
-        headerDataStore.clipVideoToggle,
+        videoId ? "clip" : headerDataStore.clipVideoToggle,
         headerDataStore.sortOrder,
         (res) => {
           headerDataStore.setsearchResults(res);
         },
         () => {},
+        videoId,
       );
     } catch (err) {
       console.error("Error fetching search results:", err);
@@ -83,7 +84,9 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     }
     setError("");
     fetchSearchResults();
-    router.push(`/dashboard/searchResults`);
+    if (!videoId) {
+      router.push(`/dashboard/searchResults`);
+    }
   };
 
   return (
@@ -118,7 +121,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
             onChange={(e) => headerDataStore.setsearchInput(e.target.value)}
             className={`pr-10 border ${
               error ? "border-red-500" : "border-[#9B9B9B]"
-            } !placeholder-[#94A3B8] text-[#94A3B8]`}
+            } !placeholder-[#94A3B8] text-[white]`}
             placeholder="What are you looking for?"
           />
           {activeTab === "Audio" && (

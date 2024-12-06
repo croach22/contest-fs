@@ -49,6 +49,11 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
             title: "Success",
             description: "The file has been successfully moved.",
           });
+          if (albumsFolderStore.selectedAlbumId) {
+            albumsFolderStore.fetchAlbumsbyId(
+              albumsFolderStore.selectedAlbumId,
+            );
+          }
         },
         () => {},
       );

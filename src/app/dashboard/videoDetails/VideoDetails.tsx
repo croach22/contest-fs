@@ -30,8 +30,7 @@ const VideoDetails = observer(() => {
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const [segments, setSegments] = useState<Segment[]>([]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const params = useParams<{ videoId: any }>();
+  const params = useParams<{ videoId: string }>();
   const videoRef = useRef<ReactPlayer | null>(null);
 
   const handleTrimClick = () => {
@@ -54,7 +53,7 @@ const VideoDetails = observer(() => {
   };
 
   useEffect(() => {
-    videoDetailsStore.fetchVideoDetails(params.videoId);
+    videoDetailsStore.fetchVideoDetails(+params.videoId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

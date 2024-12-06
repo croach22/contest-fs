@@ -37,7 +37,7 @@ const CommonSearchResults = observer(() => {
                 onClick={() => handleVideoNavigation(item?.fileId)}
                 key={item?.externalId}
               >
-                <div className="relative">
+                <div className="relative max-h-[200px] h-[200px]">
                   <div className="top-2 absolute right-1">
                     <Icon
                       icon="entypo:dots-three-vertical"
@@ -49,7 +49,7 @@ const CommonSearchResults = observer(() => {
                       item?.variants?.p720?.thumbnail_url || item?.thumbnailUrl
                     }
                     alt={item?.externalId}
-                    className="w-full h-full object-cover rounded-md"
+                    className="w-full h-full max-h-[200px] object-cover rounded-md"
                     width={100}
                     height={100}
                   />
@@ -64,8 +64,8 @@ const CommonSearchResults = observer(() => {
                     </div>
                   </div>
                 </div>
-                <div className="p-3 bg-[#363636] rounded-b-md text-white">
-                  <h2 className="text-lg font-semibold">{item?.filename}</h2>
+                <div className="pt-3 pb-2.5 px-2.5 bg-[#363636] rounded-b-md text-white">
+                  <h2 className="text-base font-semibold">{item?.filename}</h2>
                   <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                     <span>{formatDate(item?.created_time)}</span>
                     <span className="mx-2">•</span>

@@ -46,6 +46,11 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             title: "Success",
             description: "The file has been successfully moved.",
           });
+          if (albumsFolderStore.selectedAlbumId) {
+            albumsFolderStore.fetchAlbumsbyId(
+              albumsFolderStore.selectedAlbumId,
+            );
+          }
         },
         () => {},
       );

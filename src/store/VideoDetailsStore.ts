@@ -23,7 +23,7 @@ class VideoDetailsStore {
     try {
       await getVideoDetails(
         videoId,
-        (res:any) => {
+        (res: any) => {
           this.videoDetails = res.data;
         },
         () => {},

@@ -88,7 +88,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
   const getSortedAssets = () => {

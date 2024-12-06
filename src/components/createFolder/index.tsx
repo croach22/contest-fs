@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Dialog,
   DialogClose,
@@ -18,7 +18,6 @@ import { Album } from "@/app/api/services/album";
 interface createFolderProps {
   isNew?: boolean;
   isBgColor?: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   folderId?: number;
   isRename?: boolean;
   isRenameFile?: boolean;
@@ -41,13 +40,41 @@ const CreateFolder = ({
 
   const useOrganizationId = OrganizationDetails.id;
   const userData = UserStore.user;
+
+  useEffect(() => {
+    if (isRename || isRenameFile) {
+      let existingName = "";
+
+      if (!isRenameFile) {
+        const folder = !albumsFolderStore.selectedAlbumId
+          ? albumsFolderStore?.albums[0]?.other_albums?.find(
+              (item) => item.id === folderId,
+            )
+          : albumsFolderStore.albumsbyID[0]?.other_albums?.find(
+              (item: Album) => item.id === folderId,
+            );
+        if (folder) existingName = folder.name || "";
+      } else {
+        const folder = albumsFolderStore?.albumsbyID[0].photos.find(
+          (album: Album) => album.id === folderId,
+        );
+        if (folder)
+          existingName = folder.display_name
+            ? folder.display_name
+            : folder.filename || "";
+      }
+      setFileName(existingName);
+    }
+  }, [folderId, isRename, isRenameFile]);
+
   const handleSubmitFile = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!fileName) {
-      alert("Filename should be not blank");
+      alert("Filename should not be blank");
       return;
     }
+
     if (isNew && userData && !folderId && !isRename && !isRenameFile) {
       const createAlbumRequestData = {
         name: fileName,
@@ -72,82 +99,79 @@ const CreateFolder = ({
           setFileName("");
         },
       );
-    } else {
-      // rename folder
-      if (!isRenameFile) {
-        const updateAlbumObject = !albumsFolderStore.selectedAlbumId
-          ? albumsFolderStore?.albums[0]?.other_albums?.find(
-              (folder) => folder.id === folderId,
-            )
-          : albumsFolderStore.albumsbyID[0].other_albums?.find(
-              (item: Album) => item.id === folderId,
-            );
-        if (!updateAlbumObject) return;
+    } else if (isRename && !isRenameFile) {
+      const updateAlbumObject = !albumsFolderStore.selectedAlbumId
+        ? albumsFolderStore?.albums[0]?.other_albums?.find(
+            (folder) => folder.id === folderId,
+          )
+        : albumsFolderStore.albumsbyID[0].other_albums?.find(
+            (item: Album) => item.id === folderId,
+          );
+      if (!updateAlbumObject) return;
 
-        const updateAlbumRequestData = {
-          id: updateAlbumObject.id,
-          name: fileName,
-          event_id: updateAlbumObject.event_id,
-          user_id: updateAlbumObject.user_id,
-          organization_id: updateAlbumObject.organization_id,
-          parent_album_id: !albumsFolderStore.selectedAlbumId
-            ? albumsFolderStore?.albums[0]?.id
-            : albumsFolderStore.albumsbyID[0].id,
-          child_albums: updateAlbumObject?.child_albums || [],
-        };
+      const updateAlbumRequestData = {
+        id: updateAlbumObject.id,
+        name: fileName,
+        event_id: updateAlbumObject.event_id,
+        user_id: updateAlbumObject.user_id,
+        organization_id: updateAlbumObject.organization_id,
+        parent_album_id: !albumsFolderStore.selectedAlbumId
+          ? albumsFolderStore?.albums[0]?.id
+          : albumsFolderStore.albumsbyID[0].id,
+        child_albums: updateAlbumObject?.child_albums || [],
+      };
 
-        albumsFolderStore.updateAlbum(
-          updateAlbumRequestData,
-          () => {
-            setFileName("");
-            const fetchData = async () => {
-              if (!albumsFolderStore.selectedAlbumId) {
-                await albumsFolderStore.fetchAlbums(useOrganizationId);
-              } else {
-                await albumsFolderStore.fetchAlbumsbyId(
-                  albumsFolderStore.selectedAlbumId,
-                );
-              }
-            };
-            fetchData();
-          },
-          () => {
-            setFileName("");
-          },
-        );
-      } else {
-        //photoalbum
-        const updatePhotoAlbumData = {
-          album_id: albumsFolderStore.selectedAlbumId
-            ? albumsFolderStore.selectedAlbumId
-            : albumsFolderStore?.albums?.[0]?.id,
-          organization_id: useOrganizationId,
-          display_name: fileName,
-        };
-        if (!folderId) return;
-        albumsFolderStore.updatePhotoAlbum(
-          updatePhotoAlbumData,
-          folderId,
-          () => {
-            setFileName("");
-            const fetchData = async () => {
-              if (!albumsFolderStore.selectedAlbumId) {
-                await albumsFolderStore.fetchAlbums(useOrganizationId);
-              } else {
-                await albumsFolderStore.fetchAlbumsbyId(
-                  albumsFolderStore.selectedAlbumId,
-                );
-              }
-            };
-            fetchData();
-          },
-          () => {
-            setFileName("");
-          },
-        );
-      }
+      albumsFolderStore.updateAlbum(
+        updateAlbumRequestData,
+        () => {
+          setFileName("");
+          const fetchData = async () => {
+            if (!albumsFolderStore.selectedAlbumId) {
+              await albumsFolderStore.fetchAlbums(useOrganizationId);
+            } else {
+              await albumsFolderStore.fetchAlbumsbyId(
+                albumsFolderStore.selectedAlbumId,
+              );
+            }
+          };
+          fetchData();
+        },
+        () => {
+          setFileName("");
+        },
+      );
+    } else if (isRenameFile) {
+      const updatePhotoAlbumData = {
+        album_id: albumsFolderStore.selectedAlbumId
+          ? albumsFolderStore.selectedAlbumId
+          : albumsFolderStore?.albums?.[0]?.id,
+        organization_id: useOrganizationId,
+        display_name: fileName,
+      };
+      if (!folderId) return;
+      albumsFolderStore.updatePhotoAlbum(
+        updatePhotoAlbumData,
+        folderId,
+        () => {
+          setFileName("");
+          const fetchData = async () => {
+            if (!albumsFolderStore.selectedAlbumId) {
+              await albumsFolderStore.fetchAlbums(useOrganizationId);
+            } else {
+              await albumsFolderStore.fetchAlbumsbyId(
+                albumsFolderStore.selectedAlbumId,
+              );
+            }
+          };
+          fetchData();
+        },
+        () => {
+          setFileName("");
+        },
+      );
     }
   };
+
   return (
     <Dialog>
       <DialogTrigger
@@ -160,7 +184,6 @@ const CreateFolder = ({
             className="h-5 w-5 text-white mr-2 !font-extrabold"
           />
           <span className="text-white text-sm">
-            {" "}
             {isNew
               ? "Create New Folder"
               : isRenameFile
