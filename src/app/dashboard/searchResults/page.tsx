@@ -1,5 +1,4 @@
 "use client";
-
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -37,9 +36,7 @@ const SearchResults = observer(() => {
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
         <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-          {headerDataStore?.searchResults?.results?.length
-            ? `${headerDataStore?.searchResults?.results?.length} clips Found`
-            : "0 clips Found"}
+          {headerDataStore.clipsFoundText}
         </h1>
         <Tabs
           defaultValue="clip"

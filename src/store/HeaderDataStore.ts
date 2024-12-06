@@ -56,6 +56,11 @@ class HeaderDataStore {
     this.currentPage = 1;
     this.hasMore = true;
   }
+
+  get clipsFoundText() {
+    const count = this.searchResults?.results?.length || 0;
+    return `${count} clips Found`;
+  }
 }
 
 export const headerDataStore = new HeaderDataStore();

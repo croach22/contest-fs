@@ -2,31 +2,6 @@ import handleProtectedApiCall from "../config/handleProtectedApiCall";
 import { API_PATHS } from "../config/endpoints";
 import { encodeParameters } from "../config/utils";
 
-export const getAllOrganizationContent = async (
-  organizationId: string | undefined,
-  page: number,
-  pageSize: number,
-  filter: string,
-  successCallback: <SearchContentType>(
-    callbackPayload: SearchContentType,
-  ) => void,
-  failureCallback: () => void,
-) => {
-  const url = encodeParameters(`${API_PATHS.SEARCH}/all`, {
-    organizationId: String(organizationId),
-    page: String(page),
-    pageSize: String(pageSize),
-    filter: String(filter),
-  });
-  await handleProtectedApiCall(
-    url,
-    "GET",
-    {},
-    successCallback,
-    failureCallback,
-  );
-};
-
 export const getSearchResults = async (
   query: string,
   queryType: string,

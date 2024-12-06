@@ -275,6 +275,20 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
+
+  get totalLengthCount() {
+    if (!this.selectedAlbumId && this.albums?.length > 0) {
+      const firstAlbum = this.albums[0];
+      return (
+        (firstAlbum?.other_albums?.length ?? 0) +
+        (firstAlbum?.photos?.length ?? 0)
+      );
+    } else if (this.albumsbyID?.length > 0) {
+      const item = this.albumsbyID[0];
+      return (item?.other_albums?.length ?? 0) + (item?.photos?.length ?? 0);
+    }
+    return 0;
+  }
 }
 
 export const albumsFolderStore = new AlbumsFolderStore();

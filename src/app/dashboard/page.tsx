@@ -44,7 +44,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         albumsFolderStore.fetchAlbums(userOrganizationId);
         albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
       },
-      () => { },
+      () => {},
     );
   };
 
@@ -53,13 +53,13 @@ const OrganizationUIComponent: React.FC = observer(() => {
       albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
       albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
     }
-  }, [])
+  }, []);
 
   useEffect(() => {
     if (!UserStore.user) {
       UserStore.fetchUser(
-        () => { },
-        () => { },
+        () => {},
+        () => {},
       );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -67,7 +67,10 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
-      if (!albumsFolderStore.selectedAlbumId && !albumsFolderStore?.albums?.[0]?.id) {
+      if (
+        !albumsFolderStore.selectedAlbumId &&
+        !albumsFolderStore?.albums?.[0]?.id
+      ) {
         await albumsFolderStore.fetchAlbums(userOrganizationId);
       } else {
         await albumsFolderStore.fetchAlbumsbyId(
@@ -89,11 +92,13 @@ const OrganizationUIComponent: React.FC = observer(() => {
   }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
   const getSortedAssets = () => {
-    const activeAlbumId = albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
+    const activeAlbumId =
+      albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
 
-    const assets = albumsFolderStore?.albumsbyID?.flatMap(
-      (item: any) => (item?.id === activeAlbumId ? item?.photos || [] : []),
-    ) || [];
+    const assets =
+      albumsFolderStore?.albumsbyID?.flatMap((item: any) =>
+        item?.id === activeAlbumId ? item?.photos || [] : [],
+      ) || [];
 
     return assets.sort((a: any, b: any) => {
       const timeA = Date.parse(a.created_time);
@@ -122,11 +127,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const end = Math.max(state.lastSelectedIndex, index);
       const currentContent = albumsFolderStore.selectedAlbumId
         ? albumsFolderStore?.albumsbyID?.flatMap(
-          (item: any) => item?.photos || [],
-        )
+            (item: any) => item?.photos || [],
+          )
         : albumsFolderStore?.albums?.flatMap(
-          (folder: any) => folder?.photos || [],
-        );
+            (folder: any) => folder?.photos || [],
+          );
       const rangeIds = currentContent
         .slice(start, end + 1)
         .map((item: any) => item.id);
@@ -152,28 +157,17 @@ const OrganizationUIComponent: React.FC = observer(() => {
     }
   };
 
-  const getTotalLengthCount = () => {
-    if (!albumsFolderStore.selectedAlbumId && albumsFolderStore?.albums?.length > 0) {
-      return albumsFolderStore?.albums[0]?.other_albums?.length ?? 0 + albumsFolderStore?.albums[0]?.photos?.length ?? 0
-    } else {      
-      if (albumsFolderStore?.albumsbyID?.length > 0) {
-        const item = albumsFolderStore?.albumsbyID[0]
-        return item?.other_albums?.length + item?.photos?.length
-      }
-    }
-    return 0
-  }
-
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="container mx-auto bg-black">
         <div className="flex justify-between items-center mb-9">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-            {!albumsFolderStore.selectedAlbumId || !albumsFolderStore.selectedFolderId
+            {!albumsFolderStore.selectedAlbumId ||
+            !albumsFolderStore.selectedFolderId
               ? albumsFolderStore?.albums?.[0]?.name
               : albumsFolderStore.selectedFolderName}
             <div className="text-base text-[#868686]">
-              {getTotalLengthCount()} total items
+              {albumsFolderStore.totalLengthCount} total items
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">
@@ -230,7 +224,12 @@ const OrganizationUIComponent: React.FC = observer(() => {
               />
             ))
           )}
-          <CreateFolder isNew={true} isBgColor={true} isRename={false} isRenameFile={false} />
+          <CreateFolder
+            isNew={true}
+            isBgColor={true}
+            isRename={false}
+            isRenameFile={false}
+          />
         </div>
 
         {/* Asset Section */}
