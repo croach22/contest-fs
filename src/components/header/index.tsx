@@ -23,7 +23,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
 
   const handleToggleChange = (toggleValue: string) => {
     setActiveTab(toggleValue);
-    headerDataStore.setaudioVisualToggle(toggleValue);
+    headerDataStore.setAudioVisualToggle(toggleValue);
   };
 
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -43,7 +43,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const fetchSearchResults = async () => {
     if (!headerDataStore.searchInput.trim()) return;
     const queryType = getQueryType();
-    headerDataStore.setloading(true);
+    headerDataStore.setLoading(true);
     try {
       await getSearchResults(
         headerDataStore.searchInput,
@@ -54,15 +54,15 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         videoId ? "clip" : headerDataStore.clipVideoToggle,
         headerDataStore.sortOrder,
         (res) => {
-          headerDataStore.setsearchResults(res);
+          headerDataStore.setSearchResults(res);
         },
         () => {},
-        videoId,
+        headerDataStore.externalId,
       );
     } catch (err) {
       console.error("Error fetching search results:", err);
     } finally {
-      headerDataStore.setloading(false);
+      headerDataStore.setLoading(false);
     }
   };
 
@@ -76,6 +76,12 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     headerDataStore.audioVisualToggle,
     headerDataStore.sortOrder,
   ]);
+
+  const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      handleSearch();
+    }
+  };
 
   const handleSearch = () => {
     if (!headerDataStore.searchInput.trim()) {
@@ -118,11 +124,12 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         <div className="relative w-full">
           <Input
             value={headerDataStore.searchInput}
-            onChange={(e) => headerDataStore.setsearchInput(e.target.value)}
+            onChange={(e) => headerDataStore.setSearchInput(e.target.value)}
             className={`pr-10 border ${
               error ? "border-red-500" : "border-[#9B9B9B]"
             } !placeholder-[#94A3B8] text-[white]`}
             placeholder="What are you looking for?"
+            onKeyDown={handleKeyPress}
           />
           {activeTab === "Audio" && (
             <div

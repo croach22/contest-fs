@@ -16,7 +16,7 @@ import { observer } from "mobx-react-lite";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
-import CreateFolder from "@/components/createFolder";
+import FileFolderActionModal from "@/components/fileFolderActionModal";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
@@ -42,7 +42,9 @@ const OrganizationUIComponent: React.FC = observer(() => {
       userOrganizationId,
       () => {
         albumsFolderStore.fetchAlbums(userOrganizationId);
-        albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
+        albumsFolderStore.fetchSelectedFolderDetails(
+          albumsFolderStore.selectedAlbumId,
+        );
       },
       () => {},
     );
@@ -51,7 +53,9 @@ const OrganizationUIComponent: React.FC = observer(() => {
   useEffect(() => {
     if (albumsFolderStore?.albums) {
       albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
-      albumsFolderStore.fetchAlbumsbyId(albumsFolderStore.selectedAlbumId);
+      albumsFolderStore.fetchSelectedFolderDetails(
+        albumsFolderStore.selectedAlbumId,
+      );
     }
   }, []);
 
@@ -67,15 +71,14 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
-      if (
-        !albumsFolderStore.selectedAlbumId &&
-        !albumsFolderStore?.albums?.[0]?.id
-      ) {
+      if (!albumsFolderStore.selectedAlbumId) {
         await albumsFolderStore.fetchAlbums(userOrganizationId);
-      } else {
-        await albumsFolderStore.fetchAlbumsbyId(
-          albumsFolderStore.selectedAlbumId,
-        );
+      }
+
+      const albumId =
+        albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
+      if (albumId) {
+        await albumsFolderStore.fetchSelectedFolderDetails(albumId);
       }
     };
 
@@ -93,9 +96,8 @@ const OrganizationUIComponent: React.FC = observer(() => {
   const getSortedAssets = () => {
     const activeAlbumId =
       albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
-
     const assets =
-      albumsFolderStore?.albumsbyID?.flatMap((item: any) =>
+      albumsFolderStore?.selectedAlbumDetails?.flatMap((item: any) =>
         item?.id === activeAlbumId ? item?.photos || [] : [],
       ) || [];
 
@@ -125,7 +127,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const start = Math.min(state.lastSelectedIndex, index);
       const end = Math.max(state.lastSelectedIndex, index);
       const currentContent = albumsFolderStore.selectedAlbumId
-        ? albumsFolderStore?.albumsbyID?.flatMap(
+        ? albumsFolderStore?.selectedAlbumDetails?.flatMap(
             (item: any) => item?.photos || [],
           )
         : albumsFolderStore?.albums?.flatMap(
@@ -166,7 +168,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               ? albumsFolderStore?.albums?.[0]?.name
               : albumsFolderStore.selectedFolderName}
             <div className="text-base text-[#868686]">
-              {albumsFolderStore.totalLengthCount} total items
+              {`${albumsFolderStore.totalLengthCount} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">
@@ -205,7 +207,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               <Loader />
             </div>
           ) : albumsFolderStore.selectedAlbumId ? (
-            albumsFolderStore?.albumsbyID?.map((item: any) =>
+            albumsFolderStore?.selectedAlbumDetails?.map((item: any) =>
               item.other_albums.map((folder: any) => (
                 <FolderItem
                   key={folder.id}
@@ -223,12 +225,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               />
             ))
           )}
-          <CreateFolder
-            isNew={true}
-            isBgColor={true}
-            isRename={false}
-            isRenameFile={false}
-          />
+          <FileFolderActionModal isCreateFolder isBgColor />
         </div>
 
         {/* Asset Section */}

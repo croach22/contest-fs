@@ -11,7 +11,8 @@ import { observer } from "mobx-react-lite";
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
-  const handleVideoNavigation = (id: number) => {
+  const handleVideoNavigation = (id: number, externalId: string) => {
+    headerDataStore.setExternalId(externalId);
     router.push(`/dashboard/videoDetails/${id}`);
   };
 
@@ -34,7 +35,9 @@ const CommonSearchResults = observer(() => {
             {headerDataStore.searchResults?.results?.map((item: any) => (
               <div
                 className="max-w-[275px] w-full rounded-t-md cursor-pointer"
-                onClick={() => handleVideoNavigation(item?.fileId)}
+                onClick={() =>
+                  handleVideoNavigation(item?.fileId, item?.externalId)
+                }
                 key={item?.externalId}
               >
                 <div className="relative max-h-[200px] h-[200px]">

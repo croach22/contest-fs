@@ -1,5 +1,4 @@
 import { enableStaticRendering } from "mobx-react-lite";
-import OrganizationContentStore from "./SearchResultsStore";
 import AlbumsFolderStore from "./AlbumsFolderStore";
 import UserStore from "./UserStore";
 import ConfigStore from "./ConfigStore";
@@ -11,7 +10,6 @@ enableStaticRendering(isServer);
 
 export class RootStore {
   UserStore: UserStore;
-  OrganizationContentStore: OrganizationContentStore;
   AlbumsFolderStore: AlbumsFolderStore;
   ConfigStore: ConfigStore;
   VideoDetailsStore: VideoDetailsStore;
@@ -19,7 +17,6 @@ export class RootStore {
 
   constructor() {
     this.UserStore = new UserStore();
-    this.OrganizationContentStore = new OrganizationContentStore();
     this.AlbumsFolderStore = new AlbumsFolderStore();
     this.ConfigStore = new ConfigStore();
     this.VideoDetailsStore = new VideoDetailsStore();

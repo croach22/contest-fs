@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import { formatDate, formatTime } from "@/lib/utils";
-import React, { memo, useEffect } from "react";
+import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
+import React, { memo, useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,7 +25,8 @@ import {
 import { Button } from "../ui/button";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
-import CreateFolder from "../createFolder";
+import FileFolderActionModal from "../fileFolderActionModal";
+import Loader from "../loader";
 
 interface VideoItemProps {
   asset: VideoDetails;
@@ -36,8 +37,10 @@ interface VideoItemProps {
 const VideoItem = memo(
   React.forwardRef<HTMLDivElement, VideoItemProps>(
     ({ asset, selectedIds, handleClick }, ref) => {
+      const [loading, setLoading] = useState(false); // Loading state
       const isSelected = selectedIds.includes(asset.id);
       const router = useRouter();
+      const { toast } = useToast();
 
       const [{ isDragging }, dragRef, preview] = useDrag({
         type: "video",
@@ -48,7 +51,7 @@ const VideoItem = memo(
           isDragging: monitor.isDragging(),
         }),
       });
-      const { toast } = useToast();
+
       const handleNavigate = () => {
         router.push(`/dashboard/videoDetails/${asset.id}`);
         videoDetailsStore.setSelectedVideoData(asset);
@@ -58,7 +61,12 @@ const VideoItem = memo(
         albumsFolderStore.deletePhotoAlbum(
           asset.id,
           "",
-          () => {},
+          () => {
+            albumsFolderStore.fetchSelectedFolderDetails(
+              albumsFolderStore.selectedAlbumId ||
+                albumsFolderStore.albums[0].id,
+            );
+          },
           () => {
             toast({
               variant: "destructive",
@@ -87,9 +95,51 @@ const VideoItem = memo(
         }
       };
 
+      const downloadVideo = async () => {
+        if (!asset?.variants?.p720?.video_url) {
+          toast({
+            variant: "destructive",
+            title: "Download Error",
+            description: "The video URL is not available.",
+          });
+          return;
+        }
+        setLoading(true);
+        try {
+          const videoUrl = asset?.variants?.p720?.video_url;
+          const response = await fetch(videoUrl);
+
+          if (!response.ok) {
+            throw new Error("Failed to fetch the video");
+          }
+
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `${asset.filename}.mp4`;
+          document.body.appendChild(link);
+          link.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(link);
+        } catch (error) {
+          toast({
+            variant: "destructive",
+            title: "Download Failed",
+            description: "There was an error downloading the video.",
+          });
+          console.error("Error downloading the video:", error);
+        } finally {
+          setLoading(false);
+        }
+      };
+
       return (
         <div
-          className={`relative cursor-pointer ${isSelected ? "opacity-30 rounded-md" : ""}  ${isDragging && isSelected ? "opacity-50" : ""}`}
+          className={`relative cursor-pointer ${isSelected ? "opacity-60 rounded-md" : ""}  ${
+            isDragging && isSelected ? "opacity-50" : ""
+          }`}
           onClick={handleClick}
           onDoubleClick={handleNavigate}
           ref={mergedRef}
@@ -113,15 +163,20 @@ const VideoItem = memo(
                     />
                     Open
                   </DropdownMenuItem>
-                  <DropdownMenuItem>
+                  <DropdownMenuItem onClick={downloadVideo}>
                     <Icon icon="bytesize:download" className="text-white" />
-                    Download
+                    {loading ? (
+                      <div className="flex items-center">
+                        <Loader /> Downloading...
+                      </div>
+                    ) : (
+                      "Download"
+                    )}
                   </DropdownMenuItem>
-                  <CreateFolder
-                    isNew={false}
+                  <FileFolderActionModal
                     folderId={asset.id}
-                    isRename={true}
-                    isRenameFile={true}
+                    isRenameFolder
+                    isRenameFile
                   />
                   <DropdownMenuItem asChild>
                     <Dialog>
@@ -185,7 +240,7 @@ const VideoItem = memo(
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <span>{formatDate(asset?.created_time)}</span>
                 <span className="mx-2">•</span>
-                <span>5.0gb</span>
+                <span>{formatFileSize(asset?.file_size_bytes)}</span>
               </div>
             </div>
           </div>

@@ -29,7 +29,7 @@ const SearchResults = observer(() => {
   };
 
   const handleToggleChange = (toggleValue: string) => {
-    headerDataStore.setclipVideoToggle(toggleValue);
+    headerDataStore.setClipVideoToggle(toggleValue);
   };
 
   return (

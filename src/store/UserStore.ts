@@ -21,7 +21,7 @@ type UserOrganization = {
 };
 
 class UserStore {
-  isFrom:LoginType = LoginType.default;
+  isFrom: LoginType = LoginType.default;
   user: User | null = null;
   loading: boolean = false;
   error: string | null = null;
@@ -46,10 +46,7 @@ class UserStore {
     this.isFrom = isFrom;
   };
 
-   fetchUser = async(
-    onSuccess: () => void,
-    onError: () => void,
-  ) => {
+  fetchUser = async (onSuccess: () => void, onError: () => void) => {
     this.setLoading(true);
     this.setError(null);
 
@@ -58,14 +55,14 @@ class UserStore {
       (user: any) => {
         this.setUser(user);
         this.setLoading(false);
-        onSuccess()
+        onSuccess();
       },
       () => {
         this.setError("Failed to fetch user data");
         this.setLoading(false);
-        onError()
-      }
+        onError();
+      },
     );
-  }
+  };
 }
 export default UserStore;

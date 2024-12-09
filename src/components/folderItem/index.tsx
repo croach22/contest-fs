@@ -19,11 +19,11 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import CreateFolder from "../createFolder";
 import CustomDragLayer from "../customdragLayer";
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import FileFolderActionModal from "../fileFolderActionModal";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
@@ -47,7 +47,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             description: "The file has been successfully moved.",
           });
           if (albumsFolderStore.selectedAlbumId) {
-            albumsFolderStore.fetchAlbumsbyId(
+            albumsFolderStore.fetchSelectedFolderDetails(
               albumsFolderStore.selectedAlbumId,
             );
           }
@@ -64,9 +64,9 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
     }),
   });
 
-  const ref = React.useRef<HTMLDivElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (ref.current) {
       dropRef(ref.current);
     }
@@ -74,7 +74,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
 
   const { name, id } = folder;
   const handleSelectId = () => {
-    albumsFolderStore.setselectedFolderId(folder.id);
+    albumsFolderStore.setSelectedFolderId(folder.id);
   };
 
   return (
@@ -82,7 +82,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""}  `}
       onDoubleClick={() => {
         albumsFolderStore.setSelectedAlbumId(folder.id);
-        albumsFolderStore.setselectedFolderId(folder.id);
+        albumsFolderStore.setSelectedFolderId(folder.id);
         albumsFolderStore.setSelectedFolderName(name);
       }}
       ref={ref} // Attach the ref here
@@ -109,7 +109,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             className="flex items-center gap-2 px-3 py-2 rounded-md"
             onClick={() => {
               albumsFolderStore.setSelectedAlbumId(folder.id);
-              albumsFolderStore.setselectedFolderId(folder.id);
+              albumsFolderStore.setSelectedFolderId(folder.id);
               albumsFolderStore.setSelectedFolderName(name);
             }}
           >
@@ -120,12 +120,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <CreateFolder
-              isNew={false}
-              folderId={folder.id}
-              isRename={true}
-              isRenameFile={false}
-            />
+            <FileFolderActionModal folderId={folder.id} isRenameFolder />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>
@@ -136,11 +131,11 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
               <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
                 <DialogHeader>
                   <DialogTitle className="text-lg font-semibold mb-2">
-                    Delete Folder
+                    Delete
                   </DialogTitle>
                 </DialogHeader>
                 <p className="mb-2 text-white">
-                  Are you sure you want to delete this folder? This action
+                  Are you sure you want to delete this folder ? This action
                   cannot be undone.
                 </p>
                 <div className="flex justify-end gap-2">
@@ -157,7 +152,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
                       className="bg-gray-100 text-black rounded-md py-2"
                       onClick={() => handleDeleteFolder(id)}
                     >
-                      Folder Content
+                      Delete
                     </Button>
                   </DialogClose>
                 </div>

@@ -14,8 +14,8 @@ import { observer } from "mobx-react-lite";
 import { highlightType, Segment, Words } from "@/types/videoItem";
 import { useParams } from "next/navigation";
 import Loader from "@/components/loader";
-import DummyImage from "../../assets/images/images-dummy.jpg";
 import Image from "next/image";
+import { headerDataStore } from "@/store/HeaderDataStore";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -54,7 +54,8 @@ const VideoDetails = observer(() => {
 
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(+params.videoId);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    headerDataStore.setSearchInput("");
+    headerDataStore.setSearchResults([]);
   }, []);
 
   const videoDetailsData = videoDetailsStore.videoDetails;
@@ -113,6 +114,7 @@ const VideoDetails = observer(() => {
       videoRef.current.seekTo(seconds, "seconds");
     }
   };
+
   return (
     <div className="container mx-auto">
       {videoDetailsStore.loading ? (
@@ -262,61 +264,76 @@ const VideoDetails = observer(() => {
                   </p>
                 </h2>
               </div>
-              {true ? (
-                <div className="mt-6 overflow-y-scroll segments-scrollbar">
-                  <p className="text-base font-light text-white">
-                    {videoDetailsData?.transcription?.words
-                      .map((word: Words) => word.value)
-                      .join(" ")}
-                  </p>
-                </div>
-              ) : (
-                <ul className="space-y-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
-                  {videoDetailsData?.transcription?.words
-                    ?.slice()
-                    .sort((a: any, b: any) => a.start - b.start)
-                    .map((item: any, index: number) => (
-                      <div
-                        className={`gap-2 cursor-pointer p-3 rounded-md ${
-                          playedSeconds >= item?.start_time &&
-                          playedSeconds < item?.end_time
-                            ? "bg-[#5E5E5E]"
-                            : "bg-[#242424]"
-                        }`}
-                        key={index}
-                      >
-                        <div>
-                          <div className="flex text-white text-xs mb-3">
-                            <div className="flex gap-2">
-                              <Icon icon="ph:waveform" />
-                              Audio match
-                            </div>
-                            <span className="mx-2">•</span>
-                            <div>75% match</div>
-                          </div>
-                          <li
-                            onClick={() => handleDotClick(item?.start)}
-                            className="flex justify-between"
-                          >
-                            <div className="flex gap-3">
-                              <Image
-                                src={DummyImage}
-                                width={500}
-                                height={500}
-                                alt={item?.value}
-                                className="max-w-[104px] max-h-[74px] rounded-md"
-                              />
-                              <p className="text-white text-base">{`"${item?.value}"`}</p>
-                            </div>
-                            <span className="text-white underline text-base">
-                              {formatTimeSecond(item?.start)}
-                            </span>
-                          </li>
-                        </div>
+              {headerDataStore?.searchResults?.results ? (
+                showTrimOptions ? (
+                  <div className="mt-6 overflow-y-scroll segments-scrollbar">
+                    <p className="text-base font-light text-white">
+                      {videoDetailsData?.transcription?.words
+                        .map((word: Words) => word.value)
+                        .join(" ")}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {headerDataStore.loading ? (
+                      <div className="flex justify-center h-screen mt-6">
+                        <Loader />
                       </div>
-                    ))}
-                </ul>
-              )}
+                    ) : !headerDataStore?.searchResults?.results ||
+                      headerDataStore?.searchResults?.results.length === 0 ? (
+                      <div className="text-center text-white mt-6">
+                        No data available.
+                      </div>
+                    ) : (
+                      <ul className="space-y-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
+                        {headerDataStore?.searchResults?.results
+                          ?.slice()
+                          .sort((a: any, b: any) => a.start - b.start)
+                          .map((item: any, index: number) => (
+                            <div
+                              className={`gap-2 cursor-pointer p-3 rounded-md ${
+                                playedSeconds >= item?.start_time &&
+                                playedSeconds < item?.end_time
+                                  ? "bg-[#5E5E5E]"
+                                  : "bg-[#242424]"
+                              }`}
+                              key={index}
+                            >
+                              <div>
+                                <div className="flex text-white text-xs mb-3">
+                                  <div className="flex gap-2">
+                                    <Icon icon="ph:waveform" />
+                                    Audio match
+                                  </div>
+                                  <span className="mx-2">•</span>
+                                  <div>{item?.score}% match</div>
+                                </div>
+                                <li
+                                  onClick={() => handleDotClick(item?.start)}
+                                  className="flex justify-between"
+                                >
+                                  <div className="flex gap-3">
+                                    <Image
+                                      src={item?.thumbnailUrl}
+                                      width={500}
+                                      height={500}
+                                      alt={item?.value}
+                                      className="max-w-[104px] max-h-[74px] rounded-md"
+                                    />
+                                    <p className="text-white text-base">{`"${item?.text}"`}</p>
+                                  </div>
+                                  <span className="text-white underline text-base">
+                                    {formatTimeSecond(item?.start)}
+                                  </span>
+                                </li>
+                              </div>
+                            </div>
+                          ))}
+                      </ul>
+                    )}
+                  </>
+                )
+              ) : null}
             </div>
           </div>
         </>

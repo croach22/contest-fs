@@ -27,8 +27,8 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   const handleAccordionClick = (id: number, folderName: string) => {
     albumsFolderStore.setSelectedAlbumId(id);
     albumsFolderStore.setSelectedFolderName(folderName);
-    albumsFolderStore.setselectedFolderId(id);
-    headerDataStore.setsearchInput("");
+    albumsFolderStore.setSelectedFolderId(id);
+    headerDataStore.setSearchInput("");
   };
 
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -50,7 +50,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
             description: "The file has been successfully moved.",
           });
           if (albumsFolderStore.selectedAlbumId) {
-            albumsFolderStore.fetchAlbumsbyId(
+            albumsFolderStore.fetchSelectedFolderDetails(
               albumsFolderStore.selectedAlbumId,
             );
           }
