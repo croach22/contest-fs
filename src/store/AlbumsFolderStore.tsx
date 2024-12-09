@@ -1,18 +1,17 @@
 import { makeAutoObservable } from "mobx";
-import getAlbum, {
-  Album,
-  createAlbum,
-  CreateAlbum,
-  deleteAlbum,
-  getAlbumById,
-  updateAlbum,
-} from "@/app/api/services/album";
 import {
   deletePhotho,
   movePhotoData,
   updatePhoto,
 } from "@/app/api/services/photo";
 import { UpdatePhotoAlbum } from "@/types/videoItem";
+import { Album, CreateAlbum } from "@/types/album";
+import getAlbum, {
+  createAlbum,
+  deleteAlbum,
+  getSelectedFolderDetails,
+  updateAlbum,
+} from "@/app/api/services/album";
 
 class AlbumsFolderStore {
   albums: Album[] = [];
@@ -22,7 +21,7 @@ class AlbumsFolderStore {
   selectedFolderId: number | null = null;
   selectedFolderName: string = "";
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  albumsbyID: any = [];
+  selectedAlbumDetails: any = [];
 
   constructor() {
     makeAutoObservable(this);
@@ -32,7 +31,7 @@ class AlbumsFolderStore {
     this.selectedAlbumId = albumId;
   };
 
-  setselectedFolderId = (folderId: number) => {
+  setSelectedFolderId = (folderId: number) => {
     this.selectedFolderId = folderId;
   };
 
@@ -216,16 +215,16 @@ class AlbumsFolderStore {
     }
   };
 
-  fetchAlbumsbyId = async (albumId: number | null | string) => {
+  fetchSelectedFolderDetails = async (albumId: number | null | string) => {
     if (!albumId) return;
     this.loading = true;
     this.error = null;
     try {
-      await getAlbumById(
+      await getSelectedFolderDetails(
         albumId,
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         (res: { data: { folders: any } }) => {
-          this.albumsbyID = res.data;
+          this.selectedAlbumDetails = res.data;
         },
         () => {
           this.error = "Error fetching albums";
@@ -278,13 +277,13 @@ class AlbumsFolderStore {
 
   get totalLengthCount() {
     if (!this.selectedAlbumId && this.albums?.length > 0) {
-      const firstAlbum = this.albums[0];
+      const rootAlbum = this.albums[0];
       return (
-        (firstAlbum?.other_albums?.length ?? 0) +
-        (firstAlbum?.photos?.length ?? 0)
+        (rootAlbum?.other_albums?.length ?? 0) +
+        (rootAlbum?.photos?.length ?? 0)
       );
-    } else if (this.albumsbyID?.length > 0) {
-      const item = this.albumsbyID[0];
+    } else if (this.selectedAlbumDetails?.length > 0) {
+      const item = this.selectedAlbumDetails[0];
       return (item?.other_albums?.length ?? 0) + (item?.photos?.length ?? 0);
     }
     return 0;

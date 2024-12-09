@@ -11,10 +11,9 @@ import { observer } from "mobx-react-lite";
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
-  const handleVideoNavigation = async (id: number, externalId: string) => {
-    headerDataStore.setexternalId(externalId);
-    await router.push(`/dashboard/videoDetails/${id}`);
-    headerDataStore.setsearchInput("");
+  const handleVideoNavigation = (id: number, externalId: string) => {
+    headerDataStore.setExternalId(externalId);
+    router.push(`/dashboard/videoDetails/${id}`);
   };
 
   return (

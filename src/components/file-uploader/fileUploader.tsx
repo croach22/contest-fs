@@ -7,7 +7,7 @@ import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgr
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
-import { Album } from "@/app/api/services/album";
+import { Album } from "@/types/album";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
@@ -154,10 +154,11 @@ const FileUploader: React.FC = () => {
             : FILE_UPLOAD_STATUS.CANCELLED,
         albumDetails:
           albumsFolderStore.selectedAlbumId !== null
-            ? albumsFolderStore.albumsbyID.find(
-                (album: { id: number | null; }) => album.id === albumsFolderStore.selectedAlbumId,
+            ? albumsFolderStore.selectedAlbumDetails.find(
+                (album: { id: number | null }) =>
+                  album.id === albumsFolderStore.selectedAlbumId,
               )
-            : null,
+            : albumsFolderStore.albums[0],
         timeLeft: 0,
       };
 
@@ -167,13 +168,9 @@ const FileUploader: React.FC = () => {
         userOrganizationId as string,
         async (response: { url: string }) => {
           await uploadFileAndTrackProgress(fileDetails, response.url);
-          if (!albumsFolderStore.selectedAlbumId) {
-            await albumsFolderStore.fetchAlbums(userOrganizationId);
-          } else {
-            await albumsFolderStore.fetchAlbumsbyId(
-              albumsFolderStore.selectedAlbumId,
-            );
-          }
+          await albumsFolderStore.fetchSelectedFolderDetails(
+            albumsFolderStore.selectedAlbumId,
+          );
         },
       );
       setFilesForUpload((previousFile) => [...previousFile, fileDetails]);

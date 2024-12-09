@@ -20,6 +20,7 @@ export interface VideoDetails {
   organization_id: string;
   video_duration_ms: number | null;
   display_name: string | null;
+  file_size_bytes: number;
 }
 
 interface VideoVariant {
@@ -40,15 +41,15 @@ export interface Segment {
   start_time: number;
 }
 export interface UpdatePhotoAlbum {
-    album_id: number,
-    organization_id:string,
-    display_name: string
+  album_id: number;
+  organization_id: string;
+  display_name: string;
 }
 export interface Words {
-  start:number,
-  end:number,
-  value:string
+  start: number;
+  end: number;
+  value: string;
 }
 export interface highlightType {
-  time:number
+  time: number;
 }

@@ -16,7 +16,6 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import ClikLogo from "../clicklogo";
-import CreateFolder from "../createFolder";
 import { renderFolders } from "../FolderAccordion";
 import { observer } from "mobx-react-lite";
 import { Button } from "../ui/button";
@@ -26,6 +25,7 @@ import { useEffect } from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
+import FileFolderActionModal from "../fileFolderActionModal";
 
 export const Sidebar = observer(() => {
   const { session } = useSession();
@@ -46,7 +46,7 @@ export const Sidebar = observer(() => {
       if (!albumsFolderStore.selectedAlbumId) {
         await albumsFolderStore.fetchAlbums(userOrganizationId);
       } else {
-        await albumsFolderStore.fetchAlbumsbyId(
+        await albumsFolderStore.fetchSelectedFolderDetails(
           albumsFolderStore.selectedAlbumId,
         );
       }
@@ -74,7 +74,7 @@ export const Sidebar = observer(() => {
                   albumsFolderStore.setSelectedFolderName(
                     albumsFolderStore?.albums[0]?.name,
                   );
-                  headerDataStore.setsearchInput("");
+                  headerDataStore.setSearchInput("");
                 }}
               >
                 <div className="flex items-center gap-2.5">
@@ -88,11 +88,7 @@ export const Sidebar = observer(() => {
                 albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
                   <AccordionContent className="ml-6 mt-2 accordionScrollar">
                     {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
-                    <CreateFolder
-                      isNew={true}
-                      isRename={false}
-                      isRenameFile={false}
-                    />
+                    <FileFolderActionModal isCreateFolder />
                   </AccordionContent>
                 )}
             </AccordionItem>

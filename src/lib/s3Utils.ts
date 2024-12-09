@@ -41,6 +41,7 @@ const buildMetadata = (file: File, sub: string, organizationId: string) => {
     displayable: "true",
     filename: file.name,
     organization_id: organizationId,
-    album_id: albumsFolderStore.selectedAlbumId,
+    album_id:
+      albumsFolderStore.selectedAlbumId || albumsFolderStore.albums[0].id,
   };
 };

@@ -13,23 +13,23 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useStore } from "@/context/StoreContext";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
-import { Album } from "@/app/api/services/album";
+import { Album } from "@/types/album";
 
-interface createFolderProps {
-  isNew?: boolean;
+interface fileFolderActionModalProps {
+  isCreateFolder?: boolean;
   isBgColor?: boolean;
   folderId?: number;
-  isRename?: boolean;
+  isRenameFolder?: boolean;
   isRenameFile?: boolean;
 }
 
-const CreateFolder = ({
-  isNew,
+const FileFolderActionModal = ({
+  isCreateFolder = false,
   isBgColor = false,
   folderId,
-  isRename = false,
+  isRenameFolder = false,
   isRenameFile = false,
-}: createFolderProps) => {
+}: fileFolderActionModalProps) => {
   const [fileName, setFileName] = useState<string>("");
   const { UserStore } = useStore();
   const { session } = useSession();
@@ -42,7 +42,7 @@ const CreateFolder = ({
   const userData = UserStore.user;
 
   useEffect(() => {
-    if (isRename || isRenameFile) {
+    if (isRenameFolder || isRenameFile) {
       let existingName = "";
 
       if (!isRenameFile) {
@@ -50,12 +50,12 @@ const CreateFolder = ({
           ? albumsFolderStore?.albums[0]?.other_albums?.find(
               (item) => item.id === folderId,
             )
-          : albumsFolderStore.albumsbyID[0]?.other_albums?.find(
+          : albumsFolderStore.selectedAlbumDetails[0]?.other_albums?.find(
               (item: Album) => item.id === folderId,
             );
         if (folder) existingName = folder.name || "";
       } else {
-        const folder = albumsFolderStore?.albumsbyID[0].photos.find(
+        const folder = albumsFolderStore?.selectedAlbumDetails[0].photos.find(
           (album: Album) => album.id === folderId,
         );
         if (folder)
@@ -65,7 +65,7 @@ const CreateFolder = ({
       }
       setFileName(existingName);
     }
-  }, [folderId, isRename, isRenameFile]);
+  }, [folderId, isRenameFolder, isRenameFile]);
 
   const handleSubmitFile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,7 +75,13 @@ const CreateFolder = ({
       return;
     }
 
-    if (isNew && userData && !folderId && !isRename && !isRenameFile) {
+    if (
+      isCreateFolder &&
+      userData &&
+      !folderId &&
+      !isRenameFolder &&
+      !isRenameFile
+    ) {
       const createAlbumRequestData = {
         name: fileName,
         organization_id: useOrganizationId,
@@ -89,7 +95,7 @@ const CreateFolder = ({
         createAlbumRequestData,
         useOrganizationId,
         () => {
-          albumsFolderStore.fetchAlbumsbyId(
+          albumsFolderStore.fetchSelectedFolderDetails(
             albumsFolderStore.selectedAlbumId || userData?.id,
           );
           albumsFolderStore.fetchAlbums(useOrganizationId);
@@ -99,12 +105,12 @@ const CreateFolder = ({
           setFileName("");
         },
       );
-    } else if (isRename && !isRenameFile) {
+    } else if (isRenameFolder && !isRenameFile) {
       const updateAlbumObject = !albumsFolderStore.selectedAlbumId
         ? albumsFolderStore?.albums[0]?.other_albums?.find(
             (folder) => folder.id === folderId,
           )
-        : albumsFolderStore.albumsbyID[0].other_albums?.find(
+        : albumsFolderStore.selectedAlbumDetails[0].other_albums?.find(
             (item: Album) => item.id === folderId,
           );
       if (!updateAlbumObject) return;
@@ -117,7 +123,7 @@ const CreateFolder = ({
         organization_id: updateAlbumObject.organization_id,
         parent_album_id: !albumsFolderStore.selectedAlbumId
           ? albumsFolderStore?.albums[0]?.id
-          : albumsFolderStore.albumsbyID[0].id,
+          : albumsFolderStore.selectedAlbumDetails[0].id,
         child_albums: updateAlbumObject?.child_albums || [],
       };
 
@@ -129,7 +135,7 @@ const CreateFolder = ({
             if (!albumsFolderStore.selectedAlbumId) {
               await albumsFolderStore.fetchAlbums(useOrganizationId);
             } else {
-              await albumsFolderStore.fetchAlbumsbyId(
+              await albumsFolderStore.fetchSelectedFolderDetails(
                 albumsFolderStore.selectedAlbumId,
               );
             }
@@ -158,7 +164,7 @@ const CreateFolder = ({
             if (!albumsFolderStore.selectedAlbumId) {
               await albumsFolderStore.fetchAlbums(useOrganizationId);
             } else {
-              await albumsFolderStore.fetchAlbumsbyId(
+              await albumsFolderStore.fetchSelectedFolderDetails(
                 albumsFolderStore.selectedAlbumId,
               );
             }
@@ -180,11 +186,11 @@ const CreateFolder = ({
       >
         <div className="flex items-center cursor-pointer">
           <Icon
-            icon={isNew ? "mdi:plus" : "cil:pencil"}
+            icon={isCreateFolder ? "mdi:plus" : "cil:pencil"}
             className="h-5 w-5 text-white mr-2 !font-extrabold"
           />
           <span className="text-white text-sm">
-            {isNew
+            {isCreateFolder
               ? "Create New Folder"
               : isRenameFile
                 ? "Rename File"
@@ -195,7 +201,7 @@ const CreateFolder = ({
       <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
         <DialogHeader>
           <DialogTitle className="text-left text-xl font-semibold mb-4">
-            {isNew
+            {isCreateFolder
               ? "Create New Folder"
               : isRenameFile
                 ? "Rename File"
@@ -207,7 +213,7 @@ const CreateFolder = ({
             <input
               type="text"
               placeholder={
-                isNew
+                isCreateFolder
                   ? "Create New Folder"
                   : isRenameFile
                     ? "Rename File"
@@ -243,4 +249,4 @@ const CreateFolder = ({
   );
 };
 
-export default CreateFolder;
+export default FileFolderActionModal;
