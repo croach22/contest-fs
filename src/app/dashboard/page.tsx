@@ -66,7 +66,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
         () => {},
       );
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [UserStore.user]);
 
   useEffect(() => {
@@ -74,7 +73,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
       if (!albumsFolderStore.selectedAlbumId) {
         await albumsFolderStore.fetchAlbums(userOrganizationId);
       }
-
       const albumId =
         albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
       if (albumId) {
@@ -102,8 +100,8 @@ const OrganizationUIComponent: React.FC = observer(() => {
       ) || [];
 
     return assets.sort((a: any, b: any) => {
-      const timeA = Date.parse(a.created_time);
-      const timeB = Date.parse(b.created_time);
+      const timeA = Date.parse(a?.created_time);
+      const timeB = Date.parse(b?.created_time);
 
       return state.sortOrder === "newest" ? timeB - timeA : timeA - timeB;
     });
@@ -168,7 +166,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
               ? albumsFolderStore?.albums?.[0]?.name
               : albumsFolderStore.selectedFolderName}
             <div className="text-base text-[#868686]">
-              {`${albumsFolderStore.totalLengthCount} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
+              {`${albumsFolderStore.totalLengthCount || 0} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
             </div>
           </h1>
           <div className="relative flex w-max items-center gap-2">
@@ -202,7 +200,8 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
         {/* Folder Section */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
-          {albumsFolderStore.loading ? (
+          {albumsFolderStore.loading &&
+          albumsFolderStore.tempFileUploadLoading ? (
             <div className="flex justify-center items-center col-span-full">
               <Loader />
             </div>
@@ -228,21 +227,24 @@ const OrganizationUIComponent: React.FC = observer(() => {
           <FileFolderActionModal isCreateFolder isBgColor />
         </div>
 
-        {/* Asset Section */}
-        {albumsFolderStore.loading ? (
+        {albumsFolderStore.loading &&
+        albumsFolderStore.tempFileUploadLoading ? (
           <div className="text-center text-white text-lg">No data found.</div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-            {sortedAssets.map((asset: any, index: number) => (
-              <VideoItem
-                key={asset.id}
-                asset={asset}
-                selectedIds={state.selectedIds}
-                handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
-                  handleSelectItem(asset.id, index, event)
-                }
-              />
-            ))}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
+            {sortedAssets.map((asset: any, index: number) => {
+              if (asset === null) return;
+              return (
+                <VideoItem
+                  key={asset?.id}
+                  asset={asset}
+                  selectedIds={state.selectedIds}
+                  handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
+                    handleSelectItem(asset.id, index, event)
+                  }
+                />
+              );
+            })}
           </div>
         )}
       </div>

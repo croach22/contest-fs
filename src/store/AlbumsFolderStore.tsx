@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { makeAutoObservable } from "mobx";
 import {
   deletePhotho,
@@ -20,8 +21,9 @@ class AlbumsFolderStore {
   selectedAlbumId: number | null = null;
   selectedFolderId: number | null = null;
   selectedFolderName: string = "";
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   selectedAlbumDetails: any = [];
+  tempFileUploadLoading: boolean = true;
+  tempFileLoading: boolean = false;
 
   constructor() {
     makeAutoObservable(this);
@@ -31,12 +33,20 @@ class AlbumsFolderStore {
     this.selectedAlbumId = albumId;
   };
 
+  setTempFileLoading = (isBoolean: boolean) => {
+    this.tempFileLoading = isBoolean;
+  };
+
   setSelectedFolderId = (folderId: number) => {
     this.selectedFolderId = folderId;
   };
 
   setSelectedFolderName = (folderName: string) => {
     this.selectedFolderName = folderName;
+  };
+
+  setTempFileUploadLoading = (isBoolean: boolean) => {
+    this.tempFileUploadLoading = isBoolean;
   };
 
   fetchAlbums = async (organizationId: string | undefined) => {
@@ -276,17 +286,8 @@ class AlbumsFolderStore {
   };
 
   get totalLengthCount() {
-    if (!this.selectedAlbumId && this.albums?.length > 0) {
-      const rootAlbum = this.albums[0];
-      return (
-        (rootAlbum?.other_albums?.length ?? 0) +
-        (rootAlbum?.photos?.length ?? 0)
-      );
-    } else if (this.selectedAlbumDetails?.length > 0) {
-      const item = this.selectedAlbumDetails[0];
-      return (item?.other_albums?.length ?? 0) + (item?.photos?.length ?? 0);
-    }
-    return 0;
+    const item = this.selectedAlbumDetails[0];
+    return item?.other_albums?.length + item?.photos?.length;
   }
 }
 

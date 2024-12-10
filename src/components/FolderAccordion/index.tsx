@@ -81,7 +81,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
       <AccordionItem
         value={String(folder.id)}
         className="w-full"
-        ref={accordionItemRef} // Attach the ref here
+        ref={accordionItemRef}
       >
         <CustomDragLayer />
         <AccordionTrigger

@@ -79,9 +79,9 @@ function FileUploadingProgress(props: PropTypes) {
     const secs = Math.floor(seconds % 60);
 
     if (hrs > 0) {
-      return `${hrs} ${hrs > 1 ? 'hours' : 'hour'} ${mins} minutes`;
+      return `${hrs} ${hrs > 1 ? "hours" : "hour"} ${mins} minutes`;
     } else if (mins > 0) {
-      return `${mins} ${mins > 1 ? 'minutes': 'minute'}`;
+      return `${mins} ${mins > 1 ? "minutes" : "minute"}`;
     } else {
       return `${secs} seconds`;
     }
@@ -312,11 +312,13 @@ function FileUploadingProgress(props: PropTypes) {
                               ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
                             : "Uploading "}{" "}
-                        to{" "} 
+                        to{" "}
                         <a href="#" className="underline ml-2">
-                        {fileDetails?.albumDetails?.name}
+                          {fileDetails?.albumDetails?.name}
                         </a>
-                        {fileDetails.timeLeft > 0 && fileDetails.status === FILE_UPLOAD_STATUS.IN_PROGRESS ? (
+                        {fileDetails.timeLeft > 0 &&
+                        fileDetails.status ===
+                          FILE_UPLOAD_STATUS.IN_PROGRESS ? (
                           <span className="ml-auto">
                             {" "}
                             {formatRemaingTime(fileDetails.timeLeft)} remaining
