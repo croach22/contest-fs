@@ -27,6 +27,7 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
 import FileFolderActionModal from "../fileFolderActionModal";
 import Loader from "../loader";
+import SmallLoader from "../loader/smallLoader";
 
 interface VideoItemProps {
   asset: VideoDetails;
@@ -37,15 +38,14 @@ interface VideoItemProps {
 const VideoItem = memo(
   React.forwardRef<HTMLDivElement, VideoItemProps>(
     ({ asset, selectedIds, handleClick }, ref) => {
-      const [loading, setLoading] = useState(false); // Loading state
-      const isSelected = selectedIds.includes(asset.id);
+      const [loading, setLoading] = useState(false);
+      const isSelected = selectedIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
-
       const [{ isDragging }, dragRef, preview] = useDrag({
         type: "video",
         item: {
-          ids: selectedIds.includes(asset.id) ? selectedIds : [asset.id],
+          ids: selectedIds.includes(asset?.id) ? selectedIds : [asset?.id],
         },
         collect: (monitor) => ({
           isDragging: monitor.isDragging(),
@@ -76,7 +76,6 @@ const VideoItem = memo(
           },
         );
       };
-
       useEffect(() => {
         if (typeof window !== "undefined") {
           const img = new window.Image();
@@ -134,10 +133,9 @@ const VideoItem = memo(
           setLoading(false);
         }
       };
-
       return (
         <div
-          className={`relative cursor-pointer ${isSelected ? "opacity-60 rounded-md" : ""}  ${
+          className={`relative cursor-pointer max-w-[212px] h-[207px] max-h-[207px] ${isSelected ? "opacity-60 rounded-md" : ""}  ${
             isDragging && isSelected ? "opacity-50" : ""
           }`}
           onClick={handleClick}
@@ -145,92 +143,101 @@ const VideoItem = memo(
           ref={mergedRef}
         >
           <div
-            className={`relative max-w-[208px] max-h-[150px] h-[150px] w-full rounded-t-md`}
+            className={`relative max-w-[212px] max-h-[150px] h-[150px] w-full rounded-t-md`}
           >
-            <div className="absolute right-0 top-2">
-              <DropdownMenu>
-                <DropdownMenuTrigger>
-                  <Icon
-                    icon="entypo:dots-three-vertical"
-                    className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
-                  />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="text-white bg-black text-sm">
-                  <DropdownMenuItem>
+            {asset.id && (
+              <div className="absolute right-0 top-2">
+                <DropdownMenu>
+                  <DropdownMenuTrigger>
                     <Icon
-                      icon="ic:baseline-open-in-full"
-                      className="text-white"
+                      icon="entypo:dots-three-vertical"
+                      className="flex-shrink-0 cursor-pointer text-white text-xl font-extrabold"
                     />
-                    Open
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={downloadVideo}>
-                    <Icon icon="bytesize:download" className="text-white" />
-                    {loading ? (
-                      <div className="flex items-center">
-                        <Loader /> Downloading...
-                      </div>
-                    ) : (
-                      "Download"
-                    )}
-                  </DropdownMenuItem>
-                  <FileFolderActionModal
-                    folderId={asset.id}
-                    isRenameFolder
-                    isRenameFile
-                  />
-                  <DropdownMenuItem asChild>
-                    <Dialog>
-                      <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
-                        <Icon
-                          icon="uiw:delete"
-                          className="text-white text-base"
-                        />
-                        Delete
-                      </DialogTrigger>
-                      <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                        <DialogHeader>
-                          <DialogTitle className="text-lg font-semibold mb-2">
-                            Delete
-                          </DialogTitle>
-                        </DialogHeader>
-                        <p className="mb-2 text-white">
-                          Are you sure you want to delete this video? This
-                          action cannot be undone.
-                        </p>
-                        <div className="flex justify-end gap-2">
-                          <DialogClose asChild>
-                            <Button
-                              variant="ghost"
-                              className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                            >
-                              Cancel
-                            </Button>
-                          </DialogClose>
-                          <DialogClose asChild>
-                            <Button
-                              className="bg-gray-100 text-black rounded-md py-2"
-                              onClick={() => handleDeletePhoto()}
-                            >
-                              Video
-                            </Button>
-                          </DialogClose>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="text-white bg-black text-sm">
+                    <DropdownMenuItem onClick={handleNavigate}>
+                      <Icon
+                        icon="ic:baseline-open-in-full"
+                        className="text-white"
+                      />
+                      Open
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={downloadVideo}>
+                      <Icon icon="bytesize:download" className="text-white" />
+                      {loading ? (
+                        <div className="flex items-center">
+                          <Loader /> Downloading...
                         </div>
-                      </DialogContent>
-                    </Dialog>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
+                      ) : (
+                        "Download"
+                      )}
+                    </DropdownMenuItem>
+                    <FileFolderActionModal
+                      folderId={asset?.id}
+                      isRenameFolder
+                      isRenameFile
+                    />
+                    <DropdownMenuItem asChild>
+                      <Dialog>
+                        <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
+                          <Icon
+                            icon="uiw:delete"
+                            className="text-white text-base"
+                          />
+                          Delete
+                        </DialogTrigger>
+                        <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+                          <DialogHeader>
+                            <DialogTitle className="text-lg font-semibold mb-2">
+                              Delete
+                            </DialogTitle>
+                          </DialogHeader>
+                          <p className="mb-2 text-white">
+                            Are you sure you want to delete this video? This
+                            action cannot be undone.
+                          </p>
+                          <div className="flex justify-end gap-2">
+                            <DialogClose asChild>
+                              <Button
+                                variant="ghost"
+                                className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
+                              >
+                                Cancel
+                              </Button>
+                            </DialogClose>
+                            <DialogClose asChild>
+                              <Button
+                                className="bg-gray-100 text-black rounded-md py-2"
+                                onClick={() => handleDeletePhoto()}
+                              >
+                                Delete
+                              </Button>
+                            </DialogClose>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            )}
             <Image
               src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
-              alt={asset?.filename}
+              alt={asset.display_name ? asset.display_name : asset.filename}
               className="w-full h-full object-cover rounded-t-md"
               width={100}
               height={100}
             />
-            <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
-              {formatTime(asset?.variants?.p240?.duration_in_ms)}
-            </div>
+            {asset?.id === null && albumsFolderStore.tempFileLoading && (
+              <div className="absolute inset-0 flex items-center justify-center text-white z-[9999] bg-opacity-50 bg-black">
+                <SmallLoader />
+              </div>
+            )}
+            {asset?.variants?.p240?.duration_in_ms && (
+              <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
+                {formatTime(asset?.variants?.p240?.duration_in_ms)}
+              </div>
+            )}
             <div className="p-2 bg-[#363636] rounded-b-md text-white ">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
                 {asset?.display_name !== null && asset?.display_name !== ""

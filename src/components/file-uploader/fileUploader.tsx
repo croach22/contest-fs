@@ -9,6 +9,7 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { Album } from "@/types/album";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { observer } from "mobx-react-lite";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const ALLOWED_CONTENT_TYPES = [
@@ -30,7 +31,7 @@ export type fileDetails = {
   timeLeft: number;
 };
 
-const FileUploader: React.FC = () => {
+const FileUploader: React.FC = observer(() => {
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -57,6 +58,36 @@ const FileUploader: React.FC = () => {
       }),
     );
   };
+  const extractThumbnail = (videoFile: File): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const videoElement = document.createElement("video");
+      const canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d");
+
+      if (!context) {
+        reject(new Error("Could not get canvas context"));
+        return;
+      }
+
+      const objectURL = URL.createObjectURL(videoFile);
+      videoElement.src = objectURL;
+
+      videoElement.onloadeddata = () => {
+        videoElement.currentTime = 2;
+      };
+
+      videoElement.onseeked = () => {
+        canvas.width = videoElement.videoWidth;
+        canvas.height = videoElement.videoHeight;
+        context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
+        const thumbnailUrl = canvas.toDataURL();
+        resolve(thumbnailUrl);
+      };
+
+      videoElement.onerror = () => reject(new Error("Video loading error"));
+    });
+  };
+
   const uploadFileAndTrackProgress = async (
     fileDetails: fileDetails,
     presignedUrl: string,
@@ -71,14 +102,12 @@ const FileUploader: React.FC = () => {
         xhr.setRequestHeader("Content-Type", fileDetails.file.type);
         const startTime = Date.now();
 
-        // Track upload progress
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
             const progress = (event.loaded / event.total) * 100;
 
-            // Calculate upload speed and time left
-            const elapsedTime = (Date.now() - startTime) / 1000; // in seconds
-            const uploadSpeed = event.loaded / elapsedTime; // bytes per second
+            const elapsedTime = (Date.now() - startTime) / 1000;
+            const uploadSpeed = event.loaded / elapsedTime; //
             const remainingBytes = event.total - event.loaded;
             const timeLeftInSeconds = remainingBytes / uploadSpeed;
 
@@ -87,7 +116,6 @@ const FileUploader: React.FC = () => {
                 ? FILE_UPLOAD_STATUS.COMPLETED
                 : FILE_UPLOAD_STATUS.IN_PROGRESS;
 
-            // Update state with progress and estimated time left
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
@@ -162,20 +190,52 @@ const FileUploader: React.FC = () => {
         timeLeft: 0,
       };
 
+      const thumbnail = await extractThumbnail(file);
       await getPresignedURL(
         file,
         user?.id ?? "",
         userOrganizationId as string,
         async (response: { url: string }) => {
+          const videoObject = {
+            album_id: null,
+            capture_time: null,
+            created_time: new Date().toISOString(),
+            display_name: "",
+            exif: {},
+            file_size_bytes: file.size,
+            file_type: file.type,
+            filename: file.name,
+            id: null,
+            ingest_key: null,
+            organization_id: null,
+            transcription: "",
+            twelve_labs_id: null,
+            upload_status: "PENDING",
+            user_id: null,
+            variants: {
+              p1080: {
+                thumbnail_url: thumbnail,
+              },
+            },
+            video_duration_ms: 0,
+          };
           await uploadFileAndTrackProgress(fileDetails, response.url);
-          await albumsFolderStore.fetchSelectedFolderDetails(
-            albumsFolderStore.selectedAlbumId,
-          );
+          albumsFolderStore.setTempFileLoading(true);
+          setTimeout(() => {
+            albumsFolderStore.setTempFileUploadLoading(false);
+            albumsFolderStore.fetchSelectedFolderDetails(
+              albumsFolderStore.selectedAlbumId ||
+                albumsFolderStore.albums[0].id,
+            );
+            albumsFolderStore.setTempFileLoading(false);
+          }, 20000);
+          albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(videoObject);
         },
       );
       setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
     }
   };
+
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -217,6 +277,6 @@ const FileUploader: React.FC = () => {
       ) : null}
     </>
   );
-};
+});
 
 export default FileUploader;
