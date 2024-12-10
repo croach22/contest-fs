@@ -26,14 +26,20 @@ import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import FileFolderActionModal from "../fileFolderActionModal";
+import { useRouter } from "next/navigation";
 
 export const Sidebar = observer(() => {
+  const router = useRouter();
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
   const userOrganizationId = OrganizationDetails.id;
+
+  const handleLogoClick = () => {
+    router.push("/dashboard");
+  }; 
 
   useEffect(() => {
     if (!albumsFolderStore.albums) {
@@ -59,7 +65,7 @@ export const Sidebar = observer(() => {
       <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
         <div>
           <div className="flex items-center gap-2 mb-8">
-            <div className="h-8 w-auto cursor-pointer">
+            <div className="h-8 w-auto cursor-pointer" onClick={handleLogoClick}>
               <ClikLogo />
             </div>
           </div>
