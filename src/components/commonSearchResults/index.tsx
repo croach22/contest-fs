@@ -3,7 +3,7 @@ import React from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
+import { formatDate, formatFileSize, formatTime, formatTimeSecond } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
@@ -57,13 +57,15 @@ const CommonSearchResults = observer(() => {
                     height={100}
                   />
                   <div className="flex justify-between absolute bottom-2 w-full px-2">
-                    <div className="bg-opacity-50 text-white text-sm">
-                      {item?.clips?.length || 0} clips spotted
-                    </div>
+                    {headerDataStore.clipVideoToggle === "video" && (
+                      <div className="bg-opacity-50 text-white text-sm">
+                        {item?.clips?.length || 0} clips spotted
+                      </div>
+                    )}
                     <div className="bg-opacity-50 text-white text-sm">
                       {item?.variants?.p720?.duration_in_ms
                         ? formatTime(item?.variants?.p720?.duration_in_ms)
-                        : `${item?.start} : ${item?.end}`}
+                        : `${formatTimeSecond(item?.start)} : ${formatTimeSecond(item?.end) }`}
                     </div>
                   </div>
                 </div>
