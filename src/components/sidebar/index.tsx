@@ -39,7 +39,7 @@ export const Sidebar = observer(() => {
 
   const handleLogoClick = () => {
     router.push("/dashboard");
-  }; 
+  };
 
   useEffect(() => {
     if (!albumsFolderStore.albums) {
@@ -65,7 +65,10 @@ export const Sidebar = observer(() => {
       <div className="h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 sticky top-0 bg-black min-w-[228px]">
         <div>
           <div className="flex items-center gap-2 mb-8">
-            <div className="h-8 w-auto cursor-pointer" onClick={handleLogoClick}>
+            <div
+              className="h-8 w-auto cursor-pointer"
+              onClick={handleLogoClick}
+            >
               <ClikLogo />
             </div>
           </div>
@@ -103,7 +106,7 @@ export const Sidebar = observer(() => {
         <div>
           <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
             <span className="text-sm text-white">
-              <OrganizationSwitcher />
+              <OrganizationSwitcher hidePersonal={true} />
             </span>
           </div>
           <Dialog>
@@ -124,7 +127,6 @@ export const Sidebar = observer(() => {
                 </DialogTitle>
               </DialogHeader>
               <p className="text-sm mb-6">Are you sure you want to log out?</p>
-
               <div className="flex justify-end gap-2">
                 <DialogClose>
                   <Button
