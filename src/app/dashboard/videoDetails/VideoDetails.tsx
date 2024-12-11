@@ -59,10 +59,7 @@ const VideoDetails = observer(() => {
   }, []);
 
   const videoDetailsData = videoDetailsStore.videoDetails;
-  const highlightedPoints =
-    videoDetailsData?.transcription?.words.map((item: Words) => ({
-      time: item?.start,
-    })) || [];
+  const highlightedPoints: any[] = [];
   const [sliderMin, setSliderMin] = useState(0);
   const [sliderMax, setSliderMax] = useState(10);
   const downloadVideo = async (blob: unknown) => {
