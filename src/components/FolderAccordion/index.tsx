@@ -15,7 +15,6 @@ import { useToast } from "@/hooks/use-toast";
 import React from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
-import { headerDataStore } from "@/store/HeaderDataStore";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
@@ -28,7 +27,6 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
     albumsFolderStore.setSelectedAlbumId(id);
     albumsFolderStore.setSelectedFolderName(folderName);
     albumsFolderStore.setSelectedFolderId(id);
-    headerDataStore.setSearchInput("");
   };
 
   const OrganizationDetails = getLastActiveOrganizationDetails(

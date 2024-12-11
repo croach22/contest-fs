@@ -21,6 +21,8 @@ export interface VideoDetails {
   video_duration_ms: number | null;
   display_name: string | null;
   file_size_bytes: number;
+  twelve_labs_id: string;
+  upload_status: string;
 }
 
 interface VideoVariant {
@@ -51,5 +53,5 @@ export interface Words {
   value: string;
 }
 export interface highlightType {
-  time: number;
+  start: number;
 }

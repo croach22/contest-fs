@@ -12,6 +12,7 @@ import { headerDataStore } from "@/store/HeaderDataStore";
 import { getSearchResults } from "@/app/api/services/search";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const { videoId } = useParams<{ videoId: string }>();
@@ -41,12 +42,18 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   };
 
   const fetchSearchResults = async () => {
-    if (!headerDataStore.searchInput.trim()) return;
+    if (
+      !headerDataStore.searchInput.trim() &&
+      !videoDetailsHeaderDataStore.videoDetailsSearchInputValue
+    )
+      return;
     const queryType = getQueryType();
     headerDataStore.setLoading(true);
     try {
       await getSearchResults(
-        headerDataStore.searchInput,
+        !videoId
+          ? headerDataStore.searchInput
+          : videoDetailsHeaderDataStore.videoDetailsSearchInputValue,
         queryType,
         useOrganizationId,
         1,
@@ -57,7 +64,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
           headerDataStore.setSearchResults(res);
         },
         () => {},
-        headerDataStore.externalId,
+        videoId && videoDetailsHeaderDataStore.externalId,
       );
     } catch (err) {
       console.error("Error fetching search results:", err);
@@ -75,6 +82,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     headerDataStore.clipVideoToggle,
     headerDataStore.audioVisualToggle,
     headerDataStore.sortOrder,
+    videoId,
   ]);
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -83,14 +91,34 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     }
   };
 
-  const handleSearch = () => {
-    if (!headerDataStore.searchInput.trim()) {
-      setError("Please enter a search term.");
-      return;
+  useEffect(() => {
+    if (videoId) {
+      if (videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()) {
+        fetchSearchResults();
+      }
+    } else {
+      if (headerDataStore.searchInput.trim()) {
+        fetchSearchResults();
+      }
     }
     setError("");
-    fetchSearchResults();
-    if (!videoId) {
+  }, [videoId]);
+
+  const handleSearch = () => {
+    if (videoId) {
+      if (!videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()) {
+        setError("Please enter a search term for Video Details.");
+        return;
+      }
+      setError("");
+      fetchSearchResults();
+    } else {
+      if (!headerDataStore.searchInput.trim()) {
+        setError("Please enter a search term for Search Results.");
+        return;
+      }
+      setError("");
+      fetchSearchResults();
       router.push(`/dashboard/searchResults`);
     }
   };
@@ -123,8 +151,20 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         </Tabs>
         <div className="relative w-full">
           <Input
-            value={headerDataStore.searchInput}
-            onChange={(e) => headerDataStore.setSearchInput(e.target.value)}
+            value={
+              videoId
+                ? videoDetailsHeaderDataStore.videoDetailsSearchInputValue
+                : headerDataStore.searchInput
+            }
+            onChange={(e) => {
+              if (videoId) {
+                videoDetailsHeaderDataStore.setVideoDetailsSearchInputValue(
+                  e.target.value,
+                );
+              } else {
+                headerDataStore.setSearchInput(e.target.value);
+              }
+            }}
             className={`pr-10 border ${
               error ? "border-red-500" : "border-[#9B9B9B]"
             } !placeholder-[#94A3B8] text-[white]`}

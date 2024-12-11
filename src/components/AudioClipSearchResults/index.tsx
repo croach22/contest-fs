@@ -13,6 +13,7 @@ interface Clip {
   start: number;
   end: number;
   filename: string;
+  externalId: string;
 }
 
 const AudioClipSearchResults = observer(() => {

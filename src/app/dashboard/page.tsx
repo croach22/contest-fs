@@ -22,6 +22,8 @@ import { DndProvider } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { headerDataStore } from "@/store/HeaderDataStore";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
@@ -57,6 +59,8 @@ const OrganizationUIComponent: React.FC = observer(() => {
         albumsFolderStore.selectedAlbumId,
       );
     }
+    headerDataStore.setSearchInput("");
+    videoDetailsHeaderDataStore.setVideoDetailsSearchInputValue("");
   }, []);
 
   useEffect(() => {

@@ -28,6 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import FileFolderActionModal from "../fileFolderActionModal";
 import Loader from "../loader";
 import SmallLoader from "../loader/smallLoader";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 interface VideoItemProps {
   asset: VideoDetails;
@@ -53,8 +54,10 @@ const VideoItem = memo(
       });
 
       const handleNavigate = () => {
+        if (asset.upload_status !== "COMPLETED") return;
         router.push(`/dashboard/videoDetails/${asset.id}`);
         videoDetailsStore.setSelectedVideoData(asset);
+        videoDetailsHeaderDataStore.setExternalId(asset?.twelve_labs_id);
       };
 
       const handleDeletePhoto = () => {
@@ -135,9 +138,9 @@ const VideoItem = memo(
       };
       return (
         <div
-          className={`relative cursor-pointer max-w-[212px] h-[207px] max-h-[207px] ${isSelected ? "opacity-60 rounded-md" : ""}  ${
+          className={`relative max-w-[212px] h-[207px] max-h-[207px] shadow-xl ${isSelected ? "opacity-60 rounded-md" : ""}  ${
             isDragging && isSelected ? "opacity-50" : ""
-          }`}
+          } ${asset.upload_status === "COMPLETED" ? "cursor-pointer" : "cursor-not-allowed"}`}
           onClick={handleClick}
           onDoubleClick={handleNavigate}
           ref={mergedRef}

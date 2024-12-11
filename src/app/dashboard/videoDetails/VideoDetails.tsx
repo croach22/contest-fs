@@ -16,6 +16,7 @@ import { useParams } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -29,7 +30,6 @@ const VideoDetails = observer(() => {
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
-  const [segments, setSegments] = useState<Segment[]>([]);
   const params = useParams<{ videoId: string }>();
   const videoRef = useRef<ReactPlayer | null>(null);
 
@@ -54,12 +54,16 @@ const VideoDetails = observer(() => {
 
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(+params.videoId);
-    headerDataStore.setSearchInput("");
     headerDataStore.setSearchResults([]);
   }, []);
 
+  useEffect(() => {
+    videoDetailsHeaderDataStore.setExternalId(
+      videoDetailsStore.videoDetails.twelve_labs_id,
+    );
+  }, [videoDetailsStore.videoDetails]);
+
   const videoDetailsData = videoDetailsStore.videoDetails;
-  const highlightedPoints: any[] = [];
   const [sliderMin, setSliderMin] = useState(0);
   const [sliderMax, setSliderMax] = useState(10);
   const downloadVideo = async (blob: unknown) => {
@@ -128,7 +132,7 @@ const VideoDetails = observer(() => {
               icon="ic:round-chevron-left"
               className="text-2xl cursor-pointer"
             />
-            <span>Back to search results</span>
+            <span>Back</span>
           </button>
           <div className="flex flex-col lg:flex-row mt-9 gap-9">
             <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
@@ -152,11 +156,11 @@ const VideoDetails = observer(() => {
                   className="!w-full !h-full !md:w-[680px] !md:h-[380px]"
                 />
                 {duration > 0 && (
-                  <div className="absolute bottom-[-2px] left-13 right-0 mx-auto w-full h-0.5 pointer-events-none">
-                    {highlightedPoints.length > 0 &&
-                      highlightedPoints.map(
+                  <div className="absolute bottom-[-2px] left-[13px] right-0 mx-auto w-full h-0.5 pointer-events-none">
+                    {headerDataStore?.searchResults?.results?.length > 0 &&
+                      headerDataStore?.searchResults?.results?.map(
                         (highlight: highlightType, index: number) => {
-                          const position = (highlight.time / duration) * 100;
+                          const position = (highlight.start / duration) * 100;
                           return (
                             <div
                               key={index}
@@ -167,7 +171,7 @@ const VideoDetails = observer(() => {
                                 transform: "translateX(-50%)",
                                 zIndex: 10,
                               }}
-                              onClick={() => handleDotClick(highlight.time)}
+                              onClick={() => handleDotClick(highlight.start)}
                             ></div>
                           );
                         },
@@ -299,8 +303,10 @@ const VideoDetails = observer(() => {
                               <div>
                                 <div className="flex text-white text-xs mb-3">
                                   <div className="flex gap-2">
-                                    <Icon icon="ph:waveform" />
-                                    Audio match
+                                    <Icon
+                                      icon={`${headerDataStore.audioVisualToggle === "Visual" ? "mdi:video-outline" : "ph:waveform"}`}
+                                    />
+                                    {headerDataStore.audioVisualToggle} match
                                   </div>
                                   <span className="mx-2">•</span>
                                   <div>{item?.score}% match</div>
@@ -309,13 +315,13 @@ const VideoDetails = observer(() => {
                                   onClick={() => handleDotClick(item?.start)}
                                   className="flex justify-between"
                                 >
-                                  <div className="flex gap-3">
+                                  <div className="flex gap-3 min-w-[104px] min-h-[74px]">
                                     <Image
                                       src={item?.thumbnailUrl}
-                                      width={500}
-                                      height={500}
-                                      alt={item?.value}
-                                      className="max-w-[104px] max-h-[74px] rounded-md"
+                                      width={100}
+                                      height={100}
+                                      alt={item?.value || "video_search"}
+                                      className="min-w-[104px] max-h-[74px] rounded-md"
                                     />
                                     <p className="text-white text-base">{`"${item?.text}"`}</p>
                                   </div>

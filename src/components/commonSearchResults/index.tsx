@@ -3,7 +3,12 @@ import React from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { formatDate, formatFileSize, formatTime, formatTimeSecond } from "@/lib/utils";
+import {
+  formatDate,
+  formatFileSize,
+  formatTime,
+  formatTimeSecond,
+} from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
@@ -11,8 +16,7 @@ import { observer } from "mobx-react-lite";
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
-  const handleVideoNavigation = (id: number, externalId: string) => {
-    headerDataStore.setExternalId(externalId);
+  const handleVideoNavigation = (id: number) => {
     router.push(`/dashboard/videoDetails/${id}`);
   };
 
@@ -35,9 +39,7 @@ const CommonSearchResults = observer(() => {
             {headerDataStore.searchResults?.results?.map((item: any) => (
               <div
                 className="max-w-[275px] w-full rounded-t-md cursor-pointer"
-                onClick={() =>
-                  handleVideoNavigation(item?.fileId, item?.externalId)
-                }
+                onClick={() => handleVideoNavigation(item?.fileId)}
                 key={item?.externalId}
               >
                 <div className="relative max-h-[200px] h-[200px]">
@@ -65,7 +67,7 @@ const CommonSearchResults = observer(() => {
                     <div className="bg-opacity-50 text-white text-sm">
                       {item?.variants?.p720?.duration_in_ms
                         ? formatTime(item?.variants?.p720?.duration_in_ms)
-                        : `${formatTimeSecond(item?.start)} : ${formatTimeSecond(item?.end) }`}
+                        : `${formatTimeSecond(item?.start)} : ${formatTimeSecond(item?.end)}`}
                     </div>
                   </div>
                 </div>
