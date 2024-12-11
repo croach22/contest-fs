@@ -51,7 +51,7 @@ const CommonSearchResults = observer(() => {
                   </div>
                   <Image
                     src={
-                      item?.variants?.p720?.thumbnail_url || item?.thumbnailUrl
+                      item?.variants?.p1080?.thumbnail_url || item?.thumbnailUrl
                     }
                     alt={item?.externalId}
                     className="w-full h-full max-h-[200px] object-cover rounded-md"

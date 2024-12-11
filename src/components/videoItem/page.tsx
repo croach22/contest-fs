@@ -98,7 +98,7 @@ const VideoItem = memo(
       };
 
       const downloadVideo = async () => {
-        if (!asset?.variants?.p720?.video_url) {
+        if (!asset?.variants?.p1080?.video_url) {
           toast({
             variant: "destructive",
             title: "Download Error",
@@ -108,7 +108,7 @@ const VideoItem = memo(
         }
         setLoading(true);
         try {
-          const videoUrl = asset?.variants?.p720?.video_url;
+          const videoUrl = asset?.variants?.p1080?.video_url;
           const response = await fetch(videoUrl);
 
           if (!response.ok) {
@@ -227,9 +227,9 @@ const VideoItem = memo(
             <Image
               src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
               alt={asset.display_name ? asset.display_name : asset.filename}
-              className="w-full h-full object-cover rounded-t-md"
-              width={100}
-              height={100}
+              className="object-cover rounded-t-md"
+              fill
+              quality={100}
             />
             {asset?.id === null && albumsFolderStore.tempFileLoading && (
               <div className="absolute inset-0 flex items-center justify-center text-white z-[9999] bg-opacity-50 bg-black">

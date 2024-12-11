@@ -139,7 +139,7 @@ const VideoDetails = observer(() => {
               <div className="relative w-full h-auto">
                 <ReactPlayer
                   ref={videoRef}
-                  url={videoDetailsData?.variants?.p720.video_url}
+                  url={videoDetailsData?.variants?.p1080.video_url}
                   controls={true}
                   onProgress={(progress) =>
                     setPlayedSeconds(progress.playedSeconds)
