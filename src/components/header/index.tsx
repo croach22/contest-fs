@@ -131,11 +131,11 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
         }`}
       >
         {isHidden() ? (
-          <div className="flex items-center gap-2">
+          <Link href="/dashboard" className="flex items-center gap-2 mr-auto">
             <div className="h-8 w-auto cursor-pointer">
               <ClikLogo />
             </div>
-          </div>
+          </Link>
         ) : (
           <div></div>
         )}

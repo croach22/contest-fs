@@ -106,7 +106,15 @@ export const Sidebar = observer(() => {
         <div>
           <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
             <span className="text-sm text-white">
-              <OrganizationSwitcher hidePersonal={true} />
+              <OrganizationSwitcher 
+                hidePersonal={true}
+                appearance={{
+                  elements: {
+                    organizationSwitcherTrigger: "text-white",
+                    organizationSwitcherTriggerIcon: "text-white",
+                  }
+                }}
+               />
             </span>
           </div>
           <Dialog>

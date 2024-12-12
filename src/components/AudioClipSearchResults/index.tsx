@@ -1,20 +1,10 @@
-import { Separator } from "../ui/separator";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { observer } from "mobx-react-lite";
 import Loader from "../loader";
 import { useRouter } from "next/navigation";
-
-interface Clip {
-  id: string;
-  thumbnailUrl?: string;
-  fileId: number;
-  text: string;
-  start: number;
-  end: number;
-  filename: string;
-  externalId: string;
-}
+import { formatTimeSecond } from "@/lib/utils";
+import { Clip } from "@/interfaces/clip";
 
 const AudioClipSearchResults = observer(() => {
   const router = useRouter();
@@ -40,15 +30,6 @@ const AudioClipSearchResults = observer(() => {
           {!headerDataStore.loading &&
             headerDataStore?.searchResults?.results?.length > 0 && (
               <>
-                <div className="flex items-center gap-4">
-                  <div className="text-lg text-white">Video87392rgh.mov</div>
-                  <div className="text-[#F9F7F199] text-sm w-full">
-                    {headerDataStore?.searchResults?.results?.length
-                      ? `${headerDataStore?.searchResults?.results?.length} clips Found`
-                      : null}
-                  </div>
-                  <Separator className="max-w-[70%] bg-white" />
-                </div>
                 <div className="mt-6 grid gap-4">
                   {headerDataStore?.searchResults?.results?.map(
                     (clip: Clip) => (
@@ -81,10 +62,16 @@ const AudioClipSearchResults = observer(() => {
                           </p>
                           <div className="flex flex-wrap gap-3 items-center">
                             <span className="text-base">
-                              Quote A • {clip.end - clip.start} Sec
+                              {clip.filename} 
                             </span>
                             <span className="text-[#9B9B9B] text-xs">
-                              {clip.filename}
+                              {formatTimeSecond(clip.start)} - {formatTimeSecond(clip.end)}
+                            </span>
+                            <span className="text-[#9B9B9B] text-xs ml-1">
+                              {`${clip.score}% match`}
+                            </span>
+                            <span className="text-[#9B9B9B] text-xs ml-1">
+                              {`${clip.confidence} confidence`}
                             </span>
                           </div>
                         </div>
