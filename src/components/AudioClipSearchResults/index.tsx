@@ -61,11 +61,10 @@ const AudioClipSearchResults = observer(() => {
                             {clip.text}
                           </p>
                           <div className="flex flex-wrap gap-3 items-center">
-                            <span className="text-base">
-                              {clip.filename} 
-                            </span>
+                            <span className="text-base">{clip.filename}</span>
                             <span className="text-[#9B9B9B] text-xs">
-                              {formatTimeSecond(clip.start)} - {formatTimeSecond(clip.end)}
+                              {formatTimeSecond(clip.start)} -{" "}
+                              {formatTimeSecond(clip.end)}
                             </span>
                             <span className="text-[#9B9B9B] text-xs ml-1">
                               {`${clip.score}% match`}

@@ -323,7 +323,9 @@ const VideoDetails = observer(() => {
                                       alt={item?.value || "video_search"}
                                       className="min-w-[104px] max-h-[74px] rounded-md"
                                     />
-                                    <p className="text-white text-base">{item?.text ? `"${item.text}"` : ""}</p>
+                                    <p className="text-white text-base">
+                                      {item?.text ? `"${item.text}"` : ""}
+                                    </p>
                                   </div>
                                   <span className="text-white underline text-base">
                                     {formatTimeSecond(item?.start)}

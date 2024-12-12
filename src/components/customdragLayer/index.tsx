@@ -7,14 +7,14 @@ const CustomDragLayer: React.FC = () => {
     item: monitor.getItem(),
     currentOffset: monitor.getSourceClientOffset(),
   }));
-  
+
   if (!isDragging || !item || !currentOffset) return null;
 
   const { x, y } = currentOffset;
 
   return (
     <div
-    style={{
+      style={{
         position: "fixed",
         pointerEvents: "none",
         top: 0,
@@ -24,7 +24,7 @@ const CustomDragLayer: React.FC = () => {
       }}
     >
       <div className="flex items-center justify-center px-2 py-2 bg-black text-white rounded-md shadow-lg border border-[#727272]">
-        {item.ids.length} Item{item.ids.length > 1 ? "s" : ""} selected
+        {item?.ids?.length} Item{item?.ids?.length > 1 ? "s" : ""} selected
       </div>
     </div>
   );

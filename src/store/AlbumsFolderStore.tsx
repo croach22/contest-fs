@@ -11,6 +11,7 @@ import getAlbum, {
   createAlbum,
   deleteAlbum,
   getSelectedFolderDetails,
+  mergeAlbumFolder,
   updateAlbum,
 } from "@/app/api/services/album";
 
@@ -277,6 +278,38 @@ class AlbumsFolderStore {
       this.error = "An unexpected error occurred while moving the photo";
       console.error(
         "An unexpected error occurred while moving the photo:",
+        error,
+      );
+      onError();
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  mergeAlbum = async (
+    destinationAlbumId: number,
+    sourceAlbumId: number,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await mergeAlbumFolder(
+        destinationAlbumId,
+        sourceAlbumId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while moving the album";
+      console.error(
+        "An unexpected error occurred while moving the album:",
         error,
       );
       onError();
