@@ -17,10 +17,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/home", request.url));
   } 
 
-  if (request.nextUrl.pathname === "/" && !value) {
-    return NextResponse.redirect(new URL("/sign-in", request.url));
-  } 
-  if (request.nextUrl.pathname === "/dashboard" && !value) {
+  if (!value && request.nextUrl.pathname !== "/sign-in" && request.nextUrl.pathname !== "/sign-up") {
     return NextResponse.redirect(new URL("/sign-in", request.url));
   } 
 }

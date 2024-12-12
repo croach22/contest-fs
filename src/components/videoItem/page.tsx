@@ -98,7 +98,7 @@ const VideoItem = memo(
       };
 
       const downloadVideo = async () => {
-        if (!asset?.variants?.p720?.video_url) {
+        if (!asset?.variants?.p1080?.video_url) {
           toast({
             variant: "destructive",
             title: "Download Error",
@@ -108,7 +108,7 @@ const VideoItem = memo(
         }
         setLoading(true);
         try {
-          const videoUrl = asset?.variants?.p720?.video_url;
+          const videoUrl = asset?.variants?.p1080?.video_url;
           const response = await fetch(videoUrl);
 
           if (!response.ok) {
@@ -149,7 +149,7 @@ const VideoItem = memo(
             className={`relative max-w-[212px] max-h-[150px] h-[150px] w-full rounded-t-md`}
           >
             {asset.id && (
-              <div className="absolute right-0 top-2">
+              <div className="absolute right-0 top-2 z-10">
                 <DropdownMenu>
                   <DropdownMenuTrigger>
                     <Icon
@@ -224,28 +224,28 @@ const VideoItem = memo(
                 </DropdownMenu>
               </div>
             )}
-            <Image
-              src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
-              alt={asset.display_name ? asset.display_name : asset.filename}
-              className="w-full h-full object-cover rounded-t-md"
-              width={100}
-              height={100}
-            />
-            {asset?.id === null && albumsFolderStore.tempFileLoading && (
-              <div className="absolute inset-0 flex items-center justify-center text-white z-[9999] bg-opacity-50 bg-black">
-                <SmallLoader />
-              </div>
-            )}
-            {asset?.variants?.p240?.duration_in_ms && (
-              <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
-                {formatTime(asset?.variants?.p240?.duration_in_ms)}
-              </div>
-            )}
-            <div className="p-2 bg-[#363636] rounded-b-md text-white ">
+            <div className="h-[150px] w-full">
+              <Image
+                src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
+                alt={asset.display_name ? asset.display_name : asset.filename}
+                className="object-cover rounded-t-md"
+                fill
+                quality={100}
+              />
+              {asset?.upload_status !== "COMPLETED" && (
+                <div className="absolute inset-0 flex items-center justify-center text-white z-[9999] bg-opacity-50 bg-black">
+                  <SmallLoader />
+                </div>
+              )}
+              {asset?.variants?.p240?.duration_in_ms && (
+                <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
+                  {formatTime(asset?.variants?.p240?.duration_in_ms)}
+                </div>
+              )}
+            </div>
+            <div className="p-2 bg-[#363636] rounded-b-md text-white">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.display_name !== null && asset?.display_name !== ""
-                  ? asset?.display_name
-                  : asset.filename}
+                {asset?.display_name || asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <span>{formatDate(asset?.created_time)}</span>

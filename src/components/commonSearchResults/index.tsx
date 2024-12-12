@@ -51,12 +51,12 @@ const CommonSearchResults = observer(() => {
                   </div>
                   <Image
                     src={
-                      item?.variants?.p720?.thumbnail_url || item?.thumbnailUrl
+                      item?.variants?.p1080?.thumbnail_url || item?.thumbnailUrl
                     }
                     alt={item?.externalId}
-                    className="w-full h-full max-h-[200px] object-cover rounded-md"
-                    width={100}
-                    height={100}
+                    className="max-h-[200px] object-cover rounded-md"
+                    fill
+                    quality={100}
                   />
                   <div className="flex justify-between absolute bottom-2 w-full px-2">
                     {headerDataStore.clipVideoToggle === "video" && (
@@ -72,11 +72,19 @@ const CommonSearchResults = observer(() => {
                   </div>
                 </div>
                 <div className="pt-3 pb-2.5 px-2.5 bg-[#363636] rounded-b-md text-white">
-                  <h2 className="text-base font-semibold">{item?.filename}</h2>
+                  <h2 className="font-semibold truncate max-w-[80%] text-base mb-2">
+                    {item?.display_name ? item?.display_name : item.filename}
+                  </h2>
                   <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                     <span>{formatDate(item?.created_time)}</span>
                     <span className="mx-2">•</span>
                     <span>{formatFileSize(item?.fileSizeBytes)}</span>
+                    {headerDataStore.clipVideoToggle === "clip" && (
+                      <>
+                        <span className="mx-2">•</span>
+                        <span>{`${item?.score}% match`}</span>
+                      </>
+                    )}
                   </div>
                 </div>
               </div>

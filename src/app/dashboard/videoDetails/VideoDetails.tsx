@@ -139,7 +139,7 @@ const VideoDetails = observer(() => {
               <div className="relative w-full h-auto">
                 <ReactPlayer
                   ref={videoRef}
-                  url={videoDetailsData?.variants?.p720.video_url}
+                  url={videoDetailsData?.variants?.p1080.video_url}
                   controls={true}
                   onProgress={(progress) =>
                     setPlayedSeconds(progress.playedSeconds)
@@ -323,7 +323,7 @@ const VideoDetails = observer(() => {
                                       alt={item?.value || "video_search"}
                                       className="min-w-[104px] max-h-[74px] rounded-md"
                                     />
-                                    <p className="text-white text-base">{`"${item?.text}"`}</p>
+                                    <p className="text-white text-base">{item?.text ? `"${item.text}"` : ""}</p>
                                   </div>
                                   <span className="text-white underline text-base">
                                     {formatTimeSecond(item?.start)}
