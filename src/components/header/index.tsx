@@ -41,20 +41,25 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     }
     return "visual";
   };
-
+  // CLIP: When navigating to videoDetails, the data is rendered using the searchInput (previously searched) field and the externalId for clip rendering.
+  // VIDEO: When navigating to videoDetails, the data is rendered using the filename and the externalId.
   const videoDetailsInitialClipData = async () => {
-    videoDetailsStore.fetchVideoDetails(+videoId);
     if (!headerDataStore.searchInput.trim()) return;
     const queryType = getQueryType();
     headerDataStore.setLoading(true);
     try {
       await getSearchResults(
-        headerDataStore.searchInput,
+        headerDataStore.clipVideoToggle === "clip"
+          ? headerDataStore.searchInput
+          : videoDetailsStore.videoDetails.filename.substring(
+              0,
+              videoDetailsStore.videoDetails.filename.lastIndexOf("."),
+            ),
         queryType,
         useOrganizationId,
         1,
         25,
-        videoId ? "clip" : headerDataStore.clipVideoToggle,
+        headerDataStore.clipVideoToggle,
         headerDataStore.sortOrder,
         (res) => {
           headerDataStore.setSearchResults(res);
@@ -70,6 +75,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   };
 
   useEffect(() => {
+    if (videoId) videoDetailsStore.fetchVideoDetails(+videoId);
     if (!videoId && !headerDataStore.searchInput) return;
     videoDetailsInitialClipData();
   }, [videoId]);

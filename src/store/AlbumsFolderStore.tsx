@@ -11,7 +11,6 @@ import getAlbum, {
   createAlbum,
   deleteAlbum,
   getSelectedFolderDetails,
-  mergeAlbumFolder,
   updateAlbum,
 } from "@/app/api/services/album";
 
@@ -285,39 +284,6 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
-
-  mergeAlbum = async (
-    destinationAlbumId: number,
-    sourceAlbumId: number,
-    onSuccess: () => void,
-    onError: () => void,
-  ) => {
-    this.loading = true;
-    this.error = null;
-
-    try {
-      await mergeAlbumFolder(
-        destinationAlbumId,
-        sourceAlbumId,
-        () => {
-          onSuccess();
-        },
-        () => {
-          onError();
-        },
-      );
-    } catch (error) {
-      this.error = "An unexpected error occurred while moving the album";
-      console.error(
-        "An unexpected error occurred while moving the album:",
-        error,
-      );
-      onError();
-    } finally {
-      this.loading = false;
-    }
-  };
-
   get totalLengthCount() {
     const item = this.selectedAlbumDetails[0];
     return item?.other_albums?.length + item?.photos?.length;

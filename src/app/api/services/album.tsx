@@ -100,25 +100,4 @@ export const getSelectedFolderDetails = async (
   );
 };
 
-export const mergeAlbumFolder = async (
-  destinationAlbumId: number,
-  sourceAlbumId: number,
-  successCallback: () => void,
-  failureCallback: () => void,
-) => {
-  const moveAlbumData = {
-    destination_album_id: destinationAlbumId,
-    source_album_id: sourceAlbumId,
-  };
-
-  const url = `${API_PATHS.ALBUM}/merge`;
-  await handleProtectedApiCall(
-    url,
-    "PATCH",
-    moveAlbumData,
-    successCallback,
-    failureCallback,
-  );
-};
-
 export default getAlbum;
