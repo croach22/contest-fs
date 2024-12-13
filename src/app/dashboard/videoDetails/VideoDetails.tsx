@@ -155,7 +155,10 @@ const VideoDetails = observer(() => {
                     if (player) setVideoDuration(player.duration || 0);
                     if (!isReady) {
                       if (videoRef.current)
-                        videoRef.current.seekTo(15, "seconds");
+                        videoRef.current.seekTo(
+                          videoDetailsHeaderDataStore.clipStartTime || 0,
+                          "seconds",
+                        );
                       setIsReady(true);
                     }
                   }}

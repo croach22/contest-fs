@@ -12,12 +12,14 @@ import {
 import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
-  const handleVideoNavigation = (id: number) => {
+  const handleVideoNavigation = (id: number, startTime: number) => {
     router.push(`/dashboard/videoDetails/${id}`);
+    videoDetailsHeaderDataStore.setClipStartTime(startTime);
   };
 
   return (
@@ -39,7 +41,7 @@ const CommonSearchResults = observer(() => {
             {headerDataStore.searchResults?.results?.map((item: any) => (
               <div
                 className="max-w-[275px] w-full rounded-t-md cursor-pointer"
-                onClick={() => handleVideoNavigation(item?.fileId)}
+                onClick={() => handleVideoNavigation(item?.fileId, item?.start)}
                 key={item?.externalId}
               >
                 <div className="relative max-h-[200px] h-[200px]">

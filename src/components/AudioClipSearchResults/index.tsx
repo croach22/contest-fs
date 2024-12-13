@@ -5,11 +5,13 @@ import Loader from "../loader";
 import { useRouter } from "next/navigation";
 import { formatTimeSecond } from "@/lib/utils";
 import { Clip } from "@/interfaces/clip";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 const AudioClipSearchResults = observer(() => {
   const router = useRouter();
-  const handleVideoNavigation = (id: number) => {
+  const handleVideoNavigation = (id: number, startTime: number) => {
     router.push(`/dashboard/videoDetails/${id}`);
+    videoDetailsHeaderDataStore.setClipStartTime(startTime);
   };
 
   return (
@@ -37,7 +39,9 @@ const AudioClipSearchResults = observer(() => {
                         <div
                           key={clip.id}
                           className="bg-[#393939] max-h-[126px] text-white rounded-lg flex flex-col md:flex-row items-center p-4 cursor-pointer"
-                          onClick={() => handleVideoNavigation(clip?.fileId)}
+                          onClick={() =>
+                            handleVideoNavigation(clip?.fileId, clip?.start)
+                          }
                         >
                           {clip?.thumbnailUrl ? (
                             <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4">
