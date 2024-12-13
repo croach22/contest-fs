@@ -32,6 +32,7 @@ const VideoDetails = observer(() => {
   const [currentTime, setCurrentTime] = useState(0);
   const params = useParams<{ videoId: string }>();
   const videoRef = useRef<ReactPlayer | null>(null);
+  const [isReady, setIsReady] = React.useState(false);
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);
@@ -152,6 +153,11 @@ const VideoDetails = observer(() => {
                   onReady={() => {
                     const player = videoRef.current?.getInternalPlayer();
                     if (player) setVideoDuration(player.duration || 0);
+                    if (!isReady) {
+                      if (videoRef.current)
+                        videoRef.current.seekTo(15, "seconds");
+                      setIsReady(true);
+                    }
                   }}
                   className="!w-full !h-full !md:w-[680px] !md:h-[380px]"
                 />
