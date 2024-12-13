@@ -326,7 +326,7 @@ const VideoDetails = observer(() => {
                                 >
                                   <div className="flex gap-3 min-w-[104px] min-h-[74px]">
                                     <Image
-                                      src={item?.thumbnailUrl}
+                                      src={item?.thumbnailUrl || ""}
                                       width={100}
                                       height={100}
                                       alt={item?.value || "video_search"}

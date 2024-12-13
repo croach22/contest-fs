@@ -13,6 +13,7 @@ import { getSearchResults } from "@/app/api/services/search";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
+import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const { videoId } = useParams<{ videoId: string }>();
@@ -41,10 +42,42 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     return "visual";
   };
 
+  const videoDetailsInitialClipData = async () => {
+    videoDetailsStore.fetchVideoDetails(+videoId);
+    if (!headerDataStore.searchInput.trim()) return;
+    const queryType = getQueryType();
+    headerDataStore.setLoading(true);
+    try {
+      await getSearchResults(
+        headerDataStore.searchInput,
+        queryType,
+        useOrganizationId,
+        1,
+        25,
+        videoId ? "clip" : headerDataStore.clipVideoToggle,
+        headerDataStore.sortOrder,
+        (res) => {
+          headerDataStore.setSearchResults(res);
+        },
+        () => {},
+        videoId && videoDetailsHeaderDataStore.externalId,
+      );
+    } catch (err) {
+      console.error("Error fetching search results:", err);
+    } finally {
+      headerDataStore.setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!videoId && !headerDataStore.searchInput) return;
+    videoDetailsInitialClipData();
+  }, [videoId]);
+
   const fetchSearchResults = async () => {
     if (
       !headerDataStore.searchInput.trim() &&
-      !videoDetailsHeaderDataStore.videoDetailsSearchInputValue
+      !videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()
     )
       return;
     const queryType = getQueryType();
