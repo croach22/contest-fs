@@ -8,12 +8,12 @@ import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { Album } from "@/types/album";
-import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
-const MIN_FILE_DURATION = 4;
-const MAX_FILE_DURATION = 2 * 60 * 60;
+const MIN_FILE_DURATION_SECONDS = 4;
+const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60;
 
 const ALLOWED_CONTENT_TYPES = [
   "video/mp4",
@@ -186,19 +186,19 @@ const FileUploader: React.FC = observer(() => {
         const videoDuration = Math.floor(videoElement.duration)
         if (!Number.isNaN(videoDuration)) {
           if (
-            videoDuration > MAX_FILE_DURATION ||
-            videoDuration < MIN_FILE_DURATION ||
+            videoDuration > MAX_FILE_DURATION_SECONDS ||
+            videoDuration < MIN_FILE_DURATION_SECONDS ||
             file.size > MAX_FILE_SIZE
           ) {
             status = FILE_UPLOAD_STATUS.CANCELLED;
-            if (videoDuration > MAX_FILE_DURATION) {
-              errorMessage = `File duration is not greater than ${MAX_FILE_DURATION / (60 * 60)} Hours`;
+            if (videoDuration > MAX_FILE_DURATION_SECONDS) {
+              errorMessage = `File duration cannot be greater than ${MAX_FILE_DURATION_SECONDS / (60 * 60)} Hours`;
             }
-            if (videoDuration < MIN_FILE_DURATION) {
-              errorMessage = `File duration should be greater than ${MIN_FILE_DURATION} seconds`;
+            if (videoDuration < MIN_FILE_DURATION_SECONDS) {
+              errorMessage = `File duration must be greater than ${MIN_FILE_DURATION_SECONDS} seconds`;
             }
             if (file.size > MAX_FILE_SIZE) {
-              errorMessage = `File size should not be greater than ${MAX_FILE_SIZE}`;
+              errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
             }
           }
         }
