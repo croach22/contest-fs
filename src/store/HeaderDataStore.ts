@@ -38,7 +38,7 @@ class HeaderDataStore {
 
   get clipsFoundText() {
     const count = this.searchResults?.results?.length || 0;
-    return `${count} clips Found`;
+    return `${count} ${this.clipVideoToggle === "clip" ? "clip" : "video"}${count > 1 ? "s" : ""} found`;
   }
 }
 
