@@ -284,7 +284,6 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
-
   get totalLengthCount() {
     const item = this.selectedAlbumDetails[0];
     return item?.other_albums?.length + item?.photos?.length;

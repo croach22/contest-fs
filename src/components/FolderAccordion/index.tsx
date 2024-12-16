@@ -75,7 +75,11 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   }, [dropRef]);
 
   return (
-    <Accordion type="multiple" className="w-full">
+    <Accordion
+      type="multiple"
+      className="w-full"
+      defaultValue={[String(folder.id)]}
+    >
       <AccordionItem
         value={String(folder.id)}
         className="w-full"

@@ -40,6 +40,7 @@ const VideoItem = memo(
   React.forwardRef<HTMLDivElement, VideoItemProps>(
     ({ asset, selectedIds, handleClick }, ref) => {
       const [loading, setLoading] = useState(false);
+      const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const isSelected = selectedIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
@@ -136,6 +137,12 @@ const VideoItem = memo(
           setLoading(false);
         }
       };
+
+      const handleContextMenu = (e: React.MouseEvent) => {
+        e.preventDefault();
+        setContextMenuOpen(true);
+      };
+
       return (
         <div
           className={`relative max-w-[212px] h-[207px] max-h-[207px] shadow-xl ${isSelected ? "opacity-60 rounded-md" : ""}  ${
@@ -144,13 +151,17 @@ const VideoItem = memo(
           onClick={handleClick}
           onDoubleClick={handleNavigate}
           ref={mergedRef}
+          onContextMenu={handleContextMenu}
         >
           <div
             className={`relative max-w-[212px] max-h-[150px] h-[150px] w-full rounded-t-md`}
           >
             {asset.id && (
               <div className="absolute right-0 top-2 z-10">
-                <DropdownMenu>
+                <DropdownMenu
+                  open={contextMenuOpen}
+                  onOpenChange={setContextMenuOpen}
+                >
                   <DropdownMenuTrigger>
                     <Icon
                       icon="entypo:dots-three-vertical"

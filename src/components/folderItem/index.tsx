@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import React, { useState, useRef, useEffect } from "react";
 import { useDrop } from "react-dnd";
 import { Icon } from "@iconify/react";
 import { FolderMoveIdProps } from "@/types/folder";
@@ -20,20 +22,20 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import CustomDragLayer from "../customdragLayer";
-import React, { useEffect, useRef } from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import FileFolderActionModal from "../fileFolderActionModal";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   const { toast } = useToast();
   const { session } = useSession();
+  const [contextMenuOpen, setContextMenuOpen] = useState(false);
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
   const userOrganizationId = OrganizationDetails.id;
+
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "video",
     drop: (item: FolderMoveIdProps) => {
@@ -73,19 +75,22 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   }, [dropRef]);
 
   const { name, id } = folder;
-  const handleSelectId = () => {
-    albumsFolderStore.setSelectedFolderId(folder.id);
+
+  const handleContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setContextMenuOpen(true);
   };
 
   return (
     <div
-      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""}  `}
+      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""}`}
       onDoubleClick={() => {
-        albumsFolderStore.setSelectedAlbumId(folder.id);
-        albumsFolderStore.setSelectedFolderId(folder.id);
+        albumsFolderStore.setSelectedAlbumId(id);
+        albumsFolderStore.setSelectedFolderId(id);
         albumsFolderStore.setSelectedFolderName(name);
       }}
-      ref={ref} // Attach the ref here
+      onContextMenu={handleContextMenu}
+      ref={ref}
     >
       <CustomDragLayer />
       <div className="flex gap-2 items-center cursor-pointer w-full">
@@ -97,8 +102,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           {name}
         </div>
       </div>
-      <DropdownMenu>
-        <DropdownMenuTrigger onClick={handleSelectId}>
+      <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
+        <DropdownMenuTrigger asChild>
           <Icon
             icon="entypo:dots-three-vertical"
             className="flex-shrink-0 cursor-pointer text-white text-base"
@@ -108,8 +113,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           <DropdownMenuItem
             className="flex items-center gap-2 px-3 py-2 rounded-md"
             onClick={() => {
-              albumsFolderStore.setSelectedAlbumId(folder.id);
-              albumsFolderStore.setSelectedFolderId(folder.id);
+              albumsFolderStore.setSelectedAlbumId(folder);
+              albumsFolderStore.setSelectedFolderId(folder);
               albumsFolderStore.setSelectedFolderName(name);
             }}
           >
@@ -120,7 +125,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <FileFolderActionModal folderId={folder.id} isRenameFolder />
+            <FileFolderActionModal folderId={id} isRenameFolder />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>
@@ -135,7 +140,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
                   </DialogTitle>
                 </DialogHeader>
                 <p className="mb-2 text-white">
-                  Are you sure you want to delete this folder ? This action
+                  Are you sure you want to delete this folder? This action
                   cannot be undone.
                 </p>
                 <div className="flex justify-end gap-2">

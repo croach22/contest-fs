@@ -13,6 +13,7 @@ import { getSearchResults } from "@/app/api/services/search";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
+import { videoDetailsStore } from "@/store/VideoDetailsStore";
 
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const { videoId } = useParams<{ videoId: string }>();
@@ -40,11 +41,49 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
     }
     return "visual";
   };
+  // CLIP: When navigating to videoDetails, the data is rendered using the searchInput (previously searched) field and the externalId for clip rendering.
+  // VIDEO: When navigating to videoDetails, the data is rendered using the filename and the externalId.
+  const videoDetailsInitialClipData = async () => {
+    if (!headerDataStore.searchInput.trim()) return;
+    const queryType = getQueryType();
+    headerDataStore.setLoading(true);
+    try {
+      await getSearchResults(
+        headerDataStore.clipVideoToggle === "clip"
+          ? headerDataStore.searchInput
+          : videoDetailsStore.videoDetails.filename.substring(
+              0,
+              videoDetailsStore.videoDetails.filename.lastIndexOf("."),
+            ),
+        queryType,
+        useOrganizationId,
+        1,
+        25,
+        headerDataStore.clipVideoToggle,
+        headerDataStore.sortOrder,
+        (res) => {
+          headerDataStore.setSearchResults(res);
+        },
+        () => {},
+        videoId && videoDetailsHeaderDataStore.externalId,
+      );
+    } catch (err) {
+      console.error("Error fetching search results:", err);
+    } finally {
+      headerDataStore.setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (videoId) videoDetailsStore.fetchVideoDetails(+videoId);
+    if (!videoId && !headerDataStore.searchInput) return;
+    videoDetailsInitialClipData();
+  }, [videoId]);
 
   const fetchSearchResults = async () => {
     if (
       !headerDataStore.searchInput.trim() &&
-      !videoDetailsHeaderDataStore.videoDetailsSearchInputValue
+      !videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()
     )
       return;
     const queryType = getQueryType();

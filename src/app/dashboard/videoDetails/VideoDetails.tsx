@@ -12,7 +12,7 @@ import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
 import { highlightType, Segment, Words } from "@/types/videoItem";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -29,9 +29,13 @@ const VideoDetails = observer(() => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
+  const searchParams = useSearchParams();
   const [currentTime, setCurrentTime] = useState(0);
-  const params = useParams<{ videoId: string }>();
+  const params = useParams();
+  const startTimePoint = searchParams.get("startTime");
+
   const videoRef = useRef<ReactPlayer | null>(null);
+  const [isReady, setIsReady] = React.useState(false);
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);
@@ -152,6 +156,14 @@ const VideoDetails = observer(() => {
                   onReady={() => {
                     const player = videoRef.current?.getInternalPlayer();
                     if (player) setVideoDuration(player.duration || 0);
+                    if (!isReady) {
+                      if (videoRef.current)
+                        videoRef.current.seekTo(
+                          startTimePoint ? +startTimePoint : 0,
+                          "seconds",
+                        );
+                      setIsReady(true);
+                    }
                   }}
                   className="!w-full !h-full !md:w-[680px] !md:h-[380px]"
                 />
@@ -317,13 +329,15 @@ const VideoDetails = observer(() => {
                                 >
                                   <div className="flex gap-3 min-w-[104px] min-h-[74px]">
                                     <Image
-                                      src={item?.thumbnailUrl}
+                                      src={item?.thumbnailUrl || ""}
                                       width={100}
                                       height={100}
                                       alt={item?.value || "video_search"}
                                       className="min-w-[104px] max-h-[74px] rounded-md"
                                     />
-                                    <p className="text-white text-base">{item?.text ? `"${item.text}"` : ""}</p>
+                                    <p className="text-white text-base">
+                                      {item?.text ? `"${item.text}"` : ""}
+                                    </p>
                                   </div>
                                   <span className="text-white underline text-base">
                                     {formatTimeSecond(item?.start)}

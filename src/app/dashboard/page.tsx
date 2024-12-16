@@ -18,8 +18,6 @@ import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
 import FileFolderActionModal from "@/components/fileFolderActionModal";
 import FileUploader from "@/components/file-uploader/fileUploader";
-import { DndProvider } from "react-dnd";
-import { HTML5Backend } from "react-dnd-html5-backend";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -161,98 +159,95 @@ const OrganizationUIComponent: React.FC = observer(() => {
   };
 
   return (
-    <DndProvider backend={HTML5Backend}>
-      <div className="container mx-auto bg-black">
-        <div className="flex justify-between items-center mb-9">
-          <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-            {!albumsFolderStore.selectedAlbumId ||
-            !albumsFolderStore.selectedFolderId
-              ? albumsFolderStore?.albums?.[0]?.name
-              : albumsFolderStore.selectedFolderName}
-            <div className="text-base text-[#868686]">
-              {`${albumsFolderStore.totalLengthCount || 0} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
-            </div>
-          </h1>
-          <div className="relative flex w-max items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Icon
-                  icon="flowbite:bars-from-left-outline"
-                  className="text-3xl cursor-pointer text-white"
-                />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-40 bg-black text-white">
-                <DropdownMenuLabel>Sort By</DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuCheckboxItem
-                  onClick={() => handleSortChange("newest")}
-                  checked={state.sortOrder === "newest"}
-                >
-                  Newest to Oldest
-                </DropdownMenuCheckboxItem>
-                <DropdownMenuCheckboxItem
-                  onClick={() => handleSortChange("oldest")}
-                  checked={state.sortOrder === "oldest"}
-                >
-                  Oldest to Newest
-                </DropdownMenuCheckboxItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <FileUploader />
+    <div className="container mx-auto bg-black">
+      <div className="flex justify-between items-center mb-9">
+        <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
+          {!albumsFolderStore.selectedAlbumId ||
+          !albumsFolderStore.selectedFolderId
+            ? albumsFolderStore?.albums?.[0]?.name
+            : albumsFolderStore.selectedFolderName}
+          <div className="text-base text-[#868686]">
+            {`${albumsFolderStore.totalLengthCount || 0} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
           </div>
+        </h1>
+        <div className="relative flex w-max items-center gap-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Icon
+                icon="flowbite:bars-from-left-outline"
+                className="text-3xl cursor-pointer text-white"
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-40 bg-black text-white">
+              <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("newest")}
+                checked={state.sortOrder === "newest"}
+              >
+                Newest to Oldest
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("oldest")}
+                checked={state.sortOrder === "oldest"}
+              >
+                Oldest to Newest
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <FileUploader />
         </div>
+      </div>
 
-        {/* Folder Section */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
-          {albumsFolderStore.loading &&
-          albumsFolderStore.tempFileUploadLoading ? (
-            <div className="flex justify-center items-center col-span-full">
-              <Loader />
-            </div>
-          ) : albumsFolderStore.selectedAlbumId ? (
-            albumsFolderStore?.selectedAlbumDetails?.map((item: any) =>
-              item.other_albums.map((folder: any) => (
-                <FolderItem
-                  key={folder.id}
-                  folder={folder}
-                  handleDeleteFolder={handleDeleteFolder}
-                />
-              )),
-            )
-          ) : (
-            albumsFolderStore?.albums[0]?.other_albums?.map((folder: any) => (
+      {/* Folder Section */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
+        {albumsFolderStore.loading &&
+        albumsFolderStore.tempFileUploadLoading ? (
+          <div className="flex justify-center items-center col-span-full">
+            <Loader />
+          </div>
+        ) : albumsFolderStore.selectedAlbumId ? (
+          albumsFolderStore?.selectedAlbumDetails?.map((item: any) =>
+            item.other_albums.map((folder: any) => (
               <FolderItem
                 key={folder.id}
                 folder={folder}
                 handleDeleteFolder={handleDeleteFolder}
               />
-            ))
-          )}
-          <FileFolderActionModal isCreateFolder isBgColor />
-        </div>
-
-        {albumsFolderStore.loading &&
-        albumsFolderStore.tempFileUploadLoading ? (
-          <div className="text-center text-white text-lg">No data found.</div>
+            )),
+          )
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
-            {sortedAssets.map((asset: any, index: number) => {
-              if (asset === null) return;
-              return (
-                <VideoItem
-                  key={asset?.id}
-                  asset={asset}
-                  selectedIds={state.selectedIds}
-                  handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
-                    handleSelectItem(asset.id, index, event)
-                  }
-                />
-              );
-            })}
-          </div>
+          albumsFolderStore?.albums[0]?.other_albums?.map((folder: any) => (
+            <FolderItem
+              key={folder.id}
+              folder={folder}
+              handleDeleteFolder={handleDeleteFolder}
+            />
+          ))
         )}
+        <FileFolderActionModal isCreateFolder isBgColor />
       </div>
-    </DndProvider>
+
+      {albumsFolderStore.loading && albumsFolderStore.tempFileUploadLoading ? (
+        <div className="text-center text-white text-lg">No data found.</div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
+          {sortedAssets.map((asset: any, index: number) => {
+            if (asset === null) return;
+            return (
+              <VideoItem
+                key={asset?.id}
+                asset={asset}
+                selectedIds={state.selectedIds}
+                handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
+                  handleSelectItem(asset.id, index, event)
+                }
+              />
+            );
+          })}
+        </div>
+      )}
+    </div>
   );
 });
 
