@@ -8,10 +8,13 @@ import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { Album } from "@/types/album";
-import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
 
-const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
+const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
+const MIN_FILE_DURATION_SECONDS = 4;
+const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60;
+
 const ALLOWED_CONTENT_TYPES = [
   "video/mp4",
   "video/x-msvideo",
@@ -29,6 +32,7 @@ export type fileDetails = {
   albumDetails: Album | null | undefined;
   xhr?: XMLHttpRequest;
   timeLeft: number;
+  errorMessage?: string;
 };
 
 const FileUploader: React.FC = observer(() => {
@@ -172,14 +176,38 @@ const FileUploader: React.FC = observer(() => {
         ),
     );
     if (!isDuplicate) {
+      let status: FILE_UPLOAD_STATUS = FILE_UPLOAD_STATUS.SCHEDULED;
+      let errorMessage: string = "";
+      const videoElement = document.createElement("video");
+
+      videoElement.src = URL.createObjectURL(file);
+
+      videoElement.onloadedmetadata = async () => {
+        const videoDuration = Math.floor(videoElement.duration)
+        if (!Number.isNaN(videoDuration)) {
+          if (
+            videoDuration > MAX_FILE_DURATION_SECONDS ||
+            videoDuration < MIN_FILE_DURATION_SECONDS ||
+            file.size > MAX_FILE_SIZE
+          ) {
+            status = FILE_UPLOAD_STATUS.CANCELLED;
+            if (videoDuration > MAX_FILE_DURATION_SECONDS) {
+              errorMessage = `File duration cannot be greater than ${MAX_FILE_DURATION_SECONDS / (60 * 60)} Hours`;
+            }
+            if (videoDuration < MIN_FILE_DURATION_SECONDS) {
+              errorMessage = `File duration must be greater than ${MIN_FILE_DURATION_SECONDS} seconds`;
+            }
+            if (file.size > MAX_FILE_SIZE) {
+              errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
+            }
+          }
+        }
+
       const fileDetails: fileDetails = {
         id: uuid(),
         file,
         progress: 0,
-        status:
-          file.size < MAX_FILE_SIZE
-            ? FILE_UPLOAD_STATUS.SCHEDULED
-            : FILE_UPLOAD_STATUS.CANCELLED,
+        status,
         albumDetails:
           albumsFolderStore.selectedAlbumId !== null
             ? albumsFolderStore.selectedAlbumDetails.find(
@@ -188,6 +216,7 @@ const FileUploader: React.FC = observer(() => {
               )
             : albumsFolderStore.albums[0],
         timeLeft: 0,
+        errorMessage
       };
 
       const thumbnail = await extractThumbnail(file);
@@ -233,6 +262,8 @@ const FileUploader: React.FC = observer(() => {
         },
       );
       setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
+        URL.revokeObjectURL(videoElement.src);
+      };
     }
   };
 

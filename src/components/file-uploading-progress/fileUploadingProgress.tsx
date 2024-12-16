@@ -291,7 +291,7 @@ function FileUploadingProgress(props: PropTypes) {
                     <label className="text-xs mb-1">
                       <a href="">{fileDetails.file.name}</a>
                     </label>
-                    <div className="w-full bg-gray-200 mb-1 rounded-full h-1 dark:bg-gray-700">
+                    <div className="w-full bg-gray-200 my-3 mt-2 rounded-full h-1 dark:bg-gray-700">
                       <div
                         className={`${getProgressBarColor(fileDetails.status)} h-1 rounded-full`}
                         style={{
@@ -303,7 +303,7 @@ function FileUploadingProgress(props: PropTypes) {
                       <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
                         {fileDetails.file.name.split(".").pop()}
                       </span>
-                      <span className="text-[10px] text-[#bbb5ae] flex flex-1">
+                      <span className="text-[10px] text-[#bbb5ae] flex flex-1 items-center">
                         {fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
                           ? "Uploaded "
                           : [
@@ -316,6 +316,24 @@ function FileUploadingProgress(props: PropTypes) {
                         <a href="#" className="underline ml-2">
                           {fileDetails?.albumDetails?.name}
                         </a>
+                        {
+                          fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED && fileDetails.errorMessage ? 
+                          <div className="relative group inline-block">
+                          <svg
+                            className="w-3 h-3 fill-current text-white"
+                            xmlns="http://www.w3.org/2000/svg"
+                            x="0px"
+                            y="0px"
+                            viewBox="0 0 50 50"
+                          >
+                            <path d="M 25 2 C 12.309295 2 2 12.309295 2 25 C 2 37.690705 12.309295 48 25 48 C 37.690705 48 48 37.690705 48 25 C 48 12.309295 37.690705 2 25 2 z M 25 4 C 36.609824 4 46 13.390176 46 25 C 46 36.609824 36.609824 46 25 46 C 13.390176 46 4 36.609824 4 25 C 4 13.390176 13.390176 4 25 4 z M 25 11 A 3 3 0 0 0 22 14 A 3 3 0 0 0 25 17 A 3 3 0 0 0 28 14 A 3 3 0 0 0 25 11 z M 21 21 L 21 23 L 22 23 L 23 23 L 23 36 L 22 36 L 21 36 L 21 38 L 22 38 L 23 38 L 27 38 L 28 38 L 29 38 L 29 36 L 28 36 L 27 36 L 27 21 L 26 21 L 22 21 L 21 21 z"></path>
+                          </svg>
+                          <span className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden w-max whitespace-nowrap rounded bg-red-300 px-3 py-1 text-sm text-gray-900 opacity-0 group-hover:block group-hover:opacity-100">
+                            {fileDetails.errorMessage}
+                          </span>
+                        </div> : null
+                        }
+
                         {fileDetails.timeLeft > 0 &&
                         fileDetails.status ===
                           FILE_UPLOAD_STATUS.IN_PROGRESS ? (

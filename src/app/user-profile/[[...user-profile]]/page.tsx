@@ -9,7 +9,7 @@ const UserProfilePage = () => {
     <div className="flex justify-center flex-col auth-backGround p-10">
       <button
         className="flex items-center space-x-1 text-white text-sm pb-4 ml-36"
-        onClick={() => router.back()}
+        onClick={() => router.push("/dashboard")}
       >
         <Icon
           icon="ic:round-chevron-left"
