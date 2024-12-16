@@ -85,8 +85,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
     <div
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""}`}
       onDoubleClick={() => {
-        albumsFolderStore.setSelectedAlbumId(folder.id);
-        albumsFolderStore.setSelectedFolderId(folder.id);
+        albumsFolderStore.setSelectedAlbumId(id);
+        albumsFolderStore.setSelectedFolderId(id);
         albumsFolderStore.setSelectedFolderName(name);
       }}
       onContextMenu={handleContextMenu}
@@ -113,8 +113,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           <DropdownMenuItem
             className="flex items-center gap-2 px-3 py-2 rounded-md"
             onClick={() => {
-              albumsFolderStore.setSelectedAlbumId(folder.id);
-              albumsFolderStore.setSelectedFolderId(folder.id);
+              albumsFolderStore.setSelectedAlbumId(folder);
+              albumsFolderStore.setSelectedFolderId(folder);
               albumsFolderStore.setSelectedFolderName(name);
             }}
           >
@@ -125,7 +125,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <FileFolderActionModal folderId={folder.id} isRenameFolder />
+            <FileFolderActionModal folderId={id} isRenameFolder />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>

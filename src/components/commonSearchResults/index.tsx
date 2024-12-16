@@ -12,14 +12,12 @@ import {
 import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
-import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
   const handleVideoNavigation = (id: number, startTime: number) => {
-    router.push(`/dashboard/videoDetails/${id}`);
-    videoDetailsHeaderDataStore.setClipStartTime(startTime);
+    router.push(`/dashboard/videoDetails/${id}?startTime=${startTime}`);
   };
 
   return (

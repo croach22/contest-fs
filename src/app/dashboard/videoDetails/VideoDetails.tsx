@@ -12,7 +12,7 @@ import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
 import { highlightType, Segment, Words } from "@/types/videoItem";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -29,8 +29,11 @@ const VideoDetails = observer(() => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
+  const searchParams = useSearchParams();
   const [currentTime, setCurrentTime] = useState(0);
-  const params = useParams<{ videoId: string }>();
+  const params = useParams();
+  const startTimePoint = searchParams.get("startTime");
+
   const videoRef = useRef<ReactPlayer | null>(null);
   const [isReady, setIsReady] = React.useState(false);
 
@@ -156,7 +159,7 @@ const VideoDetails = observer(() => {
                     if (!isReady) {
                       if (videoRef.current)
                         videoRef.current.seekTo(
-                          videoDetailsHeaderDataStore.clipStartTime || 0,
+                          startTimePoint ? +startTimePoint : 0,
                           "seconds",
                         );
                       setIsReady(true);
