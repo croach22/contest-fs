@@ -165,7 +165,9 @@ const OrganizationUIComponent: React.FC = observer(() => {
           {!albumsFolderStore.selectedAlbumId ||
           !albumsFolderStore.selectedFolderId
             ? albumsFolderStore?.albums?.[0]?.name
-            : albumsFolderStore.selectedFolderName}
+            : albumsFolderStore.selectedFolderName.length > 20
+              ? `${albumsFolderStore.selectedFolderName.slice(0, 20)}...`
+              : albumsFolderStore.selectedFolderName}
           <div className="text-base text-[#868686]">
             {`${albumsFolderStore.totalLengthCount || 0} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
           </div>
