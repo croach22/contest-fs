@@ -10,5 +10,6 @@ export interface FolderAccordionProps {
 }
 
 export interface FolderMoveIdProps {
-  ids: number[];
+  videos: number[];
+  folders: number[];
 }

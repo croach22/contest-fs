@@ -32,22 +32,26 @@ import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore
 
 interface VideoItemProps {
   asset: VideoDetails;
-  selectedIds: any;
+  selectedFileIds: any;
   handleClick: any;
+  selectedFolderIds: any;
 }
 
 const VideoItem = memo(
   React.forwardRef<HTMLDivElement, VideoItemProps>(
-    ({ asset, selectedIds, handleClick }, ref) => {
+    ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
-      const isSelected = selectedIds.includes(asset?.id);
+      const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
       const [{ isDragging }, dragRef, preview] = useDrag({
-        type: "video",
+        type: "fileFolderItem",
         item: {
-          ids: selectedIds.includes(asset?.id) ? selectedIds : [asset?.id],
+          videos: selectedFileIds.includes(asset?.id)
+            ? selectedFileIds
+            : [asset?.id],
+          folders: selectedFolderIds,
         },
         collect: (monitor) => ({
           isDragging: monitor.isDragging(),

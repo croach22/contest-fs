@@ -9,8 +9,6 @@ import { Icon } from "@iconify/react";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { Folder, FolderMoveIdProps } from "@/types/folder";
 import { useDrop } from "react-dnd";
-import { movePhotoData } from "@/app/api/services/photo";
-import CustomDragLayer from "../customdragLayer";
 import { useToast } from "@/hooks/use-toast";
 import React from "react";
 import { useSession } from "@clerk/nextjs";
@@ -36,12 +34,13 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   const userOrganizationId = OrganizationDetails.id;
 
   const [{ isOver, canDrop }, dropRef] = useDrop({
-    accept: "video",
+    accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps) => {
-      movePhotoData(
+      albumsFolderStore.movePhoto(
         userOrganizationId,
         folder.id,
-        item.ids,
+        item.folders,
+        item.videos,
         () => {
           toast({
             title: "Success",
@@ -85,7 +84,6 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
         className="w-full"
         ref={accordionItemRef}
       >
-        <CustomDragLayer />
         <AccordionTrigger
           className={`flex items-center justify-between cursor-pointer ${
             nested ? "ml-0" : "mb-0"

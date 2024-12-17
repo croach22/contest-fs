@@ -1,16 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { makeAutoObservable } from "mobx";
-import {
-  deletePhotho,
-  movePhotoData,
-  updatePhoto,
-} from "@/app/api/services/photo";
+import { deletePhotho, updatePhoto } from "@/app/api/services/photo";
 import { UpdatePhotoAlbum } from "@/types/videoItem";
 import { Album, CreateAlbum } from "@/types/album";
 import getAlbum, {
   createAlbum,
   deleteAlbum,
   getSelectedFolderDetails,
+  moveAlbum,
   updateAlbum,
 } from "@/app/api/services/album";
 
@@ -254,6 +251,7 @@ class AlbumsFolderStore {
   movePhoto = async (
     organizationId: string | undefined,
     albumId: number,
+    albumIds: number[] | undefined,
     photoId: number[],
     onSuccess: () => void,
     onError: () => void,
@@ -262,9 +260,10 @@ class AlbumsFolderStore {
     this.error = null;
 
     try {
-      await movePhotoData(
+      await moveAlbum(
         organizationId,
         albumId,
+        albumIds,
         photoId,
         () => {
           onSuccess();
@@ -284,6 +283,7 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
+
   get totalLengthCount() {
     const item = this.selectedAlbumDetails[0];
     return item?.other_albums?.length + item?.photos?.length;
