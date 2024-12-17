@@ -35,31 +35,32 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
 
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
-    drop: (item: FolderMoveIdProps) => {
-      albumsFolderStore.movePhoto(
-        userOrganizationId,
-        folder.id,
-        item.folders,
-        item.videos,
-        () => {
-          toast({
-            title: "Success",
-            description: "The file has been successfully moved.",
-          });
-          if (albumsFolderStore.selectedAlbumId) {
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId,
-            );
-          }
-        },
-        () => {},
-      );
+    drop: (item: FolderMoveIdProps, monitor) => {
+      if (!monitor.isOver({ shallow: true }))
+        albumsFolderStore.movePhoto(
+          userOrganizationId,
+          folder.id,
+          item.folders,
+          item.videos,
+          () => {
+            toast({
+              title: "Success",
+              description: "The file has been successfully moved.",
+            });
+            if (albumsFolderStore.selectedAlbumId) {
+              albumsFolderStore.fetchSelectedFolderDetails(
+                albumsFolderStore.selectedAlbumId,
+              );
+            }
+          },
+          () => {},
+        );
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
     },
     collect: (monitor) => ({
-      isOver: monitor.isOver(),
+      isOver: monitor.isOver({ shallow: true }),
       canDrop: monitor.canDrop(),
     }),
   });

@@ -55,7 +55,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     if (albumsFolderStore?.albums) {
-      albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
       albumsFolderStore.fetchSelectedFolderDetails(
         albumsFolderStore.selectedAlbumId,
       );

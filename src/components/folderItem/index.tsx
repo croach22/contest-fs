@@ -44,7 +44,9 @@ const FolderItem = ({
     type: "fileFolderItem",
     item: {
       videos: selectedFileIds,
-      folders: selectedFolderIds,
+      folders: selectedFolderIds.includes(folder.id)
+        ? selectedFolderIds
+        : [folder.id],
     },
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
