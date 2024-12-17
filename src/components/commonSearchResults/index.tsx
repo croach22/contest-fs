@@ -17,7 +17,9 @@ const CommonSearchResults = observer(() => {
   const router = useRouter();
 
   const handleVideoNavigation = (id: number, startTime: number) => {
-    router.push(`/dashboard/videoDetails/${id}?startTime=${startTime}`);
+    router.push(
+      `/dashboard/videoDetails/${id}?startTime=${startTime ? startTime : 0}`,
+    );
   };
 
   return (
