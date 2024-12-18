@@ -5,8 +5,6 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { useStore } from "@/context/StoreContext";
-import { createUser } from "../api/services/user";
-import { LoginType } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 
 const Home = observer(() => {
@@ -30,59 +28,32 @@ const Home = observer(() => {
     }
   };
 
-  // Create user handler
-  const handleCreateUser = async () => {
+  // Fetches user data
+  const handleFetchUser = async () => {
     if (!user?.id || !user.firstName || !authToken) {
       console.warn("User data or token is missing. Retrying token fetch...");
       await fetchAccessToken();
       return;
     }
-
-    if (UserStore.isFrom === LoginType.signUp) {
-      const userdata = {
-        first_name: user.firstName,
-        last_name: user.lastName,
-        email: user.emailAddresses[0]?.emailAddress || "",
-        phone_number: user.phoneNumbers[0]?.phoneNumber || "",
-        external_id: user.id,
-      };
-
-      createUser(
-        userdata,
-        async () => {
-          await UserStore.setIsFrom(LoginType.default);
-          await UserStore.fetchUser(
-            () => {
-              redirectToNextScreen();
-            },
-            () => {},
-          );
-        },
+    if (!UserStore.user) {
+      await UserStore.fetchUser(
         () => {
-          UserStore.setIsFrom(LoginType.default);
+          redirectToNextScreen();
         },
+        () => {},
+      );
+    } else if (
+      user?.organizationMemberships &&
+      user?.organizationMemberships.length > 0
+    ) {
+      await UserStore.fetchUser(
+        () => {
+          router.push("/dashboard");
+        },
+        () => {},
       );
     } else {
-      if (!UserStore.user) {
-        await UserStore.fetchUser(
-          () => {
-            redirectToNextScreen();
-          },
-          () => {},
-        );
-      } else if (
-        user?.organizationMemberships &&
-        user?.organizationMemberships.length > 0
-      ) {
-        await UserStore.fetchUser(
-          () => {
-            router.push("/dashboard");
-          },
-          () => {},
-        );
-      } else {
-        redirectToNextScreen();
-      }
+      redirectToNextScreen();
     }
   };
 
@@ -91,9 +62,8 @@ const Home = observer(() => {
     fetchAccessToken();
   }, []);
 
-  // Attempt user creation when user changes
   useEffect(() => {
-    handleCreateUser();
+    handleFetchUser();
   }, [user, authToken]);
 
   const redirectToNextScreen = () => {
