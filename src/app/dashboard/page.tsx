@@ -52,7 +52,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     if (albumsFolderStore?.albums) {
-      albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
       albumsFolderStore.fetchSelectedFolderDetails(
         albumsFolderStore.selectedAlbumId,
       );
@@ -68,7 +67,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         () => {},
       );
     }
-  }, [UserStore.user]);
+  }, [UserStore.user, OrganizationDetails]);
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
@@ -91,7 +90,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
-  }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
+  }, [
+    albumsFolderStore.selectedAlbumId,
+    userOrganizationId,
+    OrganizationDetails,
+  ]);
 
   const getSortedAssets = () => {
     const activeAlbumId =

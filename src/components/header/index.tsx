@@ -142,7 +142,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       }
     }
     setError("");
-  }, [videoId]);
+  }, [videoId, headerDataStore.audioVisualToggle]);
 
   const handleSearch = () => {
     if (videoId) {

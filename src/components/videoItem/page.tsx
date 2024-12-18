@@ -235,7 +235,7 @@ const VideoItem = memo(
                 </DropdownMenu>
               </div>
             )}
-            <div className="h-[150px] w-full">
+            <div className="h-[150px] w-full -z-10">
               <Image
                 src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
                 alt={asset.display_name ? asset.display_name : asset.filename}
@@ -244,7 +244,7 @@ const VideoItem = memo(
                 quality={100}
               />
               {asset?.upload_status !== "COMPLETED" && (
-                <div className="absolute inset-0 flex items-center justify-center text-white z-[9999] bg-opacity-50 bg-black">
+                <div className="absolute inset-0 flex items-center justify-center text-white z-[10] bg-opacity-50 bg-black">
                   <SmallLoader />
                 </div>
               )}
