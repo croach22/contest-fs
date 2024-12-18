@@ -1,9 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useRef, useEffect } from "react";
-import { useDrop } from "react-dnd";
+import { useDrag, useDrop } from "react-dnd";
 import { Icon } from "@iconify/react";
-import { FolderMoveIdProps } from "@/types/folder";
-import { movePhotoData } from "@/app/api/services/photo";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -21,12 +19,18 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import CustomDragLayer from "../customdragLayer";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import FileFolderActionModal from "../fileFolderActionModal";
+import { FolderMoveIdProps } from "@/types/folder";
 
-const FolderItem = ({ folder, handleDeleteFolder }: any) => {
+const FolderItem = ({
+  folder,
+  handleDeleteFolder,
+  handleSelectFolder,
+  selectedFolderIds,
+  selectedFileIds,
+}: any) => {
   const { toast } = useToast();
   const { session } = useSession();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
@@ -36,13 +40,27 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   );
   const userOrganizationId = OrganizationDetails.id;
 
+  const [{ isDragging }, dragRef, preview] = useDrag({
+    type: "fileFolderItem",
+    item: {
+      videos: selectedFileIds,
+      folders: selectedFolderIds.includes(folder.id)
+        ? selectedFolderIds
+        : [folder.id],
+    },
+    collect: (monitor) => ({
+      isDragging: monitor.isDragging(),
+    }),
+  });
+
   const [{ isOver, canDrop }, dropRef] = useDrop({
-    accept: "video",
+    accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps) => {
-      movePhotoData(
+      albumsFolderStore.movePhoto(
         userOrganizationId,
         folder.id,
-        item.ids,
+        item.folders,
+        item.videos,
         () => {
           toast({
             title: "Success",
@@ -53,6 +71,7 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
               albumsFolderStore.selectedAlbumId,
             );
           }
+          albumsFolderStore.fetchAlbums(userOrganizationId);
         },
         () => {},
       );
@@ -71,8 +90,18 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
   useEffect(() => {
     if (ref.current) {
       dropRef(ref.current);
+      dragRef(ref.current);
     }
-  }, [dropRef]);
+  }, [dropRef, dragRef]);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const img = new window.Image();
+      img.src =
+        "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+      preview(img, { captureDraggingState: true });
+    }
+  }, [preview]);
 
   const { name, id } = folder;
 
@@ -83,16 +112,18 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
 
   return (
     <div
-      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""}`}
+      className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""} ${selectedFolderIds?.includes(id) ? "opacity-50" : ""} ${
+        isDragging ? "opacity-50" : ""
+      }`}
       onDoubleClick={() => {
         albumsFolderStore.setSelectedAlbumId(id);
         albumsFolderStore.setSelectedFolderId(id);
         albumsFolderStore.setSelectedFolderName(name);
       }}
+      onClick={handleSelectFolder}
       onContextMenu={handleContextMenu}
       ref={ref}
     >
-      <CustomDragLayer />
       <div className="flex gap-2 items-center cursor-pointer w-full">
         <Icon
           icon="material-symbols:folder-outline"
@@ -113,8 +144,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           <DropdownMenuItem
             className="flex items-center gap-2 px-3 py-2 rounded-md"
             onClick={() => {
-              albumsFolderStore.setSelectedAlbumId(folder);
-              albumsFolderStore.setSelectedFolderId(folder);
+              albumsFolderStore.setSelectedAlbumId(id);
+              albumsFolderStore.setSelectedFolderId(id);
               albumsFolderStore.setSelectedFolderName(name);
             }}
           >

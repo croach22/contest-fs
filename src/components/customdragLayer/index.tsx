@@ -11,6 +11,7 @@ const CustomDragLayer: React.FC = () => {
   if (!isDragging || !item || !currentOffset) return null;
 
   const { x, y } = currentOffset;
+  const totalDraggedItemsLength = item?.videos?.length + item?.folders.length;
 
   return (
     <div
@@ -24,7 +25,8 @@ const CustomDragLayer: React.FC = () => {
       }}
     >
       <div className="flex items-center justify-center px-2 py-2 bg-black text-white rounded-md shadow-lg border border-[#727272]">
-        {item?.ids?.length} Item{item?.ids?.length > 1 ? "s" : ""} selected
+        {totalDraggedItemsLength} Item
+        {totalDraggedItemsLength > 1 ? "s" : ""} selected
       </div>
     </div>
   );

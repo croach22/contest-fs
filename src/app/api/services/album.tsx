@@ -65,19 +65,21 @@ export const updateAlbum = async (
 export const moveAlbum = async (
   organizationId: string | undefined,
   albumId: number,
-  photoId: number,
+  albumIds: number[] | undefined,
+  photoIds: number[],
   successCallback: () => void,
   failureCallback: () => void,
 ) => {
   const moveAlbumData = {
     organization_id: organizationId,
-    album_id: albumId,
-    photo_id: photoId,
+    destination_album_id: albumId,
+    photo_ids: photoIds,
+    album_ids: albumIds,
   };
-  const url = `${API_PATHS.PHOTO}/${encodeURIComponent(photoId)}`;
+  const url = `${API_PATHS.ALBUM}`;
   await handleProtectedApiCall(
     url,
-    "PATCH",
+    "PUT",
     moveAlbumData,
     successCallback,
     failureCallback,

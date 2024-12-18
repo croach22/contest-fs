@@ -9,8 +9,6 @@ import { Icon } from "@iconify/react";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { Folder, FolderMoveIdProps } from "@/types/folder";
 import { useDrop } from "react-dnd";
-import { movePhotoData } from "@/app/api/services/photo";
-import CustomDragLayer from "../customdragLayer";
 import { useToast } from "@/hooks/use-toast";
 import React from "react";
 import { useSession } from "@clerk/nextjs";
@@ -36,31 +34,33 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   const userOrganizationId = OrganizationDetails.id;
 
   const [{ isOver, canDrop }, dropRef] = useDrop({
-    accept: "video",
-    drop: (item: FolderMoveIdProps) => {
-      movePhotoData(
-        userOrganizationId,
-        folder.id,
-        item.ids,
-        () => {
-          toast({
-            title: "Success",
-            description: "The file has been successfully moved.",
-          });
-          if (albumsFolderStore.selectedAlbumId) {
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId,
-            );
-          }
-        },
-        () => {},
-      );
+    accept: "fileFolderItem",
+    drop: (item: FolderMoveIdProps, monitor) => {
+      if (!monitor.isOver({ shallow: true }))
+        albumsFolderStore.movePhoto(
+          userOrganizationId,
+          folder.id,
+          item.folders,
+          item.videos,
+          () => {
+            toast({
+              title: "Success",
+              description: "The file has been successfully moved.",
+            });
+            if (albumsFolderStore.selectedAlbumId) {
+              albumsFolderStore.fetchSelectedFolderDetails(
+                albumsFolderStore.selectedAlbumId,
+              );
+            }
+          },
+          () => {},
+        );
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
     },
     collect: (monitor) => ({
-      isOver: monitor.isOver(),
+      isOver: monitor.isOver({ shallow: true }),
       canDrop: monitor.canDrop(),
     }),
   });
@@ -85,7 +85,6 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
         className="w-full"
         ref={accordionItemRef}
       >
-        <CustomDragLayer />
         <AccordionTrigger
           className={`flex items-center justify-between cursor-pointer ${
             nested ? "ml-0" : "mb-0"
