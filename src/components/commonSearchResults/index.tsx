@@ -16,10 +16,11 @@ import { observer } from "mobx-react-lite";
 const CommonSearchResults = observer(() => {
   const router = useRouter();
 
-  const handleVideoNavigation = (id: number, startTime: number) => {
-    router.push(
-      `/dashboard/videoDetails/${id}?startTime=${startTime ? startTime : 0}`,
-    );
+  const handleVideoNavigation = (id: number, startTime?: number) => {
+    const url = startTime
+      ? `/dashboard/videoDetails/${id}?startTime=${startTime}`
+      : `/dashboard/videoDetails/${id}`;
+    router.push(url);
   };
 
   return (
