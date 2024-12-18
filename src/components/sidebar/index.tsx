@@ -148,6 +148,10 @@ export const Sidebar = observer(() => {
                   <Button
                     className="bg-white text-black rounded-md py-2 hover:bg-white"
                     variant="ghost"
+                    onClick={() => {
+                      //for reset data after logging out
+                      albumsFolderStore.resetData();
+                    }}
                   >
                     Logout
                   </Button>

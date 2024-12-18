@@ -1,38 +1,19 @@
 "use client";
 import Loader from "@/components/loader";
 import ClikLogo from "@/components/clicklogo";
-import { useAuth, useUser } from "@clerk/nextjs";
-import { useEffect, useState } from "react";
+import { useUser } from "@clerk/nextjs";
+import { useEffect } from "react";
 import { observer } from "mobx-react-lite";
 import { useStore } from "@/context/StoreContext";
 import { useRouter } from "next/navigation";
 
 const Home = observer(() => {
   const { user } = useUser();
-  const { getToken } = useAuth();
   const { UserStore } = useStore();
-  const [authToken, setAuthToken] = useState<string | null>(null);
   const router = useRouter();
 
-  // Fetch and set the access token
-  const fetchAccessToken = async () => {
-    try {
-      const template = "ClikJWT";
-      const accessToken = await getToken({ template });
-      if (accessToken) {
-        localStorage.setItem("authToken", accessToken);
-        setAuthToken(accessToken);
-      }
-    } catch (error) {
-      console.error("Error fetching access token:", error);
-    }
-  };
-
-  // Fetches user data
   const handleFetchUser = async () => {
-    if (!user?.id || !user.firstName || !authToken) {
-      console.warn("User data or token is missing. Retrying token fetch...");
-      await fetchAccessToken();
+    if (!user?.id || !user.firstName) {
       return;
     }
     if (!UserStore.user) {
@@ -57,14 +38,9 @@ const Home = observer(() => {
     }
   };
 
-  // Fetch token on component mount
-  useEffect(() => {
-    fetchAccessToken();
-  }, []);
-
   useEffect(() => {
     handleFetchUser();
-  }, [user, authToken]);
+  }, [user]);
 
   const redirectToNextScreen = () => {
     if (

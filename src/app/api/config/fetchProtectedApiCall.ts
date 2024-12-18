@@ -1,9 +1,11 @@
-const fetchProtectedApiCall = async (  apiPath: string,
+const fetchProtectedApiCall = async (
+  apiPath: string,
   method: string,
   requestBody: Record<string, unknown>,
 ) => {
   const headers: HeadersInit = new Headers();
-  const accessToken = localStorage.getItem("authToken");
+  const getAccessToken = await fetch("/api/get-token");
+  const { token: accessToken } = await getAccessToken.json();
 
   headers.append("Content-Type", "application/json");
   if (accessToken) {

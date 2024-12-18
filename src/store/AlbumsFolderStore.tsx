@@ -283,6 +283,16 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
+  //To reset the album data when logging out.
+  resetData = () => {
+    this.albums = [];
+    this.selectedAlbumId = null;
+    this.selectedFolderId = null;
+    this.selectedFolderName = "";
+    this.selectedAlbumDetails = [];
+    this.tempFileUploadLoading = true;
+    this.tempFileLoading = false;
+  };
 
   get totalLengthCount() {
     const item = this.selectedAlbumDetails[0];

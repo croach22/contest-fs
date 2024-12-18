@@ -127,7 +127,7 @@ const FolderItem = ({
       <div className="flex gap-2 items-center cursor-pointer w-full">
         <Icon
           icon="material-symbols:folder-outline"
-          className="h-5 w-5 text-white"
+          className="min-h-5 min-w-5 text-white"
         />
         <div className="text-white text-sm truncate max-w-[3rem] sm:max-w-[6rem] md:max-w-[8rem] lg:max-w-[12rem] font-medium">
           {name}

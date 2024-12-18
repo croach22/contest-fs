@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { Input } from "../ui/input";
 import { Button } from "@/components/ui/button";
-import ClikLogo from "../clicklogo";
+import ClikLogo from "../../app/assets/images/clik-header.png";
 import { Icon } from "@iconify/react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { useParams, useRouter } from "next/navigation";
@@ -14,6 +14,7 @@ import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
+import Image from "next/image";
 
 export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const { videoId } = useParams<{ videoId: string }>();
@@ -141,7 +142,7 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
       }
     }
     setError("");
-  }, [videoId]);
+  }, [videoId, headerDataStore.audioVisualToggle]);
 
   const handleSearch = () => {
     if (videoId) {
@@ -165,14 +166,14 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   return (
     <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-black">
       <header
-        className={`container flex items-center justify-center mx-auto p-4 gap-2 ${
+        className={`container flex items-center justify-center mx-auto p-4 gap-3 ${
           isHidden() ? "px-[112px]" : ""
         }`}
       >
         {isHidden() ? (
           <Link href="/dashboard" className="flex items-center gap-2 mr-auto">
             <div className="h-8 w-auto cursor-pointer">
-              <ClikLogo />
+              <Image src={ClikLogo} alt="clik-logo" />
             </div>
           </Link>
         ) : (

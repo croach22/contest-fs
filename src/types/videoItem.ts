@@ -38,10 +38,6 @@ interface VideoVariantWithDuration extends VideoVariant {
 export interface SelectedIds {
   selectedIds: number[];
 }
-
-export interface Segment {
-  start_time: number;
-}
 export interface UpdatePhotoAlbum {
   album_id: number;
   organization_id: string;
