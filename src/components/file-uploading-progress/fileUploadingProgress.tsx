@@ -311,10 +311,10 @@ function FileUploadingProgress(props: PropTypes) {
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
-                            : "Uploading "}{" "}
-                        to{" "}
-                        <a href="#" className="underline ml-2">
-                          {fileDetails?.albumDetails?.name}
+                            : "Uploading "}
+                        to
+                        <a className="ml-1 underline">
+                          {fileDetails?.albumDetails?.name ?? 'My Content'}
                         </a>
                         {
                           fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED && fileDetails.errorMessage ? 
