@@ -113,8 +113,8 @@ const FolderItem = ({ folder, handleDeleteFolder }: any) => {
           <DropdownMenuItem
             className="flex items-center gap-2 px-3 py-2 rounded-md"
             onClick={() => {
-              albumsFolderStore.setSelectedAlbumId(folder);
-              albumsFolderStore.setSelectedFolderId(folder);
+              albumsFolderStore.setSelectedAlbumId(id);
+              albumsFolderStore.setSelectedFolderId(id);
               albumsFolderStore.setSelectedFolderName(name);
             }}
           >
