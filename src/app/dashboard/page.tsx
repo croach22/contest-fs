@@ -22,6 +22,7 @@ import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
+import CustomDragLayer from "@/components/customdragLayer";
 
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
@@ -30,9 +31,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
-  const [state, setState] = useState({
-    selectedIds: [] as number[],
-    lastSelectedIndex: null as number | null,
+  const [folderFileSelectionState, setFolderFileSelectionState] = useState({
+    selectedFileIds: [] as number[],
+    selectedFolderIds: [] as number[],
+    lastSelectedFileIndex: null as number | null,
+    lastSelectedFolderIndex: null as number | null,
     sortOrder: "newest" as "newest" | "oldest",
   });
   const userOrganizationId = OrganizationDetails.id;
@@ -52,14 +55,13 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
   useEffect(() => {
     if (albumsFolderStore?.albums) {
-      albumsFolderStore.setSelectedAlbumId(albumsFolderStore?.albums[0]?.id);
       albumsFolderStore.fetchSelectedFolderDetails(
         albumsFolderStore.selectedAlbumId,
       );
     }
     headerDataStore.setSearchInput("");
     videoDetailsHeaderDataStore.setVideoDetailsSearchInputValue("");
-  }, []);
+  }, [albumsFolderStore.selectedAlbumId]);
 
   useEffect(() => {
     if (!UserStore.user) {
@@ -84,10 +86,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
 
     fetchAlbumsData()
       .then(() => {
-        setState((prevState) => ({
+        setFolderFileSelectionState((prevState) => ({
           ...prevState,
-          selectedIds: [],
-          lastSelectedIndex: null,
+          selectedFileIds: [],
+          selectedFolderIds: [],
+          lastSelectedFileIndex: null,
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
@@ -105,14 +108,15 @@ const OrganizationUIComponent: React.FC = observer(() => {
       const timeA = Date.parse(a?.created_time);
       const timeB = Date.parse(b?.created_time);
 
-      return state.sortOrder === "newest" ? timeB - timeA : timeA - timeB;
+      return folderFileSelectionState.sortOrder === "newest"
+        ? timeB - timeA
+        : timeA - timeB;
     });
   };
-
   const sortedAssets = getSortedAssets();
 
   const handleSortChange = (order: "newest" | "oldest") => {
-    setState((prevState) => ({
+    setFolderFileSelectionState((prevState) => ({
       ...prevState,
       sortOrder: order,
     }));
@@ -122,45 +126,102 @@ const OrganizationUIComponent: React.FC = observer(() => {
     id: number,
     index: number,
     event: React.MouseEvent,
+    type: "video" | "folder" = "video",
   ) => {
-    if (event.shiftKey && state.lastSelectedIndex !== null) {
-      const start = Math.min(state.lastSelectedIndex, index);
-      const end = Math.max(state.lastSelectedIndex, index);
-      const currentContent = albumsFolderStore.selectedAlbumId
-        ? albumsFolderStore?.selectedAlbumDetails?.flatMap(
-            (item: any) => item?.photos || [],
-          )
-        : albumsFolderStore?.albums?.flatMap(
-            (folder: any) => folder?.photos || [],
-          );
-      const rangeIds = currentContent
-        .slice(start, end + 1)
-        .map((item: any) => item.id);
+    if (type === "video") {
+      if (
+        event.shiftKey &&
+        folderFileSelectionState.lastSelectedFileIndex !== null
+      ) {
+        const start = Math.min(
+          folderFileSelectionState.lastSelectedFileIndex,
+          index,
+        );
+        const end = Math.max(
+          folderFileSelectionState.lastSelectedFileIndex,
+          index,
+        );
+        const currentContent = albumsFolderStore.selectedAlbumId
+          ? albumsFolderStore?.selectedAlbumDetails?.flatMap(
+              (item: any) => item?.photos || [],
+            )
+          : albumsFolderStore?.albums?.flatMap(
+              (folder: any) => folder?.photos || [],
+            );
+        const rangeIds = currentContent
+          .slice(start, end + 1)
+          .map((item: any) => item.id);
 
-      setState((prevState) => ({
-        ...prevState,
-        selectedIds: [...new Set([...prevState.selectedIds, ...rangeIds])],
-      }));
-    } else if (event.ctrlKey || event.metaKey) {
-      setState((prevState) => ({
-        ...prevState,
-        selectedIds: prevState.selectedIds.includes(id)
-          ? prevState.selectedIds.filter((selectedId) => selectedId !== id)
-          : [...prevState.selectedIds, id],
-        lastSelectedIndex: index,
-      }));
-    } else {
-      setState({
-        selectedIds: [id],
-        lastSelectedIndex: index,
-        sortOrder: state.sortOrder,
-      });
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFileIds: [
+            ...new Set([...prevState.selectedFileIds, ...rangeIds]),
+          ],
+        }));
+      } else if (event.ctrlKey || event.metaKey) {
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFileIds: prevState.selectedFileIds.includes(id)
+            ? prevState.selectedFileIds.filter(
+                (selectedId) => selectedId !== id,
+              )
+            : [...prevState.selectedFileIds, id],
+          lastSelectedFileIndex: index,
+        }));
+      } else {
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFileIds: [id],
+          lastSelectedFileIndex: index,
+          sortOrder: folderFileSelectionState.sortOrder,
+        }));
+      }
+    } else if (type === "folder") {
+      if (
+        event.shiftKey &&
+        folderFileSelectionState.lastSelectedFolderIndex !== null
+      ) {
+        const start = Math.min(
+          folderFileSelectionState.lastSelectedFolderIndex,
+          index,
+        );
+        const end = Math.max(
+          folderFileSelectionState.lastSelectedFolderIndex,
+          index,
+        );
+        const rangeFolderIds = albumsFolderStore?.albums?.[0]?.other_albums
+          .slice(start, end + 1)
+          .map((folder: any) => folder.id);
+
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFolderIds: [
+            ...new Set([...prevState.selectedFolderIds, ...rangeFolderIds]),
+          ],
+        }));
+      } else if (event.ctrlKey || event.metaKey) {
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFolderIds: prevState.selectedFolderIds.includes(id)
+            ? prevState.selectedFolderIds.filter(
+                (selectedId) => selectedId !== id,
+              )
+            : [...prevState.selectedFolderIds, id],
+          lastSelectedFolderIndex: index,
+        }));
+      } else {
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFolderIds: [id],
+          lastSelectedFolderIndex: index,
+        }));
+      }
     }
   };
-
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
+        <CustomDragLayer />
         <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
           {!albumsFolderStore.selectedAlbumId ||
           !albumsFolderStore.selectedFolderId
@@ -183,13 +244,13 @@ const OrganizationUIComponent: React.FC = observer(() => {
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 onClick={() => handleSortChange("newest")}
-                checked={state.sortOrder === "newest"}
+                checked={folderFileSelectionState.sortOrder === "newest"}
               >
                 Newest to Oldest
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
                 onClick={() => handleSortChange("oldest")}
-                checked={state.sortOrder === "oldest"}
+                checked={folderFileSelectionState.sortOrder === "oldest"}
               >
                 Oldest to Newest
               </DropdownMenuCheckboxItem>
@@ -208,22 +269,34 @@ const OrganizationUIComponent: React.FC = observer(() => {
           </div>
         ) : albumsFolderStore.selectedAlbumId ? (
           albumsFolderStore?.selectedAlbumDetails?.map((item: any) =>
-            item.other_albums.map((folder: any) => (
+            item.other_albums.map((folder: any, index: number) => (
               <FolderItem
                 key={folder.id}
                 folder={folder}
                 handleDeleteFolder={handleDeleteFolder}
+                handleSelectFolder={(
+                  event: React.MouseEvent<HTMLButtonElement>,
+                ) => handleSelectItem(folder.id, index, event, "folder")}
+                selectedFolderIds={folderFileSelectionState.selectedFolderIds}
+                selectedFileIds={folderFileSelectionState.selectedFileIds}
               />
             )),
           )
         ) : (
-          albumsFolderStore?.albums[0]?.other_albums?.map((folder: any) => (
-            <FolderItem
-              key={folder.id}
-              folder={folder}
-              handleDeleteFolder={handleDeleteFolder}
-            />
-          ))
+          albumsFolderStore?.albums[0]?.other_albums?.map(
+            (folder: any, index: number) => (
+              <FolderItem
+                key={folder.id}
+                folder={folder}
+                handleDeleteFolder={handleDeleteFolder}
+                handleSelectFolder={(
+                  event: React.MouseEvent<HTMLButtonElement>,
+                ) => handleSelectItem(folder.id, index, event, "folder")}
+                selectedFolderIds={folderFileSelectionState.selectedFolderIds}
+                selectedFileIds={folderFileSelectionState.selectedFileIds}
+              />
+            ),
+          )
         )}
         <FileFolderActionModal isCreateFolder isBgColor />
       </div>
@@ -238,10 +311,11 @@ const OrganizationUIComponent: React.FC = observer(() => {
               <VideoItem
                 key={asset?.id}
                 asset={asset}
-                selectedIds={state.selectedIds}
+                selectedFileIds={folderFileSelectionState.selectedFileIds}
                 handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
-                  handleSelectItem(asset.id, index, event)
+                  handleSelectItem(asset.id, index, event, "video")
                 }
+                selectedFolderIds={folderFileSelectionState.selectedFolderIds}
               />
             );
           })}
