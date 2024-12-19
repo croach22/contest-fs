@@ -16,26 +16,15 @@ const Home = observer(() => {
     if (!user?.id || !user.firstName) {
       return;
     }
-    if (!UserStore.user) {
-      await UserStore.fetchUser(
-        () => {
-          redirectToNextScreen();
-        },
-        () => {},
-      );
-    } else if (
-      user?.organizationMemberships &&
-      user?.organizationMemberships.length > 0
-    ) {
-      await UserStore.fetchUser(
-        () => {
-          router.push("/dashboard");
-        },
-        () => {},
-      );
-    } else {
-      redirectToNextScreen();
-    }
+
+    await UserStore.fetchUser(
+      () => {
+        redirectToNextScreen();
+      },
+      () => {
+        redirectToNextScreen();
+      }
+    );
   };
 
   useEffect(() => {
@@ -43,10 +32,7 @@ const Home = observer(() => {
   }, [user]);
 
   const redirectToNextScreen = () => {
-    if (
-      user?.organizationMemberships &&
-      user?.organizationMemberships.length > 0
-    ) {
+    if (user?.organizationMemberships && user.organizationMemberships.length > 0) {
       router.push("/dashboard");
     } else {
       router.push("/create-organization");
