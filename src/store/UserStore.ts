@@ -21,7 +21,7 @@ type UserOrganization = {
 };
 
 class UserStore {
-  isFrom:LoginType = LoginType.default;  // Initialize as a boolean
+  isFrom: LoginType = LoginType.default;
   user: User | null = null;
   loading: boolean = false;
   error: string | null = null;
@@ -46,20 +46,23 @@ class UserStore {
     this.isFrom = isFrom;
   };
 
-  async fetchUser() {
+  fetchUser = async (onSuccess: () => void, onError: () => void) => {
     this.setLoading(true);
     this.setError(null);
 
     await getUser(
-      (user: User) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (user: any) => {
         this.setUser(user);
         this.setLoading(false);
+        onSuccess();
       },
       () => {
         this.setError("Failed to fetch user data");
         this.setLoading(false);
-      }
+        onError();
+      },
     );
-  }
+  };
 }
 export default UserStore;

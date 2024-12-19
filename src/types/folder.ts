@@ -8,3 +8,8 @@ export interface FolderAccordionProps {
   folder: Folder;
   nested?: boolean;
 }
+
+export interface FolderMoveIdProps {
+  videos: number[];
+  folders: number[];
+}

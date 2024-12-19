@@ -1,10 +1,13 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { makeAutoObservable } from "mobx";
+import { deletePhotho, updatePhoto } from "@/app/api/services/photo";
+import { UpdatePhotoAlbum } from "@/types/videoItem";
+import { Album, CreateAlbum } from "@/types/album";
 import getAlbum, {
-  Album,
   createAlbum,
-  CreateAlbum,
   deleteAlbum,
-  getAlbumById,
+  getSelectedFolderDetails,
+  moveAlbum,
   updateAlbum,
 } from "@/app/api/services/album";
 
@@ -13,20 +16,35 @@ class AlbumsFolderStore {
   loading = false;
   error: string | null = null;
   selectedAlbumId: number | null = null;
-  selectedFolderId:number | null = null;
-  albumsbyID: Album[] = [];
+  selectedFolderId: number | null = null;
+  selectedFolderName: string = "";
+  selectedAlbumDetails: any = [];
+  tempFileUploadLoading: boolean = true;
+  tempFileLoading: boolean = false;
 
   constructor() {
     makeAutoObservable(this);
   }
 
-  setSelectedAlbumId = (albumId: number) => {
+  setSelectedAlbumId = (albumId: number | null) => {
     this.selectedAlbumId = albumId;
   };
 
-  setselectedFolderId = (folderId : number) => {
-    this.selectedFolderId = folderId
-  }
+  setTempFileLoading = (isBoolean: boolean) => {
+    this.tempFileLoading = isBoolean;
+  };
+
+  setSelectedFolderId = (folderId: number) => {
+    this.selectedFolderId = folderId;
+  };
+
+  setSelectedFolderName = (folderName: string) => {
+    this.selectedFolderName = folderName;
+  };
+
+  setTempFileUploadLoading = (isBoolean: boolean) => {
+    this.tempFileUploadLoading = isBoolean;
+  };
 
   fetchAlbums = async (organizationId: string | undefined) => {
     if (!organizationId) return;
@@ -35,12 +53,12 @@ class AlbumsFolderStore {
     try {
       await getAlbum(
         organizationId,
-        (res: { data: { folders: Album[] } }) => {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (res: { data: { folders: any } }) => {
           this.albums = res.data.folders;
         },
-        (err: string) => {
+        () => {
           this.error = "Error fetching albums";
-          console.error("Error fetching albums:", err);
         },
       );
     } catch (error) {
@@ -67,10 +85,9 @@ class AlbumsFolderStore {
       await createAlbum(
         albumData,
         async () => {
-          await this.fetchAlbums(orgId);
           onSuccess();
         },
-        (err: string) => {
+        () => {
           onError();
         },
       );
@@ -85,34 +102,34 @@ class AlbumsFolderStore {
     }
   };
 
-    updateAlbum = async (
-      albumData: Partial<Album>,
-      onSuccess: () => void,
-      onError: () => void
-    ) => {
-      this.loading = true;
-      this.error = null;
+  updateAlbum = async (
+    albumData: Partial<Album>,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
 
-      try {
-        await updateAlbum(
-          albumData,
-          () => {
-            onSuccess();
-          },
-          (err: string) => {
-            onError();
-          }
-        );
-      } catch (error) {
-        this.error = "An unexpected error occurred while updating the album";
-        console.error(
-          "An unexpected error occurred while updating the album:",
-          error
-        );
-      } finally {
-        this.loading = false;
-      }
-    };
+    try {
+      await updateAlbum(
+        albumData,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while updating the album";
+      console.error(
+        "An unexpected error occurred while updating the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
 
   deleteAlbum = async (
     albumId: number,
@@ -127,10 +144,9 @@ class AlbumsFolderStore {
       await deleteAlbum(
         albumId,
         async () => {
-          await this.fetchAlbums(orgId);
           onSuccess();
         },
-        (err: string) => {
+        () => {
           onError();
         },
       );
@@ -145,19 +161,80 @@ class AlbumsFolderStore {
     }
   };
 
-  fetchAlbumsbyId = async (albumId: number) => {
+  deletePhotoAlbum = async (
+    photoId: number,
+    orgId: string | undefined,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await deletePhotho(
+        photoId,
+        async () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while deleting the album";
+      console.error(
+        "An unexpected error occurred while deleting the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  updatePhotoAlbum = async (
+    albumData: UpdatePhotoAlbum,
+    fileId: number,
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await updatePhoto(
+        albumData,
+        fileId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while updating the album";
+      console.error(
+        "An unexpected error occurred while updating the album:",
+        error,
+      );
+    } finally {
+      this.loading = false;
+    }
+  };
+
+  fetchSelectedFolderDetails = async (albumId: number | null | string) => {
     if (!albumId) return;
     this.loading = true;
     this.error = null;
     try {
-      await getAlbumById(
+      await getSelectedFolderDetails(
         albumId,
-        (res: { data: { folders: Album[] } }) => {
-          this.albumsbyID = res.data;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (res: { data: { folders: any } }) => {
+          this.selectedAlbumDetails = res.data;
         },
-        (err: string) => {
+        () => {
           this.error = "Error fetching albums";
-          console.error("Error fetching albums:", err);
         },
       );
     } catch (error) {
@@ -170,6 +247,57 @@ class AlbumsFolderStore {
       this.loading = false;
     }
   };
+
+  movePhoto = async (
+    organizationId: string | undefined,
+    albumId: number,
+    albumIds: number[] | undefined,
+    photoId: number[],
+    onSuccess: () => void,
+    onError: () => void,
+  ) => {
+    this.loading = true;
+    this.error = null;
+
+    try {
+      await moveAlbum(
+        organizationId,
+        albumId,
+        albumIds,
+        photoId,
+        () => {
+          onSuccess();
+        },
+        () => {
+          onError();
+        },
+      );
+    } catch (error) {
+      this.error = "An unexpected error occurred while moving the photo";
+      console.error(
+        "An unexpected error occurred while moving the photo:",
+        error,
+      );
+      onError();
+    } finally {
+      this.loading = false;
+    }
+  };
+  //To reset the album data when logging out.
+  resetData = () => {
+    this.albums = [];
+    this.selectedAlbumId = null;
+    this.selectedFolderId = null;
+    this.selectedFolderName = "";
+    this.selectedAlbumDetails = [];
+    this.tempFileUploadLoading = true;
+    this.tempFileLoading = false;
+  };
+
+  get totalLengthCount() {
+    const item = this.selectedAlbumDetails[0];
+    return item?.other_albums?.length + item?.photos?.length;
+  }
 }
 
 export const albumsFolderStore = new AlbumsFolderStore();

@@ -1,5 +1,27 @@
-import { UserProfile } from '@clerk/nextjs'
+"use client";
+import { UserProfile } from "@clerk/nextjs";
+import { Icon } from "@iconify/react/dist/iconify.js";
+import { useRouter } from "next/navigation";
 
-const UserProfilePage = () => <div className='flex justify-center auth-backGround'><UserProfile path="/user-profile"/></div>
+const UserProfilePage = () => {
+  const router = useRouter();
+  return (
+    <div className="flex justify-center flex-col auth-backGround p-10">
+      <button
+        className="flex items-center space-x-1 text-white text-sm pb-4 ml-36"
+        onClick={() => router.push("/dashboard")}
+      >
+        <Icon
+          icon="ic:round-chevron-left"
+          className="text-2xl cursor-pointer"
+        />
+        <span>Back to dashboard</span>
+      </button>
+      <div className="flex justify-center">
+        <UserProfile path="/user-profile" />
+      </div>
+    </div>
+  );
+};
 
-export default UserProfilePage
+export default UserProfilePage;

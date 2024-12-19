@@ -1,5 +1,6 @@
+"use client";
 import React from "react";
-import HomePageLayout from "../../components/homepage/page";
+import HomePageLayout from "@/components/homepage";
 
 interface LayoutProps {
   children: React.ReactNode;

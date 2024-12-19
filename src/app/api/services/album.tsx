@@ -1,39 +1,6 @@
+import { CreateAlbum, UpdateAlbum } from "@/types/album";
 import { API_PATHS } from "../config/endpoints";
 import handleProtectedApiCall from "../config/handleProtectedApiCall";
-
-export interface CreateAlbum {
-  name: string;
-  organization_id: string | undefined;
-  user_id: string | undefined;
-  parent_album_id?: number | null;
-}
-
-export interface Album {
-  id: number;
-  name: string;
-  event_id: number | null;
-  created_time: string;
-  user_id: number;
-  organization_id: string;
-  parent_album_id: number | null;
-  display_name: string;
-  child_albums: Album[];
-}
-export interface moveAlbumDataType {
-  organization_id: string | undefined;
-  album_id: number;
-  photo_id: number;
-}
-
-export interface UpdateAlbum {
-  id?: number;
-  name?: string;
-  event_id?: number | null;
-  user_id?: number;
-  organization_id?: string;
-  parent_album_id?: number | null;
-  child_albums?: Album[];
-}
 
 export const createAlbum = async (
   albumData: CreateAlbum,
@@ -43,7 +10,7 @@ export const createAlbum = async (
   await handleProtectedApiCall(
     API_PATHS.ALBUM,
     "POST",
-    albumData,
+    albumData as unknown as Record<string, unknown>,
     successCallback,
     failureCallback,
   );
@@ -51,7 +18,8 @@ export const createAlbum = async (
 
 const getAlbum = async (
   orgId: string | undefined,
-  successCallback: <AlbumsResponse>(callbackPayload: AlbumsResponse) => void,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  successCallback: any,
   failureCallback: () => void,
 ) => {
   const url = `${API_PATHS.ALBUM}?orgId=${orgId}`;
@@ -88,7 +56,7 @@ export const updateAlbum = async (
   await handleProtectedApiCall(
     url,
     "PUT",
-    updatedAlbum,
+    updatedAlbum as unknown as Record<string, unknown>,
     successCallback,
     failureCallback,
   );
@@ -97,28 +65,31 @@ export const updateAlbum = async (
 export const moveAlbum = async (
   organizationId: string | undefined,
   albumId: number,
-  photoId: number,
+  albumIds: number[] | undefined,
+  photoIds: number[],
   successCallback: () => void,
   failureCallback: () => void,
 ) => {
   const moveAlbumData = {
     organization_id: organizationId,
-    album_id: albumId,
-    photo_id: photoId,
+    destination_album_id: albumId,
+    photo_ids: photoIds,
+    album_ids: albumIds,
   };
-  const url = `${API_PATHS.PHOTO}/${encodeURIComponent(photoId)}`;
+  const url = `${API_PATHS.ALBUM}`;
   await handleProtectedApiCall(
     url,
-    "PATCH",
+    "PUT",
     moveAlbumData,
     successCallback,
     failureCallback,
   );
 };
 
-export const getAlbumById = async (
-  albumId: string | undefined,
-  successCallback: <AlbumsResponse>(callbackPayload: AlbumsResponse) => void,
+export const getSelectedFolderDetails = async (
+  albumId: number | string,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  successCallback: any,
   failureCallback: () => void,
 ) => {
   const url = `${API_PATHS.ALBUM}/${albumId}/details`;

@@ -1,22 +1,28 @@
 import { enableStaticRendering } from "mobx-react-lite";
-import OrganizationContentStore from "./OrganizationContentStore";
 import AlbumsFolderStore from "./AlbumsFolderStore";
 import UserStore from "./UserStore";
 import ConfigStore from "./ConfigStore";
+import VideoDetailsStore from "./VideoDetailsStore";
+import HeaderDataStore from "./HeaderDataStore";
+import VideoDetailsHeaderDataStore from "./VideoDetailsHeaderDataStore";
 
 const isServer = typeof window === "undefined";
 enableStaticRendering(isServer);
 
 export class RootStore {
   UserStore: UserStore;
-  OrganizationContentStore: OrganizationContentStore;
   AlbumsFolderStore: AlbumsFolderStore;
-  ConfigStore:ConfigStore;
+  ConfigStore: ConfigStore;
+  VideoDetailsStore: VideoDetailsStore;
+  HeaderDataStore: HeaderDataStore;
+  VideoDetailsHeaderDataStore: VideoDetailsHeaderDataStore;
   constructor() {
     this.UserStore = new UserStore();
-    this.OrganizationContentStore = new OrganizationContentStore();
     this.AlbumsFolderStore = new AlbumsFolderStore();
-    this.ConfigStore = new ConfigStore()
+    this.ConfigStore = new ConfigStore();
+    this.VideoDetailsStore = new VideoDetailsStore();
+    this.HeaderDataStore = new HeaderDataStore();
+    this.VideoDetailsHeaderDataStore = new VideoDetailsHeaderDataStore();
   }
 }
 
