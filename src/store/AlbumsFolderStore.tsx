@@ -7,7 +7,7 @@ import getAlbum, {
   createAlbum,
   deleteAlbum,
   getSelectedFolderDetails,
-  moveAlbum,
+  moveAlbums,
   updateAlbum,
 } from "@/app/api/services/album";
 
@@ -248,7 +248,7 @@ class AlbumsFolderStore {
     }
   };
 
-  movePhoto = async (
+  moveAlbumsAndPhotos = async (
     organizationId: string | undefined,
     albumId: number,
     albumIds: number[] | undefined,
@@ -260,7 +260,7 @@ class AlbumsFolderStore {
     this.error = null;
 
     try {
-      await moveAlbum(
+      await moveAlbums(
         organizationId,
         albumId,
         albumIds,

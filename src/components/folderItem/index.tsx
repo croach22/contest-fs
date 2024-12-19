@@ -56,7 +56,7 @@ const FolderItem = ({
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps) => {
-      albumsFolderStore.movePhoto(
+      albumsFolderStore.moveAlbumsAndPhotos(
         userOrganizationId,
         folder.id,
         item.folders,

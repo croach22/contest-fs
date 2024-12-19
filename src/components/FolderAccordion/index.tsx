@@ -38,7 +38,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps, monitor) => {
       if (!monitor.isOver({ shallow: true }))
-        albumsFolderStore.movePhoto(
+        albumsFolderStore.moveAlbumsAndPhotos(
           userOrganizationId,
           folder.id,
           item.folders,
