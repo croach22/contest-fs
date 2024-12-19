@@ -56,7 +56,7 @@ const FolderItem = ({
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps) => {
-      albumsFolderStore.movePhoto(
+      albumsFolderStore.moveAlbumsAndPhotos(
         userOrganizationId,
         folder.id,
         item.folders,
@@ -142,7 +142,7 @@ const FolderItem = ({
         </DropdownMenuTrigger>
         <DropdownMenuContent className="text-white bg-black flex flex-col text-sm">
           <DropdownMenuItem
-            className="flex items-center gap-2 px-3 py-2 rounded-md"
+            className="flex items-center gap-2 px-3 py-2 rounded-md hover:!bg-[#393939]"
             onClick={() => {
               albumsFolderStore.setSelectedAlbumId(id);
               albumsFolderStore.setSelectedFolderId(id);
@@ -160,7 +160,7 @@ const FolderItem = ({
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>
-              <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
+              <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md hover:!bg-[#393939]">
                 <Icon icon="uiw:delete" className="text-white text-base" />
                 Delete Folder
               </DialogTrigger>

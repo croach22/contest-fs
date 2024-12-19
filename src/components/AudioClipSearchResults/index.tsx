@@ -30,13 +30,13 @@ const AudioClipSearchResults = observer(() => {
           {!headerDataStore.loading &&
             headerDataStore?.searchResults?.results?.length > 0 && (
               <>
-                <div className="mt-6 grid gap-4">
+                <div className="mt-6 flex flex-col gap-4">
                   {headerDataStore?.searchResults?.results?.map(
                     (clip: Clip) => {
                       return (
                         <div
                           key={clip.id}
-                          className="bg-[#393939] max-h-[126px] text-white rounded-lg flex flex-col md:flex-row items-center p-4 cursor-pointer"
+                          className="bg-[#393939] text-white rounded-lg flex flex-col md:flex-row items-center p-4 cursor-pointer"
                           onClick={() =>
                             handleVideoNavigation(clip?.fileId, clip?.start)
                           }

@@ -29,10 +29,14 @@ export function readFileAsBase64(file: File): Promise<string> {
         return;
       }
       if (typeof reader.result === "string") {
-        const base64String = reader.result.replace("data:", "").replace(/^.+,/, "");
+        const base64String = reader.result
+          .replace("data:", "")
+          .replace(/^.+,/, "");
         resolve(base64String);
       } else {
-        reject("File reading result is not a string. It may be an ArrayBuffer.");
+        reject(
+          "File reading result is not a string. It may be an ArrayBuffer.",
+        );
       }
     };
     reader.onerror = (error) => {
@@ -41,7 +45,6 @@ export function readFileAsBase64(file: File): Promise<string> {
     reader.readAsDataURL(file);
   });
 }
-
 
 export const centsToDollars = (cents: number): number => {
   return cents / 100;
@@ -160,10 +163,14 @@ export const formatTime = (milliseconds: number) => {
   }
 };
 
-export const formatTimeSecond = (seconds: number) => {
+export const formatTimeSecond = (seconds: number | null | undefined) => {
+  if (typeof seconds !== "number" || isNaN(seconds) || seconds < 0) {
+    return "-";
+  }
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   const remainingSeconds = Math.floor(seconds % 60);
+
   if (hours > 0) {
     return `${hours.toString().padStart(2, "0")}:${minutes
       .toString()
@@ -190,10 +197,20 @@ export enum LoginType {
   signUp,
 }
 
-export function formatFileSize(bytes :number) {
-  if (bytes === 0) return '0 Bytes';
-  const units = ['Bytes', 'KB', 'MB', 'GB', 'TB', 'PB'];
-  const index = Math.floor(Math.log(bytes) / Math.log(1024));
-  const size = (bytes / Math.pow(1024, index)).toFixed(2);
+export function formatFileSize(bytes: string | null | undefined | number) {
+  const numericBytes = typeof bytes === "string" ? Number(bytes) : bytes;
+
+  if (
+    numericBytes === null ||
+    numericBytes === undefined ||
+    isNaN(numericBytes)
+  ) {
+    return "-";
+  }
+
+  if (numericBytes === 0) return "0 Bytes";
+  const units = ["Bytes", "KB", "MB", "GB", "TB", "PB"];
+  const index = Math.floor(Math.log(numericBytes) / Math.log(1024));
+  const size = (numericBytes / Math.pow(1024, index)).toFixed(2);
   return `${size} ${units[index]}`;
 }

@@ -70,7 +70,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         () => {},
       );
     }
-  }, [UserStore.user, OrganizationDetails]);
+  }, [UserStore.user, userOrganizationId]);
 
   useEffect(() => {
     const fetchAlbumsData = async () => {
@@ -94,11 +94,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
         }));
       })
       .catch((err) => console.error("Error fetching albums:", err));
-  }, [
-    albumsFolderStore.selectedAlbumId,
-    userOrganizationId,
-    OrganizationDetails,
-  ]);
+  }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
   const getSortedAssets = () => {
     const activeAlbumId =

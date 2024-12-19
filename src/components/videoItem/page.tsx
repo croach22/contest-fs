@@ -26,7 +26,6 @@ import { Button } from "../ui/button";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
 import FileFolderActionModal from "../fileFolderActionModal";
-import Loader from "../loader";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 
@@ -173,19 +172,23 @@ const VideoItem = memo(
                     />
                   </DropdownMenuTrigger>
                   <DropdownMenuContent className="text-white bg-black text-sm">
-                    <DropdownMenuItem onClick={handleNavigate}>
+                    <DropdownMenuItem
+                      onClick={handleNavigate}
+                      className="hover:!bg-[#393939]"
+                    >
                       <Icon
                         icon="ic:baseline-open-in-full"
                         className="text-white"
                       />
                       Open
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={downloadVideo}>
+                    <DropdownMenuItem
+                      onClick={downloadVideo}
+                      className="hover:!bg-[#393939]"
+                    >
                       <Icon icon="bytesize:download" className="text-white" />
                       {loading ? (
-                        <div className="flex items-center">
-                          <Loader /> Downloading...
-                        </div>
+                        <div className="flex items-center">Downloading...</div>
                       ) : (
                         "Download"
                       )}
@@ -197,7 +200,7 @@ const VideoItem = memo(
                     />
                     <DropdownMenuItem asChild>
                       <Dialog>
-                        <DialogTrigger className="flex items-center gap-2 px-3 py-2 rounded-md">
+                        <DialogTrigger className="flex items-center gap-2 px-3 py-2 w-full rounded-md hover:bg-[#393939]">
                           <Icon
                             icon="uiw:delete"
                             className="text-white text-base"
@@ -263,9 +266,9 @@ const VideoItem = memo(
                 {asset?.display_name || asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
-                <span>{formatDate(asset?.created_time)}</span>
-                <span className="mx-2">•</span>
-                <span>{formatFileSize(asset?.file_size_bytes)}</span>
+                <div>{formatDate(asset?.created_time)}</div>
+                <div className="mx-2">•</div>
+                <div>{formatFileSize(asset?.file_size_bytes)}</div>
               </div>
             </div>
           </div>
