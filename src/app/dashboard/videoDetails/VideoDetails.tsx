@@ -281,7 +281,6 @@ const VideoDetails = observer(() => {
                           <>
                             {videoDetailsData?.transcription?.words.map(
                               (word: Words, index: number) => {
-                                console.log("word", word.value);
                                 const isInHighlightedRange =
                                   playedSeconds >= word.start - 1 &&
                                   playedSeconds <= word.end + 1; // Add a buffer
@@ -367,7 +366,6 @@ const VideoDetails = observer(() => {
                           <>
                             {videoDetailsData?.transcription?.words.map(
                               (word: Words, index: number) => {
-                                console.log("word", word.value);
                                 const isInHighlightedRange =
                                   playedSeconds >= word.start - 1 &&
                                   playedSeconds <= word.end + 1; // Add a buffer
@@ -407,50 +405,58 @@ const VideoDetails = observer(() => {
                         {headerDataStore?.searchResults?.results
                           ?.slice()
                           .sort((a: any, b: any) => a.start - b.start)
-                          .map((item: any, index: number) => (
-                            <div
-                              className={`gap-2 cursor-pointer p-3 rounded-md ${
-                                playedSeconds >= item?.start_time &&
-                                playedSeconds < item?.end_time
-                                  ? "bg-[#5E5E5E]"
-                                  : "bg-[#242424]"
-                              }`}
-                              key={index}
-                            >
-                              <div>
-                                <div className="flex text-white text-xs mb-3">
-                                  <div className="flex gap-2">
-                                    <Icon
-                                      icon={`${headerDataStore.audioVisualToggle === "Visual" ? "mdi:video-outline" : "ph:waveform"}`}
-                                    />
-                                    {headerDataStore.audioVisualToggle} match
+                          .filter((item: any) => item?.fileId === videoDetailsData?.id)
+                          .map((item: any, index: number) => {
+                            return (
+                              <div
+                                className={`gap-2 cursor-pointer p-3 rounded-md ${
+                                  playedSeconds >= item?.start_time &&
+                                  playedSeconds < item?.end_time
+                                    ? "bg-[#5E5E5E]"
+                                    : "bg-[#242424]"
+                                }`}
+                                key={index}
+                              >
+                                <div>
+                                  <div className="flex text-white text-xs mb-3">
+                                    <div className="flex gap-2">
+                                      <Icon
+                                        icon={`${
+                                          headerDataStore.audioVisualToggle ===
+                                          "Visual"
+                                            ? "mdi:video-outline"
+                                            : "ph:waveform"
+                                        }`}
+                                      />
+                                      {headerDataStore.audioVisualToggle} match
+                                    </div>
+                                    <span className="mx-2">•</span>
+                                    <div>{item?.score}% match</div>
                                   </div>
-                                  <span className="mx-2">•</span>
-                                  <div>{item?.score}% match</div>
+                                  <li
+                                    onClick={() => handleDotClick(item?.start)}
+                                    className="flex justify-between"
+                                  >
+                                    <div className="flex gap-3 min-w-[104px] min-h-[74px]">
+                                      <Image
+                                        src={item?.thumbnailUrl || ""}
+                                        width={100}
+                                        height={100}
+                                        alt={item?.filename || "video_search"}
+                                        className="min-w-[104px] max-h-[74px] rounded-md"
+                                      />
+                                      <p className="text-white text-base">
+                                        {item?.text ? `"${item.text}"` : ""}
+                                      </p>
+                                    </div>
+                                    <span className="text-white underline text-base">
+                                      {formatTimeSecond(item?.start)}
+                                    </span>
+                                  </li>
                                 </div>
-                                <li
-                                  onClick={() => handleDotClick(item?.start)}
-                                  className="flex justify-between"
-                                >
-                                  <div className="flex gap-3 min-w-[104px] min-h-[74px]">
-                                    <Image
-                                      src={item?.thumbnailUrl || ""}
-                                      width={100}
-                                      height={100}
-                                      alt={item?.filename || "video_search"}
-                                      className="min-w-[104px] max-h-[74px] rounded-md"
-                                    />
-                                    <p className="text-white text-base">
-                                      {item?.text ? `"${item.text}"` : ""}
-                                    </p>
-                                  </div>
-                                  <span className="text-white underline text-base">
-                                    {formatTimeSecond(item?.start)}
-                                  </span>
-                                </li>
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                       </ul>
                     )}
                   </>
