@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import React from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { headerDataStore } from "@/store/HeaderDataStore";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
@@ -94,6 +95,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
           onClick={(e) => {
             e.stopPropagation();
             handleAccordionClick(folder.id, folder.name);
+            headerDataStore.setSearchInput("");
           }}
         >
           <div className="flex items-center gap-2">

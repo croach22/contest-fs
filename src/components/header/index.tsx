@@ -21,7 +21,6 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("Visual");
   const [error, setError] = useState("");
-  const [isQuoteButtonSelected, setIsQuoteButtonSelected] = useState(false);
   const { session } = useSession();
 
   const handleToggleChange = (toggleValue: string) => {
@@ -35,13 +34,8 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   );
   const useOrganizationId = OrganizationDetails?.id || "";
 
-  const getQueryType = (): string => {
-    if (activeTab === "Visual") return "visual";
-    if (activeTab === "Audio") {
-      return isQuoteButtonSelected ? "transcript" : "conversation";
-    }
-    return "visual";
-  };
+  const getQueryType = (): string =>
+    activeTab === "Audio" ? "conversation" : "visual";
   // CLIP: When navigating to videoDetails, the data is rendered using the searchInput (previously searched) field and the externalId for clip rendering.
   // VIDEO: When navigating to videoDetails, the data is rendered using the filename and the externalId.
   const videoDetailsInitialClipData = async () => {
@@ -211,19 +205,6 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
             placeholder="What are you looking for?"
             onKeyDown={handleKeyPress}
           />
-          {activeTab === "Audio" && (
-            <div
-              className="absolute inset-y-0 right-3 flex items-center cursor-pointer"
-              onClick={() => setIsQuoteButtonSelected((prev) => !prev)}
-            >
-              <Icon
-                icon="f7:quote-bubble"
-                className={`h-5 w-5 font-bold ${
-                  isQuoteButtonSelected ? "text-blue-500" : "text-white"
-                }`}
-              />
-            </div>
-          )}
           {error && (
             <p className="text-red-500 text-xs absolute -bottom-4">{error}</p>
           )}
