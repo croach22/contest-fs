@@ -43,7 +43,7 @@ export const Sidebar = observer(() => {
     if (!albumsFolderStore.albums) {
       albumsFolderStore.fetchAlbums(userOrganizationId);
     }
-  }, [userOrganizationId]);
+  }, [userOrganizationId, OrganizationDetails]);
 
   useEffect(() => {
     const fetchAlbumsData = async () => {

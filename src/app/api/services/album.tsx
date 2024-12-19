@@ -62,7 +62,7 @@ export const updateAlbum = async (
   );
 };
 
-export const moveAlbum = async (
+export const moveAlbums = async (
   organizationId: string | undefined,
   albumId: number,
   albumIds: number[] | undefined,
