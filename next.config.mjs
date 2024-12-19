@@ -2,9 +2,10 @@
 const nextConfig = {
   images: {
     domains: [
-      "dhbbcnlws0uqt.cloudfront.net",
-      "project-one-thumbnail.s3.us-west-2.amazonaws.com",
       "d2anlql2zzpo4s.cloudfront.net",
+      "dhbbcnlws0uqt.cloudfront.net",
+      "dhtj1pbc6sebz.cloudfront.net",
+      "project-one-thumbnail.s3.us-west-2.amazonaws.com",
       "img.clerk.com"
     ],
   },

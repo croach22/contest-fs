@@ -27,7 +27,7 @@ export const getPresignedURL = async <T extends { url: string }>(
       return successCallback(response);
     },
     (errorMessage) => {
-      console.log("errorMessage =?", errorMessage);
+      console.error("errorMessage =?", errorMessage);
     },
   );
 };
