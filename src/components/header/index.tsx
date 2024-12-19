@@ -39,7 +39,6 @@ export const Header = observer(({ isHidden }: { isHidden: () => boolean }) => {
   // CLIP: When navigating to videoDetails, the data is rendered using the searchInput (previously searched) field and the externalId for clip rendering.
   // VIDEO: When navigating to videoDetails, the data is rendered using the filename and the externalId.
   const videoDetailsInitialClipData = async () => {
-    if (!headerDataStore.searchInput.trim()) return;
     const queryType = getQueryType();
     headerDataStore.setLoading(true);
     try {
