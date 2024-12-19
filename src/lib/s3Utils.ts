@@ -1,9 +1,9 @@
 import { API_PATHS } from "@/app/api/config/endpoints";
 import handleProtectedApiCall from "@/app/api/config/handleProtectedApiCall";
 import { v4 as uuid } from "uuid";
-const INGEST_BUCKET = "clikalbum-media-ingest-staging";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-
+import { ENVIRONMENT, STAGING_INGEST_BUCKET, PRODUCTION_INGEST_BUCKET } from "@/app/api/config/config";
+const INGEST_BUCKET = ENVIRONMENT == 'PRODUCTION' ? PRODUCTION_INGEST_BUCKET : STAGING_INGEST_BUCKET;
 export const getPresignedURL = async <T extends { url: string }>(
   file: File,
   sub: string,
