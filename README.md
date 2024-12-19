@@ -24,11 +24,7 @@ To run this project, you need the following installed on your machine:
 
 2.  Install dependencies
 
-    npm install
-
-    # or
-
-    yarn install
+    `npm install`
 
 3.  Set up environment variables:
 
@@ -40,6 +36,4 @@ To run this project, you need the following installed on your machine:
 
 4.  Start the development server:
 
-        npm run dev
-        # or
-        yarn dev
+        `npm run dev`
