@@ -17,8 +17,8 @@ export default function Page() {
       <SignUp
         appearance={{
           layout: {
-            // will implement here when backend provide url
-            logoImageUrl: "",
+            logoLinkUrl:
+              "https://clik-public-resources.s3.us-east-1.amazonaws.com/clik_logo.png",
           },
         }}
       />

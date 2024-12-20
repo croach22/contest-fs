@@ -22,7 +22,8 @@ const UserProfilePage = () => {
           path="/user-profile"
           appearance={{
             layout: {
-              logoImageUrl: "",
+              logoLinkUrl:
+                "https://clik-public-resources.s3.us-east-1.amazonaws.com/clik_logo.png",
             },
           }}
         />
