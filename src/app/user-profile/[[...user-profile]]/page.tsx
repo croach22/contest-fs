@@ -18,7 +18,14 @@ const UserProfilePage = () => {
         <span>Back to dashboard</span>
       </button>
       <div className="flex justify-center">
-        <UserProfile path="/user-profile" />
+        <UserProfile
+          path="/user-profile"
+          appearance={{
+            layout: {
+              logoImageUrl: "",
+            },
+          }}
+        />
       </div>
     </div>
   );

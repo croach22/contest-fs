@@ -1,16 +1,27 @@
-"use client"
-import { SignUp } from '@clerk/nextjs'
-import { useStore } from '@/context/StoreContext'
-import { useEffect } from 'react';
-import { LoginType } from '@/lib/utils';
+"use client";
+import { SignUp } from "@clerk/nextjs";
+import { useStore } from "@/context/StoreContext";
+import { useEffect } from "react";
+import { LoginType } from "@/lib/utils";
 
 export default function Page() {
-  const {UserStore} = useStore()
+  const { UserStore } = useStore();
 
-  useEffect(()=>{
-    UserStore.setIsFrom(LoginType.signUp)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[])
+  useEffect(() => {
+    UserStore.setIsFrom(LoginType.signUp);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  return <div className='flex items-center justify-center auth-backGround'> <SignUp/></div>
+  return (
+    <div className="flex items-center justify-center auth-backGround">
+      <SignUp
+        appearance={{
+          layout: {
+            // will implement here when backend provide url
+            logoImageUrl: "",
+          },
+        }}
+      />
+    </div>
+  );
 }
