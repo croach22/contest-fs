@@ -28,6 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
+import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 
 interface VideoItemProps {
   asset: VideoDetails;
@@ -244,7 +245,10 @@ const VideoItem = memo(
             )}
             <div className="h-[150px] w-full -z-10">
               <Image
-                src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
+                src={
+                  (asset && asset?.variants?.p1080?.thumbnail_url) ||
+                  placeholderVideoImage
+                }
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
                 fill

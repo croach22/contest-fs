@@ -16,6 +16,7 @@ import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
+import placeholderClip from "../../assets/images/PlaceHolder-image.svg";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -172,7 +173,10 @@ const VideoDetails = observer(() => {
                   className="!w-full !h-full !md:w-[680px] !md:h-[380px]"
                 />
                 {duration > 0 && (
-                  <div className="absolute bottom-[-2px] left-[13px] right-0 mx-auto w-full h-0.5 pointer-events-none">
+                  <div
+                    className="absolute bottom-[18px] left-[13px] right-[13px] mx-auto w-[calc(100%-26px)] pointer-events-none"
+                    style={{ height: "5px" }}
+                  >
                     {headerDataStore?.searchResults?.results?.length > 0 &&
                       headerDataStore?.searchResults?.results?.map(
                         (highlight: highlightType, index: number) => {
@@ -180,10 +184,10 @@ const VideoDetails = observer(() => {
                           return (
                             <div
                               key={index}
-                              className="absolute w-2 h-2 bg-[#F9838E] rounded-full cursor-pointer pointer-events-auto z-10"
+                              className="absolute w-2 h-2 bg-[#F9838E] rounded-full cursor-pointer pointer-events-auto"
                               style={{
                                 left: `${position}%`,
-                                bottom: "20px",
+                                bottom: "0px", // Ensures alignment within the progress bar
                                 transform: "translateX(-50%)",
                                 zIndex: 10,
                               }}
@@ -283,7 +287,7 @@ const VideoDetails = observer(() => {
                               (word: Words, index: number) => {
                                 const isInHighlightedRange =
                                   playedSeconds >= word.start - 1 &&
-                                  playedSeconds <= word.end + 1; // Add a buffer
+                                  playedSeconds <= word.end + 1;
 
                                 return (
                                   <span
@@ -368,7 +372,7 @@ const VideoDetails = observer(() => {
                               (word: Words, index: number) => {
                                 const isInHighlightedRange =
                                   playedSeconds >= word.start - 1 &&
-                                  playedSeconds <= word.end + 1; // Add a buffer
+                                  playedSeconds <= word.end + 1;
 
                                 return (
                                   <span
@@ -405,13 +409,16 @@ const VideoDetails = observer(() => {
                         {headerDataStore?.searchResults?.results
                           ?.slice()
                           .sort((a: any, b: any) => a.start - b.start)
-                          .filter((item: any) => item?.fileId === videoDetailsData?.id)
+                          .filter(
+                            (item: any) =>
+                              item?.fileId === videoDetailsData?.id,
+                          )
                           .map((item: any, index: number) => {
                             return (
                               <div
                                 className={`gap-2 cursor-pointer p-3 rounded-md ${
-                                  playedSeconds >= item?.start_time &&
-                                  playedSeconds < item?.end_time
+                                  playedSeconds >= item?.start &&
+                                  playedSeconds < item?.end
                                     ? "bg-[#5E5E5E]"
                                     : "bg-[#242424]"
                                 }`}
@@ -439,11 +446,13 @@ const VideoDetails = observer(() => {
                                   >
                                     <div className="flex gap-3 min-w-[104px] min-h-[74px]">
                                       <Image
-                                        src={item?.thumbnailUrl || ""}
+                                        src={
+                                          item?.thumbnailUrl || placeholderClip
+                                        }
                                         width={100}
                                         height={100}
                                         alt={item?.filename || "video_search"}
-                                        className="min-w-[104px] max-h-[74px] rounded-md"
+                                        className="min-w-[104px] max-h-[74px] !rounded-md object-cover"
                                       />
                                       <p className="text-white text-base">
                                         {item?.text ? `"${item.text}"` : ""}
