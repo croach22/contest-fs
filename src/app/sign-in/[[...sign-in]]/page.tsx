@@ -14,7 +14,7 @@ export default function Page() {
       <SignIn
         appearance={{
           layout: {
-            logoLinkUrl:
+            logoImageUrl:
               "https://clik-public-resources.s3.us-east-1.amazonaws.com/clik_logo.png",
           },
         }}

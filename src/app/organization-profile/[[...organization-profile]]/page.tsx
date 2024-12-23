@@ -6,7 +6,7 @@ export default async function OrganizationProfilePage() {
         path="/organization-profile"
         appearance={{
           layout: {
-            logoLinkUrl:
+            logoImageUrl:
               "https://clik-public-resources.s3.us-east-1.amazonaws.com/clik_logo.png",
           },
         }}
