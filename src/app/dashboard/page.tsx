@@ -23,6 +23,8 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import CustomDragLayer from "@/components/customdragLayer";
+import useDrivePicker from "react-google-drive-picker";
+import { Button } from "@/components/ui/button";
 
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
@@ -31,6 +33,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
+  const [openPicker] = useDrivePicker();
   const [folderFileSelectionState, setFolderFileSelectionState] = useState({
     selectedFileIds: [] as number[],
     selectedFolderIds: [] as number[],
@@ -218,6 +221,28 @@ const OrganizationUIComponent: React.FC = observer(() => {
       }
     }
   };
+
+  const handleOpenPicker = () => {
+    openPicker({
+      clientId:
+        "441858908973-9k1uuf13dlogl82oj9ictkcpfnpff75t.apps.googleusercontent.com",
+      developerKey: "AIzaSyCwPI9IHHjqpsFQBZIGMDsihgpFX_vwwQs",
+      viewId: "DOCS_VIDEOS",
+      token:
+        "ya29.a0ARW5m74y19IPsnOWwcntQ3GHngEwCLluAzul_3hK5LvGmCB3JAomROzzgrG82mz3PfY7H3GRrFcxC8c_EubDX6_a0TD3hgldsJXvWCE21YYAzzeu3twdTx5jQu7brMAdg_cfyh0pk7Pcd_hdHwh-9SPca-C-2ARUG6VF1RIpaCgYKAfoSARMSFQHGX2MisgCCvs7tytiHHNdQct54Xg0175",
+      showUploadView: true,
+      showUploadFolders: true,
+      supportDrives: true,
+      multiselect: true,
+      callbackFunction: (data) => {
+        if (data.action === "cancel") {
+          console.log("User clicked cancel/close button");
+        }
+        console.log(data, "data");
+      },
+    });
+  };
+
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
@@ -259,6 +284,12 @@ const OrganizationUIComponent: React.FC = observer(() => {
             </DropdownMenuContent>
           </DropdownMenu>
           <FileUploader />
+          <Button
+            className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+            onClick={() => handleOpenPicker()}
+          >
+            Upload From Google
+          </Button>
         </div>
       </div>
 
