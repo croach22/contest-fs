@@ -18,7 +18,15 @@ const UserProfilePage = () => {
         <span>Back to dashboard</span>
       </button>
       <div className="flex justify-center">
-        <UserProfile path="/user-profile" />
+        <UserProfile
+          path="/user-profile"
+          appearance={{
+            layout: {
+              logoImageUrl:
+                "https://clik-public-resources.s3.us-east-1.amazonaws.com/clik_logo.png",
+            },
+          }}
+        />
       </div>
     </div>
   );

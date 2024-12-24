@@ -5,6 +5,7 @@ import Loader from "../loader";
 import { useRouter } from "next/navigation";
 import { formatTimeSecond } from "@/lib/utils";
 import { Clip } from "@/interfaces/clip";
+import placeholderClip from "../../app/assets/images/PlaceHolder-image.svg";
 
 const AudioClipSearchResults = observer(() => {
   const router = useRouter();
@@ -44,7 +45,7 @@ const AudioClipSearchResults = observer(() => {
                           {clip?.thumbnailUrl ? (
                             <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4">
                               <Image
-                                src={clip?.thumbnailUrl}
+                                src={clip?.thumbnailUrl || placeholderClip}
                                 alt="Thumbnail"
                                 className="object-cover w-full h-full"
                                 width={500}
