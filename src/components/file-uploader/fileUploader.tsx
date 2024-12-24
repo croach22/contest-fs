@@ -183,7 +183,7 @@ const FileUploader: React.FC = observer(() => {
       videoElement.src = URL.createObjectURL(file);
 
       videoElement.onloadedmetadata = async () => {
-        const videoDuration = Math.floor(videoElement.duration)
+        const videoDuration = Math.floor(videoElement.duration);
         if (!Number.isNaN(videoDuration)) {
           if (
             videoDuration > MAX_FILE_DURATION_SECONDS ||
@@ -203,65 +203,67 @@ const FileUploader: React.FC = observer(() => {
           }
         }
 
-      const fileDetails: fileDetails = {
-        id: uuid(),
-        file,
-        progress: 0,
-        status,
-        albumDetails:
-          albumsFolderStore.selectedAlbumId !== null
-            ? albumsFolderStore.selectedAlbumDetails.find(
-                (album: { id: number | null }) =>
-                  album.id === albumsFolderStore.selectedAlbumId,
-              )
-            : albumsFolderStore.albums[0],
-        timeLeft: 0,
-        errorMessage
-      };
+        const fileDetails: fileDetails = {
+          id: uuid(),
+          file,
+          progress: 0,
+          status,
+          albumDetails:
+            albumsFolderStore.selectedAlbumId !== null
+              ? albumsFolderStore.selectedAlbumDetails.find(
+                  (album: { id: number | null }) =>
+                    album.id === albumsFolderStore.selectedAlbumId,
+                )
+              : albumsFolderStore.albums[0],
+          timeLeft: 0,
+          errorMessage,
+        };
 
-      const thumbnail = await extractThumbnail(file);
-      await getPresignedURL(
-        file,
-        user?.id ?? "",
-        userOrganizationId as string,
-        async (response: { url: string }) => {
-          const videoObject = {
-            album_id: null,
-            capture_time: null,
-            created_time: new Date().toISOString(),
-            display_name: "",
-            exif: {},
-            file_size_bytes: file.size,
-            file_type: file.type,
-            filename: file.name,
-            id: null,
-            ingest_key: null,
-            organization_id: null,
-            transcription: "",
-            twelve_labs_id: null,
-            upload_status: "PENDING",
-            user_id: null,
-            variants: {
-              p1080: {
-                thumbnail_url: thumbnail,
+        const thumbnail = await extractThumbnail(file);
+        await getPresignedURL(
+          file,
+          user?.id ?? "",
+          userOrganizationId as string,
+          async (response: { url: string }) => {
+            const videoObject = {
+              album_id: null,
+              capture_time: null,
+              created_time: new Date().toISOString(),
+              display_name: "",
+              exif: {},
+              file_size_bytes: file.size,
+              file_type: file.type,
+              filename: file.name,
+              id: null,
+              ingest_key: null,
+              organization_id: null,
+              transcription: "",
+              twelve_labs_id: null,
+              upload_status: "PENDING",
+              user_id: null,
+              variants: {
+                p1080: {
+                  thumbnail_url: thumbnail,
+                },
               },
-            },
-            video_duration_ms: 0,
-          };
-          await uploadFileAndTrackProgress(fileDetails, response.url);
-          albumsFolderStore.setTempFileLoading(true);
-          setTimeout(() => {
-            albumsFolderStore.setTempFileUploadLoading(false);
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId ||
-                albumsFolderStore.albums[0].id,
+              video_duration_ms: 0,
+            };
+            await uploadFileAndTrackProgress(fileDetails, response.url);
+            albumsFolderStore.setTempFileLoading(true);
+            setTimeout(() => {
+              albumsFolderStore.setTempFileUploadLoading(false);
+              albumsFolderStore.fetchSelectedFolderDetails(
+                albumsFolderStore.selectedAlbumId ||
+                  albumsFolderStore.albums[0].id,
+              );
+              albumsFolderStore.setTempFileLoading(false);
+            }, 20000);
+            albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(
+              videoObject,
             );
-            albumsFolderStore.setTempFileLoading(false);
-          }, 20000);
-          albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(videoObject);
-        },
-      );
-      setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
+          },
+        );
+        setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
         URL.revokeObjectURL(videoElement.src);
       };
     }
