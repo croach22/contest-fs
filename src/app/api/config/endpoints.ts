@@ -7,7 +7,9 @@ export const ENDPOINTS = {
   DOWNLOAD: "download",
   PHOTO: "photo",
   USER: "user",
-  PRESIGNED: "presignedurl/video"
+  PRESIGNED: "presignedurl/video",
+  COMPLETE_UPLOAD: "presignedurl/complete-upload",
+  CANCEL_UPLOAD: "presignedurl/cancel-upload",
 };
 export const API_PATHS = {
   SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,
@@ -15,5 +17,7 @@ export const API_PATHS = {
   DOWNLOAD: `${BASE_V2}/${ENDPOINTS.DOWNLOAD}`,
   PHOTO: `${BASE_V2}/${ENDPOINTS.PHOTO}`,
   USER: `${BASE_V2}/${ENDPOINTS.USER}`,
-  PRESIGNED_URL: `${BASE_V2}/${ENDPOINTS.PRESIGNED}`
+  PRESIGNED_URL: `${BASE_V2}/${ENDPOINTS.PRESIGNED}`,
+  COMPLETE_UPLOAD: `${BASE_V2}/${ENDPOINTS.COMPLETE_UPLOAD}`,
+  CANCEL_UPLOAD: `${BASE_V2}/${ENDPOINTS.CANCEL_UPLOAD}`,
 };
