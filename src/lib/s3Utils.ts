@@ -79,7 +79,6 @@ export const cancelUpload = async (key: string, uploadId: string) => {
     bucket: getIngestBucketName(),
     uploadId
   }
-  console.log('payload =?', payload);
   await handleProtectedApiCall(
     `${API_PATHS.CANCEL_UPLOAD}`,
     "POST",
