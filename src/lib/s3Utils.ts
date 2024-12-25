@@ -3,8 +3,9 @@ import handleProtectedApiCall from "@/app/api/config/handleProtectedApiCall";
 import { v4 as uuid } from "uuid";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { ENVIRONMENT, STAGING_INGEST_BUCKET, PRODUCTION_INGEST_BUCKET } from "@/app/api/config/config";
-const INGEST_BUCKET = ENVIRONMENT == 'PRODUCTION' ? PRODUCTION_INGEST_BUCKET : STAGING_INGEST_BUCKET;
-export const getPresignedURL = async <T extends { url: string }>(
+import { presignedUrlResponse } from "@/components/file-uploader/fileUploader";
+export type Multiparts = { partNumber: number; url: string }[]
+export const getPresignedURL = async <T extends presignedUrlResponse> (
   file: File,
   sub: string,
   organizationId: string,
@@ -12,10 +13,11 @@ export const getPresignedURL = async <T extends { url: string }>(
 ) => {
   const payload = {
     key: buildKey(file, organizationId),
-    bucket: INGEST_BUCKET,
+    bucket: getIngestBucketName(),
     filename: file.name,
     imageMetadata: buildMetadata(file, sub, organizationId),
     contentType: file.type,
+    fileSize: file.size,
   };
 
   await handleProtectedApiCall(
@@ -45,3 +47,50 @@ const buildMetadata = (file: File, sub: string, organizationId: string) => {
       albumsFolderStore.selectedAlbumId || albumsFolderStore.albums[0].id,
   };
 };
+
+export const getIngestBucketName = () => {
+  const INGEST_BUCKET = ENVIRONMENT == 'PRODUCTION' ? PRODUCTION_INGEST_BUCKET : STAGING_INGEST_BUCKET;
+  return INGEST_BUCKET;
+}
+
+export const completeUpload = async (key: string, uploadId: string, parts: { PartNumber: number; ETag: string }[]) => {
+  await handleProtectedApiCall(
+    `${API_PATHS.COMPLETE_UPLOAD}`,
+    "POST",
+    {
+      key,
+      uploadId,
+      parts,
+      bucket: getIngestBucketName(),
+    },
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (response: any) => {
+      return response;
+    },
+    (errorMessage) => {
+      console.error("errorMessage =?", errorMessage);
+    },
+  );
+}
+
+export const cancelUpload = async (key: string, uploadId: string) => { 
+  const payload = {
+    key,
+    bucket: getIngestBucketName(),
+    uploadId
+  }
+  console.log('payload =?', payload);
+  await handleProtectedApiCall(
+    `${API_PATHS.CANCEL_UPLOAD}`,
+    "POST",
+    payload,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (response: any) => {
+      return response;
+    },
+    (errorMessage) => {
+      console.error("errorMessage =?", errorMessage);
+    },
+  );
+
+}
