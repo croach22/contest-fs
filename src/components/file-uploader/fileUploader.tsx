@@ -11,14 +11,16 @@ import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { useSession, useUser } from "@clerk/nextjs";
+import { useAuth, useSession, useUser } from "@clerk/nextjs";
 import { Album } from "@/types/album";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
 import Loader from "../loader";
+import useDrivePicker from "react-google-drive-picker";
+import { Button } from "../ui/button";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
-const MIN_FILE_DURATION_SECONDS = 4;  // 4 Seconds
+const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
 const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60; // 2 Hours
 const FILE_MULTIPART_SIZE = 5 * 1024 * 1024 * 1024; // 5GB
 
@@ -59,20 +61,71 @@ const FileUploader: React.FC = observer(() => {
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
+  const { getToken } = useAuth();
   const userOrganizationId = OrganizationDetails.id;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
   const handleClick = () => {
     fileInputRef?.current?.click();
   };
+  const [openPicker, authResponse] = useDrivePicker();
   const [filesForUpload, setFilesForUpload] = useState<fileDetails[]>([]);
   const { user } = useUser();
+
+  const handleOpenPicker = async () => {
+    const authToken = await getToken({ template: "oauth_google" });
+    console.log("🚀 ~ handleOpenPicker ~ authToken:", authToken);
+    openPicker({
+      clientId:
+        "1094479857421-8rcvhikbvrv3csd3tr5enl2q1efen2g0.apps.googleusercontent.com",
+      developerKey: "AIzaSyDUHFARcNv6FMxO_B3AjCqQNUMg6quT9oU",
+      viewId: "DOCS_VIDEOS",
+      showUploadView: true,
+      showUploadFolders: true,
+      supportDrives: true,
+      multiselect: true,
+      callbackFunction: async (data) => {
+        if (data.action === "cancel") {
+          console.log("User clicked cancel/close button");
+        } else if (data.action === "picked" && data.docs) {
+          setShowLoading(true);
+
+          const files = data.docs;
+          for (const file of files) {
+            try {
+              const response = await fetch(
+                `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+                {
+                  headers: {
+                    Authorization: `Bearer ${authResponse?.access_token}`,
+                  },
+                },
+              );
+              console.log(response, "response");
+
+              const blob = await response.blob();
+              const googleFile = new File([blob], file.name, {
+                type: file.mimeType,
+              });
+
+              // Call the uploadFile function with the fetched file
+              await uploadFile(googleFile);
+            } catch (error) {
+              console.error(`Error uploading file ${file.name}:`, error);
+            }
+          }
+
+          setShowLoading(false);
+        }
+      },
+    });
+  };
 
   const handleCancelClik = async (fileDetails: fileDetails) => {
     const abortController = abortControllers[fileDetails.id];
 
     if (abortController) {
-      setShowLoading(true)
+      setShowLoading(true);
       abortController.abort();
       delete abortControllers[fileDetails.id];
       await cancelUpload(
@@ -88,7 +141,7 @@ const FileUploader: React.FC = observer(() => {
           return file;
         }),
       );
-      setShowLoading(false)
+      setShowLoading(false);
     }
   };
   const extractThumbnail = (videoFile: File): Promise<string> => {
@@ -350,6 +403,7 @@ const FileUploader: React.FC = observer(() => {
     if (selectedFiles !== null) {
       for (const file of selectedFiles) {
         if (selectedFiles !== null) {
+          console.log(file, "file");
           await uploadFile(file);
         }
       }
@@ -360,11 +414,18 @@ const FileUploader: React.FC = observer(() => {
   return (
     <>
       <div onClick={handleClick} className="">
-        <button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
-          <Icon icon="icon-park-outline:upload-two" className="text-lg" />
-          Upload Content
-        </button>
-
+        <div className="flex gap-2">
+          <button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
+            <Icon icon="icon-park-outline:upload-two" className="text-lg" />
+            Upload Content
+          </button>
+          <Button
+            className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+            onClick={() => handleOpenPicker()}
+          >
+            Upload From Google
+          </Button>
+        </div>
         <input
           ref={fileInputRef}
           type="file"
@@ -381,7 +442,7 @@ const FileUploader: React.FC = observer(() => {
           setShowProgressBar={setShowProgressBar}
         />
       ) : null}
-      { showLoading ? <Loader /> : null }
+      {showLoading ? <Loader /> : null}
     </>
   );
 });

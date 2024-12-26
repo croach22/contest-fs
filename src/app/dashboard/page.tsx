@@ -23,8 +23,6 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import CustomDragLayer from "@/components/customdragLayer";
-import useDrivePicker from "react-google-drive-picker";
-import { Button } from "@/components/ui/button";
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
   const { session } = useSession();
@@ -32,7 +30,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
-  const [openPicker] = useDrivePicker();
   const [folderFileSelectionState, setFolderFileSelectionState] = useState({
     selectedFileIds: [] as number[],
     selectedFolderIds: [] as number[],
@@ -221,25 +218,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
     }
   };
 
-  const handleOpenPicker = () => {
-    openPicker({
-      clientId:
-        "1094479857421-8rcvhikbvrv3csd3tr5enl2q1efen2g0.apps.googleusercontent.com",
-      developerKey: "AIzaSyDUHFARcNv6FMxO_B3AjCqQNUMg6quT9oU",
-      viewId: "DOCS_VIDEOS",
-      showUploadView: true,
-      showUploadFolders: true,
-      supportDrives: true,
-      multiselect: true,
-      callbackFunction: (data) => {
-        if (data.action === "cancel") {
-          console.log("User clicked cancel/close button");
-        }
-        console.log(data, "data");
-      },
-    });
-  };
-
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
@@ -281,12 +259,6 @@ const OrganizationUIComponent: React.FC = observer(() => {
             </DropdownMenuContent>
           </DropdownMenu>
           <FileUploader />
-          <Button
-            className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
-            onClick={() => handleOpenPicker()}
-          >
-            Upload From Google
-          </Button>
         </div>
       </div>
 
