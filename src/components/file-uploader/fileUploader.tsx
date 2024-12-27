@@ -15,7 +15,6 @@ import { useSession, useUser } from "@clerk/nextjs";
 import { Album } from "@/types/album";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
-import Loader from "../loader";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4;  // 4 Seconds
@@ -53,7 +52,6 @@ export type presignedUrlResponse = {
 };
 const abortControllers: { [key: string]: AbortController } = {};
 const FileUploader: React.FC = observer(() => {
-  const [showLoading, setShowLoading] = useState<boolean>(false);
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -72,7 +70,6 @@ const FileUploader: React.FC = observer(() => {
     const abortController = abortControllers[fileDetails.id];
 
     if (abortController) {
-      setShowLoading(true)
       abortController.abort();
       delete abortControllers[fileDetails.id];
       await cancelUpload(
@@ -88,7 +85,6 @@ const FileUploader: React.FC = observer(() => {
           return file;
         }),
       );
-      setShowLoading(false)
     }
   };
   const extractThumbnail = (videoFile: File): Promise<string> => {
@@ -381,7 +377,6 @@ const FileUploader: React.FC = observer(() => {
           setShowProgressBar={setShowProgressBar}
         />
       ) : null}
-      { showLoading ? <Loader /> : null }
     </>
   );
 });
