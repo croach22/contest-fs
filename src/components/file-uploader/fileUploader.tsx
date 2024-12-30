@@ -18,7 +18,21 @@ import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
 import Loader from "../loader";
 import useDrivePicker from "react-google-drive-picker";
-import { Button } from "../ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogDescription,
+  DialogFooter,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import {
+  NEXT_PUBLIC_DEVELOPER_KEY,
+  NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
+} from "@/app/api/config/config";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -81,9 +95,8 @@ const FileUploader: React.FC = observer(() => {
   //file upload from google
   const handleOpenPicker = async () => {
     openPicker({
-      clientId:
-        "1094479857421-8rcvhikbvrv3csd3tr5enl2q1efen2g0.apps.googleusercontent.com",
-      developerKey: "AIzaSyDUHFARcNv6FMxO_B3AjCqQNUMg6quT9oU",
+      clientId: NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!,
+      developerKey: NEXT_PUBLIC_DEVELOPER_KEY!,
       viewId: "DOCS_VIDEOS",
       showUploadView: true,
       showUploadFolders: true,
@@ -419,20 +432,50 @@ const FileUploader: React.FC = observer(() => {
     <>
       <div className="">
         <div className="flex gap-2">
-          <button
-            className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
-            onClick={handleClick}
-            type="button"
-          >
-            <Icon icon="icon-park-outline:upload-two" className="text-lg" />
-            Upload Content
-          </button>
-          <Button
-            className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
-            onClick={() => handleOpenPicker()}
-          >
-            Upload From Google
-          </Button>
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="text-white">
+                Choose File
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-md text-white space-y-4 bg-black">
+              <DialogHeader>
+                <DialogTitle>Upload File</DialogTitle>
+                <DialogDescription>
+                  Select a file to upload using the available options.
+                </DialogDescription>
+              </DialogHeader>
+              <DialogClose asChild>
+                <Button
+                  className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+                  onClick={handleClick}
+                  type="button"
+                >
+                  <Icon
+                    icon="icon-park-outline:upload-two"
+                    className="text-lg"
+                  />
+                  Upload Content
+                </Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button
+                  className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+                  onClick={() => handleOpenPicker()}
+                >
+                  <Icon icon="hugeicons:google-drive" className="text-lg" />
+                  Upload From Google
+                </Button>
+              </DialogClose>
+              <DialogFooter className="sm:justify-end space-x-2">
+                <DialogClose asChild>
+                  <Button type="button" variant="secondary">
+                    Cancel
+                  </Button>
+                </DialogClose>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
         <input
           ref={fileInputRef}
