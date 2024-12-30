@@ -23,7 +23,8 @@ import { Button } from "../ui/button";
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
 const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60; // 2 Hours
-const FILE_MULTIPART_SIZE = 5 * 1024 * 1024 * 1024; // 5GB
+// const FILE_MULTIPART_SIZE = 5 * 1024 * 1024 * 1024; // 5GB
+const FILE_MULTIPART_SIZE = 10 * 1024 * 1024; // 10MB for testing pipeline chunks
 
 const ALLOWED_CONTENT_TYPES = [
   "video/mp4",
