@@ -18,6 +18,7 @@ import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
 import Loader from "../loader";
 import useDrivePicker from "react-google-drive-picker";
+import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   NEXT_PUBLIC_DEVELOPER_KEY,
+  NEXT_PUBLIC_DROPBOX_APP_KEY,
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
 } from "@/app/api/config/config";
 
@@ -428,6 +430,36 @@ const FileUploader: React.FC = observer(() => {
     event.target.value = null as unknown as string;
   };
 
+  const handleDropboxSuccess = async (files: any) => {
+    setShowLoading(true);
+
+    for (const file of files) {
+      try {
+        const downloadLink = file.link.includes("?dl=1")
+          ? file.link
+          : file.link.includes("?")
+            ? `${file.link}&dl=1`
+            : `${file.link}?dl=1`;
+
+        const response = await fetch(downloadLink);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch file: ${response.statusText}`);
+        }
+
+        const blob = await response.blob();
+        const dropboxFile = new File([blob], file.name, {
+          type: blob.type,
+        });
+
+        await uploadFile(dropboxFile);
+      } catch (error) {
+        console.error(`Error uploading file ${file.name}:`, error);
+      }
+    }
+
+    setShowLoading(false);
+  };
+
   return (
     <>
       <div className="">
@@ -455,7 +487,7 @@ const FileUploader: React.FC = observer(() => {
                     icon="icon-park-outline:upload-two"
                     className="text-lg"
                   />
-                  Upload Content
+                  Upload from Device
                 </Button>
               </DialogClose>
               <DialogClose asChild>
@@ -465,6 +497,33 @@ const FileUploader: React.FC = observer(() => {
                 >
                   <Icon icon="hugeicons:google-drive" className="text-lg" />
                   Upload From Google
+                </Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
+                  <DropboxChooser
+                    appKey={NEXT_PUBLIC_DROPBOX_APP_KEY}
+                    success={handleDropboxSuccess}
+                    cancel={() =>
+                      console.log("Picker closed without selection")
+                    }
+                    multiselect={true}
+                    extensions={[
+                      ".pdf",
+                      ".docx",
+                      ".txt",
+                      ".png",
+                      ".jpg",
+                      ".mp4",
+                      ".mov",
+                      ".avi",
+                    ]}
+                  >
+                    <div className="flex gap-2">
+                      <Icon icon="ri:dropbox-fill" className="text-lg" />
+                      Upload from Dropbox
+                    </div>
+                  </DropboxChooser>
                 </Button>
               </DialogClose>
               <DialogFooter className="sm:justify-end space-x-2">
