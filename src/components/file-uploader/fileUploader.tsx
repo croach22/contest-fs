@@ -29,7 +29,7 @@ import {
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
 } from "@/app/api/config/config";
 import {
-  FileDataArray,
+  FileData,
   fileDetails,
   presignedUrlResponse,
 } from "@/types/fileUploder";
@@ -411,7 +411,7 @@ const FileUploader: React.FC = observer(() => {
     event.target.value = null as unknown as string;
   };
 
-  const handleDropBoxUpload = async (files: FileDataArray) => {
+  const handleDropBoxUpload = async (files: FileData[]) => {
     setShowLoading(true);
 
     for (const file of files) {

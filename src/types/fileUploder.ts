@@ -13,8 +13,6 @@ export type FileData = {
   thumbnailLink: string;
 };
 
-export type FileDataArray = FileData[];
-
 export type fileDetails = {
   id: string;
   file: File;
