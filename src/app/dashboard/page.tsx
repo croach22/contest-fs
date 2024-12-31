@@ -23,7 +23,6 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import CustomDragLayer from "@/components/customdragLayer";
-
 const OrganizationUIComponent: React.FC = observer(() => {
   const { UserStore } = useStore();
   const { session } = useSession();
@@ -218,6 +217,7 @@ const OrganizationUIComponent: React.FC = observer(() => {
       }
     }
   };
+
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
