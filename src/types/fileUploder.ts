@@ -2,7 +2,7 @@ import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { Album } from "./album";
 import { Multiparts } from "@/lib/s3Utils";
 
-export type FileData = {
+export interface FileData {
   id: string;
   name: string;
   bytes: number;
@@ -11,9 +11,9 @@ export type FileData = {
   linkType: string;
   icon: string;
   thumbnailLink: string;
-};
+}
 
-export type fileDetails = {
+export interface fileDetails {
   id: string;
   file: File;
   progress: number;
@@ -24,9 +24,9 @@ export type fileDetails = {
   key?: string;
   uploadId?: string;
   errorMessage?: string;
-};
-export type presignedUrlResponse = {
+}
+export interface presignedUrlResponse {
   uploadId: string;
   urls: Multiparts;
   key: string;
-};
+}
