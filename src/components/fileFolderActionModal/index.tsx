@@ -65,7 +65,7 @@ const FileFolderActionModal = ({
       }
       setFileName(existingName);
     }
-  }, [folderId, isRenameFolder, isRenameFile]);
+  }, [folderId, isRenameFolder, isRenameFile, albumsFolderStore.albums]);
 
   const handleSubmitFile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -160,16 +160,9 @@ const FileFolderActionModal = ({
         folderId,
         () => {
           setFileName("");
-          const fetchData = async () => {
-            if (!albumsFolderStore.selectedAlbumId) {
-              await albumsFolderStore.fetchAlbums(useOrganizationId);
-            } else {
-              await albumsFolderStore.fetchSelectedFolderDetails(
-                albumsFolderStore.selectedAlbumId,
-              );
-            }
-          };
-          fetchData();
+          albumsFolderStore.fetchSelectedFolderDetails(
+            albumsFolderStore.selectedAlbumId || albumsFolderStore.albums[0].id,
+          );
         },
         () => {
           setFileName("");
