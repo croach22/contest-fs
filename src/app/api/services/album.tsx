@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { CreateAlbum, UpdateAlbum } from "@/types/album";
 import { API_PATHS } from "../config/endpoints";
 import handleProtectedApiCall from "../config/handleProtectedApiCall";
@@ -18,7 +19,6 @@ export const createAlbum = async (
 
 const getAlbum = async (
   orgId: string | undefined,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: any,
   failureCallback: () => void,
 ) => {
@@ -88,7 +88,6 @@ export const moveAlbums = async (
 
 export const getSelectedFolderDetails = async (
   albumId: number | string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: any,
   failureCallback: () => void,
 ) => {
