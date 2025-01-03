@@ -28,6 +28,15 @@ const config: Config = {
   				DEFAULT: 'hsl(var(--secondary))',
   				foreground: 'hsl(var(--secondary-foreground))'
   			},
+				pink: {
+					DEFAULT: '#FF2D55',
+				},
+				yellow: {
+					DEFAULT: '#FFCC00',
+				},
+				lime: {
+					DEFAULT: '#0FE60B',
+				},
   			muted: {
   				DEFAULT: 'hsl(var(--muted))',
   				foreground: 'hsl(var(--muted-foreground))'
