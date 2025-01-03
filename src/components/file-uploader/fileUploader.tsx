@@ -1,23 +1,17 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import {
-  cancelUpload,
-  completeUpload,
-  getPresignedURL,
-  Multiparts,
-} from "@/lib/s3Utils";
+import { cancelUpload, completeUpload, getPresignedURL } from "@/lib/s3Utils";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
-import { Album } from "@/types/album";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
 import Loader from "../loader";
 import useDrivePicker from "react-google-drive-picker";
+import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
   DialogContent,
@@ -31,8 +25,14 @@ import {
 import { Button } from "@/components/ui/button";
 import {
   NEXT_PUBLIC_DEVELOPER_KEY,
+  NEXT_PUBLIC_DROPBOX_APP_KEY,
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
 } from "@/app/api/config/config";
+import {
+  FileData,
+  fileDetails,
+  presignedUrlResponse,
+} from "@/types/fileUploder";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -52,27 +52,10 @@ const ALLOWED_CONTENT_TYPES = [
   "video/heic",
   "video/hevc",
 ];
-export type fileDetails = {
-  id: string;
-  file: File;
-  progress: number;
-  status: FILE_UPLOAD_STATUS;
-  albumDetails: Album | null | undefined;
-  xhr?: XMLHttpRequest;
-  timeLeft: number;
-  key?: string;
-  uploadId?: string;
-  errorMessage?: string;
-};
-export type presignedUrlResponse = {
-  uploadId: string;
-  urls: Multiparts;
-  key: string;
-};
 const abortControllers: { [key: string]: AbortController } = {};
 const FileUploader: React.FC = observer(() => {
   const [showLoading, setShowLoading] = useState<boolean>(false);
-  const accessTokenRef = useRef<any>();
+  const accessTokenRef = useRef<string | null>();
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -93,7 +76,7 @@ const FileUploader: React.FC = observer(() => {
   const [filesForUpload, setFilesForUpload] = useState<fileDetails[]>([]);
   const { user } = useUser();
   //file upload from google
-  const handleOpenPicker = async () => {
+  const handleGoogleDriveUpload = async () => {
     openPicker({
       clientId: NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!,
       developerKey: NEXT_PUBLIC_DEVELOPER_KEY!,
@@ -428,6 +411,36 @@ const FileUploader: React.FC = observer(() => {
     event.target.value = null as unknown as string;
   };
 
+  const handleDropBoxUpload = async (files: FileData[]) => {
+    setShowLoading(true);
+
+    for (const file of files) {
+      try {
+        const downloadLink = file.link.includes("?dl=1")
+          ? file.link
+          : file.link.includes("?")
+            ? `${file.link}&dl=1`
+            : `${file.link}?dl=1`;
+
+        const response = await fetch(downloadLink);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch file: ${response.statusText}`);
+        }
+
+        const blob = await response.blob();
+        const dropboxFile = new File([blob], file.name, {
+          type: blob.type,
+        });
+
+        await uploadFile(dropboxFile);
+      } catch (error) {
+        console.error(`Error uploading file ${file.name}:`, error);
+      }
+    }
+
+    setShowLoading(false);
+  };
+
   return (
     <>
       <div className="">
@@ -455,16 +468,35 @@ const FileUploader: React.FC = observer(() => {
                     icon="icon-park-outline:upload-two"
                     className="text-lg"
                   />
-                  Upload Content
+                  Upload from Device
                 </Button>
               </DialogClose>
               <DialogClose asChild>
                 <Button
                   className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
-                  onClick={() => handleOpenPicker()}
+                  onClick={handleGoogleDriveUpload}
                 >
                   <Icon icon="hugeicons:google-drive" className="text-lg" />
                   Upload From Google
+                </Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
+                  <DropboxChooser
+                    appKey={NEXT_PUBLIC_DROPBOX_APP_KEY}
+                    success={handleDropBoxUpload}
+                    linkType="direct"
+                    cancel={() =>
+                      console.log("Picker closed without selection")
+                    }
+                    multiselect={true}
+                    extensions={[".mp4", ".mov", ".avi"]}
+                  >
+                    <div className="flex gap-2">
+                      <Icon icon="ri:dropbox-fill" className="text-lg" />
+                      Upload from Dropbox
+                    </div>
+                  </DropboxChooser>
                 </Button>
               </DialogClose>
               <DialogFooter className="sm:justify-end space-x-2">

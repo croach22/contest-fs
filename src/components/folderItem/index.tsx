@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useRef, useEffect } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { Icon } from "@iconify/react";
@@ -22,15 +21,15 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import FileFolderActionModal from "../fileFolderActionModal";
-import { FolderMoveIdProps } from "@/types/folder";
+import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
 
-const FolderItem = ({
+const FolderItem: React.FC<FolderItemProps> = ({
   folder,
   handleDeleteFolder,
   handleSelectFolder,
   selectedFolderIds,
   selectedFileIds,
-}: any) => {
+}) => {
   const { toast } = useToast();
   const { session } = useSession();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
