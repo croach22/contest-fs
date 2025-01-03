@@ -35,6 +35,22 @@ const VideoDetails = observer(() => {
   const videoRef = useRef<ReactPlayer | null>(null);
   const [isReady, setIsReady] = React.useState(false);
 
+  const [sliderMin, setSliderMin] = useState(0);
+  const [sliderMax, setSliderMax] = useState(10);
+
+  const videoDetailsData = videoDetailsStore.videoDetails;
+
+  useEffect(() => {
+    videoDetailsStore.fetchVideoDetails(+params.videoId);
+    headerDataStore.setSearchResults([]);
+  }, []);
+
+  useEffect(() => {
+    videoDetailsHeaderDataStore.setExternalId(
+      videoDetailsStore.videoDetails.twelve_labs_id,
+    );
+  }, [videoDetailsStore.videoDetails]);
+
   const handleTrimClick = () => {
     setShowTrimOptions(true);
     const videoElement = videoRef.current?.getInternalPlayer();
@@ -51,24 +67,9 @@ const VideoDetails = observer(() => {
     }
   };
 
-  useEffect(() => {
-    videoDetailsStore.fetchVideoDetails(+params.videoId);
-    headerDataStore.setSearchResults([]);
-  }, []);
-
-  useEffect(() => {
-    videoDetailsHeaderDataStore.setExternalId(
-      videoDetailsStore.videoDetails.twelve_labs_id,
-    );
-  }, [videoDetailsStore.videoDetails]);
-
-  const videoDetailsData = videoDetailsStore.videoDetails;
-  const [sliderMin, setSliderMin] = useState(0);
-  const [sliderMax, setSliderMax] = useState(10);
   const downloadVideo = async (blob: unknown) => {
     try {
       const url = window.URL.createObjectURL(blob as Blob);
-
       const link = document.createElement("a");
       link.style.display = "none";
       link.href = url;
@@ -115,14 +116,20 @@ const VideoDetails = observer(() => {
     }
   };
 
+  /**
+   * Scroll to highlighted word within the transcript container
+   */
   useEffect(() => {
-    if (transcriptRef.current) {
-      const highlightedElement =
-        transcriptRef.current.querySelector(".highlighted");
-      if (highlightedElement) {
-        highlightedElement.scrollIntoView({
+    const container = transcriptRef.current;
+    if (container) {
+      const highlightedElement: HTMLElement | null = container.querySelector(".highlighted");
+      if (transcriptRef.current && highlightedElement) {
+        const container = transcriptRef.current;
+        // Distance from container’s top to the highlighted element
+        const offsetTop = highlightedElement.offsetTop - container.offsetTop;
+        container.scrollTo({
+          top: offsetTop - 50, // 50px offset for a little padding from the top
           behavior: "smooth",
-          block: "center",
         });
       }
     }
@@ -201,10 +208,10 @@ const VideoDetails = observer(() => {
               </div>
 
               {!showTrimOptions ? (
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between mt-5">
                   <h1 className="text-2xl font-bold text-white">Transcript</h1>
                   <button
-                    className="mt-5 text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+                    className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
                     onClick={handleTrimClick}
                   >
                     <Icon
@@ -249,29 +256,49 @@ const VideoDetails = observer(() => {
                   </div>
                 </>
               )}
+
               {!showTrimOptions && (
-                <div className="mt-4">
-                  <div className="mt-6">
-                    <p
-                      className="text-base font-light text-[#4B4B4B]"
-                      ref={transcriptRef}
-                    >
-                      {videoDetailsData?.transcription?.words.length > 300 ? (
-                        videoDetailsData.transcription.words
-                          .filter(
-                            (word: Words) =>
-                              word.start >= playedSeconds - 10 &&
-                              word.end <= playedSeconds + 10,
-                          )
-                          .map((word: Words, index: number) => {
-                            const isHighlighted =
+                <div
+                  ref={transcriptRef}
+                  className="mt-6 overflow-y-auto max-h-96 segments-scrollbar"
+                >
+                  <p className="text-base font-light text-[#4B4B4B]">
+                    {videoDetailsData?.transcription?.words.length > 300 ? (
+                      videoDetailsData.transcription.words
+                        .filter(
+                          (word: Words) =>
+                            word.start >= playedSeconds - 10 &&
+                            word.end <= playedSeconds + 10,
+                        )
+                        .map((word: Words, index: number) => {
+                          const isHighlighted =
+                            playedSeconds >= word.start - 1 &&
+                            playedSeconds <= word.end + 1;
+                          return (
+                            <span
+                              key={index}
+                              className={
+                                isHighlighted
+                                  ? "highlighted text-white"
+                                  : "text-[#4B4B4B]"
+                              }
+                            >
+                              {word.value}{" "}
+                            </span>
+                          );
+                        })
+                    ) : (
+                      <>
+                        {videoDetailsData?.transcription?.words.map(
+                          (word: Words, index: number) => {
+                            const isInHighlightedRange =
                               playedSeconds >= word.start - 1 &&
                               playedSeconds <= word.end + 1;
                             return (
                               <span
                                 key={index}
                                 className={
-                                  isHighlighted
+                                  isInHighlightedRange
                                     ? "highlighted text-white"
                                     : "text-[#4B4B4B]"
                                 }
@@ -279,35 +306,11 @@ const VideoDetails = observer(() => {
                                 {word.value}{" "}
                               </span>
                             );
-                          })
-                      ) : (
-                        <>
-                          <>
-                            {videoDetailsData?.transcription?.words.map(
-                              (word: Words, index: number) => {
-                                const isInHighlightedRange =
-                                  playedSeconds >= word.start - 1 &&
-                                  playedSeconds <= word.end + 1;
-
-                                return (
-                                  <span
-                                    key={index}
-                                    className={
-                                      isInHighlightedRange
-                                        ? "highlighted text-white"
-                                        : "text-[#4B4B4B]"
-                                    }
-                                  >
-                                    {word.value}{" "}
-                                  </span>
-                                );
-                              },
-                            )}
-                          </>
-                        </>
-                      )}
-                    </p>
-                  </div>
+                          },
+                        )}
+                      </>
+                    )}
+                  </p>
                 </div>
               )}
             </div>
@@ -322,9 +325,7 @@ const VideoDetails = observer(() => {
                       : videoDetailsData?.filename}
                   </div>
                   <p className="text-sm font-normal text-[#9B9B9B]">
-                    {formatTime(
-                      videoDetailsData?.variants?.p720?.duration_in_ms,
-                    )}
+                    {formatTime(videoDetailsData?.variants?.p720?.duration_in_ms)}
                   </p>
                 </div>
                 <h2 className="font-bold text-[#9B9B9B] flex flex-col gap-1">
@@ -336,11 +337,11 @@ const VideoDetails = observer(() => {
               </div>
               {headerDataStore?.searchResults?.results ? (
                 showTrimOptions ? (
-                  <div className="mt-6 overflow-y-scroll segments-scrollbar">
-                    <p
-                      className="text-base font-light text-[#4B4B4B]"
-                      ref={transcriptRef}
+                  <div
+                    ref={transcriptRef}
+                    className="mt-6 overflow-y-auto max-h-96 segments-scrollbar"
                     >
+                    <p className="text-base font-light text-[#4B4B4B]">
                       {videoDetailsData?.transcription?.words.length > 300 ? (
                         videoDetailsData.transcription.words
                           .filter(
@@ -367,28 +368,25 @@ const VideoDetails = observer(() => {
                           })
                       ) : (
                         <>
-                          <>
-                            {videoDetailsData?.transcription?.words.map(
-                              (word: Words, index: number) => {
-                                const isInHighlightedRange =
-                                  playedSeconds >= word.start - 1 &&
-                                  playedSeconds <= word.end + 1;
-
-                                return (
-                                  <span
-                                    key={index}
-                                    className={
-                                      isInHighlightedRange
-                                        ? "highlighted text-white"
-                                        : "text-[#4B4B4B]"
-                                    }
-                                  >
-                                    {word.value}{" "}
-                                  </span>
-                                );
-                              },
-                            )}
-                          </>
+                          {videoDetailsData?.transcription?.words.map(
+                            (word: Words, index: number) => {
+                              const isInHighlightedRange =
+                                playedSeconds >= word.start - 1 &&
+                                playedSeconds <= word.end + 1;
+                              return (
+                                <span
+                                  key={index}
+                                  className={
+                                    isInHighlightedRange
+                                      ? "highlighted text-white"
+                                      : "text-[#4B4B4B]"
+                                  }
+                                >
+                                  {word.value}{" "}
+                                </span>
+                              );
+                            },
+                          )}
                         </>
                       )}
                     </p>
