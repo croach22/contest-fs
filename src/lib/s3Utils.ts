@@ -2,10 +2,14 @@ import { API_PATHS } from "@/app/api/config/endpoints";
 import handleProtectedApiCall from "@/app/api/config/handleProtectedApiCall";
 import { v4 as uuid } from "uuid";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { ENVIRONMENT, STAGING_INGEST_BUCKET, PRODUCTION_INGEST_BUCKET } from "@/app/api/config/config";
-import { presignedUrlResponse } from "@/components/file-uploader/fileUploader";
-export type Multiparts = { partNumber: number; url: string }[]
-export const getPresignedURL = async <T extends presignedUrlResponse> (
+import {
+  ENVIRONMENT,
+  STAGING_INGEST_BUCKET,
+  PRODUCTION_INGEST_BUCKET,
+} from "@/app/api/config/config";
+import { presignedUrlResponse } from "@/types/fileUploder";
+export type Multiparts = { partNumber: number; url: string }[];
+export const getPresignedURL = async <T extends presignedUrlResponse>(
   file: File,
   sub: string,
   organizationId: string,
@@ -49,11 +53,18 @@ const buildMetadata = (file: File, sub: string, organizationId: string) => {
 };
 
 export const getIngestBucketName = () => {
-  const INGEST_BUCKET = ENVIRONMENT == 'PRODUCTION' ? PRODUCTION_INGEST_BUCKET : STAGING_INGEST_BUCKET;
+  const INGEST_BUCKET =
+    ENVIRONMENT == "PRODUCTION"
+      ? PRODUCTION_INGEST_BUCKET
+      : STAGING_INGEST_BUCKET;
   return INGEST_BUCKET;
-}
+};
 
-export const completeUpload = async (key: string, uploadId: string, parts: { PartNumber: number; ETag: string }[]) => {
+export const completeUpload = async (
+  key: string,
+  uploadId: string,
+  parts: { PartNumber: number; ETag: string }[],
+) => {
   await handleProtectedApiCall(
     `${API_PATHS.COMPLETE_UPLOAD}`,
     "POST",
@@ -71,14 +82,14 @@ export const completeUpload = async (key: string, uploadId: string, parts: { Par
       console.error("errorMessage =?", errorMessage);
     },
   );
-}
+};
 
-export const cancelUpload = async (key: string, uploadId: string) => { 
+export const cancelUpload = async (key: string, uploadId: string) => {
   const payload = {
     key,
     bucket: getIngestBucketName(),
-    uploadId
-  }
+    uploadId,
+  };
   await handleProtectedApiCall(
     `${API_PATHS.CANCEL_UPLOAD}`,
     "POST",
@@ -91,5 +102,4 @@ export const cancelUpload = async (key: string, uploadId: string) => {
       console.error("errorMessage =?", errorMessage);
     },
   );
-
-}
+};

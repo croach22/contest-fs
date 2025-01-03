@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { fileDetails } from "../file-uploader/fileUploader";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import { fileDetails } from "@/types/fileUploder";
 
 export type PropTypes = {
   allFiles: fileDetails[];
