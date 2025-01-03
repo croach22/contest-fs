@@ -4,14 +4,13 @@ import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
-import { useRouter } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import ReactPlayer from "react-player";
 import { formatDate, formatTime, formatTimeSecond } from "../../../lib/utils";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
 import { highlightType, Words } from "@/types/videoItem";
-import { useParams, useSearchParams } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -123,8 +122,7 @@ const VideoDetails = observer(() => {
     const container = transcriptRef.current;
     if (container) {
       const highlightedElement: HTMLElement | null = container.querySelector(".highlighted");
-      if (transcriptRef.current && highlightedElement) {
-        const container = transcriptRef.current;
+      if (highlightedElement) {
         // Distance from container’s top to the highlighted element
         const offsetTop = highlightedElement.offsetTop - container.offsetTop;
         container.scrollTo({
