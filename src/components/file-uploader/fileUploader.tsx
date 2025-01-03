@@ -18,8 +18,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogDescription,
-  DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -437,7 +435,6 @@ const FileUploader: React.FC = observer(() => {
         console.error(`Error uploading file ${file.name}:`, error);
       }
     }
-
     setShowLoading(false);
   };
 
@@ -448,15 +445,19 @@ const FileUploader: React.FC = observer(() => {
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline" className="text-white">
-                Choose File
+                <Icon icon="icon-park-outline:upload-two" />
+                Upload Content
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md text-white space-y-4 bg-black">
-              <DialogHeader>
-                <DialogTitle>Upload File</DialogTitle>
-                <DialogDescription>
-                  Select a file to upload using the available options.
-                </DialogDescription>
+            <DialogContent className="sm:max-w-[351px] text-white space-y-4 bg-black ">
+              <DialogHeader className="flex-row justify-between items-center">
+                <DialogTitle>Upload</DialogTitle>
+                <DialogClose asChild>
+                  <Icon
+                    icon="material-symbols:close"
+                    className="text-2xl cursor-pointer"
+                  />
+                </DialogClose>
               </DialogHeader>
               <DialogClose asChild>
                 <Button
@@ -464,20 +465,22 @@ const FileUploader: React.FC = observer(() => {
                   onClick={handleClick}
                   type="button"
                 >
-                  <Icon
-                    icon="icon-park-outline:upload-two"
-                    className="text-lg"
-                  />
-                  Upload from Device
+                  <Icon icon="mynaui:file" className="text-lg" />
+                  Browse from files
                 </Button>
               </DialogClose>
+              <div className="flex items-center gap-2 w-full">
+                <div className="flex-1 h-px !bg-white"></div>
+                <div className="text-[#52525B]">or</div>
+                <div className="flex-1 h-px !bg-white"></div>
+              </div>
               <DialogClose asChild>
                 <Button
                   className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
                   onClick={handleGoogleDriveUpload}
                 >
-                  <Icon icon="hugeicons:google-drive" className="text-lg" />
-                  Upload From Google
+                  <Icon icon="logos:google-drive" className="text-lg" />
+                  Continue with Google
                 </Button>
               </DialogClose>
               <DialogClose asChild>
@@ -493,19 +496,12 @@ const FileUploader: React.FC = observer(() => {
                     extensions={[".mp4", ".mov", ".avi"]}
                   >
                     <div className="flex gap-2">
-                      <Icon icon="ri:dropbox-fill" className="text-lg" />
-                      Upload from Dropbox
+                      <Icon icon="logos:dropbox" className="text-lg" />
+                      Upload with Dropbox
                     </div>
                   </DropboxChooser>
                 </Button>
               </DialogClose>
-              <DialogFooter className="sm:justify-end space-x-2">
-                <DialogClose asChild>
-                  <Button type="button" variant="secondary">
-                    Cancel
-                  </Button>
-                </DialogClose>
-              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
