@@ -13,6 +13,7 @@ import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
 import placeholderClip from "../../app/assets/images/PlaceHolder-image.svg";
+import ConfidenceTag from '../confidence-tag';
 
 const CommonSearchResults = observer(() => {
   const router = useRouter();
@@ -88,7 +89,7 @@ const CommonSearchResults = observer(() => {
                     {headerDataStore.clipVideoToggle === "clip" && (
                       <>
                         <span className="mx-2">•</span>
-                        <span>{`${item?.score}% match`}</span>
+                        <ConfidenceTag confidence={item?.confidence} />
                       </>
                     )}
                   </div>

@@ -16,6 +16,7 @@ import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderClip from "../../assets/images/PlaceHolder-image.svg";
+import ConfidenceTag from '@/components/confidence-tag';
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -434,7 +435,7 @@ const VideoDetails = observer(() => {
                                       {headerDataStore.audioVisualToggle} match
                                     </div>
                                     <span className="mx-2">•</span>
-                                    <div>{item?.score}% match</div>
+                                    <ConfidenceTag confidence={item.confidence} />
                                   </div>
                                   <li
                                     onClick={() => handleDotClick(item?.start)}
