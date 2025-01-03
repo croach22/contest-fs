@@ -1,3 +1,5 @@
+import { Confidence } from '@/enums/confidence';
+
 export interface Clip {
   id: string;
   thumbnailUrl?: string;
@@ -7,6 +9,6 @@ export interface Clip {
   end: number;
   filename: string;
   externalId: string;
-  confidence: string;
+  confidence: Confidence;
   score: number;
 }
