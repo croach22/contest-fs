@@ -9,7 +9,6 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
-import Loader from "../loader";
 import useDrivePicker from "react-google-drive-picker";
 import DropboxChooser from "react-dropbox-chooser";
 import {
@@ -521,7 +520,6 @@ const FileUploader: React.FC = observer(() => {
           setShowProgressBar={setShowProgressBar}
         />
       ) : null}
-      {showLoading ? <Loader /> : null}
     </>
   );
 });
