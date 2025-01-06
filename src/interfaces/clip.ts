@@ -1,3 +1,5 @@
+import { Confidence } from "@/enums/confidence";
+
 export interface BaseMedia {
   id?: string;
   thumbnailUrl?: string;
@@ -7,7 +9,7 @@ export interface BaseMedia {
   end: number;
   filename: string;
   externalId: string;
-  confidence: string;
+  confidence: Confidence;
   score: number;
 }
 
