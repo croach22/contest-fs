@@ -77,8 +77,8 @@ const FileUploader: React.FC = observer(() => {
       clientId: NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!,
       developerKey: NEXT_PUBLIC_DEVELOPER_KEY!,
       viewId: "DOCS_VIDEOS",
-      showUploadView: true,
-      showUploadFolders: true,
+      showUploadView: false,
+      showUploadFolders: false,
       supportDrives: true,
       multiselect: true,
       callbackFunction: async (data) => {
