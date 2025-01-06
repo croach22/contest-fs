@@ -51,7 +51,6 @@ const ALLOWED_CONTENT_TYPES = [
 ];
 const abortControllers: { [key: string]: AbortController } = {};
 const FileUploader: React.FC = observer(() => {
-  const [showLoading, setShowLoading] = useState<boolean>(false);
   const accessTokenRef = useRef<string | null>();
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -85,8 +84,6 @@ const FileUploader: React.FC = observer(() => {
       callbackFunction: async (data) => {
         if (data.action === "cancel") {
         } else if (data.action === "picked" && data.docs) {
-          setShowLoading(true);
-
           const files = data.docs;
           for (const file of files) {
             try {
@@ -110,8 +107,6 @@ const FileUploader: React.FC = observer(() => {
               console.error(`Error uploading file ${file.name}:`, error);
             }
           }
-
-          setShowLoading(false);
         }
       },
     });
@@ -121,7 +116,6 @@ const FileUploader: React.FC = observer(() => {
     const abortController = abortControllers[fileDetails.id];
 
     if (abortController) {
-      setShowLoading(true);
       abortController.abort();
       delete abortControllers[fileDetails.id];
       await cancelUpload(
@@ -137,7 +131,6 @@ const FileUploader: React.FC = observer(() => {
           return file;
         }),
       );
-      setShowLoading(false);
     }
   };
   const extractThumbnail = (videoFile: File): Promise<string> => {
@@ -409,8 +402,6 @@ const FileUploader: React.FC = observer(() => {
   };
 
   const handleDropBoxUpload = async (files: FileData[]) => {
-    setShowLoading(true);
-
     for (const file of files) {
       try {
         const downloadLink = file.link.includes("?dl=1")
@@ -434,7 +425,6 @@ const FileUploader: React.FC = observer(() => {
         console.error(`Error uploading file ${file.name}:`, error);
       }
     }
-    setShowLoading(false);
   };
 
   return (
