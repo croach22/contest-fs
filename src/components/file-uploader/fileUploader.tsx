@@ -9,7 +9,6 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
-import Loader from "../loader";
 import useDrivePicker from "react-google-drive-picker";
 import DropboxChooser from "react-dropbox-chooser";
 import {
@@ -18,8 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogDescription,
-  DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -54,7 +51,6 @@ const ALLOWED_CONTENT_TYPES = [
 ];
 const abortControllers: { [key: string]: AbortController } = {};
 const FileUploader: React.FC = observer(() => {
-  const [showLoading, setShowLoading] = useState<boolean>(false);
   const accessTokenRef = useRef<string | null>();
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -81,15 +77,13 @@ const FileUploader: React.FC = observer(() => {
       clientId: NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!,
       developerKey: NEXT_PUBLIC_DEVELOPER_KEY!,
       viewId: "DOCS_VIDEOS",
-      showUploadView: true,
-      showUploadFolders: true,
+      showUploadView: false,
+      showUploadFolders: false,
       supportDrives: true,
       multiselect: true,
       callbackFunction: async (data) => {
         if (data.action === "cancel") {
         } else if (data.action === "picked" && data.docs) {
-          setShowLoading(true);
-
           const files = data.docs;
           for (const file of files) {
             try {
@@ -113,8 +107,6 @@ const FileUploader: React.FC = observer(() => {
               console.error(`Error uploading file ${file.name}:`, error);
             }
           }
-
-          setShowLoading(false);
         }
       },
     });
@@ -124,7 +116,6 @@ const FileUploader: React.FC = observer(() => {
     const abortController = abortControllers[fileDetails.id];
 
     if (abortController) {
-      setShowLoading(true);
       abortController.abort();
       delete abortControllers[fileDetails.id];
       await cancelUpload(
@@ -140,7 +131,6 @@ const FileUploader: React.FC = observer(() => {
           return file;
         }),
       );
-      setShowLoading(false);
     }
   };
   const extractThumbnail = (videoFile: File): Promise<string> => {
@@ -412,8 +402,6 @@ const FileUploader: React.FC = observer(() => {
   };
 
   const handleDropBoxUpload = async (files: FileData[]) => {
-    setShowLoading(true);
-
     for (const file of files) {
       try {
         const downloadLink = file.link.includes("?dl=1")
@@ -437,8 +425,6 @@ const FileUploader: React.FC = observer(() => {
         console.error(`Error uploading file ${file.name}:`, error);
       }
     }
-
-    setShowLoading(false);
   };
 
   return (
@@ -448,15 +434,19 @@ const FileUploader: React.FC = observer(() => {
           <Dialog>
             <DialogTrigger asChild>
               <Button variant="outline" className="text-white">
-                Choose File
+                <Icon icon="icon-park-outline:upload-two" />
+                Upload Content
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-md text-white space-y-4 bg-black">
-              <DialogHeader>
-                <DialogTitle>Upload File</DialogTitle>
-                <DialogDescription>
-                  Select a file to upload using the available options.
-                </DialogDescription>
+            <DialogContent className="sm:max-w-[351px] text-white space-y-4 bg-black ">
+              <DialogHeader className="flex-row justify-between items-center">
+                <DialogTitle>Upload</DialogTitle>
+                <DialogClose asChild>
+                  <Icon
+                    icon="material-symbols:close"
+                    className="text-2xl cursor-pointer"
+                  />
+                </DialogClose>
               </DialogHeader>
               <DialogClose asChild>
                 <Button
@@ -464,20 +454,22 @@ const FileUploader: React.FC = observer(() => {
                   onClick={handleClick}
                   type="button"
                 >
-                  <Icon
-                    icon="icon-park-outline:upload-two"
-                    className="text-lg"
-                  />
-                  Upload from Device
+                  <Icon icon="mynaui:file" className="text-lg" />
+                  Browse from files
                 </Button>
               </DialogClose>
+              <div className="flex items-center gap-2 w-full">
+                <div className="flex-1 h-px !bg-white"></div>
+                <div className="text-[#52525B]">or</div>
+                <div className="flex-1 h-px !bg-white"></div>
+              </div>
               <DialogClose asChild>
                 <Button
                   className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
                   onClick={handleGoogleDriveUpload}
                 >
-                  <Icon icon="hugeicons:google-drive" className="text-lg" />
-                  Upload From Google
+                  <Icon icon="logos:google-drive" className="text-lg" />
+                  Continue with Google
                 </Button>
               </DialogClose>
               <DialogClose asChild>
@@ -493,19 +485,12 @@ const FileUploader: React.FC = observer(() => {
                     extensions={[".mp4", ".mov", ".avi"]}
                   >
                     <div className="flex gap-2">
-                      <Icon icon="ri:dropbox-fill" className="text-lg" />
-                      Upload from Dropbox
+                      <Icon icon="logos:dropbox" className="text-lg" />
+                      Upload with Dropbox
                     </div>
                   </DropboxChooser>
                 </Button>
               </DialogClose>
-              <DialogFooter className="sm:justify-end space-x-2">
-                <DialogClose asChild>
-                  <Button type="button" variant="secondary">
-                    Cancel
-                  </Button>
-                </DialogClose>
-              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>
@@ -525,7 +510,6 @@ const FileUploader: React.FC = observer(() => {
           setShowProgressBar={setShowProgressBar}
         />
       ) : null}
-      {showLoading ? <Loader /> : null}
     </>
   );
 });
