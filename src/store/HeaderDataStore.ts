@@ -3,7 +3,7 @@ import { makeAutoObservable } from "mobx";
 
 class HeaderDataStore {
   audioVisualToggle: string = "visual";
-  clipVideoToggle: string = "clip";
+  clipVideoToggle: string = "video";
   searchResults: any = [];
   loading: boolean = false;
   searchInput: string = "";
