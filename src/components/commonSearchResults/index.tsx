@@ -40,7 +40,7 @@ const CommonSearchResults = observer(() => {
                 No data available.
               </div>
             )}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {headerDataStore.searchResults?.results?.map((item: any) => (
               <div
                 className="max-w-[275px] w-full rounded-t-md cursor-pointer"
@@ -61,7 +61,7 @@ const CommonSearchResults = observer(() => {
                       placeholderClip
                     }
                     alt={item?.externalId}
-                    className="max-h-[200px] object-cover rounded-md"
+                    className="max-h-[200px] object-cover rounded-t-md"
                     fill
                     quality={100}
                   />
@@ -79,16 +79,16 @@ const CommonSearchResults = observer(() => {
                   </div>
                 </div>
                 <div className="pt-3 pb-2.5 px-2.5 bg-[#363636] rounded-b-md text-white">
-                  <h2 className="font-semibold truncate max-w-[80%] text-base mb-2">
+                  <h2 className="font-semibold truncate max-w-[80%] text-base">
                     {item?.display_name ? item?.display_name : item.filename}
                   </h2>
-                  <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
+                  <div className="flex items-center text-xs mt-1 text-[#9B9B9B] gap-1 xl:gap-2">
                     <span>{formatDate(item?.created_time)}</span>
-                    <span className="mx-2">•</span>
+                    <span>•</span>
                     <span>{formatFileSize(item?.fileSizeBytes)}</span>
                     {headerDataStore.clipVideoToggle === "clip" && (
                       <>
-                        <span className="mx-2">•</span>
+                        <span>•</span>
                         <ConfidenceTag confidence={item?.confidence} />
                       </>
                     )}

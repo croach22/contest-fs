@@ -7,9 +7,9 @@ import {
   STAGING_INGEST_BUCKET,
   PRODUCTION_INGEST_BUCKET,
 } from "@/app/api/config/config";
-import { presignedUrlResponse } from "@/types/fileUploder";
+import { PresignedUrlResponse } from "@/types/fileUploder";
 export type Multiparts = { partNumber: number; url: string }[];
-export const getPresignedURL = async <T extends presignedUrlResponse>(
+export const getPresignedURL = async <T extends PresignedUrlResponse>(
   file: File,
   sub: string,
   organizationId: string,
@@ -48,7 +48,7 @@ const buildMetadata = (file: File, sub: string, organizationId: string) => {
     filename: file.name,
     organization_id: organizationId,
     album_id:
-      albumsFolderStore.selectedAlbumId || albumsFolderStore.albums[0].id,
+      albumsFolderStore.selectedAlbumId ?? albumsFolderStore.albums[0].id,
   };
 };
 
