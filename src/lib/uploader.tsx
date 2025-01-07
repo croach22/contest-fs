@@ -16,6 +16,8 @@ class Uploader {
   public onProgressFn: (progress: { sent: number; percentage: number; total: number, timeLeft: number }) => void;
   public onFinishedFn: () => void;
   public onErrorFn: (error: unknown) => void;
+  public uploadedSize = 0;
+  public progressCache: Record<string | number, number> = {};
   private uploadId: string | null = null;
   private key: string | null = null;
   private parts: { PartNumber: number; signedUrl: string }[];
@@ -112,11 +114,7 @@ class Uploader {
 
       xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {
-          const percentage = Math.round((event.loaded / this.file.size) * 100);
-          const elapsed = Date.now() - this.startTimestamp;
-          const speed = event.loaded / (elapsed / 1000);
-          const timeLeft = (this.file.size - event.loaded) / speed;
-          this.onProgressFn({ sent: event.loaded, percentage, total: this.file.size, timeLeft });
+          this.handleProgress(part.PartNumber, event);
         }
       };
 
@@ -156,6 +154,46 @@ class Uploader {
       }
     }
   }
+
+  
+  handleProgress(part: string | number, event: { type: string; loaded: number }) {
+    if (this.file) {
+      if (
+        event.type === 'progress' ||
+        event.type === 'error' ||
+        event.type === 'abort'
+      ) {
+        this.progressCache[part] = event.loaded;
+      }
+
+      if (event.type === 'uploaded') {
+        this.uploadedSize += this.progressCache[part] || 0;
+        delete this.progressCache[part];
+      }
+
+      let inProgress = 0;
+      for (const id of Object.keys(this.progressCache).map(Number)) {
+        inProgress += this.progressCache[id];
+      }
+
+      const sent = Math.min(this.uploadedSize + inProgress, this.file.size);
+
+      const total = this.file.size;
+
+      const elapsed = Date.now() - this.startTimestamp;
+      const speed = sent / (elapsed / 1000);
+      const timeLeft = Math.ceil((total - sent) / speed);
+
+      const percentage = Math.round((sent / total) * 100);
+      this.onProgressFn({
+        sent: sent,
+        total: total,
+        percentage: percentage,
+        timeLeft: timeLeft,
+      });
+    }
+  }
+
 
   async cancel() {
     if (!this.uploadId || !this.key) {
