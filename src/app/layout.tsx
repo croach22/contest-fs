@@ -5,6 +5,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { StoreProvider } from "@/context/StoreContext";
 import { dark } from "@clerk/themes";
 import { Toaster } from "@/components/ui/toaster";
+import Head from 'next/head'
 
 import DndProviderComponent from "@/components/DndProvider";
 
@@ -37,6 +38,10 @@ export default function RootLayout({
       dynamic
     >
       <html lang="en">
+        <head>
+          <meta name="google-signin-client_id" content={process.env.NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID} />
+          <meta name="google-signin-scope" content="https://www.googleapis.com/auth/drive.file" />
+        </head>
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
