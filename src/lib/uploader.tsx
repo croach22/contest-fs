@@ -47,7 +47,9 @@ class Uploader {
           signedUrl: url.url,
         }));
 
-        this.sendNext(); // Start uploading chunks
+        for (let i = 0; i < Math.min(this.threadsQuantity, this.parts.length); i++) {
+          this.sendNext();
+        }
       });
     } catch (error) {
       if (!this.aborted) {
