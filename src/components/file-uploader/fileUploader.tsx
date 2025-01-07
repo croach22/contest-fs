@@ -77,7 +77,6 @@ const FileUploader: React.FC = observer(() => {
       await picker.authenticate();
 
       picker.createPicker(async (pickedFiles, accessToken) => {
-        console.log("Selected files:", pickedFiles);
         for (const file of pickedFiles) {
           try {
             const response = await fetch(
