@@ -1,18 +1,18 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { fileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploder";
 
 export type PropTypes = {
-  allFiles: fileDetails[];
-  onCancelUpload: (file: fileDetails) => Promise<void>;
+  allFiles: FileDetails[];
+  onCancelUpload: (file: FileDetails) => Promise<void>;
   setShowProgressBar: (flag: boolean) => void;
 };
 export type FileFilters = "All" | "Completed" | "Skipped" | "Failed";
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles, onCancelUpload, setShowProgressBar } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
-  const [filteredFiles, setFilteredFiles] = useState<fileDetails[]>(allFiles);
+  const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(allFiles);
   const [currentFilter, setCurrentFilter] = useState<FileFilters>("All");
   useEffect(() => {
     if (currentFilter === "All") {
@@ -91,11 +91,11 @@ function FileUploadingProgress(props: PropTypes) {
     setShowDetails(!showDetails);
   };
 
-  const handleCancelClik = (file: fileDetails) => {
+  const handleCancelClik = (file: FileDetails) => {
     onCancelUpload(file);
   };
 
-  const getIcon = (fileDetails: fileDetails) => {
+  const getIcon = (fileDetails: FileDetails) => {
     if (fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED) {
       return (
         <svg
@@ -282,7 +282,7 @@ function FileUploadingProgress(props: PropTypes) {
             ))}
           </div>
           <div className="max-h-52 overflow-auto custom-scroll">
-            {filteredFiles.map((fileDetails: fileDetails, index: number) => (
+            {filteredFiles.map((fileDetails: FileDetails, index: number) => (
               <div key={index} className="flex gap-2 px-4 py-2 items-center">
                 {getIcon(fileDetails)}
 
@@ -312,9 +312,9 @@ function FileUploadingProgress(props: PropTypes) {
                           ? "Cancelled Uploading "
                           : "Uploading "}
                       to
-                      <a className="ml-1 underline">
+                      <span className="ml-1 underline">
                         {fileDetails?.albumDetails?.name ?? "My Content"}
-                      </a>
+                      </span>
                       {fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED &&
                       fileDetails.errorMessage ? (
                         <div className="relative group inline-block">
