@@ -435,10 +435,10 @@ const FileUploader: React.FC = observer(() => {
             <DialogTrigger asChild>
               <Button variant="outline" className="text-white">
                 <Icon icon="icon-park-outline:upload-two" />
-                Upload Content
+                <span className="hidden md:block"> Upload Content</span>
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[351px] text-white space-y-4 bg-black ">
+            <DialogContent className="max-w-sm md:max-w-[351px] text-white space-y-4 bg-black">
               <DialogHeader className="flex-row justify-between items-center">
                 <DialogTitle>Upload</DialogTitle>
                 <DialogClose asChild>

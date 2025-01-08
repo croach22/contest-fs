@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { formatTimeSecond } from "@/lib/utils";
 import { Clip } from "@/interfaces/clip";
 import placeholderClip from "../../app/assets/images/PlaceHolder-image.svg";
-import ConfidenceTag from '../confidence-tag';
+import ConfidenceTag from "../confidence-tag";
 
 const AudioClipSearchResults = observer(() => {
   const router = useRouter();
@@ -32,51 +32,52 @@ const AudioClipSearchResults = observer(() => {
           {!headerDataStore.loading &&
             headerDataStore?.searchResults?.results?.length > 0 && (
               <div className="mt-6 flex flex-col gap-4">
-                {headerDataStore?.searchResults?.results?.map(
-                  (clip: Clip) => {
-                    return (
-                      <div
-                        key={clip.id}
-                        className="bg-[#393939] text-white rounded-lg flex flex-col md:flex-row items-center p-4 cursor-pointer"
-                        onClick={() =>
-                          handleVideoNavigation(clip?.fileId, clip?.start)
-                        }
-                      >
-                        {clip?.thumbnailUrl ? (
-                          <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4">
-                            <Image
-                              src={clip?.thumbnailUrl || placeholderClip}
-                              alt="Thumbnail"
-                              className="object-cover w-full h-full"
-                              width={500}
-                              height={500}
-                            />
-                          </div>
-                        ) : (
-                          <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4 flex items-center justify-center bg-[#2e2e2e]">
-                            <span className="text-gray-500 text-sm">
-                              No Image
-                            </span>
-                          </div>
-                        )}
+                {headerDataStore?.searchResults?.results?.map((clip: Clip) => {
+                  return (
+                    <div
+                      key={clip.id}
+                      className="bg-[#393939] text-white rounded-lg flex items-center p-4 cursor-pointer"
+                      onClick={() =>
+                        handleVideoNavigation(clip?.fileId, clip?.start)
+                      }
+                    >
+                      {clip?.thumbnailUrl ? (
+                        <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4">
+                          <Image
+                            src={clip?.thumbnailUrl || placeholderClip}
+                            alt="Thumbnail"
+                            className="object-cover w-full h-full"
+                            width={500}
+                            height={500}
+                          />
+                        </div>
+                      ) : (
+                        <div className="max-w-[150px] max-h-[90px] md:w-full md:h-24 overflow-hidden rounded-md mr-4 flex items-center justify-center bg-[#2e2e2e]">
+                          <span className="text-gray-500 text-sm">
+                            No Image
+                          </span>
+                        </div>
+                      )}
 
-                        <div className="flex flex-col flex-1">
-                          <p className="text-base mb-2 line-clamp-2">
-                            {clip.text}
-                          </p>
-                          <div className="flex flex-wrap gap-3 items-center">
-                            <span className="text-base">{clip.filename}</span>
-                            <span className="text-[#9B9B9B] text-xs">
-                              {formatTimeSecond(clip.start)} -{" "}
-                              {formatTimeSecond(clip.end)}
-                            </span>
-                            <ConfidenceTag confidence={clip.confidence} className={'ml-1'} />
-                          </div>
+                      <div className="flex flex-col flex-1">
+                        <p className="text-base mb-2 line-clamp-2">
+                          {clip.text}
+                        </p>
+                        <div className="flex flex-wrap gap-3 items-center">
+                          <span className="text-base">{clip.filename}</span>
+                          <span className="text-[#9B9B9B] text-xs">
+                            {formatTimeSecond(clip.start)} -{" "}
+                            {formatTimeSecond(clip.end)}
+                          </span>
+                          <ConfidenceTag
+                            confidence={clip.confidence}
+                            className={"ml-1"}
+                          />
                         </div>
                       </div>
-                    );
-                  },
-                )}
+                    </div>
+                  );
+                })}
               </div>
             )}
         </>
