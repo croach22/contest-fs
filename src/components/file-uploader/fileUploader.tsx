@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
@@ -29,6 +29,7 @@ import {
 } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from '@/lib/uploader';
+import { Asset } from '@/types/asset';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -60,6 +61,8 @@ const FileUploader: React.FC = observer(() => {
 
   const [filesForUpload, setFilesForUpload] = useState<FileDetails[]>([]);
   const { user } = useUser();
+
+  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   const handleGoogleDriveUpload = async () => {
     const picker = new GoogleDrivePicker(
@@ -110,7 +113,7 @@ const FileUploader: React.FC = observer(() => {
           return file;
         }),
       );
-      removeLoadingPhoto();
+      removeLoadingPhoto(fileDetails);
   };
   const extractThumbnail = (videoFile: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -149,8 +152,15 @@ const FileUploader: React.FC = observer(() => {
     errorMessage: string,
   ) => {
 
-    const videoObject = {
-      album_id: null,
+    const album = albumsFolderStore.selectedAlbumId !== null
+    ? albumsFolderStore.selectedAlbumDetails.find(
+        (album: { id: number | null }) =>
+          album.id === albumsFolderStore.selectedAlbumId,
+      )
+    : albumsFolderStore.albums[0];
+
+    const videoObject: Asset = {
+      album_id: album.id,
       capture_time: null,
       created_time: new Date().toISOString(),
       display_name: "",
@@ -158,16 +168,17 @@ const FileUploader: React.FC = observer(() => {
       file_size_bytes: file.size,
       file_type: file.type,
       filename: file.name,
-      id: null,
-      ingest_key: null,
-      organization_id: null,
-      transcription: "",
-      twelve_labs_id: null,
+      id: Math.floor(Math.random() * 1000000),
+      ingest_key: '',
+      organization_id: organizationDetails?.id ?? "",
+      twelve_labs_id: '',
       upload_status: "PENDING",
-      user_id: null,
+      user_id: user?.id ?? '',
       variants: {
         p1080: {
           thumbnail_url: thumbnail,
+          s3_uri: "",
+          video_url: "",
         },
       },
       video_duration_ms: 0,
@@ -178,18 +189,13 @@ const FileUploader: React.FC = observer(() => {
       file,
       progress: 0,
       status,
-      albumDetails:
-        albumsFolderStore.selectedAlbumId !== null
-          ? albumsFolderStore.selectedAlbumDetails.find(
-              (album: { id: number | null }) =>
-                album.id === albumsFolderStore.selectedAlbumId,
-            )
-          : albumsFolderStore.albums[0],
+      albumDetails: album,
       timeLeft: 0,
       errorMessage,
       uploader: new Uploader({
         file,
       }),
+      asset: videoObject,
     };
     
     setShowProgressBar(true);
@@ -212,7 +218,7 @@ const FileUploader: React.FC = observer(() => {
             : previousDetails,
         ),
       );
-      removeLoadingPhoto();
+      removeLoadingPhoto(fileDetails);
     });
 
     fileDetails.uploader.onFinished(() => {
@@ -223,7 +229,7 @@ const FileUploader: React.FC = observer(() => {
             : previousDetails,
         ),
       );
-      removeLoadingPhoto();
+      removeLoadingPhoto(fileDetails);
     });
 
     setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
@@ -235,15 +241,39 @@ const FileUploader: React.FC = observer(() => {
     await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id);
   };
 
-  // TODO: This needs fixing, needs to remove the one that is already uploaded
-  const removeLoadingPhoto = () => {
-    albumsFolderStore.setTempFileUploadLoading(false);
-    albumsFolderStore.fetchSelectedFolderDetails(
-      albumsFolderStore.selectedAlbumId ??
-        albumsFolderStore.albums[0].id,
-    );
-    albumsFolderStore.setTempFileLoading(false);
+  const removeLoadingPhoto = (fileDetails: FileDetails) => {
+    if (refreshTimeoutRef.current) {
+      clearTimeout(refreshTimeoutRef.current);
+    }
+
+    refreshTimeoutRef.current = setTimeout(() => {
+      refreshAlbumDetails(fileDetails);
+    }, 10000);
   }
+
+  const refreshAlbumDetails = (fileDetails: FileDetails) => {
+    albumsFolderStore.fetchSelectedFolderDetails(
+      fileDetails.albumDetails?.id ?? albumsFolderStore.albums[0].id,
+    )
+  }
+
+  useEffect(() => {
+    const files = filesForUpload.filter(
+      (file) =>
+        (file.status === FILE_UPLOAD_STATUS.IN_PROGRESS ||
+        file.status === FILE_UPLOAD_STATUS.SCHEDULED),
+    );
+    if (files.length > 0) {
+      albumsFolderStore.setTempFileUploadLoading(true);
+      albumsFolderStore.setTempFileLoading(true);
+      files.forEach((file) => {
+        albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(file.asset);
+      });
+    } else {
+      albumsFolderStore.setTempFileUploadLoading(false);
+      albumsFolderStore.setTempFileLoading(false);
+    }
+  }, [albumsFolderStore.selectedAlbumDetails?.[0]?.photos]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = filesForUpload.some(

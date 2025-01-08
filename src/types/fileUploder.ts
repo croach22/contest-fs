@@ -2,6 +2,7 @@ import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { Album } from "./album";
 import { Multiparts } from "@/lib/s3Utils";
 import Uploader from '@/lib/uploader';
+import { Asset } from './asset';
 
 export interface FileData {
   id: string;
@@ -24,6 +25,7 @@ export interface FileDetails {
   timeLeft: number;
   errorMessage?: string;
   uploader: Uploader;
+  asset: Asset;
 }
 export interface PresignedUrlResponse {
   uploadId: string;

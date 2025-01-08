@@ -1,9 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export interface VideoDetails {
+export interface Asset {
   id: number;
   album_id: number;
   created_time: string;
-  user_id: number;
+  user_id: string;
   filename: string;
   ingest_key: string;
   variants: {

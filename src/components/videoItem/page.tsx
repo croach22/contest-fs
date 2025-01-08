@@ -13,7 +13,7 @@ import { useDrag } from "react-dnd";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
-import { VideoDetails } from "@/types/videoItem";
+import { Asset } from "@/types/asset";
 import {
   Dialog,
   DialogClose,
@@ -31,7 +31,7 @@ import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 
 interface VideoItemProps {
-  asset: VideoDetails;
+  asset: Asset;
   selectedFileIds: any;
   handleClick: any;
   selectedFolderIds: any;

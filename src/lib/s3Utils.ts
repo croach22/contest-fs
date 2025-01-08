@@ -14,6 +14,7 @@ export const getPresignedURL = async <T extends PresignedUrlResponse>(
   sub: string,
   organizationId: string,
   successCallback: (callbackPayload: T) => Promise<void>,
+  partSize: number = 50 * 1024 * 1024, // 50MB
 ) => {
   const payload = {
     key: buildKey(file, organizationId),
@@ -22,6 +23,7 @@ export const getPresignedURL = async <T extends PresignedUrlResponse>(
     imageMetadata: buildMetadata(file, sub, organizationId),
     contentType: file.type,
     fileSize: file.size,
+    partSize: partSize,
   };
 
   await handleProtectedApiCall(

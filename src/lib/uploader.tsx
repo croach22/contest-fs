@@ -26,7 +26,7 @@ class Uploader {
   private readonly startTimestamp = Date.now();
 
   constructor(options: IUploaderOptions) {
-    this.chunkSize = options.chunkSize ?? 50 * 1024 * 1024; // Default 50MB chunk size
+    this.chunkSize = options.chunkSize ?? 10 * 1024 * 1024; // Default 10MB chunk size
     this.threadsQuantity = options.threadsQuantity ?? 10; // Default 5 parallel uploads
     this.file = options.file;
     this.uploadedParts = [];
@@ -37,6 +37,13 @@ class Uploader {
   }
 
   async start(sub: string, organizationId: string) {
+    // check chunkSize with the file.size, it cannot have more than 2000 parts
+    console.log(this.file.size / this.chunkSize);
+    
+    if (this.file.size / this.chunkSize > 1000) {
+       this.chunkSize = Math.ceil(this.file.size / 2000);
+    }
+  
     try {
       await getPresignedURL(this.file, sub, organizationId, async (response) => {
         if (this.aborted) throw new Error("Upload aborted");
@@ -52,7 +59,7 @@ class Uploader {
         for (let i = 0; i < Math.min(this.threadsQuantity, this.parts.length); i++) {
           this.sendNext();
         }
-      });
+      }, this.chunkSize);
     } catch (error) {
       if (!this.aborted) {
         console.error("Error initializing upload:", error);
@@ -146,6 +153,7 @@ class Uploader {
 
     if (!this.aborted) {
       try {
+        this.uploadedParts.sort((a, b) => a.PartNumber - b.PartNumber);
         await completeUpload(this.key, this.uploadId, this.uploadedParts);
         this.onFinishedFn();
       } catch (error) {
