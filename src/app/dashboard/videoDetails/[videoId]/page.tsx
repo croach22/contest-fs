@@ -18,6 +18,12 @@ import { formatDate, formatTime, formatTimeSecond } from "@/lib/utils";
 import placeholderClip from "@/app/assets/images/PlaceHolder-image.svg";
 import ConfidenceTag from "@/components/confidence-tag";
 import { SearchResult } from "@/interfaces/clip";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const DEFAULT_RESOLUTION = 1080;
 
@@ -29,6 +35,10 @@ const VideoDetails = observer(() => {
   const [isProcessing, setIsProcessing] = useState(false);
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(
+    null,
+  );
   const searchParams = useSearchParams();
   const params = useParams();
   const startTimePoint = searchParams.get("startTime");
@@ -76,15 +86,55 @@ const VideoDetails = observer(() => {
       setHasWindow(true);
     }
   }, []);
-  const downloadVideo = async (blob: unknown) => {
-    try {
-      const url = window.URL.createObjectURL(blob as Blob);
 
+  const downloadVideo = async (url: string) => {
+    try {
+      setIsDownloading(true);
+      const response = await fetch(url);
+
+      if (!response.ok || !response.body) {
+        throw new Error("Failed to fetch the video");
+      }
+
+      const contentLength = parseInt(response.headers.get("content-length") || "0", 10);
+      if (!contentLength) {
+        throw new Error("Content-Length header is missing");
+      }
+
+      const reader = response.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let loaded = 0;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        if (value) {
+          chunks.push(value);
+          loaded += value.length;
+          const progress = Math.floor((loaded / contentLength) * 100);
+          setDownloadProgress(progress);
+        }
+      }
+
+      const blob = new Blob(chunks);
+      await downloadVideoBlob(blob, videoDetailsData.filename);
+    } catch (error) {
+      console.error("Error downloading the video:", error);
+    } finally {
+      setIsDownloading(false);
+      setDownloadProgress(null);
+    }
+  };
+
+  const downloadVideoBlob = async (blob: unknown, filename: string) => {
+    const url = window.URL.createObjectURL(blob as Blob);
+
+    try {
       const link = document.createElement("a");
       link.style.display = "none";
       link.href = url;
-      link.download =
-        `${videoDetailsData.filename}-trimmed-video.mp4` || "trimmed-video.mp4";
+      link.download = filename;
       document.body.appendChild(link);
       link.click();
       window.URL.revokeObjectURL(url);
@@ -105,8 +155,8 @@ const VideoDetails = observer(() => {
         startTime,
         endTime,
         DEFAULT_RESOLUTION,
-        async (blob) => {
-          await downloadVideo(blob);
+        async (blob: unknown) => {
+          await downloadVideoBlob(blob, `${videoDetailsData.filename}-trimmed-video.mp4`);
           setIsProcessing(false);
         },
         () => {
@@ -230,16 +280,59 @@ const VideoDetails = observer(() => {
               {!showTrimOptions ? (
                 <div className="flex items-center justify-between mt-5">
                   <h1 className="text-2xl font-bold text-white">Transcript</h1>
-                  <button
-                    className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
-                    onClick={handleTrimClick}
-                  >
-                    <Icon
-                      icon="fluent-mdl2:trim"
-                      className="text-2xl cursor-pointer"
-                    />
-                    Extract clip
-                  </button>
+                  <div className="flex items-center gap-4">
+                    <button
+                      className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+                      onClick={handleTrimClick}
+                    >
+                      <Icon
+                        icon="fluent-mdl2:trim"
+                        className="text-2xl cursor-pointer"
+                      />
+                      Extract Clip
+                    </button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger disabled={isDownloading} asChild>
+                        <button 
+                          className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
+                            isDownloading 
+                              ? 'bg-gray-300 cursor-not-allowed opacity-70'
+                              : 'bg-white cursor-pointer'
+                          }`}
+                          disabled={isDownloading}
+                        >
+                          {isDownloading ? (
+                            <>
+                              <Icon icon="eos-icons:loading" className="animate-spin text-2xl" />
+                              <span>{downloadProgress}%</span>
+                            </>
+                          ) : (
+                            <>
+                              <Icon
+                                icon="bytesize:download"
+                                className="text-2xl"
+                              />
+                              Download
+                            </>
+                          )}
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-48 bg-white border border-gray-200">
+                        <DropdownMenuItem 
+                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer border-b border-black" 
+                          onClick={() => downloadVideo(videoDetailsData?.variants?.full.video_url)}
+                        >
+                          Resolution - Full Size
+                        </DropdownMenuItem>
+                        <DropdownMenuItem 
+                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer" 
+                          onClick={() => downloadVideo(videoDetailsData?.variants?.p1080.video_url)}
+                        >
+                          Resolution - 1080p
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </div>
                 </div>
               ) : (
                 <>

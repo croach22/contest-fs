@@ -107,7 +107,7 @@ const VideoItem = memo(
       };
 
       const downloadVideo = async () => {
-        if (!asset?.variants?.p1080?.video_url) {
+        if (!asset?.variants?.full?.video_url) {
           toast({
             variant: "destructive",
             title: "Download Error",
@@ -119,7 +119,7 @@ const VideoItem = memo(
         setLoading(true);
 
         try {
-          const videoUrl = asset?.variants?.p1080?.video_url;
+          const videoUrl = asset?.variants?.full?.video_url;
           const response = await fetch(videoUrl);
 
           if (!response.ok || !response.body) {
