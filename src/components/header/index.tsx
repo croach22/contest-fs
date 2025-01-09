@@ -148,7 +148,7 @@ export const Header: React.FC<HeaderProps> = observer(
               className={`p-2 text-white ${isHidden() ? "hidden" : ""}`}
               onClick={() => setIsSidebarOpen(!isSidebarOpen)}
             >
-              <Icon icon="ic:outline-menu" className="h-6 w-6" />
+              <Icon icon="mynaui:sidebar" className="h-6 w-6" />
             </button>
           </div>
           <Tabs
