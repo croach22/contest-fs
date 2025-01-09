@@ -30,6 +30,7 @@ import {
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from '@/lib/uploader';
 import { Asset } from '@/types/asset';
+import { useStore } from '@/context/StoreContext';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -61,6 +62,7 @@ const FileUploader: React.FC = observer(() => {
 
   const [filesForUpload, setFilesForUpload] = useState<FileDetails[]>([]);
   const { user } = useUser();
+  const { UserStore } = useStore();
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
@@ -173,7 +175,7 @@ const FileUploader: React.FC = observer(() => {
       organization_id: organizationDetails?.id ?? "",
       twelve_labs_id: '',
       upload_status: "PENDING",
-      user_id: user?.id ?? '',
+      user_id: UserStore.user?.id ?? 0,
       variants: {
         p1080: {
           thumbnail_url: thumbnail,

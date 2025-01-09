@@ -27,7 +27,7 @@ class Uploader {
 
   constructor(options: IUploaderOptions) {
     this.chunkSize = options.chunkSize ?? 10 * 1024 * 1024; // Default 10MB chunk size
-    this.threadsQuantity = options.threadsQuantity ?? 10; // Default 5 parallel uploads
+    this.threadsQuantity = options.threadsQuantity ?? 6; // Default 6 parallel uploads
     this.file = options.file;
     this.uploadedParts = [];
     this.parts = [];

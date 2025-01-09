@@ -3,7 +3,7 @@ export interface Asset {
   id: number;
   album_id: number;
   created_time: string;
-  user_id: string;
+  user_id: number;
   filename: string;
   ingest_key: string;
   variants: {
