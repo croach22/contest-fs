@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
@@ -29,6 +29,7 @@ import { SidebarProps } from "@/types/layout";
 
 export const Sidebar: React.FC<SidebarProps> = observer(
   ({ isSidebarOpen, setIsSidebarOpen }) => {
+    const [isMobileView, setIsMobileView] = useState(window.innerWidth <= 768);
     const router = useRouter();
     const { session } = useSession();
     const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -60,8 +61,22 @@ export const Sidebar: React.FC<SidebarProps> = observer(
       fetchAlbumsData();
     }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
-    if (isSidebarOpen) return <></>;
+    useEffect(() => {
+      const handleResize = () => {
+        setIsMobileView(window.innerWidth <= 768);
+      };
 
+      handleResize();
+
+      window.addEventListener("resize", handleResize);
+      return () => {
+        window.removeEventListener("resize", handleResize);
+      };
+    }, []);
+
+    if (isMobileView && !isSidebarOpen) {
+      return <></>;
+    }
     return (
       <div
         className={`h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 md:sticky top-0 bg-black max-w-[300px] md:min-w-[228px] absolute z-20`}
@@ -76,7 +91,7 @@ export const Sidebar: React.FC<SidebarProps> = observer(
             </div>
             <div
               className="text-white block md:hidden"
-              onClick={() => setIsSidebarOpen(true)}
+              onClick={() => setIsSidebarOpen(false)}
             >
               <Icon
                 icon="material-symbols:close-rounded"
