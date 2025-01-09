@@ -90,7 +90,7 @@ export const Sidebar: React.FC<SidebarProps> = observer(
               <ClikLogo />
             </div>
             <div
-              className="text-white block md:hidden"
+              className="text-white block md:hidden cursor-pointer"
               onClick={() => setIsSidebarOpen(false)}
             >
               <Icon
