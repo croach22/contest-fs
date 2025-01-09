@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { cancelUpload, completeUpload, getPresignedURL } from "@/lib/s3Utils";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
@@ -9,7 +9,6 @@ import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
-import useDrivePicker from "react-google-drive-picker";
 import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
@@ -30,6 +29,7 @@ import {
   fileDetails,
   presignedUrlResponse,
 } from "@/types/fileUploder";
+import { GoogleDrivePicker } from "./googlePicker";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -51,7 +51,6 @@ const ALLOWED_CONTENT_TYPES = [
 ];
 const abortControllers: { [key: string]: AbortController } = {};
 const FileUploader: React.FC = observer(() => {
-  const accessTokenRef = useRef<string | null>();
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -63,53 +62,46 @@ const FileUploader: React.FC = observer(() => {
   const handleClick = () => {
     fileInputRef?.current?.click();
   };
-  const [openPicker, authResponse] = useDrivePicker();
-
-  useEffect(() => {
-    accessTokenRef.current = authResponse?.access_token;
-  }, [authResponse]);
 
   const [filesForUpload, setFilesForUpload] = useState<fileDetails[]>([]);
   const { user } = useUser();
-  //file upload from google
+  
   const handleGoogleDriveUpload = async () => {
-    openPicker({
-      clientId: NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!,
-      developerKey: NEXT_PUBLIC_DEVELOPER_KEY!,
-      viewId: "DOCS_VIDEOS",
-      showUploadView: false,
-      showUploadFolders: false,
-      supportDrives: true,
-      multiselect: true,
-      callbackFunction: async (data) => {
-        if (data.action === "cancel") {
-        } else if (data.action === "picked" && data.docs) {
-          const files = data.docs;
-          for (const file of files) {
-            try {
-              // API for the access of drive
-              const response = await fetch(
-                `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
-                {
-                  headers: {
-                    Authorization: `Bearer ${accessTokenRef.current}`,
-                  },
+    const picker = new GoogleDrivePicker(
+      NEXT_PUBLIC_DEVELOPER_KEY!,
+      NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!
+    );
+
+    try {
+      await picker.loadGoogleApis();
+      await picker.authenticate();
+
+      picker.createPicker(async (pickedFiles, accessToken) => {
+        for (const file of pickedFiles) {
+          try {
+            const response = await fetch(
+              `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+              {
+                headers: {
+                  Authorization: `Bearer ${accessToken}`,
                 },
-              );
+              },
+            );
 
-              const blob = await response.blob();
-              const googleFile = new File([blob], file.name, {
-                type: file.mimeType,
-              });
+            const blob = await response.blob();
+            const googleFile = new File([blob], file.name ?? "", {
+              type: file.mimeType,
+            });
 
-              await uploadFile(googleFile);
-            } catch (error) {
-              console.error(`Error uploading file ${file.name}:`, error);
-            }
+            await uploadFile(googleFile);
+          } catch (error) {
+            console.error(`Error uploading file ${file.name}:`, error);
           }
         }
-      },
-    });
+      })
+    } catch (error) {
+      console.error("Error using Google Drive Picker:", error);
+    }
   };
 
   const handleCancelClik = async (fileDetails: fileDetails) => {

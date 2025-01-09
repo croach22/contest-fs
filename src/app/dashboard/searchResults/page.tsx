@@ -39,13 +39,13 @@ const SearchResults = observer(() => {
           {headerDataStore.clipsFoundText}
         </h1>
         <Tabs
-          defaultValue="clip"
+          defaultValue="video"
           className="text-white bg-[#393939] rounded-full"
           onValueChange={(value) => handleToggleChange(value)}
         >
           <TabsList>
-            <TabsTrigger value="clip">Clips</TabsTrigger>
             <TabsTrigger value="video">Videos</TabsTrigger>
+            <TabsTrigger value="clip">Clips</TabsTrigger>
           </TabsList>
         </Tabs>
         <div className="relative flex max-w-[150px] md:max-w-[204px] items-center gap-5 !border-[#727272] border-[1px] rounded-md">
