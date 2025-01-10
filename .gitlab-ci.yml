@@ -3,6 +3,11 @@ image: node:18
 stages:
   - release
 
+cache:
+  key: $CI_COMMIT_REF_SLUG
+  paths:
+    - node_modules/
+
 release:
   stage: release
   image: node:16
