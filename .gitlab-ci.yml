@@ -10,7 +10,6 @@ cache:
 
 release:
   stage: release
-  image: node:16
   script:
     - npm ci
     - npx semantic-release
