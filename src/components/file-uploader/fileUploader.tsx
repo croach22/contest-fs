@@ -1,19 +1,41 @@
 "use client";
 import React, { useRef, useState } from "react";
-import { getPresignedURL } from "@/lib/s3Utils";
+import { cancelUpload, completeUpload, getPresignedURL } from "@/lib/s3Utils";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
-import { Album } from "@/types/album";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import { observer } from "mobx-react-lite";
+import DropboxChooser from "react-dropbox-chooser";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogClose,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import {
+  NEXT_PUBLIC_DEVELOPER_KEY,
+  NEXT_PUBLIC_DROPBOX_APP_KEY,
+  NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
+} from "@/app/api/config/config";
+import {
+  FileData,
+  fileDetails,
+  presignedUrlResponse,
+} from "@/types/fileUploder";
+import { GoogleDrivePicker } from "./googlePicker";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024;
-const MIN_FILE_DURATION_SECONDS = 4;
-const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60;
+const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
+const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60; // 2 Hours
+// const FILE_MULTIPART_SIZE = 5 * 1024 * 1024 * 1024; // 5GB
+const FILE_MULTIPART_SIZE = 10 * 1024 * 1024; // 10MB for testing pipeline chunks
 
 const ALLOWED_CONTENT_TYPES = [
   "video/mp4",
@@ -23,18 +45,11 @@ const ALLOWED_CONTENT_TYPES = [
   "video/webm",
   "video/ogg",
   "video/x-matroska",
+  "video/mov",
+  "video/heic",
+  "video/hevc",
 ];
-export type fileDetails = {
-  id: string;
-  file: File;
-  progress: number;
-  status: FILE_UPLOAD_STATUS;
-  albumDetails: Album | null | undefined;
-  xhr?: XMLHttpRequest;
-  timeLeft: number;
-  errorMessage?: string;
-};
-
+const abortControllers: { [key: string]: AbortController } = {};
 const FileUploader: React.FC = observer(() => {
   const { session } = useSession();
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -47,20 +62,68 @@ const FileUploader: React.FC = observer(() => {
   const handleClick = () => {
     fileInputRef?.current?.click();
   };
+
   const [filesForUpload, setFilesForUpload] = useState<fileDetails[]>([]);
   const { user } = useUser();
-
-  const handleCancelClik = (fileDetails: fileDetails) => {
-    fileDetails.xhr?.abort();
-    setFilesForUpload(
-      filesForUpload.map((file: fileDetails) => {
-        if (file.id === fileDetails.id) {
-          file.status = FILE_UPLOAD_STATUS.CANCELLED;
-          return file;
-        }
-        return file;
-      }),
+  
+  const handleGoogleDriveUpload = async () => {
+    const picker = new GoogleDrivePicker(
+      NEXT_PUBLIC_DEVELOPER_KEY!,
+      NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!
     );
+
+    try {
+      await picker.loadGoogleApis();
+      await picker.authenticate();
+
+      picker.createPicker(async (pickedFiles, accessToken) => {
+        for (const file of pickedFiles) {
+          try {
+            const response = await fetch(
+              `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+              {
+                headers: {
+                  Authorization: `Bearer ${accessToken}`,
+                },
+              },
+            );
+
+            const blob = await response.blob();
+            const googleFile = new File([blob], file.name ?? "", {
+              type: file.mimeType,
+            });
+
+            await uploadFile(googleFile);
+          } catch (error) {
+            console.error(`Error uploading file ${file.name}:`, error);
+          }
+        }
+      })
+    } catch (error) {
+      console.error("Error using Google Drive Picker:", error);
+    }
+  };
+
+  const handleCancelClik = async (fileDetails: fileDetails) => {
+    const abortController = abortControllers[fileDetails.id];
+
+    if (abortController) {
+      abortController.abort();
+      delete abortControllers[fileDetails.id];
+      await cancelUpload(
+        fileDetails.key as string,
+        fileDetails.uploadId as string,
+      );
+      setFilesForUpload(
+        filesForUpload.map((file: fileDetails) => {
+          if (file.id === fileDetails.id) {
+            file.status = FILE_UPLOAD_STATUS.CANCELLED;
+            return file;
+          }
+          return file;
+        }),
+      );
+    }
   };
   const extractThumbnail = (videoFile: File): Promise<string> => {
     return new Promise((resolve, reject) => {
@@ -94,40 +157,63 @@ const FileUploader: React.FC = observer(() => {
 
   const uploadFileAndTrackProgress = async (
     fileDetails: fileDetails,
-    presignedUrl: string,
+    presignedUrlResponse: presignedUrlResponse,
   ) => {
     setShowProgressBar(true);
-    if (fileDetails.status === FILE_UPLOAD_STATUS.SCHEDULED) {
-      return new Promise((resolve, reject) => {
+    // Constants and state initialization
+    const partSize = FILE_MULTIPART_SIZE; // 8MB
+    const parts: { PartNumber: number; ETag: string }[] = [];
+    const uploadedBytesMap: { [key: number]: number } = {};
+    const startTime = Date.now();
+    const abortController = new AbortController();
+    const signal = abortController.signal;
+    abortControllers[fileDetails.id] = abortController;
+
+    const uploadChunk = (partNumber: number, url: string) => {
+      const start = (partNumber - 1) * partSize;
+      const end = Math.min(start + partSize, fileDetails.file.size);
+      const chunk = fileDetails.file.slice(start, end);
+
+      return new Promise<void>((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        fileDetails.xhr = xhr;
-
-        xhr.open("PUT", presignedUrl, true);
+        xhr.open("PUT", url, true);
         xhr.setRequestHeader("Content-Type", fileDetails.file.type);
-        const startTime = Date.now();
+        const abortHandler = () => {
+          xhr.abort();
+          reject("Upload cancelled");
+        };
 
+        signal.addEventListener("abort", abortHandler);
         xhr.upload.onprogress = (event) => {
           if (event.lengthComputable) {
-            const progress = (event.loaded / event.total) * 100;
+            uploadedBytesMap[partNumber] = event.loaded;
 
+            const totalUploaded = Object.values(uploadedBytesMap).reduce(
+              (acc, curr) => acc + curr,
+              0,
+            );
+            const overallProgress =
+              (totalUploaded / fileDetails.file.size) * 100;
             const elapsedTime = (Date.now() - startTime) / 1000;
-            const uploadSpeed = event.loaded / elapsedTime; //
-            const remainingBytes = event.total - event.loaded;
-            const timeLeftInSeconds = remainingBytes / uploadSpeed;
+            const averageSpeed = totalUploaded / elapsedTime;
+            const remainingBytes = fileDetails.file.size - totalUploaded;
+            const timeLeft = remainingBytes / averageSpeed;
 
             const status: FILE_UPLOAD_STATUS =
-              progress.toFixed(2) == "100"
+              overallProgress.toFixed(2) === "100"
                 ? FILE_UPLOAD_STATUS.COMPLETED
                 : FILE_UPLOAD_STATUS.IN_PROGRESS;
-
+            if (overallProgress.toFixed(2) === "100") {
+              signal.removeEventListener("abort", abortHandler);
+            }
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
                   ? {
                       ...previousDetails,
-                      progress,
+                      progress: overallProgress,
                       status,
-                      timeLeft: timeLeftInSeconds,
+                      timeLeft,
                     }
                   : previousDetails,
               ),
@@ -135,18 +221,19 @@ const FileUploader: React.FC = observer(() => {
           }
         };
 
-        // Handle completion
         xhr.onload = () => {
           if (xhr.status === 200) {
-            setFilesForUpload((prevFiles) =>
-              prevFiles.map((previousDetails) =>
-                previousDetails.id === fileDetails.id
-                  ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
-                  : previousDetails,
-              ),
-            );
-            resolve(xhr.responseText);
+            const eTag = xhr.getResponseHeader("ETag");
+            if (eTag) {
+              parts.push({ PartNumber: partNumber, ETag: eTag });
+              signal.removeEventListener("abort", abortHandler);
+              resolve();
+            } else {
+              signal.removeEventListener("abort", abortHandler);
+              reject(new Error("ETag missing in response"));
+            }
           } else {
+            signal.removeEventListener("abort", abortHandler);
             setFilesForUpload((prevFiles) =>
               prevFiles.map((previousDetails) =>
                 previousDetails.id === fileDetails.id
@@ -154,18 +241,37 @@ const FileUploader: React.FC = observer(() => {
                   : previousDetails,
               ),
             );
-            reject(new Error("Upload failed"));
           }
         };
 
-        // Handle errors
-        xhr.onerror = () => reject(new Error("Upload error"));
-        xhr.ontimeout = () => reject(new Error("Upload timeout"));
-
-        // Send the file
-        xhr.send(fileDetails.file);
+        xhr.send(chunk);
       });
-    }
+    };
+
+    await Promise.all(
+      presignedUrlResponse.urls.map(({ partNumber, url }) =>
+        uploadChunk(partNumber, url),
+      ),
+    );
+    await completeMultipartUpload(
+      parts.sort((a, b) => a.PartNumber - b.PartNumber),
+      fileDetails.uploadId as string,
+      presignedUrlResponse.key,
+    );
+    setFilesForUpload((prevFiles) =>
+      prevFiles.map((previousDetails) =>
+        previousDetails.id === fileDetails.id
+          ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
+          : previousDetails,
+      ),
+    );
+  };
+  const completeMultipartUpload = async (
+    parts: { PartNumber: number; ETag: string }[],
+    uploadId: string,
+    key: string,
+  ) => {
+    await completeUpload(key, uploadId, parts);
   };
   const uploadFile = async (file: File) => {
     const isDuplicate = filesForUpload.some(
@@ -183,7 +289,7 @@ const FileUploader: React.FC = observer(() => {
       videoElement.src = URL.createObjectURL(file);
 
       videoElement.onloadedmetadata = async () => {
-        const videoDuration = Math.floor(videoElement.duration)
+        const videoDuration = Math.floor(videoElement.duration);
         if (!Number.isNaN(videoDuration)) {
           if (
             videoDuration > MAX_FILE_DURATION_SECONDS ||
@@ -202,66 +308,71 @@ const FileUploader: React.FC = observer(() => {
             }
           }
         }
-
-      const fileDetails: fileDetails = {
-        id: uuid(),
-        file,
-        progress: 0,
-        status,
-        albumDetails:
-          albumsFolderStore.selectedAlbumId !== null
-            ? albumsFolderStore.selectedAlbumDetails.find(
-                (album: { id: number | null }) =>
-                  album.id === albumsFolderStore.selectedAlbumId,
-              )
-            : albumsFolderStore.albums[0],
-        timeLeft: 0,
-        errorMessage
-      };
-
-      const thumbnail = await extractThumbnail(file);
-      await getPresignedURL(
-        file,
-        user?.id ?? "",
-        userOrganizationId as string,
-        async (response: { url: string }) => {
-          const videoObject = {
-            album_id: null,
-            capture_time: null,
-            created_time: new Date().toISOString(),
-            display_name: "",
-            exif: {},
-            file_size_bytes: file.size,
-            file_type: file.type,
-            filename: file.name,
-            id: null,
-            ingest_key: null,
-            organization_id: null,
-            transcription: "",
-            twelve_labs_id: null,
-            upload_status: "PENDING",
-            user_id: null,
-            variants: {
-              p1080: {
-                thumbnail_url: thumbnail,
+        const thumbnail = await extractThumbnail(file);
+        const getAccessToken = await fetch("/api/get-token");
+        if (!getAccessToken) return;
+        await getPresignedURL(
+          file,
+          user?.id ?? "",
+          userOrganizationId as string,
+          async (response: presignedUrlResponse) => {
+            const videoObject = {
+              album_id: null,
+              capture_time: null,
+              created_time: new Date().toISOString(),
+              display_name: "",
+              exif: {},
+              file_size_bytes: file.size,
+              file_type: file.type,
+              filename: file.name,
+              id: null,
+              ingest_key: null,
+              organization_id: null,
+              transcription: "",
+              twelve_labs_id: null,
+              upload_status: "PENDING",
+              user_id: null,
+              variants: {
+                p1080: {
+                  thumbnail_url: thumbnail,
+                },
               },
-            },
-            video_duration_ms: 0,
-          };
-          await uploadFileAndTrackProgress(fileDetails, response.url);
-          albumsFolderStore.setTempFileLoading(true);
-          setTimeout(() => {
-            albumsFolderStore.setTempFileUploadLoading(false);
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId ||
-                albumsFolderStore.albums[0].id,
+              video_duration_ms: 0,
+            };
+            const fileDetails: fileDetails = {
+              id: uuid(),
+              file,
+              progress: 0,
+              status,
+              albumDetails:
+                albumsFolderStore.selectedAlbumId !== null
+                  ? albumsFolderStore.selectedAlbumDetails.find(
+                      (album: { id: number | null }) =>
+                        album.id === albumsFolderStore.selectedAlbumId,
+                    )
+                  : albumsFolderStore.albums[0],
+              timeLeft: 0,
+              errorMessage,
+              uploadId: response.uploadId,
+              key: response.key,
+            };
+            setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
+
+            await uploadFileAndTrackProgress({ ...fileDetails }, response);
+            albumsFolderStore.setTempFileLoading(true);
+            setTimeout(() => {
+              albumsFolderStore.setTempFileUploadLoading(false);
+              albumsFolderStore.fetchSelectedFolderDetails(
+                albumsFolderStore.selectedAlbumId ||
+                  albumsFolderStore.albums[0].id,
+              );
+              albumsFolderStore.setTempFileLoading(false);
+            }, 20000);
+            albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(
+              videoObject,
             );
-            albumsFolderStore.setTempFileLoading(false);
-          }, 20000);
-          albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(videoObject);
-        },
-      );
-      setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
+          },
+        );
         URL.revokeObjectURL(videoElement.src);
       };
     }
@@ -282,14 +393,99 @@ const FileUploader: React.FC = observer(() => {
     event.target.value = null as unknown as string;
   };
 
+  const handleDropBoxUpload = async (files: FileData[]) => {
+    for (const file of files) {
+      try {
+        const downloadLink = file.link.includes("?dl=1")
+          ? file.link
+          : file.link.includes("?")
+            ? `${file.link}&dl=1`
+            : `${file.link}?dl=1`;
+
+        const response = await fetch(downloadLink);
+        if (!response.ok) {
+          throw new Error(`Failed to fetch file: ${response.statusText}`);
+        }
+
+        const blob = await response.blob();
+        const dropboxFile = new File([blob], file.name, {
+          type: blob.type,
+        });
+
+        await uploadFile(dropboxFile);
+      } catch (error) {
+        console.error(`Error uploading file ${file.name}:`, error);
+      }
+    }
+  };
+
   return (
     <>
-      <div onClick={handleClick} className="">
-        <button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
-          <Icon icon="icon-park-outline:upload-two" className="text-lg" />
-          Upload Content
-        </button>
-
+      <div className="">
+        <div className="flex gap-2">
+          <Dialog>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="text-white">
+                <Icon icon="icon-park-outline:upload-two" />
+                Upload Content
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[351px] text-white space-y-4 bg-black ">
+              <DialogHeader className="flex-row justify-between items-center">
+                <DialogTitle>Upload</DialogTitle>
+                <DialogClose asChild>
+                  <Icon
+                    icon="material-symbols:close"
+                    className="text-2xl cursor-pointer"
+                  />
+                </DialogClose>
+              </DialogHeader>
+              <DialogClose asChild>
+                <Button
+                  className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+                  onClick={handleClick}
+                  type="button"
+                >
+                  <Icon icon="mynaui:file" className="text-lg" />
+                  Browse from files
+                </Button>
+              </DialogClose>
+              <div className="flex items-center gap-2 w-full">
+                <div className="flex-1 h-px !bg-white"></div>
+                <div className="text-[#52525B]">or</div>
+                <div className="flex-1 h-px !bg-white"></div>
+              </div>
+              <DialogClose asChild>
+                <Button
+                  className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+                  onClick={handleGoogleDriveUpload}
+                >
+                  <Icon icon="logos:google-drive" className="text-lg" />
+                  Continue with Google
+                </Button>
+              </DialogClose>
+              <DialogClose asChild>
+                <Button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
+                  <DropboxChooser
+                    appKey={NEXT_PUBLIC_DROPBOX_APP_KEY}
+                    success={handleDropBoxUpload}
+                    linkType="direct"
+                    cancel={() =>
+                      console.log("Picker closed without selection")
+                    }
+                    multiselect={true}
+                    extensions={[".mp4", ".mov", ".avi"]}
+                  >
+                    <div className="flex gap-2">
+                      <Icon icon="logos:dropbox" className="text-lg" />
+                      Upload with Dropbox
+                    </div>
+                  </DropboxChooser>
+                </Button>
+              </DialogClose>
+            </DialogContent>
+          </Dialog>
+        </div>
         <input
           ref={fileInputRef}
           type="file"

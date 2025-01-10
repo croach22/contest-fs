@@ -28,6 +28,7 @@ import { useToast } from "@/hooks/use-toast";
 import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
+import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 
 interface VideoItemProps {
   asset: VideoDetails;
@@ -41,6 +42,10 @@ const VideoItem = memo(
     ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
+      const [downloadProgress, setDownloadProgress] = useState<number | null>(
+        null,
+      );
+      const [isDownloading, setIsDownloading] = useState(false);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
@@ -102,7 +107,7 @@ const VideoItem = memo(
       };
 
       const downloadVideo = async () => {
-        if (!asset?.variants?.p1080?.video_url) {
+        if (!asset?.variants?.full?.video_url) {
           toast({
             variant: "destructive",
             title: "Download Error",
@@ -110,16 +115,42 @@ const VideoItem = memo(
           });
           return;
         }
+        setIsDownloading(true); // Show the progress outside dropdown
         setLoading(true);
+
         try {
-          const videoUrl = asset?.variants?.p1080?.video_url;
+          const videoUrl = asset?.variants?.full?.video_url;
           const response = await fetch(videoUrl);
 
-          if (!response.ok) {
+          if (!response.ok || !response.body) {
             throw new Error("Failed to fetch the video");
           }
 
-          const blob = await response.blob();
+          const contentLength = response.headers.get("content-length");
+          if (!contentLength) {
+            throw new Error("Content-Length header is missing");
+          }
+
+          const totalSize = parseInt(contentLength, 10);
+          let loaded = 0;
+
+          const reader = response.body.getReader();
+          const chunks: Uint8Array[] = [];
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            if (value) {
+              chunks.push(value);
+              loaded += value.length;
+
+              // Update progress
+              const progress = Math.floor((loaded / totalSize) * 100);
+              setDownloadProgress(progress); // Update the progress bar
+            }
+          }
+
+          const blob = new Blob(chunks);
           const url = window.URL.createObjectURL(blob);
 
           const link = document.createElement("a");
@@ -129,6 +160,12 @@ const VideoItem = memo(
           link.click();
           window.URL.revokeObjectURL(url);
           document.body.removeChild(link);
+
+          toast({
+            variant: "default",
+            title: "Download Completed",
+            description: "The video has been downloaded successfully.",
+          });
         } catch (error) {
           toast({
             variant: "destructive",
@@ -138,6 +175,8 @@ const VideoItem = memo(
           console.error("Error downloading the video:", error);
         } finally {
           setLoading(false);
+          setIsDownloading(false); // Hide the progress
+          setDownloadProgress(null);
         }
       };
 
@@ -188,7 +227,12 @@ const VideoItem = memo(
                     >
                       <Icon icon="bytesize:download" className="text-white" />
                       {loading ? (
-                        <div className="flex items-center">Downloading...</div>
+                        <div className="flex items-center gap-2">
+                          <SmallLoader />
+                          {typeof loading === "number" && (
+                            <span>{loading}%</span>
+                          )}
+                        </div>
                       ) : (
                         "Download"
                       )}
@@ -244,7 +288,10 @@ const VideoItem = memo(
             )}
             <div className="h-[150px] w-full -z-10">
               <Image
-                src={(asset && asset?.variants?.p1080?.thumbnail_url) || ""}
+                src={
+                  (asset && asset?.variants?.p1080?.thumbnail_url) ||
+                  placeholderVideoImage
+                }
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
                 fill
@@ -271,6 +318,18 @@ const VideoItem = memo(
                 <div>{formatFileSize(asset?.file_size_bytes)}</div>
               </div>
             </div>
+            {isDownloading && (
+              <div className="absolute top-full w-full p-2 bg-gray-800 text-white rounded-md">
+                <div className="flex items-center gap-2">
+                  <SmallLoader />
+                  <span>
+                    {downloadProgress !== null
+                      ? `Downloading... ${downloadProgress}%`
+                      : "Downloading..."}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       );

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useRef, useEffect } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { Icon } from "@iconify/react";
@@ -22,15 +21,15 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import FileFolderActionModal from "../fileFolderActionModal";
-import { FolderMoveIdProps } from "@/types/folder";
+import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
 
-const FolderItem = ({
+const FolderItem: React.FC<FolderItemProps> = ({
   folder,
   handleDeleteFolder,
   handleSelectFolder,
   selectedFolderIds,
   selectedFileIds,
-}: any) => {
+}) => {
   const { toast } = useToast();
   const { session } = useSession();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
@@ -124,14 +123,12 @@ const FolderItem = ({
       onContextMenu={handleContextMenu}
       ref={ref}
     >
-      <div className="flex gap-2 items-center cursor-pointer w-full">
+      <div className="flex gap-2 items-center cursor-pointer w-full max-w-[calc(100%-16px)]">
         <Icon
           icon="material-symbols:folder-outline"
           className="min-h-5 min-w-5 text-white"
         />
-        <div className="text-white text-sm truncate max-w-[3rem] sm:max-w-[6rem] md:max-w-[8rem] lg:max-w-[12rem] font-medium">
-          {name}
-        </div>
+        <div className="text-white text-sm truncate font-medium">{name}</div>
       </div>
       <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
         <DropdownMenuTrigger asChild>
