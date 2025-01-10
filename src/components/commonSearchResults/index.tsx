@@ -12,6 +12,8 @@ import {
 import { headerDataStore } from "@/store/HeaderDataStore";
 import Loader from "../loader";
 import { observer } from "mobx-react-lite";
+import placeholderClip from "../../app/assets/images/PlaceHolder-image.svg";
+import ConfidenceTag from '../confidence-tag';
 
 const CommonSearchResults = observer(() => {
   const router = useRouter();
@@ -54,7 +56,9 @@ const CommonSearchResults = observer(() => {
                   </div>
                   <Image
                     src={
-                      item?.variants?.p1080?.thumbnail_url || item?.thumbnailUrl
+                      item?.variants?.p1080?.thumbnail_url ||
+                      item?.thumbnailUrl ||
+                      placeholderClip
                     }
                     alt={item?.externalId}
                     className="max-h-[200px] object-cover rounded-md"
@@ -85,7 +89,7 @@ const CommonSearchResults = observer(() => {
                     {headerDataStore.clipVideoToggle === "clip" && (
                       <>
                         <span className="mx-2">•</span>
-                        <span>{`${item?.score}% match`}</span>
+                        <ConfidenceTag confidence={item?.confidence} />
                       </>
                     )}
                   </div>

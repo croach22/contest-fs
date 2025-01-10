@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { fileDetails } from "../file-uploader/fileUploader";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import { fileDetails } from "@/types/fileUploder";
 
 export type PropTypes = {
   allFiles: fileDetails[];
@@ -502,7 +502,10 @@ function FileUploadingProgress(props: PropTypes) {
                     ></path>
                   </svg>
                 </button>
-                <button className="h-auto test w-auto p-0 text-white">
+                <button
+                  className="h-auto test w-auto p-0 text-white"
+                  onClick={() => setShowProgressBar(false)}
+                >
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"

@@ -5,8 +5,10 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { StoreProvider } from "@/context/StoreContext";
 import { dark } from "@clerk/themes";
 import { Toaster } from "@/components/ui/toaster";
+import { Analytics } from '@vercel/analytics/react';
 
 import DndProviderComponent from "@/components/DndProvider";
+import { NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -37,6 +39,10 @@ export default function RootLayout({
       dynamic
     >
       <html lang="en">
+        <head>
+          <meta name="google-signin-client_id" content={NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID} />
+          <meta name="google-signin-scope" content="https://www.googleapis.com/auth/drive.file" />
+        </head>
         <body
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
@@ -44,6 +50,7 @@ export default function RootLayout({
             <DndProviderComponent>{children} </DndProviderComponent>
           </StoreProvider>
           <Toaster />
+          <Analytics />
         </body>
       </html>
     </ClerkProvider>
