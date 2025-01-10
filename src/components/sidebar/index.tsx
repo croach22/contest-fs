@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
@@ -29,7 +29,6 @@ import { SidebarProps } from "@/types/layout";
 
 export const Sidebar: React.FC<SidebarProps> = observer(
   ({ isSidebarOpen, setIsSidebarOpen }) => {
-    const [isMobileView, setIsMobileView] = useState(window.innerWidth <= 768);
     const router = useRouter();
     const { session } = useSession();
     const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -61,26 +60,19 @@ export const Sidebar: React.FC<SidebarProps> = observer(
       fetchAlbumsData();
     }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
 
-    useEffect(() => {
-      const handleResize = () => {
-        setIsMobileView(window.innerWidth <= 768);
-      };
-
-      handleResize();
-
-      window.addEventListener("resize", handleResize);
-      return () => {
-        window.removeEventListener("resize", handleResize);
-      };
-    }, []);
-
-    if (isMobileView && !isSidebarOpen) {
-      return <></>;
-    }
     return (
-      <div
-        className={`h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 md:sticky top-0 bg-black max-w-[300px] md:min-w-[228px] absolute z-20`}
-      >
+      <>
+       <div
+          className={`fixed inset-0 bg-black bg-opacity-50 z-10 ${
+            isSidebarOpen ? "block" : "hidden"
+          } md:hidden`}
+          onClick={() => setIsSidebarOpen(false)}
+        ></div>
+       <div
+          className={`h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 bg-black max-w-[300px] md:min-w-[228px] absolute md:relative z-20 transform transition-transform duration-300 ${
+            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+          } md:translate-x-0`}
+        >
         <div>
           <div className="flex items-center justify-between gap-2 mb-8">
             <div
@@ -194,6 +186,7 @@ export const Sidebar: React.FC<SidebarProps> = observer(
           </Dialog>
         </div>
       </div>
+      </>
     );
   },
 );
