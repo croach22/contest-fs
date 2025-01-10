@@ -8,7 +8,7 @@ import ReactPlayer from "react-player";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
-import { highlightType, Words } from "@/types/videoItem";
+import { highlightType, Words } from "@/types/asset";
 import { useParams, useSearchParams } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
