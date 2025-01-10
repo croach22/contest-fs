@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@iconify/react": "^5.0.2",
+    "@semantic-release/changelog": "^6.0.3",
     "@semantic-release/gitlab": "^13.2.3",
     "@types/gapi": "^0.0.47",
     "@types/gapi.auth2": "^0.0.61",
