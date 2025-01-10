@@ -3,11 +3,6 @@ image: node:20
 stages:
   - release
 
-cache:
-  key: $CI_COMMIT_REF_SLUG
-  paths:
-    - node_modules/
-
 release:
   stage: release
   script:
@@ -15,4 +10,3 @@ release:
     - npx semantic-release
   only:
     - release
-    - semantic-versioning-2
