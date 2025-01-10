@@ -1,5 +1,5 @@
 {
-  "branches": ["release"],
+  "branches": ["release", "semantic-versioning-2"],
   "plugins": [
     "@semantic-release/commit-analyzer",
     "@semantic-release/release-notes-generator",

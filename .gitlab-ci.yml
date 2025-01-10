@@ -1,3 +1,5 @@
+image: node:alpine
+
 stages:
   - release
 
@@ -9,4 +11,4 @@ release:
     - npx semantic-release
   only:
     - release
-
+    - semantic-versioning-2
