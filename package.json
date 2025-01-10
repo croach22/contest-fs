@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@iconify/react": "^5.0.2",
+    "@semantic-release/gitlab": "^13.2.3",
     "@types/gapi": "^0.0.47",
     "@types/gapi.auth2": "^0.0.61",
     "@types/google.accounts": "^0.0.15",
@@ -58,6 +59,7 @@
     "eslint-config-next": "14.2.16",
     "postcss": "^8",
     "prettier": "^3.3.3",
+    "semantic-release": "^24.2.1",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
   }
