@@ -8,7 +8,7 @@ export type PropTypes = {
   onCancelUpload: (file: fileDetails) => void;
   setShowProgressBar: (flag: boolean) => void;
 };
-export type FileFilters = "All" | "Completed" | "Skipped" | "Failed";
+export type FileFilters = "All" | "Completed" | "Skipped" | "Failed" | "Fetching";
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles, onCancelUpload, setShowProgressBar } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
@@ -67,6 +67,19 @@ function FileUploadingProgress(props: PropTypes) {
         setFilteredFiles(
           [...allFiles].filter((file) =>
             [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
+          ),
+        );
+      },
+    },
+    {
+      id: 5,
+      name: "Fetching",
+      filter: "Fetching",
+      onClick: () => {
+        setCurrentFilter("Fetching");
+        setFilteredFiles(
+          [...allFiles].filter((file) =>
+            [FILE_UPLOAD_STATUS.FETCHING].includes(file.status),
           ),
         );
       },
@@ -156,7 +169,7 @@ function FileUploadingProgress(props: PropTypes) {
   const getCheckIconColor = () => {
     if (
       allFiles.some((file) =>
-        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED].includes(
+        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED,FILE_UPLOAD_STATUS.FETCHING].includes(
           file.status,
         ),
       )
@@ -189,7 +202,7 @@ function FileUploadingProgress(props: PropTypes) {
   const getBarColor = () => {
     if (
       allFiles.some((file) =>
-        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED].includes(
+        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED,FILE_UPLOAD_STATUS.FETCHING].includes(
           file.status,
         ),
       )
@@ -304,14 +317,18 @@ function FileUploadingProgress(props: PropTypes) {
                         {fileDetails.file.name.split(".").pop()}
                       </span>
                       <span className="text-[10px] text-[#bbb5ae] flex flex-1 items-center">
-                        {fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
-                          ? "Uploaded "
-                          : [
+                      {
+                          fileDetails.status === FILE_UPLOAD_STATUS.FETCHING
+                            ? `Fetching from ${fileDetails.fileUploadFrom} `
+                            : fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
+                            ? "Uploaded "
+                            : [
                                 FILE_UPLOAD_STATUS.FAILED,
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
-                            : "Uploading "}
+                            : "Uploading "
+                        }
                         to
                         <a className="ml-1 underline">
                           {fileDetails?.albumDetails?.name ?? "My Content"}
@@ -334,10 +351,10 @@ function FileUploadingProgress(props: PropTypes) {
                           </div>
                         ) : null}
                         {fileDetails.timeLeft > 0 &&
-                        fileDetails.status ===
-                          FILE_UPLOAD_STATUS.IN_PROGRESS ? (
+                        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.FETCHING].includes(
+                          fileDetails.status,
+                        ) ? (
                           <span className="ml-auto">
-                            {" "}
                             {formatRemaingTime(fileDetails.timeLeft)} remaining
                           </span>
                         ) : null}
@@ -374,6 +391,7 @@ function FileUploadingProgress(props: PropTypes) {
                   [
                     FILE_UPLOAD_STATUS.IN_PROGRESS,
                     FILE_UPLOAD_STATUS.SCHEDULED,
+                    FILE_UPLOAD_STATUS.FETCHING
                   ].includes(f.status),
                 ) ? (
                   <svg

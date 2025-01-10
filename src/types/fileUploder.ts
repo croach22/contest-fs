@@ -24,6 +24,7 @@ export interface fileDetails {
   key?: string;
   uploadId?: string;
   errorMessage?: string;
+  fileUploadFrom?: string;
 }
 export interface presignedUrlResponse {
   uploadId: string;

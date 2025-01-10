@@ -77,25 +77,85 @@ const FileUploader: React.FC = observer(() => {
       await picker.authenticate();
 
       picker.createPicker(async (pickedFiles, accessToken) => {
-        for (const file of pickedFiles) {
+        if (!pickedFiles || pickedFiles.length === 0) return;
+  
+        setShowProgressBar(true);
+  
+        for (const googleDriveFileData of pickedFiles) {
+          const tempId = uuid();
+  
+          const newFileDetails: fileDetails = {
+            id: tempId,
+            file: new File([], googleDriveFileData.name ?? ""),
+            progress: 0,
+            status: FILE_UPLOAD_STATUS.FETCHING,
+            albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
+            timeLeft: 0,
+            errorMessage: "",
+            uploadId: "",
+            key: "",
+            fileUploadFrom: "Google Drive",
+          };
+          setFilesForUpload((prev) => [...prev, newFileDetails]);
+          const abortController = new AbortController();
+          const signal = abortController.signal;
+          abortControllers[tempId] = abortController;
+  
           try {
             const response = await fetch(
-              `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+              `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`,
               {
                 headers: {
                   Authorization: `Bearer ${accessToken}`,
                 },
+                signal,
               },
             );
 
-            const blob = await response.blob();
-            const googleFile = new File([blob], file.name ?? "", {
-              type: file.mimeType,
-            });
-
-            await uploadFile(googleFile);
+            if (!response.ok) throw new Error(`Failed to fetch file: ${response.statusText}`);
+            if (!response.body) throw new Error("No response body from Google Drive link");
+  
+            const contentLength = parseInt(response.headers.get("Content-Length") ?? "0", 10);
+            const reader = response.body.getReader();
+            let receivedLength = 0;
+            const chunks: Uint8Array[] = [];
+  
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+  
+              if (value) {
+                chunks.push(value);
+                receivedLength += value.length;
+  
+                const fetchProgress = contentLength
+                  ? (receivedLength / contentLength) * 100
+                  : 0;
+  
+                setFilesForUpload((prevFiles) =>
+                  prevFiles.map((f) =>
+                    f.id === tempId
+                      ? { ...f, progress: fetchProgress }
+                      : f
+                  )
+                );
+              }
+            }
+  
+            const blob = new Blob(chunks, { type: response.headers.get("Content-Type") || "" });
+            const downloadedFile = new File([blob], googleDriveFileData.name ?? "", { type: blob.type });
+  
+            await uploadFile(downloadedFile);
           } catch (error) {
-            console.error(`Error uploading file ${file.name}:`, error);
+            console.error(`Error downloading or uploading file ${googleDriveFileData.name}:`, error);
+  
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((f) =>
+                f.id === tempId
+                  ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
+                  : f
+              )
+            );
           }
         }
       })
@@ -356,7 +416,13 @@ const FileUploader: React.FC = observer(() => {
               uploadId: response.uploadId,
               key: response.key,
             };
-            setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
+            setFilesForUpload((previousFiles) => {
+              const filteredFiles = previousFiles.filter(file => 
+                !(file.status === FILE_UPLOAD_STATUS.FETCHING && file.progress === 100)
+              );
+              
+              return [...filteredFiles, fileDetails];
+            });
 
             await uploadFileAndTrackProgress({ ...fileDetails }, response);
             albumsFolderStore.setTempFileLoading(true);
@@ -394,27 +460,83 @@ const FileUploader: React.FC = observer(() => {
   };
 
   const handleDropBoxUpload = async (files: FileData[]) => {
-    for (const file of files) {
+    if (!files || files.length === 0) return;
+  
+    setShowProgressBar(true);
+  
+    for (const dropboxFileData of files) {
+      const tempId = uuid();
+  
+      const newFileDetails: fileDetails = {
+        id: tempId,
+        file: new File([], dropboxFileData.name),
+        progress: 0,
+        status: FILE_UPLOAD_STATUS.FETCHING,
+        albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
+        timeLeft: 0,
+        errorMessage: "",
+        uploadId: "",
+        key: "",
+        fileUploadFrom: "Dropbox",
+      };
+      setFilesForUpload((prev) => [...prev, newFileDetails]);
+  
       try {
-        const downloadLink = file.link.includes("?dl=1")
-          ? file.link
-          : file.link.includes("?")
-            ? `${file.link}&dl=1`
-            : `${file.link}?dl=1`;
-
-        const response = await fetch(downloadLink);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch file: ${response.statusText}`);
+        const downloadLink = dropboxFileData.link.includes("?dl=1")
+          ? dropboxFileData.link
+          : dropboxFileData.link.includes("?")
+          ? `${dropboxFileData.link}&dl=1`
+          : `${dropboxFileData.link}?dl=1`;
+          const abortController = new AbortController();
+          const signal = abortController.signal;
+          abortControllers[tempId] = abortController;
+        const response = await fetch(downloadLink, { signal });
+        if (!response.ok) throw new Error(`Failed to fetch file: ${response.statusText}`);
+        if (!response.body) throw new Error("No response body from Dropbox link");
+  
+        const contentLength = parseInt(response.headers.get("Content-Length") ?? "0", 10);
+        const reader = response.body.getReader();
+        let receivedLength = 0;
+        const chunks: Uint8Array[] = [];
+  
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+  
+          if (value) {
+            chunks.push(value);
+            receivedLength += value.length;
+  
+            const fetchProgress = contentLength
+              ? (receivedLength / contentLength) * 100
+              : 0;
+  
+            setFilesForUpload((prevFiles) =>
+              prevFiles.map((f) =>
+                f.id === tempId
+                  ? { ...f, progress: fetchProgress }
+                  : f
+              )
+            );
+          }
         }
+  
+        const blob = new Blob(chunks, { type: response.headers.get("Content-Type") || "" });
+        const downloadedFile = new File([blob], dropboxFileData.name, { type: blob.type });
 
-        const blob = await response.blob();
-        const dropboxFile = new File([blob], file.name, {
-          type: blob.type,
-        });
-
-        await uploadFile(dropboxFile);
+        
+        await uploadFile(downloadedFile);
+  
       } catch (error) {
-        console.error(`Error uploading file ${file.name}:`, error);
+        console.error(`Error downloading or uploading file ${dropboxFileData.name}:`, error);
+  
+        setFilesForUpload((prevFiles) =>
+          prevFiles.map((f) =>
+            f.id === tempId
+              ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
+              : f
+          )
+        );
       }
     }
   };
