@@ -8,5 +8,5 @@ release:
     - npm ci
     - npx semantic-release
   only:
-    - production
+    - release
 
