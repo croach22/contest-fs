@@ -8,7 +8,7 @@ import ReactPlayer from "react-player";
 import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
-import { highlightType, Words } from "@/types/videoItem";
+import { highlightType, Words } from "@/types/asset";
 import { useParams, useSearchParams } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
@@ -45,10 +45,6 @@ const VideoDetails = observer(() => {
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<ReactPlayer | null>(null);
   const [isReady, setIsReady] = React.useState(false);
-  console.log(
-    "headerDataStore?.searchResults?.results",
-    headerDataStore?.searchResults?.results,
-  );
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);

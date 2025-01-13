@@ -1,6 +1,8 @@
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { Album } from "./album";
 import { Multiparts } from "@/lib/s3Utils";
+import Uploader from '@/lib/uploader';
+import { Asset } from './asset';
 
 export interface FileData {
   id: string;
@@ -13,7 +15,7 @@ export interface FileData {
   thumbnailLink: string;
 }
 
-export interface fileDetails {
+export interface FileDetails {
   id: string;
   file: File;
   progress: number;
@@ -21,11 +23,11 @@ export interface fileDetails {
   albumDetails: Album | null | undefined;
   xhr?: XMLHttpRequest;
   timeLeft: number;
-  key?: string;
-  uploadId?: string;
   errorMessage?: string;
+  uploader: Uploader;
+  asset: Asset;
 }
-export interface presignedUrlResponse {
+export interface PresignedUrlResponse {
   uploadId: string;
   urls: Multiparts;
   key: string;

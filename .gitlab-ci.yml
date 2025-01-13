@@ -1,12 +1,12 @@
+image: node:20
+
 stages:
   - release
 
 release:
   stage: release
-  image: node:16
   script:
     - npm ci
     - npx semantic-release
   only:
     - release
-
