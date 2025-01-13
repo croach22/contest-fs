@@ -45,10 +45,6 @@ const VideoDetails = observer(() => {
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<ReactPlayer | null>(null);
   const [isReady, setIsReady] = React.useState(false);
-  console.log(
-    "headerDataStore?.searchResults?.results",
-    headerDataStore?.searchResults?.results,
-  );
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);

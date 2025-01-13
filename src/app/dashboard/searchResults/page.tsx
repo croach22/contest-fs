@@ -35,7 +35,7 @@ const SearchResults = observer(() => {
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
-        <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
+        <h1 className="text-white md:text-2xl text-lg font-medium flex gap-4 items-center">
           {headerDataStore.clipsFoundText}
         </h1>
         <Tabs
@@ -48,9 +48,9 @@ const SearchResults = observer(() => {
             <TabsTrigger value="clip">Clips</TabsTrigger>
           </TabsList>
         </Tabs>
-        <div className="relative flex max-w-[204px] items-center gap-5 !border-[#727272] border-[1px] rounded-md">
+        <div className="relative flex max-w-[150px] md:max-w-[204px] items-center gap-5 !border-[#727272] border-[1px] rounded-md">
           <DropdownMenu>
-            <DropdownMenuTrigger className="text-white text-sm flex gap-[70px] items-center px-3 py-1 !border-[#727272] rounded-md justify-between outline-none">
+            <DropdownMenuTrigger className="text-white text-sm flex gap-[35px] md:gap-[70px]  items-center px-3 py-1 !border-[#727272] rounded-md justify-between outline-none">
               Sort By <ChevronDownIcon />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="bg-black text-white" align="center">
