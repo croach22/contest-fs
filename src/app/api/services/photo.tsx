@@ -1,4 +1,4 @@
-import { UpdatePhotoAlbum } from "@/types/videoItem";
+import { UpdatePhotoAlbum } from "@/types/asset";
 import { API_PATHS } from "../config/endpoints";
 import handleProtectedApiCall from "../config/handleProtectedApiCall";
 

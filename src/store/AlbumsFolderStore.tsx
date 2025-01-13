@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { makeAutoObservable, runInAction } from "mobx";
 import { deletePhotho, updatePhoto } from "@/app/api/services/photo";
-import { UpdatePhotoAlbum } from "@/types/videoItem";
+import { UpdatePhotoAlbum } from "@/types/asset";
 import { Album, CreateAlbum } from "@/types/album";
 import getAlbum, {
   createAlbum,

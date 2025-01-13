@@ -23,7 +23,9 @@ function ConfidenceTag({ confidence, className }: Readonly<ConfidenceTagProps>) 
       <span className='capitalize'>
         {confidence}
       </span> {" "}
-      match
+      <span className='hidden xl:inline'>
+        match
+      </span>
     </span>
   );
 };
