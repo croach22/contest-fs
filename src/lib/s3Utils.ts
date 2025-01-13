@@ -7,13 +7,14 @@ import {
   STAGING_INGEST_BUCKET,
   PRODUCTION_INGEST_BUCKET,
 } from "@/app/api/config/config";
-import { presignedUrlResponse } from "@/types/fileUploder";
+import { PresignedUrlResponse } from "@/types/fileUploder";
 export type Multiparts = { partNumber: number; url: string }[];
-export const getPresignedURL = async <T extends presignedUrlResponse>(
+export const getPresignedURL = async <T extends PresignedUrlResponse>(
   file: File,
   sub: string,
   organizationId: string,
   successCallback: (callbackPayload: T) => Promise<void>,
+  partSize: number = 50 * 1024 * 1024, // 50MB
 ) => {
   const payload = {
     key: buildKey(file, organizationId),
@@ -22,6 +23,7 @@ export const getPresignedURL = async <T extends presignedUrlResponse>(
     imageMetadata: buildMetadata(file, sub, organizationId),
     contentType: file.type,
     fileSize: file.size,
+    partSize: partSize,
   };
 
   await handleProtectedApiCall(
@@ -48,7 +50,7 @@ const buildMetadata = (file: File, sub: string, organizationId: string) => {
     filename: file.name,
     organization_id: organizationId,
     album_id:
-      albumsFolderStore.selectedAlbumId || albumsFolderStore.albums[0].id,
+      albumsFolderStore.selectedAlbumId ?? albumsFolderStore.albums[0].id,
   };
 };
 

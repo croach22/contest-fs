@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export interface VideoDetails {
+export interface Asset {
   id: number;
   album_id: number;
   created_time: string;

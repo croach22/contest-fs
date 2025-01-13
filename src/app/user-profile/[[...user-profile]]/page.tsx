@@ -6,18 +6,18 @@ import { useRouter } from "next/navigation";
 const UserProfilePage = () => {
   const router = useRouter();
   return (
-    <div className="flex justify-center flex-col auth-backGround p-10">
-      <button
-        className="flex items-center space-x-1 text-white text-sm pb-4 ml-36"
-        onClick={() => router.push("/dashboard")}
-      >
-        <Icon
-          icon="ic:round-chevron-left"
-          className="text-2xl cursor-pointer"
-        />
-        <span>Back to dashboard</span>
-      </button>
-      <div className="flex justify-center">
+    <div className="flex items-center justify-center auth-backGround p-10">
+      <div className="flex flex-col">
+        <button
+          className="flex items-center space-x-1 content-start text-white text-sm pb-4"
+          onClick={() => router.push("/dashboard")}
+        >
+          <Icon
+            icon="ic:round-chevron-left"
+            className="text-2xl cursor-pointer"
+          />
+          <span>Back to dashboard</span>
+        </button>
         <UserProfile
           path="/user-profile"
           appearance={{

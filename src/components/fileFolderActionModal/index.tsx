@@ -191,7 +191,7 @@ const FileFolderActionModal = ({
           </span>
         </div>
       </DialogTrigger>
-      <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
+      <DialogContent className="max-w-sm md:max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
         <DialogHeader>
           <DialogTitle className="text-left text-xl font-semibold mb-4">
             {isCreateFolder
