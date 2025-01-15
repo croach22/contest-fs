@@ -1,15 +1,12 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
-import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
-import { useRouter } from "next/navigation";
 import ReactPlayer from "react-player";
-import { getVideoDownloadUrl } from "@/app/api/services/download";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
 import { highlightType, Words } from "@/types/asset";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
@@ -24,15 +21,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const DEFAULT_RESOLUTION = 1080;
+import WaveformBuilder from '@/components/waveform-builder';
 
 const VideoDetails = observer(() => {
   const router = useRouter();
   const [showTrimOptions, setShowTrimOptions] = useState(false);
-  const [startTime, setStartTime] = useState(0);
-  const [endTime, setEndTime] = useState(10);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -52,18 +45,6 @@ const VideoDetails = observer(() => {
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);
-    const videoElement = videoRef.current?.getInternalPlayer();
-    if (videoElement) {
-      const videoDuration = videoElement.duration;
-      const currentTime = videoElement.currentTime;
-      const newStartTime: number = Math.max(0, currentTime - 15);
-      const newEndTime: number = Math.min(videoDuration, currentTime + 15);
-
-      setStartTime(newStartTime);
-      setEndTime(newEndTime);
-      setSliderMin(newStartTime);
-      setSliderMax(newEndTime);
-    }
   };
 
   useEffect(() => {
@@ -78,8 +59,6 @@ const VideoDetails = observer(() => {
   }, [videoDetailsStore.videoDetails]);
 
   const videoDetailsData = videoDetailsStore.videoDetails;
-  const [sliderMin, setSliderMin] = useState(0);
-  const [sliderMax, setSliderMax] = useState(10);
   const [hasWindow, setHasWindow] = useState(false);
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -129,7 +108,6 @@ const VideoDetails = observer(() => {
 
   const downloadVideoBlob = async (blob: unknown, filename: string) => {
     const url = window.URL.createObjectURL(blob as Blob);
-
     try {
       const link = document.createElement("a");
       link.style.display = "none";
@@ -141,32 +119,6 @@ const VideoDetails = observer(() => {
       document.body.removeChild(link);
     } catch (error) {
       console.error("Error downloading the video:", error);
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  const trimAndDownloadVideo = async () => {
-    if (!videoDetailsData) return;
-    try {
-      setIsProcessing(true);
-      await getVideoDownloadUrl(
-        videoDetailsData?.id,
-        startTime,
-        endTime,
-        DEFAULT_RESOLUTION,
-        async (blob: unknown) => {
-          await downloadVideoBlob(blob, `${videoDetailsData.filename}-trimmed-video.mp4`);
-          setIsProcessing(false);
-        },
-        () => {
-          console.error("Failed to get video download URL");
-          setIsProcessing(false);
-        },
-      );
-    } catch (error) {
-      console.error("Error trimming video:", error);
-      setIsProcessing(false);
     }
   };
 
@@ -224,7 +176,7 @@ const VideoDetails = observer(() => {
           <div className="flex flex-col lg:flex-row mt-9 gap-9">
             <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
               <div className="relative w-full h-auto">
-                {hasWindow && (
+                { hasWindow && (
                   <ReactPlayer
                     ref={videoRef}
                     url={videoDetailsData?.variants?.p1080.video_url}
@@ -335,39 +287,7 @@ const VideoDetails = observer(() => {
                   </div>
                 </div>
               ) : (
-                <>
-                  <div className="flex justify-between items-center my-4">
-                    <div className="flex justify-end mt-2 gap-2 items-center">
-                      <span className="text-white text-sm">
-                        {formatTimeSecond(startTime)} to{" "}
-                        {formatTimeSecond(endTime)}
-                      </span>
-                    </div>
-                    <button
-                      className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
-                      onClick={trimAndDownloadVideo}
-                      disabled={isProcessing}
-                    >
-                      <Icon icon="iconoir:cloud-download" />
-                      {isProcessing ? "Processing..." : "Download clip"}
-                    </button>
-                  </div>
-                  <RangeSlider
-                    className="mt-4"
-                    id="range-slider"
-                    value={[startTime, endTime]}
-                    min={sliderMin}
-                    max={sliderMax}
-                    step={1}
-                    onInput={([newStartTime, newEndTime]: [number, number]) => {
-                      setStartTime(newStartTime);
-                      setEndTime(newEndTime);
-                    }}
-                  />
-                  <div className="text-center mt-2 text-sm text-[#9B9B9B]">
-                    Drag the ends to trim clip length for export
-                  </div>
-                </>
+                <WaveformBuilder fileUrl={videoDetailsData?.variants?.p480.video_url} videoRef={videoRef} playedSeconds={playedSeconds} />
               )}
               {!showTrimOptions && (
                 <div

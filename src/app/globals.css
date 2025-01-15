@@ -68,15 +68,13 @@ body {
 
 #range-slider {
   margin: auto;
-  max-width: 600px;
   width: 100%;
-  height: 60px;
+  height: 64px;
   overflow: hidden;
-  background: url("../app/assets/images/wave-form.jpg");
-  background-position: center;
-  background-repeat: repeat;
-  background-size: contain;
+  background: transparent;
 }
+
+
 #range-slider .range-slider__thumb {
   width: 18px;
   height: 38px;
@@ -88,9 +86,9 @@ body {
 }
 #range-slider .range-slider__range {
   border-radius: 6px;
-  background: transparent;
   border: 4px solid #4285f4;
   box-sizing: border-box;
+  background: transparent;
 }
 
 .cls-1 {
