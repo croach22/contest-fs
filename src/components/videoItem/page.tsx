@@ -29,6 +29,7 @@ import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
+import { getVideoDetails } from '@/app/api/services/photo';
 
 interface VideoItemProps {
   asset: Asset;
@@ -88,6 +89,49 @@ const VideoItem = memo(
           },
         );
       };
+
+      // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
+      const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
+      const handlePolling = () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+        }
+        intervalRef.current = setInterval(async () => {
+          if (asset.upload_status === "COMPLETED") {
+            clearInterval(intervalRef.current!);
+          } else if (["META_DATA_SAVED", "TRANSCODINGS_SAVED"].includes(asset.upload_status)) {
+              await getVideoDetails(asset.id, (response: any) => {
+                const polledAsset = response.data;
+                  if (albumsFolderStore.selectedAlbumDetails?.[0]) {
+                    const updatedPhotos = albumsFolderStore.selectedAlbumDetails[0].photos.map((photo: Asset) =>
+                      photo.id === polledAsset.id
+                        ? {
+                            ...photo,
+                            upload_status: polledAsset.upload_status,
+                          }
+                        : photo,
+                    );
+
+                    console.log("Updated Photos", updatedPhotos);
+                    
+                    albumsFolderStore.setSelectedAlbumDetails([
+                      {
+                        ...albumsFolderStore.selectedAlbumDetails[0],
+                        photos: updatedPhotos,
+                      },
+                    ])
+                  }
+                }, () => {
+                  console.log('Error polling');
+              });
+              if (asset.upload_status === "COMPLETED") {
+                clearInterval(intervalRef.current!);
+              }
+              console.log("Polling asset upload status");
+          }
+        }, 5000);
+      };
+
       useEffect(() => {
         if (typeof window !== "undefined") {
           const img = new window.Image();
@@ -96,6 +140,13 @@ const VideoItem = memo(
           preview(img, { captureDraggingState: true });
         }
       }, [preview]);
+
+      useEffect(() => {
+        if (["META_DATA_SAVED", "TRANSCODINGS_SAVED"].includes(asset.upload_status)) {
+          console.log('Handling Polling');
+          handlePolling();
+        }
+      }, []);
 
       const mergedRef = (node: HTMLDivElement | null) => {
         dragRef(node);
@@ -298,8 +349,14 @@ const VideoItem = memo(
                 quality={100}
               />
               {asset?.upload_status !== "COMPLETED" && (
-                <div className="absolute inset-0 flex items-center justify-center text-white z-[10] bg-opacity-50 bg-black">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-[10] bg-opacity-50 bg-black gap-2 text-sm">
                   <SmallLoader />
+                  {asset.upload_status === "META_DATA_SAVED" && (
+                    <span >Transcoding...</span>
+                  )}
+                  {asset.upload_status === "TRANSCODINGS_SAVED" && (
+                    <span >Indexing file...</span>
+                  )}
                 </div>
               )}
               {asset?.variants?.p240?.duration_in_ms && (
@@ -335,6 +392,6 @@ const VideoItem = memo(
       );
     },
   ),
-);
+)
 
 export default VideoItem;
