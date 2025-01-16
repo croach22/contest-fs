@@ -22,6 +22,7 @@ import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import FileFolderActionModal from "../fileFolderActionModal";
 import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
+import { usePathname, useRouter } from 'next/navigation';
 
 const FolderItem: React.FC<FolderItemProps> = ({
   folder,
@@ -30,6 +31,9 @@ const FolderItem: React.FC<FolderItemProps> = ({
   selectedFolderIds,
   selectedFileIds,
 }) => {
+
+  const router = useRouter();
+  const pathname = usePathname()
   const { toast } = useToast();
   const { session } = useSession();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
@@ -114,11 +118,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""} ${selectedFolderIds?.includes(id) ? "opacity-50" : ""} ${
         isDragging ? "opacity-50" : ""
       }`}
-      onDoubleClick={() => {
-        albumsFolderStore.setSelectedAlbumId(id);
-        albumsFolderStore.setSelectedFolderId(id);
-        albumsFolderStore.setSelectedFolderName(name);
-      }}
+      onDoubleClick={() => router.push(`${pathname}/${id}`)}
       onClick={handleSelectFolder}
       onContextMenu={handleContextMenu}
       ref={ref}

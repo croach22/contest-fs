@@ -1,3 +1,5 @@
+import { Asset } from './asset';
+
 export interface CreateAlbum {
   name: string;
   organization_id: string | undefined;
@@ -16,7 +18,7 @@ export interface Album {
   display_name: string;
   other_albums: Album[];
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  photos?: any;
+  photos?: Asset[];
 }
 export interface moveAlbumDataType {
   organization_id: string | undefined;
