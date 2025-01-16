@@ -26,6 +26,7 @@ import {
 import {
   FileData,
   FileDetails,
+  FileDetailsParams,
 } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from '@/lib/uploader';
@@ -63,9 +64,55 @@ const FileUploader: React.FC = observer(() => {
   const [filesForUpload, setFilesForUpload] = useState<FileDetails[]>([]);
   const { user } = useUser();
   const { UserStore } = useStore();
-  const abortControllers: { [key: string]: AbortController } = {};
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  function createPlaceholderFileDetails({
+    tempId,
+    fileName,
+    fileSizeBytes,
+    fileType,
+    fileSource,
+    isDir = false,
+    thumbnailUrl = "",
+    newUploader
+  }: FileDetailsParams): FileDetails {
+    return {
+      id: tempId,
+      file: new File([], fileName),
+      progress: 0,
+      status: FILE_UPLOAD_STATUS.FETCHING,
+      albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
+      timeLeft: 0,
+      errorMessage: "",
+      fileUploadFrom: fileSource,
+      uploader: newUploader,
+      asset: {
+        album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
+        capture_time: null,
+        created_time: new Date().toISOString(),
+        display_name: "",
+        exif: {},
+        file_size_bytes: fileSizeBytes,
+        file_type: isDir ? "directory" : fileType,
+        filename: fileName,
+        id: Math.floor(Math.random() * 1000000),
+        ingest_key: "",
+        organization_id: organizationDetails?.id ?? "",
+        twelve_labs_id: "",
+        upload_status: "PENDING",
+        user_id: UserStore.user?.id ?? 0,
+        variants: {
+          p1080: {
+            thumbnail_url: thumbnailUrl,
+            s3_uri: "",
+            video_url: "",
+          },
+        },
+        video_duration_ms: 0,
+      },
+    };
+  }
   
   const handleGoogleDriveUpload = async () => {
     const picker = new GoogleDrivePicker(
@@ -89,56 +136,25 @@ const FileUploader: React.FC = observer(() => {
             file: new File([], googleDriveFileData.name ?? "unknown"),
           });
           
-          const newFileDetails: FileDetails = {
-            id: tempId,
-            file: new File([], googleDriveFileData.name ?? "unknown"),
-            progress: 0,
-            status: FILE_UPLOAD_STATUS.FETCHING,
-            albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
-            timeLeft: 0,
-            errorMessage: "",
-            fileUploadFrom: "Google Drive",
-            uploader: newUploader,
-            asset: {
-              album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
-              capture_time: null,
-              created_time: new Date().toISOString(),
-              display_name: "",
-              exif: {},
-              file_size_bytes: googleDriveFileData.sizeBytes ?? 0,
-              file_type: googleDriveFileData.mimeType ?? "file",
-              filename: googleDriveFileData.name ?? "unknown",
-              id: Math.floor(Math.random() * 1000000),
-              ingest_key: '',
-              organization_id: organizationDetails?.id ?? "",
-              twelve_labs_id: '',
-              upload_status: "PENDING",
-              user_id: UserStore.user?.id ?? 0,
-              variants: {
-                p1080: {
-                  thumbnail_url:'',
-                  s3_uri: "",
-                  video_url: "",
-                },
-              },
-              video_duration_ms: 0,
-            },
-          };
+          const newFileDetails = createPlaceholderFileDetails({
+            tempId,
+            fileName: googleDriveFileData.name ?? "unknown",
+            fileSizeBytes: googleDriveFileData.sizeBytes ?? 0,
+            fileType: googleDriveFileData.mimeType ?? "file",
+            fileSource: "Google Drive",
+            newUploader
+          });
           setFilesForUpload((prev) => [...prev, newFileDetails]);
-          const abortController = new AbortController();
-          abortControllers[tempId] = abortController;
   
           try {
             const fileUrl = `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`;
-
             const downloadedFile = await downloadFileAsStream(
               fileUrl,
               googleDriveFileData.name ?? "",
               {
                 headers: {
                   Authorization: `Bearer ${accessToken}`,
-                },
-                signal: abortController.signal,
+                }
               },
               (progress) => {
                 setFilesForUpload((prevFiles) =>
@@ -420,41 +436,16 @@ const FileUploader: React.FC = observer(() => {
         file: new File([], dropboxFileData.name),
       });
       
-      const newFileDetails: FileDetails = {
-        id: tempId,
-        file: new File([], dropboxFileData.name),
-        progress: 0,
-        status: FILE_UPLOAD_STATUS.FETCHING,
-        albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
-        timeLeft: 0,
-        errorMessage: "",
-        fileUploadFrom: "Dropbox",
-        uploader: newUploader,
-        asset: {
-          album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
-          capture_time: null,
-          created_time: new Date().toISOString(),
-          display_name: "",
-          exif: {},
-          file_size_bytes: dropboxFileData.bytes,
-          file_type: dropboxFileData.isDir ? "directory" : "file",
-          filename: dropboxFileData.name,
-          id: Math.floor(Math.random() * 1000000),
-          ingest_key: '',
-          organization_id: organizationDetails?.id ?? "",
-          twelve_labs_id: '',
-          upload_status: "PENDING",
-          user_id: UserStore.user?.id ?? 0,
-          variants: {
-            p1080: {
-              thumbnail_url: dropboxFileData.thumbnailLink,
-              s3_uri: "",
-              video_url: "",
-            },
-          },
-          video_duration_ms: 0,
-        },
-      };
+      const newFileDetails = createPlaceholderFileDetails({
+        tempId,
+        fileName: dropboxFileData.name,
+        fileSizeBytes: dropboxFileData.bytes,
+        fileType: dropboxFileData.isDir ? "directory" : "file",
+        fileSource: "Dropbox",
+        isDir: dropboxFileData.isDir,
+        thumbnailUrl: dropboxFileData.thumbnailLink,
+        newUploader
+      });
       setFilesForUpload((prev) => [...prev, newFileDetails]);
   
       try {
@@ -463,13 +454,12 @@ const FileUploader: React.FC = observer(() => {
           : dropboxFileData.link.includes("?")
           ? `${dropboxFileData.link}&dl=1`
           : `${dropboxFileData.link}?dl=1`;
-          const abortController = new AbortController();
-          abortControllers[tempId] = abortController;
+       
     
           const downloadedFile = await downloadFileAsStream(
             downloadLink,
             dropboxFileData.name,
-            { signal: abortController.signal },
+            {},
             (progress) => {
               setFilesForUpload((prevFiles) =>
                 prevFiles.map((f) =>

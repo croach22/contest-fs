@@ -8,6 +8,9 @@ export type PropTypes = {
   onCancelUpload: (file: FileDetails) => Promise<void>;
   setShowProgressBar: (flag: boolean) => void;
 };
+
+const getBarAndCheckIconColor = [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED, FILE_UPLOAD_STATUS.FETCHING]
+
 export type FileFilters = "All" | "Completed" | "Skipped" | "Failed" | "Fetching";
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles, onCancelUpload, setShowProgressBar } = props;
@@ -169,7 +172,7 @@ function FileUploadingProgress(props: PropTypes) {
   const getCheckIconColor = () => {
     if (
       allFiles.some((file) =>
-        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED, FILE_UPLOAD_STATUS.FETCHING].includes(
+        getBarAndCheckIconColor.includes(
           file.status,
         ),
       )
@@ -202,7 +205,7 @@ function FileUploadingProgress(props: PropTypes) {
   const getBarColor = () => {
     if (
       allFiles.some((file) =>
-        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED, FILE_UPLOAD_STATUS.FETCHING].includes(
+        getBarAndCheckIconColor.includes(
           file.status,
         ),
       )
