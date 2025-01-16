@@ -38,9 +38,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const containerRef = useRef<HTMLDivElement>(null);
   const [waveformWidth, setWaveformWidth] = useState(0);
 
-  // ──────────────────────────────────────────────────────────────────────────────
-  //  1) Load FFmpeg, then mark “loaded”
-  // ──────────────────────────────────────────────────────────────────────────────
+  //  Load FFmpeg
   const load = async () => {
     const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
     const ffmpeg = ffmpegRef.current;
@@ -59,9 +57,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     await fetchFile(fileUrl);
   };
 
-  // ──────────────────────────────────────────────────────────────────────────────
-  //  2) Generate the waveform image
-  // ──────────────────────────────────────────────────────────────────────────────
+  //  Generate the waveform image, then mark as loaded
   const generateWaveform = async () => {
     const ffmpeg = ffmpegRef.current;
     const video = await fetchFile(fileUrl);
@@ -69,7 +65,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     // Write input video
     await ffmpeg.writeFile('input.mp4', video);
 
-    // Generate the waveform in white on black
+    // Generate the waveform
     await ffmpeg.exec([
       '-i', 'input.mp4',
       '-filter_complex', 'showwavespic=s=640x120:colors=#94938F',
@@ -87,9 +83,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     }
   };
 
-  // ──────────────────────────────────────────────────────────────────────────────
   //  3) Trim + download
-  // ──────────────────────────────────────────────────────────────────────────────
   const trimAndDownloadVideo = async () => {
     setIsProcessing(true);
     const ffmpeg = ffmpegRef.current;
@@ -115,16 +109,12 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     closeClipper();
   };
 
-  // ──────────────────────────────────────────────────────────────────────────────
-  //  4) Load on mount; generate the waveform
-  // ──────────────────────────────────────────────────────────────────────────────
+  // Load on mount; generate the waveform
   useEffect(() => {
     load().then(() => generateWaveform());
   }, [fileUrl]);
 
-  // ──────────────────────────────────────────────────────────────────────────────
-  //  5) If we have a videoRef, set slider max to the video duration
-  // ──────────────────────────────────────────────────────────────────────────────
+  // If we have a videoRef, set slider max to the video duration
   useEffect(() => {
     if (videoRef?.current) {
       setSliderMax(videoRef.current.getDuration());
@@ -132,9 +122,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   }, [videoRef]);
 
 
-  // ──────────────────────────────────────────────────────────────────────────────
-  //  7) Measure the container’s width
-  // ──────────────────────────────────────────────────────────────────────────────
+  // Measure the container’s width
   useEffect(() => {
     if (containerRef.current) {
       setWaveformWidth(containerRef.current.offsetWidth);
@@ -190,7 +178,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
           className="w-full h-16 absolute z-0 object-cover select-none pointer-events-none"
         />
 
-        {/* Pink overlay: use mix-blend-mode so black stays black, white becomes pink */}
+        {/* Overlay: use mix-blend-mode so black stays black, white becomes the background-color */}
         <div
           className="absolute top-0 bottom-0 pointer-events-none"
           style={{
@@ -201,7 +189,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
           }}
         />
 
-        {/* Red vertical line for the current playback time */}
+        {/* Vertical line for the current playback time */}
         <div
           className="absolute -top-2 w-[2px] bg-white rounded-full z-50 pointer-events-none h-20"
           style={{
