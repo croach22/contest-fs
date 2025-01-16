@@ -1,8 +1,8 @@
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { Album } from "./album";
 import { Multiparts } from "@/lib/s3Utils";
-import Uploader from '@/lib/uploader';
-import { Asset } from './asset';
+import Uploader from "@/lib/uploader";
+import { Asset } from "./asset";
 
 export interface FileData {
   id: string;
@@ -15,6 +15,18 @@ export interface FileData {
   thumbnailLink: string;
 }
 
+type FileSource = "Dropbox" | "Google Drive" | "Local";
+export interface FileDetailsParams {
+  tempId: string;
+  fileName: string;
+  fileSizeBytes: number;
+  fileType: string;
+  fileSource: FileSource;
+  isDir?: boolean;
+  thumbnailUrl?: string;
+  newUploader: Uploader;
+}
+
 export interface FileDetails {
   id: string;
   file: File;
@@ -24,6 +36,7 @@ export interface FileDetails {
   xhr?: XMLHttpRequest;
   timeLeft: number;
   errorMessage?: string;
+  fileUploadFrom?: string;
   uploader: Uploader;
   asset: Asset;
 }
