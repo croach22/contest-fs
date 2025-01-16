@@ -123,6 +123,7 @@ const VideoItem = memo(
                   }
                 }, () => {
                   console.log('Error polling');
+                  clearInterval(intervalRef.current!);
               });
               if (asset.upload_status === "COMPLETED") {
                 clearInterval(intervalRef.current!);
@@ -349,14 +350,12 @@ const VideoItem = memo(
                 quality={100}
               />
               {asset?.upload_status !== "COMPLETED" && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-[10] bg-opacity-50 bg-black gap-2 text-sm">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">
                   <SmallLoader />
-                  {asset.upload_status === "META_DATA_SAVED" && (
-                    <span >Transcoding...</span>
-                  )}
-                  {asset.upload_status === "TRANSCODINGS_SAVED" && (
-                    <span >Indexing file...</span>
-                  )}
+                  <span>
+                    {asset.upload_status === "META_DATA_SAVED" && "Transcoding file..."}
+                    {asset.upload_status === "TRANSCODINGS_SAVED" && "Indexing file..."}
+                  </span>
                 </div>
               )}
               {asset?.variants?.p240?.duration_in_ms && (
