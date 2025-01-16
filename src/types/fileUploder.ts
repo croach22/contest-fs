@@ -15,7 +15,7 @@ export interface FileData {
   thumbnailLink: string;
 }
 
-type FileSource = "Dropbox" | "Google Drive";
+type FileSource = "Dropbox" | "Google Drive" | "Local";
 export interface FileDetailsParams {
   tempId: string;
   fileName: string;

@@ -67,6 +67,45 @@ const FileUploader: React.FC = observer(() => {
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  function createAsset({
+    fileName,
+    fileSizeBytes,
+    fileType,
+    isDir,
+    thumbnailUrl,
+  }: {
+    fileName: string;
+    fileSizeBytes: number;
+    fileType: string;
+    isDir: boolean;
+    thumbnailUrl: string;
+  }): Asset {
+    return {
+      album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
+      capture_time: null,
+      created_time: new Date().toISOString(),
+      display_name: "",
+      exif: {},
+      file_size_bytes: fileSizeBytes,
+      file_type: isDir ? "directory" : fileType,
+      filename: fileName,
+      id: Math.floor(Math.random() * 1000000),
+      ingest_key: "",
+      organization_id: organizationDetails?.id ?? "",
+      twelve_labs_id: "",
+      upload_status: "PENDING",
+      user_id: UserStore.user?.id ?? 0,
+      variants: {
+        p1080: {
+          thumbnail_url: thumbnailUrl,
+          s3_uri: "",
+          video_url: "",
+        },
+      },
+      video_duration_ms: 0,
+    };
+  }
+
   function createPlaceholderFileDetails({
     tempId,
     fileName,
@@ -87,30 +126,13 @@ const FileUploader: React.FC = observer(() => {
       errorMessage: "",
       fileUploadFrom: fileSource,
       uploader: newUploader,
-      asset: {
-        album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
-        capture_time: null,
-        created_time: new Date().toISOString(),
-        display_name: "",
-        exif: {},
-        file_size_bytes: fileSizeBytes,
-        file_type: isDir ? "directory" : fileType,
-        filename: fileName,
-        id: Math.floor(Math.random() * 1000000),
-        ingest_key: "",
-        organization_id: organizationDetails?.id ?? "",
-        twelve_labs_id: "",
-        upload_status: "PENDING",
-        user_id: UserStore.user?.id ?? 0,
-        variants: {
-          p1080: {
-            thumbnail_url: thumbnailUrl,
-            s3_uri: "",
-            video_url: "",
-          },
-        },
-        video_duration_ms: 0,
-      },
+      asset: createAsset({
+        fileName,
+        fileSizeBytes,
+        fileType,
+        isDir,
+        thumbnailUrl,
+      }),
     };
   }
   
@@ -241,30 +263,13 @@ const FileUploader: React.FC = observer(() => {
       )
     : albumsFolderStore.albums[0];
 
-    const videoObject: Asset = {
-      album_id: album.id,
-      capture_time: null,
-      created_time: new Date().toISOString(),
-      display_name: "",
-      exif: {},
-      file_size_bytes: file.size,
-      file_type: file.type,
-      filename: file.name,
-      id: Math.floor(Math.random() * 1000000),
-      ingest_key: '',
-      organization_id: organizationDetails?.id ?? "",
-      twelve_labs_id: '',
-      upload_status: "PENDING",
-      user_id: UserStore.user?.id ?? 0,
-      variants: {
-        p1080: {
-          thumbnail_url: thumbnail,
-          s3_uri: "",
-          video_url: "",
-        },
-      },
-      video_duration_ms: 0,
-    };
+    const videoObject: Asset = createAsset({
+      fileName: file.name,
+      fileSizeBytes: file.size,
+      fileType: file.type,
+      isDir: false,
+      thumbnailUrl: thumbnail,
+    })
 
     const fileDetails: FileDetails = {
       id: uuid(),
