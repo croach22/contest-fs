@@ -21,7 +21,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import WaveformBuilder from '@/components/waveform-builder';
+import VideoClipper from '@/components/video-clipper';
 
 const VideoDetails = observer(() => {
   const router = useRouter();
@@ -71,7 +71,7 @@ const VideoDetails = observer(() => {
         throw new Error("Failed to fetch the video");
       }
 
-      const contentLength = parseInt(response.headers.get("content-length") || "0", 10);
+      const contentLength = parseInt(response.headers.get("content-length") ?? "0", 10);
       if (!contentLength) {
         throw new Error("Content-Length header is missing");
       }
@@ -283,7 +283,12 @@ const VideoDetails = observer(() => {
                   </div>
                 </div>
               ) : (
-                <WaveformBuilder fileUrl={videoDetailsData?.variants?.p480.video_url} videoRef={videoRef} playedSeconds={playedSeconds} />
+                <VideoClipper
+                  fileUrl={videoDetailsData?.variants?.p480.video_url}
+                  videoRef={videoRef}
+                  playedSeconds={playedSeconds}
+                  closeClipper={() => setShowTrimOptions(false)}
+                />
               )}
               {!showTrimOptions && (
                 <div
@@ -317,28 +322,26 @@ const VideoDetails = observer(() => {
                         })
                     ) : (
                       <>
-                        <>
-                          {videoDetailsData?.transcription?.words.map(
-                            (word: Words, index: number) => {
-                              const isInHighlightedRange =
-                                playedSeconds >= word.start - 1 &&
-                                playedSeconds <= word.end + 1;
+                        {videoDetailsData?.transcription?.words.map(
+                          (word: Words, index: number) => {
+                            const isInHighlightedRange =
+                              playedSeconds >= word.start - 1 &&
+                              playedSeconds <= word.end + 1;
 
-                              return (
-                                <span
-                                  key={index}
-                                  className={
-                                    isInHighlightedRange
-                                      ? "highlighted text-white"
-                                      : "text-[#4B4B4B]"
-                                  }
-                                >
-                                  {word.value}{" "}
-                                </span>
-                              );
-                            },
-                          )}
-                        </>
+                            return (
+                              <span
+                                key={index}
+                                className={
+                                  isInHighlightedRange
+                                    ? "highlighted text-white"
+                                    : "text-[#4B4B4B]"
+                                }
+                              >
+                                {word.value}{" "}
+                              </span>
+                            );
+                          },
+                        )}
                       </>
                     )}
                   </p>
@@ -401,28 +404,26 @@ const VideoDetails = observer(() => {
                           })
                       ) : (
                         <>
-                          <>
-                            {videoDetailsData?.transcription?.words.map(
-                              (word: Words, index: number) => {
-                                const isInHighlightedRange =
-                                  playedSeconds >= word.start - 1 &&
-                                  playedSeconds <= word.end + 1;
+                          {videoDetailsData?.transcription?.words.map(
+                            (word: Words, index: number) => {
+                              const isInHighlightedRange =
+                                playedSeconds >= word.start - 1 &&
+                                playedSeconds <= word.end + 1;
 
-                                return (
-                                  <span
-                                    key={index}
-                                    className={
-                                      isInHighlightedRange
-                                        ? "highlighted text-white"
-                                        : "text-[#4B4B4B]"
-                                    }
-                                  >
-                                    {word.value}{" "}
-                                  </span>
-                                );
-                              },
-                            )}
-                          </>
+                              return (
+                                <span
+                                  key={index}
+                                  className={
+                                    isInHighlightedRange
+                                      ? "highlighted text-white"
+                                      : "text-[#4B4B4B]"
+                                  }
+                                >
+                                  {word.value}{" "}
+                                </span>
+                              );
+                            },
+                          )}
                         </>
                       )}
                     </p>
@@ -486,7 +487,7 @@ const VideoDetails = observer(() => {
                                     <div className="flex gap-3 min-w-[104px] min-h-[74px]">
                                       <Image
                                         src={
-                                          item?.thumbnailUrl || placeholderClip
+                                          item?.thumbnailUrl ?? placeholderClip
                                         }
                                         width={100}
                                         height={100}

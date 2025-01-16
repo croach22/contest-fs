@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 import React, { useEffect, useRef, useState } from "react";
 import { FFmpeg } from '@ffmpeg/ffmpeg';
 import { fetchFile, toBlobURL } from '@ffmpeg/util';
@@ -8,19 +9,20 @@ import { Icon } from '@iconify/react/dist/iconify.js';
 import Image from 'next/image';
 import ReactPlayer from 'react-player';
 
-interface ConfidenceTagProps {
+interface VideoClipperProps {
   fileUrl: string;
   videoRef?: React.MutableRefObject<ReactPlayer | null>;
   playedSeconds?: number;
+  closeClipper: () => void;
 }
 
-function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<ConfidenceTagProps>) {
+function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Readonly<VideoClipperProps>) {
 
   // FFmpeg instance, loaded state
   const [loaded, setLoaded] = useState(false);
   const ffmpegRef = useRef(new FFmpeg());
 
-  const messageRef = useRef<HTMLElement>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
   const waveformRef = useRef<HTMLImageElement>(null);
 
   // Range slider states
@@ -55,7 +57,6 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
 
     // Just fetch it once to ensure it’s valid. We’ll actually write it in generateWaveform.
     await fetchFile(fileUrl);
-    setLoaded(true);
   };
 
   // ──────────────────────────────────────────────────────────────────────────────
@@ -71,7 +72,7 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
     // Generate the waveform in white on black
     await ffmpeg.exec([
       '-i', 'input.mp4',
-      '-filter_complex', 'showwavespic=s=640x120:colors=gray',
+      '-filter_complex', 'showwavespic=s=640x120:colors=#94938F',
       '-frames:v', '1',
       'output.png',
     ]);
@@ -82,6 +83,7 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
 
     if (waveformRef.current) {
       waveformRef.current.setAttribute('src', url);
+      setLoaded(true);
     }
   };
 
@@ -110,6 +112,7 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
     a.click();
 
     setIsProcessing(false);
+    closeClipper();
   };
 
   // ──────────────────────────────────────────────────────────────────────────────
@@ -141,12 +144,6 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
   useEffect(() => {
   }, [playedSeconds]);
 
-  if (!loaded) {
-    return <div className='text-white text-2xl'>
-      Loading...
-      </div>;
-  }
-
   return (
     <>
       {/* Top section: times & download button */}
@@ -156,28 +153,40 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
             {formatTimeSecond(startTime)} to {formatTimeSecond(endTime)}
           </span>
         </div>
-        <button
-          className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
-          onClick={trimAndDownloadVideo}
-          disabled={isProcessing}
-        >
-          <Icon icon="iconoir:cloud-download" />
-          {isProcessing ? "Processing..." : "Download clip"}
-        </button>
+        <div className='flex gap-2'>
+          <button
+            className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+            onClick={closeClipper}
+            disabled={isProcessing}
+          >
+            Go Back
+          </button>
+          <button
+            className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+            onClick={trimAndDownloadVideo}
+            disabled={isProcessing}
+          >
+            <Icon icon="iconoir:cloud-download" />
+            {isProcessing ? "Processing..." : "Download clip"}
+          </button>
+        </div>
       </div>
 
       {/* Waveform container */}
       <div
         ref={containerRef}
-        className="mt-4 relative h-16 bg-black" 
+        className="mt-4 relative h-16" 
         // ensure you have a black background behind the waveform
         style={{ position: 'relative' }}
       >
         {/* Waveform image (white on black) */}
         <Image
-          src=""
+          src="/default/waveform.png"
           ref={waveformRef}
+          onError={() => waveformRef.current?.setAttribute('src', '/default/waveform.png')}
           alt="waveform"
+          width={1000}
+          height={64}
           className="w-full h-16 absolute z-0 object-cover select-none pointer-events-none"
         />
 
@@ -187,8 +196,7 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
           style={{
             left: startTime / sliderMax * waveformWidth,
             width: (endTime - startTime) / sliderMax * waveformWidth,
-            backgroundColor: 'red',
-            // This is the crucial bit:
+            backgroundColor: '#5481E8',
             mixBlendMode: 'multiply',
           }}
         />
@@ -216,11 +224,16 @@ function WaveformBuilder({ fileUrl, videoRef, playedSeconds = 0 }: Readonly<Conf
         />
       </div>
 
-      <div className="text-center mt-2 text-sm text-[#9B9B9B]">
+      { !loaded && (
+        <p ref={messageRef} className="text-center mt-2 text-xs text-[#9B9B9B]">
+          Fetching waveform...
+        </p>
+      )}
+      <p className="text-center mt-2 text-sm text-[#9B9B9B]">
         Drag the ends to trim clip length for export
-      </div>
+      </p>
     </>
   );
 }
 
-export default WaveformBuilder;
+export default VideoClipper;
