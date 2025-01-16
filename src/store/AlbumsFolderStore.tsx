@@ -47,8 +47,6 @@ class AlbumsFolderStore {
   }
 
   setSelectedAlbumDetails(albumDetails: any) {
-    console.log("albumDetails", albumDetails);
-    
     this.selectedAlbumDetails = albumDetails;
   }
 

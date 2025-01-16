@@ -38,6 +38,8 @@ interface VideoItemProps {
   selectedFolderIds: any;
 }
 
+const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
+
 const VideoItem = memo(
   React.forwardRef<HTMLDivElement, VideoItemProps>(
     ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
@@ -99,7 +101,7 @@ const VideoItem = memo(
         intervalRef.current = setInterval(async () => {
           if (asset.upload_status === "COMPLETED") {
             clearInterval(intervalRef.current!);
-          } else if (["META_DATA_SAVED", "TRANSCODINGS_SAVED"].includes(asset.upload_status)) {
+          } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
               await getVideoDetails(asset.id, (response: any) => {
                 const polledAsset = response.data;
                   if (albumsFolderStore.selectedAlbumDetails?.[0]) {
@@ -128,9 +130,8 @@ const VideoItem = memo(
               if (asset.upload_status === "COMPLETED") {
                 clearInterval(intervalRef.current!);
               }
-              console.log("Polling asset upload status");
           }
-        }, 5000);
+        }, 30_000);
       };
 
       useEffect(() => {
@@ -143,8 +144,7 @@ const VideoItem = memo(
       }, [preview]);
 
       useEffect(() => {
-        if (["META_DATA_SAVED", "TRANSCODINGS_SAVED"].includes(asset.upload_status)) {
-          console.log('Handling Polling');
+        if (PROCESSING_STATUSES.includes(asset.upload_status)) {
           handlePolling();
         }
       }, []);
@@ -355,6 +355,7 @@ const VideoItem = memo(
                   <span>
                     {asset.upload_status === "META_DATA_SAVED" && "Transcoding file..."}
                     {asset.upload_status === "TRANSCODINGS_SAVED" && "Indexing file..."}
+                    {asset.upload_status === "PENDING" && "Uploading file..."}
                   </span>
                 </div>
               )}
