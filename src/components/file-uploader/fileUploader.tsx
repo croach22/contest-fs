@@ -191,34 +191,6 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
     onUpload(fileDetails.asset);
   };
 
-  // const refreshAlbum = (fileDetails: FileDetails) => {
-  //   if (refreshTimeoutRef.current) {
-  //     clearTimeout(refreshTimeoutRef.current);
-  //   }
-
-  //   refreshTimeoutRef.current = setTimeout(() => {
-  //     onUpload();
-  //   }, 10000);
-  // }
-
-  // useEffect(() => {
-  //   const files = uploads.filter(
-  //     (file) =>
-  //       (file.status === FILE_UPLOAD_STATUS.IN_PROGRESS ||
-  //       file.status === FILE_UPLOAD_STATUS.SCHEDULED),
-  //   );
-  //   if (files.length > 0) {
-  //     albumsFolderStore.setTempFileUploadLoading(true);
-  //     albumsFolderStore.setTempFileLoading(true);
-  //     files.forEach((file) => {
-  //       albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(file.asset);
-  //     });
-  //   } else {
-  //     albumsFolderStore.setTempFileUploadLoading(false);
-  //     albumsFolderStore.setTempFileLoading(false);
-  //   }
-  // }, [albumsFolderStore.selectedAlbumDetails?.[0]?.photos]);
-
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(
       (f) =>
