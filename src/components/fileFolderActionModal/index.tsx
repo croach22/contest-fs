@@ -71,7 +71,9 @@ const FileFolderActionModal = ({
 
   const handleSubmitFile = async (e: React.FormEvent) => {
     e.preventDefault();
-    setContextMenuOpen && setContextMenuOpen(false)
+    if (setContextMenuOpen) {
+      setContextMenuOpen(false);
+    }
     if (!fileName) {
       alert("Filename should not be blank");
       return;
