@@ -44,7 +44,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const load = async () => {
     const ffmpeg = ffmpegRef.current;
 
-    ffmpeg.on('log', ({ message }) => {
+        ffmpeg.on('log', ({ message }: { message: string }) => {
       if (!messageRef.current) return;
       messageRef.current.innerHTML = message;
     });
