@@ -1,12 +1,11 @@
 /* eslint-disable react-hooks/exhaustive-deps */
 import React, { useEffect, useRef, useState } from "react";
 import { FFmpeg } from '@ffmpeg/ffmpeg';
-import { fetchFile, toBlobURL } from '@ffmpeg/util';
+import { fetchFile } from '@ffmpeg/util';
 import { formatTimeSecond } from '@/lib/utils';
 import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
 import { Icon } from '@iconify/react/dist/iconify.js';
-import Image from 'next/image';
 import ReactPlayer from 'react-player';
 
 interface VideoClipperProps {
@@ -17,9 +16,8 @@ interface VideoClipperProps {
 }
 
 function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Readonly<VideoClipperProps>) {
-
   // FFmpeg instance, loaded state
-  const [loaded, setLoaded] = useState(false);
+  const [loadedWaveform, setLoadedWaveform] = useState(false);
   const ffmpegRef = useRef(new FFmpeg());
 
   const messageRef = useRef<HTMLParagraphElement>(null);
@@ -31,6 +29,10 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const [sliderMin] = useState(0);
   const [sliderMax, setSliderMax] = useState(videoRef?.current?.getDuration() ?? 1);
 
+  // “Cursor” for playback position
+  const [cursorTime, setCursorTime] = useState(playedSeconds);
+  const [isDraggingCursor, setIsDraggingCursor] = useState(false);
+
   // Processing state
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -38,9 +40,8 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const containerRef = useRef<HTMLDivElement>(null);
   const [waveformWidth, setWaveformWidth] = useState(0);
 
-  //  Load FFmpeg
+  // Load FFmpeg
   const load = async () => {
-    const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd';
     const ffmpeg = ffmpegRef.current;
 
     ffmpeg.on('log', ({ message }) => {
@@ -49,15 +50,15 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     });
 
     await ffmpeg.load({
-      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
-      wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm'),
+      coreURL: '/ffmpeg/ffmpeg-core.js',
+      wasmURL: '/ffmpeg/ffmpeg-core.wasm',
     });
 
-    // Just fetch it once to ensure it’s valid. We’ll actually write it in generateWaveform.
+    // Just fetch once to ensure it’s valid.
     await fetchFile(fileUrl);
   };
 
-  //  Generate the waveform image, then mark as loaded
+  // Generate the waveform image
   const generateWaveform = async () => {
     const ffmpeg = ffmpegRef.current;
     const video = await fetchFile(fileUrl);
@@ -79,11 +80,11 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
 
     if (waveformRef.current) {
       waveformRef.current.setAttribute('src', url);
-      setLoaded(true);
+      setLoadedWaveform(true);
     }
   };
 
-  //  3) Trim + download
+  // Trim + download
   const trimAndDownloadVideo = async () => {
     setIsProcessing(true);
     const ffmpeg = ffmpegRef.current;
@@ -121,16 +122,64 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     }
   }, [videoRef]);
 
-
-  // Measure the container’s width
+  // Keep track of container width
   useEffect(() => {
     if (containerRef.current) {
       setWaveformWidth(containerRef.current.offsetWidth);
     }
   }, [containerRef.current]);
 
+  // If NOT dragging, sync cursorTime from external playedSeconds
   useEffect(() => {
-  }, [playedSeconds]);
+    console.log(playedSeconds);
+    if (!isDraggingCursor) {
+      
+      setCursorTime(playedSeconds);
+    }
+  }, [playedSeconds, isDraggingCursor]);
+
+  /**
+   * Called when user presses mouse down on the white cursor line
+   */
+  const handleCursorMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+    setIsDraggingCursor(true);
+
+    const handleMouseMove = (event: MouseEvent) => {
+      console.log('Mouse move');
+      if (!containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+
+      // Calculate how far from the left the user’s pointer is
+      let x = event.clientX - rect.left;
+      // Constrain to [0, width]
+      if (x < 0) x = 0;
+      if (x > rect.width) x = rect.width;
+
+      // Convert that x to a time
+      const newTime = (x / rect.width) * sliderMax;
+      setCursorTime(newTime);
+
+      // Also set the video’s playback time
+      if (videoRef?.current) {
+        videoRef.current.seekTo(newTime, 'seconds');
+      }
+    };
+
+    const handleMouseUp = () => {
+      setTimeout(() => {
+        setIsDraggingCursor(false);
+      // Force update the cursor time
+      }, 500);
+      // remove selection
+      document.getSelection()?.removeAllRanges();
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+
+    // Add listeners on the document
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  };
 
   return (
     <>
@@ -163,41 +212,37 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
       {/* Waveform container */}
       <div
         ref={containerRef}
-        className="mt-4 relative h-16" 
-        // ensure you have a black background behind the waveform
-        style={{ position: 'relative' }}
+        className="mt-4 relative h-16"
       >
         {/* Waveform image (white on black) */}
-        <Image
+        <img
           src="/default/waveform.png"
           ref={waveformRef}
-          onError={() => waveformRef.current?.setAttribute('src', '/default/waveform.png')}
           alt="waveform"
-          width={1000}
-          height={64}
           className="w-full h-16 absolute z-0 object-cover select-none pointer-events-none"
         />
 
-        {/* Overlay: use mix-blend-mode so black stays black, white becomes the background-color */}
+        {/* Blue highlight showing the trim region */}
         <div
           className="absolute top-0 bottom-0 pointer-events-none"
           style={{
-            left: startTime / sliderMax * waveformWidth,
-            width: (endTime - startTime) / sliderMax * waveformWidth,
+            left: (startTime / sliderMax) * waveformWidth,
+            width: ((endTime - startTime) / sliderMax) * waveformWidth,
             backgroundColor: '#5481E8',
             mixBlendMode: 'multiply',
           }}
         />
 
-        {/* Vertical line for the current playback time */}
+        {/* Draggable white cursor for current playback time */}
         <div
-          className="absolute -top-2 w-[2px] bg-white rounded-full z-50 pointer-events-none h-20"
+          className="absolute -top-2 w-1 bg-white rounded-full z-50 h-20 cursor-pointer"
           style={{
-            left: playedSeconds / sliderMax * waveformWidth,
+            left: (cursorTime / sliderMax) * waveformWidth,
           }}
+          onMouseDown={handleCursorMouseDown}
         />
 
-        {/* RangeSlider on top */}
+        {/* RangeSlider on top for trimming */}
         <RangeSlider
           className="absolute z-30 w-full top-0 bottom-0"
           id="range-slider"
@@ -212,13 +257,13 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
         />
       </div>
 
-      { !loaded && (
+      {!loadedWaveform && (
         <p ref={messageRef} className="text-center mt-2 text-xs text-[#9B9B9B]">
           Fetching waveform...
         </p>
       )}
       <p className="text-center mt-2 text-sm text-[#9B9B9B]">
-        Drag the ends to trim clip length for export
+        Drag the ends to trim clip length for export. You can also drag the white line to scrub the video.
       </p>
     </>
   );
