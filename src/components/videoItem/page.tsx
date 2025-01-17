@@ -40,6 +40,7 @@ interface VideoItemProps {
 }
 
 const VideoItem = observer(
+  // eslint-disable-next-line react/display-name
   React.forwardRef<HTMLDivElement, VideoItemProps>(
     ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
