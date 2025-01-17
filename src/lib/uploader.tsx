@@ -38,8 +38,6 @@ class Uploader {
 
   async start(sub: string, organizationId: string) {
     // check chunkSize with the file.size, it cannot have more than 2000 parts
-    console.log(this.file.size / this.chunkSize);
-    
     if (this.file.size / this.chunkSize > 1000) {
        this.chunkSize = Math.ceil(this.file.size / 2000);
     }
