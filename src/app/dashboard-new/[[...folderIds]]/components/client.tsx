@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   DropdownMenu,
@@ -17,6 +17,7 @@ import FileFolderActionModal from "@/components/fileFolderActionModal";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import CustomDragLayer from "@/components/customdragLayer";
 import { Album } from '@/types/album';
+import { Asset } from '@/types/asset';
 
 interface DashboardClientProps {
   folder: Album;
@@ -25,7 +26,7 @@ interface DashboardClientProps {
 export function DashboardClient({ folder: initialFolder }: Readonly<DashboardClientProps>) {
   const [folder, setFolder] = useState(initialFolder);
   const [loading, setLoading] = useState(false);
-
+  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [folderFileSelectionState, setFolderFileSelectionState] = useState({
     selectedFileIds: [] as number[],
@@ -36,6 +37,8 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
   });
 
   const handleSortChange = (order: "newest" | "oldest") => {
+    setFolder(initialFolder)
+    setLoading(false);
     setFolderFileSelectionState((prevState) => ({
       ...prevState,
       sortOrder: order,
@@ -138,6 +141,20 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     // TODO: Implement delete folder
   };
 
+  const refreshAlbum = (asset: Asset) => {
+    if (refreshTimeoutRef.current) {
+      clearTimeout(refreshTimeoutRef.current);
+    }
+
+    refreshTimeoutRef.current = setTimeout(() => {
+      setFolder((prevFolder) => {
+        const newFolder = { ...prevFolder };
+        newFolder.photos = [...(newFolder.photos ?? []), asset];
+        return newFolder;
+      });
+    }, 10000);
+  }
+
   const sortedAssets = useMemo(() => {
     const assets  = folder.photos || [];
     return assets.sort((a, b) => {
@@ -185,7 +202,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <FileUploader />
+          <FileUploader onUpload={refreshAlbum} />
         </div>
       </div>
 

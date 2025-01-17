@@ -6,11 +6,10 @@ import { FileDetails } from "@/types/fileUploder";
 export type PropTypes = {
   allFiles: FileDetails[];
   onCancelUpload: (file: FileDetails) => Promise<void>;
-  setShowProgressBar: (flag: boolean) => void;
 };
 export type FileFilters = "All" | "Completed" | "Skipped" | "Failed";
 function FileUploadingProgress(props: PropTypes) {
-  const { allFiles, onCancelUpload, setShowProgressBar } = props;
+  const { allFiles, onCancelUpload } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
   const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(allFiles);
   const [currentFilter, setCurrentFilter] = useState<FileFilters>("All");
@@ -246,27 +245,6 @@ function FileUploadingProgress(props: PropTypes) {
                   ></path>
                 </svg>
               </button>
-              <button
-                onClick={() => setShowProgressBar(false)}
-                className="h-auto w-auto p-0 text-white"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  width="24"
-                  height="24"
-                  role="presentation"
-                  focusable="false"
-                >
-                  <path
-                    d="m17.5 6.5-11 11m11 0-11-11"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeMiterlimit="10"
-                    vectorEffect="non-scaling-stroke"
-                  ></path>
-                </svg>
-              </button>
             </div>
           </div>
           <div className="flex flex-wrap pr-3 pb-3 pl-4 gap-1">
@@ -494,27 +472,6 @@ function FileUploadingProgress(props: PropTypes) {
                 >
                   <path
                     d="m5.25 14.75 6.5-6.25 6.5 6.25"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeMiterlimit="10"
-                    vectorEffect="non-scaling-stroke"
-                  ></path>
-                </svg>
-              </button>
-              <button
-                className="h-auto test w-auto p-0 text-white"
-                onClick={() => setShowProgressBar(false)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  width="24"
-                  height="24"
-                  role="presentation"
-                  focusable="false"
-                >
-                  <path
-                    d="m17.5 6.5-11 11m11 0-11-11"
                     stroke="currentColor"
                     strokeWidth="1.5"
                     strokeMiterlimit="10"
