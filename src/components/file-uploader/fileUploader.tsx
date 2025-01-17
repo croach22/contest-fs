@@ -24,6 +24,7 @@ import {
 import {
   FileData,
   FileDetails,
+  FileDetailsParams,
 } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from '@/lib/uploader';
@@ -53,7 +54,7 @@ interface FileUploaderProps {
 }
 export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) {
 
-  const { uploads, addUpload } = useUploadContext();
+  const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
   const organizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -66,6 +67,75 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
 
   const { UserStore } = useStore();
 
+  function createAsset({
+    fileName,
+    fileSizeBytes,
+    fileType,
+    isDir,
+    thumbnailUrl,
+  }: {
+    fileName: string;
+    fileSizeBytes: number;
+    fileType: string;
+    isDir: boolean;
+    thumbnailUrl: string;
+  }): Asset {
+    return {
+      album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
+      capture_time: null,
+      created_time: new Date().toISOString(),
+      display_name: "",
+      exif: {},
+      file_size_bytes: fileSizeBytes,
+      file_type: isDir ? "directory" : fileType,
+      filename: fileName,
+      id: Math.floor(Math.random() * 1000000),
+      ingest_key: "",
+      organization_id: organizationDetails?.id ?? "",
+      twelve_labs_id: "",
+      upload_status: "PENDING",
+      user_id: UserStore.user?.id ?? 0,
+      variants: {
+        p1080: {
+          thumbnail_url: thumbnailUrl,
+          s3_uri: "",
+          video_url: "",
+        },
+      },
+      video_duration_ms: 0,
+    };
+  }
+
+  function createPlaceholderFileDetails({
+    tempId,
+    fileName,
+    fileSizeBytes,
+    fileType,
+    fileSource,
+    isDir = false,
+    thumbnailUrl = "",
+    newUploader
+  }: FileDetailsParams): FileDetails {
+    return {
+      id: tempId,
+      file: new File([], fileName),
+      progress: 0,
+      status: FILE_UPLOAD_STATUS.FETCHING,
+      albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
+      timeLeft: 0,
+      errorMessage: "",
+      fileUploadFrom: fileSource,
+      uploader: newUploader,
+      asset: createAsset({
+        fileName,
+        fileSizeBytes,
+        fileType,
+        isDir,
+        thumbnailUrl,
+      }),
+    };
+  }
+  
   const handleGoogleDriveUpload = async () => {
     const picker = new GoogleDrivePicker(
       NEXT_PUBLIC_DEVELOPER_KEY!,
@@ -77,25 +147,58 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
       await picker.authenticate();
 
       picker.createPicker(async (pickedFiles, accessToken) => {
-        for (const file of pickedFiles) {
+        if (!pickedFiles || pickedFiles.length === 0) return;
+  
+        for (const googleDriveFileData of pickedFiles) {
+          const tempId = uuid();
+  
+          const newUploader = new Uploader({
+            file: new File([], googleDriveFileData.name ?? "unknown"),
+          });
+          
+          const newFileDetails = createPlaceholderFileDetails({
+            tempId,
+            fileName: googleDriveFileData.name ?? "unknown",
+            fileSizeBytes: googleDriveFileData.sizeBytes ?? 0,
+            fileType: googleDriveFileData.mimeType ?? "file",
+            fileSource: "Google Drive",
+            newUploader
+          });
+
+          addUpload(newFileDetails);
+          
+          setUploads((prev) => [...prev, newFileDetails]);
+  
           try {
-            const response = await fetch(
-              `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+            const fileUrl = `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`;
+            const downloadedFile = await downloadFileAsStream(
+              fileUrl,
+              googleDriveFileData.name ?? "",
               {
                 headers: {
                   Authorization: `Bearer ${accessToken}`,
-                },
+                }
               },
+              (progress) => {
+                setUploads((prevFiles) =>
+                  prevFiles.map((f) =>
+                    f.id === tempId ? { ...f, progress } : f
+                  )
+                );
+              }
             );
-
-            const blob = await response.blob();
-            const googleFile = new File([blob], file.name ?? "", {
-              type: file.mimeType,
-            });
-
-            await uploadFile(googleFile);
+            
+            await uploadFile(downloadedFile);
           } catch (error) {
-            console.error(`Error uploading file ${file.name}:`, error);
+            console.error(`Error downloading or uploading file ${googleDriveFileData.name}:`, error);
+  
+            setUploads((prevFiles) =>
+              prevFiles.map((f) =>
+                f.id === tempId
+                  ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
+                  : f
+              )
+            );
           }
         }
       })
@@ -148,30 +251,13 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
       )
     : albumsFolderStore.albums[0];
 
-    const videoObject: Asset = {
-      album_id: album.id,
-      capture_time: null,
-      created_time: new Date().toISOString(),
-      display_name: "",
-      exif: {},
-      file_size_bytes: file.size,
-      file_type: file.type,
-      filename: file.name,
-      id: Math.floor(Math.random() * 1000000),
-      ingest_key: '',
-      organization_id: organizationDetails?.id ?? "",
-      twelve_labs_id: '',
-      upload_status: "PENDING",
-      user_id: UserStore.user?.id ?? 0,
-      variants: {
-        p1080: {
-          thumbnail_url: thumbnail,
-          s3_uri: "",
-          video_url: "",
-        },
-      },
-      video_duration_ms: 0,
-    };
+    const asset: Asset = createAsset({
+      fileName: file.name,
+      fileSizeBytes: file.size,
+      fileType: file.type,
+      isDir: false,
+      thumbnailUrl: thumbnail,
+    })
 
     const fileDetails: FileDetails = {
       id: uuid(),
@@ -184,7 +270,7 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
       uploader: new Uploader({
         file,
       }),
-      asset: videoObject,
+      asset,
     };
 
     await addUpload(fileDetails);
@@ -253,30 +339,102 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
   };
 
   const handleDropBoxUpload = async (files: FileData[]) => {
-    for (const file of files) {
+    if (!files || files.length === 0) return;
+  
+    for (const dropboxFileData of files) {
+      const tempId = uuid();
+  
+      const newUploader = new Uploader({
+        file: new File([], dropboxFileData.name),
+      });
+      
+      const newFileDetails = createPlaceholderFileDetails({
+        tempId,
+        fileName: dropboxFileData.name,
+        fileSizeBytes: dropboxFileData.bytes,
+        fileType: dropboxFileData.isDir ? "directory" : "file",
+        fileSource: "Dropbox",
+        isDir: dropboxFileData.isDir,
+        thumbnailUrl: dropboxFileData.thumbnailLink,
+        newUploader
+      });
+      setUploads((prev) => [...prev, newFileDetails]);
+  
       try {
-        const downloadLink = file.link.includes("?dl=1")
-          ? file.link
-          : file.link.includes("?")
-            ? `${file.link}&dl=1`
-            : `${file.link}?dl=1`;
-
-        const response = await fetch(downloadLink);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch file: ${response.statusText}`);
-        }
-
-        const blob = await response.blob();
-        const dropboxFile = new File([blob], file.name, {
-          type: blob.type,
-        });
-
-        await uploadFile(dropboxFile);
+        const downloadLink = dropboxFileData.link.includes("?dl=1")
+          ? dropboxFileData.link
+          : dropboxFileData.link.includes("?")
+          ? `${dropboxFileData.link}&dl=1`
+          : `${dropboxFileData.link}?dl=1`;
+       
+    
+          const downloadedFile = await downloadFileAsStream(
+            downloadLink,
+            dropboxFileData.name,
+            {},
+            (progress) => {
+              setUploads((prevFiles) =>
+                prevFiles.map((f) =>
+                  f.id === tempId ? { ...f, progress } : f
+                )
+              );
+            }
+          );     
+        await uploadFile(downloadedFile);
+  
       } catch (error) {
-        console.error(`Error uploading file ${file.name}:`, error);
+        console.error(`Error downloading or uploading file ${dropboxFileData.name}:`, error);
+  
+        setUploads((prevFiles) =>
+          prevFiles.map((f) =>
+            f.id === tempId
+              ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
+              : f
+          )
+        );
       }
     }
   };
+
+  const downloadFileAsStream = async(
+    url: string,
+    fileName: string,
+    fetchOptions: RequestInit = {},
+    onProgress?: (percent: number) => void
+  ): Promise<File>  => {
+    const response = await fetch(url, fetchOptions);
+  
+    if (!response.ok) {
+      throw new Error(`Failed to fetch file: ${response.statusText}`);
+    }
+    if (!response.body) {
+      throw new Error(`No response body from ${url}`);
+    }
+  
+    const contentLength = parseInt(response.headers.get("Content-Length") ?? "0", 10);
+    const reader = response.body.getReader();
+  
+    let receivedLength = 0;
+    const chunks: Uint8Array[] = [];
+  
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+  
+      if (value) {
+        chunks.push(value);
+        receivedLength += value.length;
+  
+        if (contentLength && onProgress) {
+          const percent = (receivedLength / contentLength) * 100;
+          onProgress(percent);
+        }
+      }
+    }
+  
+    const blob = new Blob(chunks, { type: response.headers.get("Content-Type") || "" });
+    return new File([blob], fileName, { type: blob.type });
+  }
 
   return (
     <div className="">

@@ -7,7 +7,10 @@ export type PropTypes = {
   allFiles: FileDetails[];
   onCancelUpload: (file: FileDetails) => Promise<void>;
 };
-export type FileFilters = "All" | "Completed" | "Skipped" | "Failed";
+
+const getBarAndCheckIconColor = [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED, FILE_UPLOAD_STATUS.FETCHING]
+
+export type FileFilters = "All" | "Completed" | "Skipped" | "Failed" | "Fetching";
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles, onCancelUpload } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
@@ -66,6 +69,19 @@ function FileUploadingProgress(props: PropTypes) {
         setFilteredFiles(
           [...allFiles].filter((file) =>
             [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
+          ),
+        );
+      },
+    },
+    {
+      id: 5,
+      name: "Fetching",
+      filter: "Fetching",
+      onClick: () => {
+        setCurrentFilter("Fetching");
+        setFilteredFiles(
+          [...allFiles].filter((file) =>
+            [FILE_UPLOAD_STATUS.FETCHING].includes(file.status),
           ),
         );
       },
@@ -155,7 +171,7 @@ function FileUploadingProgress(props: PropTypes) {
   const getCheckIconColor = () => {
     if (
       allFiles.some((file) =>
-        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED].includes(
+        getBarAndCheckIconColor.includes(
           file.status,
         ),
       )
@@ -188,7 +204,7 @@ function FileUploadingProgress(props: PropTypes) {
   const getBarColor = () => {
     if (
       allFiles.some((file) =>
-        [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED].includes(
+        getBarAndCheckIconColor.includes(
           file.status,
         ),
       )
@@ -280,15 +296,19 @@ function FileUploadingProgress(props: PropTypes) {
                     <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
                       {fileDetails.file.name.split(".").pop()}
                     </span>
+
                     <span className="text-[10px] text-[#bbb5ae] flex flex-1 items-center">
-                      {fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
-                        ? "Uploaded "
-                        : [
-                              FILE_UPLOAD_STATUS.FAILED,
-                              FILE_UPLOAD_STATUS.CANCELLED,
-                            ].includes(fileDetails.status)
-                          ? "Cancelled Uploading "
-                          : "Uploading "}
+                      {fileDetails.status === FILE_UPLOAD_STATUS.FETCHING
+                        ? `Fetching from ${fileDetails.fileUploadFrom} `
+                        : fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
+                          ? "Uploaded "
+                          : [
+                                FILE_UPLOAD_STATUS.FAILED,
+
+                                FILE_UPLOAD_STATUS.CANCELLED,
+                              ].includes(fileDetails.status)
+                            ? "Cancelled Uploading "
+                            : "Uploading "}
                       to
                       <span className="ml-1 underline">
                         {fileDetails?.albumDetails?.name ?? "My Content"}
@@ -311,8 +331,10 @@ function FileUploadingProgress(props: PropTypes) {
                         </div>
                       ) : null}
                       {fileDetails.timeLeft > 0 &&
-                      fileDetails.status ===
-                        FILE_UPLOAD_STATUS.IN_PROGRESS ? (
+                      [
+                        FILE_UPLOAD_STATUS.IN_PROGRESS,
+                        FILE_UPLOAD_STATUS.FETCHING,
+                      ].includes(fileDetails.status) ? (
                         <span className="ml-auto">
                           {" "}
                           {formatRemaingTime(fileDetails.timeLeft)} remaining
@@ -325,6 +347,7 @@ function FileUploadingProgress(props: PropTypes) {
                 ![
                   FILE_UPLOAD_STATUS.FAILED,
                   FILE_UPLOAD_STATUS.CANCELLED,
+                  FILE_UPLOAD_STATUS.FETCHING
                 ].includes(fileDetails.status) ? (
                   <div className="flex gap-2 items-center">
                     <button
@@ -434,9 +457,7 @@ function FileUploadingProgress(props: PropTypes) {
           </div>
           <div className="flex-1 p-2">
             <span className="text-white text-xs font-semibold">
-              {allFiles.every(
-                (f) => f.status !== FILE_UPLOAD_STATUS.COMPLETED,
-              )
+              {allFiles.every((f) => f.status !== FILE_UPLOAD_STATUS.COMPLETED)
                 ? allFiles.every((f) =>
                     [
                       FILE_UPLOAD_STATUS.FAILED,
