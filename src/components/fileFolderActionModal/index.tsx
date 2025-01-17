@@ -21,6 +21,7 @@ interface fileFolderActionModalProps {
   folderId?: number;
   isRenameFolder?: boolean;
   isRenameFile?: boolean;
+  setContextMenuOpen?: (prevState: boolean ) => void
 }
 
 const FileFolderActionModal = ({
@@ -29,6 +30,7 @@ const FileFolderActionModal = ({
   folderId,
   isRenameFolder = false,
   isRenameFile = false,
+  setContextMenuOpen
 }: fileFolderActionModalProps) => {
   const [fileName, setFileName] = useState<string>("");
   const { UserStore } = useStore();
@@ -69,7 +71,7 @@ const FileFolderActionModal = ({
 
   const handleSubmitFile = async (e: React.FormEvent) => {
     e.preventDefault();
-
+    setContextMenuOpen && setContextMenuOpen(false)
     if (!fileName) {
       alert("Filename should not be blank");
       return;
