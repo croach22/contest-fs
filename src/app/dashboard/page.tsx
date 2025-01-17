@@ -16,7 +16,7 @@ import { observer } from "mobx-react-lite";
 import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
-import FileFolderActionModal from "@/components/fileFolderActionModal";
+import FileFolderActionModal from "@/components/action-modal";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";

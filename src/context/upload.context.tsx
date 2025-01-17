@@ -1,7 +1,6 @@
 "use client";
-import React, { createContext, useContext, useRef, useState } from "react";
+import React, { createContext, useContext, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
@@ -34,8 +33,6 @@ export default function UploadProvider({
   const [uploads, setUploads] = useState<FileDetails[]>([]);
   const { user } = useUser();
 
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
   const handleCancelClik = async (fileDetails: FileDetails) => {
       fileDetails.uploader.cancel();
       setUploads(
@@ -47,61 +44,47 @@ export default function UploadProvider({
           return file;
         }),
       );
-      removeLoadingPhoto(fileDetails);
   };
+
+  const setUploadsOnProgress = (previousDetails: FileDetails[], fileDetails: FileDetails, percentage: number, timeLeft: number) => {
+    return previousDetails.map((previousDetails) =>
+      previousDetails.id === fileDetails.id
+        ? { ...previousDetails, progress: percentage, status: FILE_UPLOAD_STATUS.IN_PROGRESS, timeLeft }
+        : previousDetails,
+    );
+  }
+
+  const setUploadsOnError = (previousDetails: FileDetails[], fileDetails: FileDetails) => {
+    return previousDetails.map((previousDetails) =>
+      previousDetails.id === fileDetails.id
+        ? { ...previousDetails, status: FILE_UPLOAD_STATUS.FAILED }
+        : previousDetails,
+    );
+  }
+
+  const setUploadsOnFinish = (previousDetails: FileDetails[], fileDetails: FileDetails) => {
+    return previousDetails.map((previousDetails) =>
+      previousDetails.id === fileDetails.id
+        ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
+        : previousDetails,
+    );
+  }
 
   const addUpload = async (fileDetails: FileDetails) => {
     fileDetails.uploader.onProgress(({ percentage, timeLeft }) => {
-      setUploads((prevFiles) =>
-        prevFiles.map((previousDetails) =>
-          previousDetails.id === fileDetails.id
-            ? { ...previousDetails, progress: percentage, status: FILE_UPLOAD_STATUS.IN_PROGRESS, timeLeft }
-            : previousDetails,
-        ),
-      );
+      setUploads((prevFiles) => setUploadsOnProgress(prevFiles, fileDetails, percentage, timeLeft));
     });
 
     fileDetails.uploader.onError(() => {
-      setUploads((prevFiles) =>
-        prevFiles.map((previousDetails) =>
-          previousDetails.id === fileDetails.id
-            ? { ...previousDetails, status: FILE_UPLOAD_STATUS.FAILED }
-            : previousDetails,
-        ),
-      );
-      removeLoadingPhoto(fileDetails);
+      setUploads((prevFiles) => setUploadsOnError(prevFiles, fileDetails));
     });
 
     fileDetails.uploader.onFinished(() => {
-      setUploads((prevFiles) =>
-        prevFiles.map((previousDetails) =>
-          previousDetails.id === fileDetails.id
-            ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
-            : previousDetails,
-        ),
-      );
-      removeLoadingPhoto(fileDetails);
+      setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
     });
     setUploads((previousFile) => [...previousFile, fileDetails]);
     await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id);
   };
-
-  const removeLoadingPhoto = (fileDetails: FileDetails) => {
-    if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
-    }
-
-    refreshTimeoutRef.current = setTimeout(() => {
-      refreshAlbumDetails(fileDetails);
-    }, 10000);
-  }
-
-  const refreshAlbumDetails = (fileDetails: FileDetails) => {
-    albumsFolderStore.fetchSelectedFolderDetails(
-      fileDetails.albumDetails?.id ?? albumsFolderStore.albums[0].id,
-    )
-  }
-
 
   return (
     <UploadContext.Provider

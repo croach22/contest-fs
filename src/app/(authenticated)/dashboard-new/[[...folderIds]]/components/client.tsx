@@ -13,11 +13,13 @@ import {
 import Loader from "@/components/loader";
 import VideoItem from "@/components/videoItem/page";
 import FolderItem from "@/components/folderItem";
-import FileFolderActionModal from "@/components/fileFolderActionModal";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import CustomDragLayer from "@/components/customdragLayer";
 import { Album } from '@/types/album';
 import { Asset } from '@/types/asset';
+import foldersService from '@/services/folders.service';
+import { toast } from '@/hooks/use-toast';
+import FolderCreateModal from '@/components/action-modal/folder-create-modal';
 
 interface DashboardClientProps {
   folder: Album;
@@ -138,7 +140,41 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
   };
 
   const handleDeleteFolder = async (folderId: number) => {
-    // TODO: Implement delete folder
+    const result = await foldersService.deleteFolder(folderId);
+    if (result) {
+      setFolder((prevFolder) => {
+      const newFolder = { ...prevFolder };
+      newFolder.other_albums = newFolder.other_albums.filter(
+        (folder) => folder.id !== folderId,
+        );
+        return newFolder;
+      });
+      toast({
+        variant: "default",
+        title: "Success",
+        description: "Folder deleted successfully",
+      });
+    } else {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "You do not have permissions to delete the folder",
+      });
+    }
+  };
+
+  const handleDeletePhoto = async (photoId: number) => {
+    // TODO: Implement delete photo
+  };
+
+  const handleUpdateAsset = (asset: Asset) => {
+    setFolder((prevFolder) => {
+      const newFolder = { ...prevFolder };
+      newFolder.photos = newFolder.photos?.map((photo) =>
+        photo.id === asset.id ? asset : photo,
+      );
+      return newFolder;
+    });
   };
 
   const refreshAlbum = (asset: Asset) => {
@@ -147,6 +183,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     }
 
     refreshTimeoutRef.current = setTimeout(() => {
+      // TODO: This needs to update
       setFolder((prevFolder) => {
         const newFolder = { ...prevFolder };
         newFolder.photos = [...(newFolder.photos ?? []), asset];
@@ -202,7 +239,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <FileUploader onUpload={refreshAlbum} />
+          <FileUploader onUpload={refreshAlbum} folder={folder} />
         </div>
       </div>
 
@@ -225,7 +262,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
               />
             ))
         )}
-        <FileFolderActionModal isCreateFolder isBgColor />
+        <FolderCreateModal isBgColor onCreated={() => {}} />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
@@ -235,10 +272,12 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
               <VideoItem
                 key={asset?.id}
                 asset={asset}
+                setAsset={handleUpdateAsset}
                 selectedFileIds={folderFileSelectionState.selectedFileIds}
                 handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
                   handleSelectItem(asset.id, index, event, "video")
                 }
+                handleDelete={() => handleDeletePhoto(asset.id)}
                 selectedFolderIds={folderFileSelectionState.selectedFolderIds}
               />
             );

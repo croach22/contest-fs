@@ -23,7 +23,7 @@ import { Button } from "../ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
-import FileFolderActionModal from "../fileFolderActionModal";
+import FileFolderActionModal from "../action-modal";
 import { useRouter } from "next/navigation";
 import { SidebarProps } from "@/types/layout";
 

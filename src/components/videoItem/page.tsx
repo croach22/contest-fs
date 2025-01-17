@@ -23,18 +23,19 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { Button } from "../ui/button";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
-import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 import { getVideoDetails } from '@/app/api/services/photo';
+import FileRenameModal from '../action-modal/folder-rename-modal';
 
 interface VideoItemProps {
   asset: Asset;
+  setAsset: (asset: Asset) => any;
   selectedFileIds: any;
   handleClick: any;
+  handleDelete: () => void;
   selectedFolderIds: any;
 }
 
@@ -42,7 +43,7 @@ const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
 
 const VideoItem = memo(
   React.forwardRef<HTMLDivElement, VideoItemProps>(
-    ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
+    ({ asset, setAsset, selectedFileIds, handleClick, handleDelete, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const [downloadProgress, setDownloadProgress] = useState<number | null>(
@@ -72,26 +73,6 @@ const VideoItem = memo(
         videoDetailsHeaderDataStore.setExternalId(asset?.twelve_labs_id);
       };
 
-      const handleDeletePhoto = () => {
-        albumsFolderStore.deletePhotoAlbum(
-          asset.id,
-          "",
-          () => {
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId ||
-                albumsFolderStore.albums[0].id,
-            );
-          },
-          () => {
-            toast({
-              variant: "destructive",
-              title: "Failed",
-              description: "You do not have permissions to delete photo",
-            });
-          },
-        );
-      };
-
       // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
       const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
       const handlePolling = () => {
@@ -104,27 +85,8 @@ const VideoItem = memo(
           } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
               await getVideoDetails(asset.id, (response: any) => {
                 const polledAsset = response.data;
-                  if (albumsFolderStore.selectedAlbumDetails?.[0]) {
-                    const updatedPhotos = albumsFolderStore.selectedAlbumDetails[0].photos.map((photo: Asset) =>
-                      photo.id === polledAsset.id
-                        ? {
-                            ...photo,
-                            upload_status: polledAsset.upload_status,
-                          }
-                        : photo,
-                    );
-
-                    console.log("Updated Photos", updatedPhotos);
-                    
-                    albumsFolderStore.setSelectedAlbumDetails([
-                      {
-                        ...albumsFolderStore.selectedAlbumDetails[0],
-                        photos: updatedPhotos,
-                      },
-                    ])
-                  }
+                setAsset(polledAsset);
                 }, () => {
-                  console.log('Error polling');
                   clearInterval(intervalRef.current!);
               });
               if (asset.upload_status === "COMPLETED") {
@@ -289,10 +251,9 @@ const VideoItem = memo(
                         "Download"
                       )}
                     </DropdownMenuItem>
-                    <FileFolderActionModal
-                      folderId={asset?.id}
-                      isRenameFolder
-                      isRenameFile
+                    <FileRenameModal
+                      asset={asset}
+                      setAsset={setAsset}
                     />
                     <DropdownMenuItem asChild>
                       <Dialog>
@@ -325,7 +286,7 @@ const VideoItem = memo(
                             <DialogClose asChild>
                               <Button
                                 className="bg-gray-100 text-black rounded-md py-2"
-                                onClick={() => handleDeletePhoto()}
+                                onClick={handleDelete}
                               >
                                 Delete
                               </Button>

@@ -20,7 +20,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
-import FileFolderActionModal from "../fileFolderActionModal";
+import FileFolderActionModal from "../action-modal";
 import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
 import { usePathname, useRouter } from 'next/navigation';
 

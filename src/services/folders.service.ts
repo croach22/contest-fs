@@ -30,6 +30,16 @@ class FoldersService {
     const res = await apiService.get<GetFolderDetailsResponse>(`${ENDPOINTS.ALBUM}/${folderId}/details`); // Why details? It should be a GET /album/:id
     return res.data?.data[0];
   }
+
+  async deleteFolder(folderId: number) {
+    const res = await apiService.delete(`${ENDPOINTS.ALBUM}/${folderId}`);
+    if (res.data) {
+      return res.data;
+    } else {
+      return null;
+    }
+  }
+
 }
 
 const foldersService = new FoldersService();

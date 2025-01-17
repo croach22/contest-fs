@@ -3,7 +3,6 @@ import React, { useRef } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useSession } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
@@ -31,6 +30,7 @@ import Uploader from '@/lib/uploader';
 import { Asset } from '@/types/asset';
 import { useStore } from '@/context/StoreContext';
 import { useUploadContext } from '@/context/upload.context';
+import { Album } from '@/types/album';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -50,9 +50,10 @@ const ALLOWED_CONTENT_TYPES = [
 ];
 
 interface FileUploaderProps {
+  folder: Album;
   onUpload: (asset: Asset) => void;
 }
-export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) {
+export default function FileUploader({ onUpload, folder }: Readonly<FileUploaderProps>) {
 
   const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
@@ -81,7 +82,7 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
     thumbnailUrl: string;
   }): Asset {
     return {
-      album_id: albumsFolderStore.selectedAlbumDetails?.[0]?.id ?? 0,
+      album_id: folder.id,
       capture_time: null,
       created_time: new Date().toISOString(),
       display_name: "",
@@ -121,7 +122,7 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
       file: new File([], fileName),
       progress: 0,
       status: FILE_UPLOAD_STATUS.FETCHING,
-      albumDetails: albumsFolderStore.selectedAlbumDetails?.[0],
+      albumDetails: folder,
       timeLeft: 0,
       errorMessage: "",
       fileUploadFrom: fileSource,
@@ -244,13 +245,6 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
     errorMessage: string,
   ) => {
 
-    const album = albumsFolderStore.selectedAlbumId !== null
-    ? albumsFolderStore.selectedAlbumDetails.find(
-        (album: { id: number | null }) =>
-          album.id === albumsFolderStore.selectedAlbumId,
-      )
-    : albumsFolderStore.albums[0];
-
     const asset: Asset = createAsset({
       fileName: file.name,
       fileSizeBytes: file.size,
@@ -264,7 +258,7 @@ export default function FileUploader({ onUpload }: Readonly<FileUploaderProps>) 
       file,
       progress: 0,
       status,
-      albumDetails: album,
+      albumDetails: folder,
       timeLeft: 0,
       errorMessage,
       uploader: new Uploader({
