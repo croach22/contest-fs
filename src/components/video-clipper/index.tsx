@@ -131,7 +131,6 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
 
   // If NOT dragging, sync cursorTime from external playedSeconds
   useEffect(() => {
-    console.log(playedSeconds);
     if (!isDraggingCursor) {
       
       setCursorTime(playedSeconds);
@@ -145,7 +144,6 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     setIsDraggingCursor(true);
 
     const handleMouseMove = (event: MouseEvent) => {
-      console.log('Mouse move');
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
 
