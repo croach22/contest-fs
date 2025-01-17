@@ -140,7 +140,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   /**
    * Called when user presses mouse down on the white cursor line
    */
-  const handleCursorMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+  const handleCursorMouseDown = () => {
     setIsDraggingCursor(true);
 
     const handleMouseMove = (event: MouseEvent) => {
