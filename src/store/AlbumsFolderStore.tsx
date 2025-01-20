@@ -50,6 +50,10 @@ class AlbumsFolderStore {
     this.selectedAlbumDetails = albumDetails;
   }
 
+  setAlbums(albums: Album[]) {
+    this.albums = albums;
+  }
+
   async fetchAlbums(organizationId: string | undefined) {
     if (!organizationId) return;
     runInAction(() => {

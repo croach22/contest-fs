@@ -309,7 +309,7 @@ const VideoItem = memo(
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
                 fill
-                quality={100}
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
               />
               {asset?.upload_status !== "COMPLETED" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">

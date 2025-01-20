@@ -53,6 +53,7 @@ export type FolderItemProps = {
   handleDeleteFolder: (folderId: number) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   handleSelectFolder: any;
+  handleOnDrop: (selected: { videos: number[]; folders: number[] }) => void;
   selectedFolderIds: SelectedFileFolderIds;
   selectedFileIds: SelectedFileFolderIds;
 };

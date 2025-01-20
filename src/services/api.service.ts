@@ -77,7 +77,7 @@ export class ApiService {
       // We are removing any CORS/credentials checks here
       headers: {
         'Content-Type': 'application/json',
-        Authorization: this.authToken ? `Bearer ${this.authToken}` : '',
+        Authorization: this.authToken ? this.authToken : '',
       },
     };
 

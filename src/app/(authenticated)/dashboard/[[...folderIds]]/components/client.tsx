@@ -198,18 +198,17 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     });
   };
 
-  const refreshAlbum = (asset: Asset) => {
+  const refreshAlbum = async (timeout: number = 10_000) => {
     if (refreshTimeoutRef.current) {
       clearTimeout(refreshTimeoutRef.current);
     }
 
-    refreshTimeoutRef.current = setTimeout(() => {
-      setFolder((prevFolder) => {
-        const newFolder = { ...prevFolder };
-        newFolder.photos = [...(newFolder.photos ?? []), asset];
-        return newFolder;
-      });
-    }, 10000);
+    refreshTimeoutRef.current = setTimeout(async () => {
+      setLoading(true);
+      const updatedFolder = await foldersService.getFolderById(folder.id);
+      if (updatedFolder) setFolder(updatedFolder);
+      setLoading(false);
+    }, timeout);
   }
 
   const updateChildFolder = (folder: Album) => {
@@ -229,7 +228,6 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
       return newFolder;
     });
   }
-    
 
   const sortedAssets = useMemo(() => {
     const assets  = folder.photos || [];
@@ -242,6 +240,8 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
         : timeA - timeB;
     });
   }, [folder.photos, folderFileSelectionState.sortOrder]);
+
+  // TODO: Add an useEffect for the uploads to appear in the folder
 
   return (
     <div className="container mx-auto bg-black">
@@ -278,7 +278,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <FileUploader onUpload={refreshAlbum} folder={folder} />
+          <FileUploader onUpload={() => refreshAlbum()} folder={folder} />
         </div>
       </div>
 
@@ -294,6 +294,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
                 folder={folder}
                 setFolder={updateChildFolder}
                 handleDeleteFolder={handleDeleteFolder}
+                handleOnDrop={() => refreshAlbum(0)}
                 handleSelectFolder={(
                   event: React.MouseEvent<HTMLButtonElement>,
                 ) => handleSelectItem(folder.id, index, event, "folder")}

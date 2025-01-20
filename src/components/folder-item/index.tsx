@@ -24,6 +24,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import FolderRenameModal from '../action-modal/folder-rename-modal';
 import foldersService from '@/services/folders.service';
 import { Album } from '@/types/album';
+import revalidateCache from '@/app/actions';
 
 const FolderItem: React.FC<FolderItemProps> = ({
   folder,
@@ -32,6 +33,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
   handleSelectFolder,
   selectedFolderIds,
   selectedFileIds,
+  handleOnDrop,
 }) => {
 
   const router = useRouter();
@@ -39,6 +41,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
   const { toast } = useToast();
   const { session } = useSession();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
+
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
@@ -58,21 +61,28 @@ const FolderItem: React.FC<FolderItemProps> = ({
     }),
   });
 
-  // TODO: Fix this
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps) => {
+      if (item.folders.includes(folder.id)) {
+        toast({
+          title: "Error",
+          description: "You cannot move a folder into itself.",
+        });
+        return;
+      }
       foldersService.moveToFolder({
         organization_id: userOrganizationId,
         photo_ids: item.videos,
         album_ids: item.folders,
         destination_album_id: folder.id,
       }).then(() => {
-          toast({
-            title: "Success",
-            description: "The file has been successfully moved.",
-          });
-          // TODO: refresh folder after moving files
+        toast({
+          title: "Success",
+          description: "The file has been successfully moved.",
+        });
+        revalidateCache('/dashboard/' + folder.id);
+        handleOnDrop(item);
         },
         () => {},
       );

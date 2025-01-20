@@ -24,6 +24,7 @@ export default function AuthProvider({
   const [loaded, setLoaded] = useState(false);
   const [organizationDetails, setOrganizationDetails] = useState<any>(null);
   const { isSignedIn, getToken } = useAuth();
+  const beforeExpirationRef = React.useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     if (session) {
@@ -37,11 +38,27 @@ export default function AuthProvider({
 
   useEffect(() => {
     if (isSignedIn) {
-      getToken().then((token) => {
-        apiService.setAuthToken(token);
+      setToken().then((token) => {
+        if (!token) return;
+        const decodedToken = JSON.parse(atob(token.split('.')[1]));
+        const now = new Date().getTime();
+        const beforeExpiration = decodedToken.exp * 1000 - now;
+        const beforeNbf = decodedToken.nbf * 1000 - now;
+        const refreshTime = beforeExpiration - beforeNbf;
+        console.log('refreshing token in', refreshTime);
+        
+        beforeExpirationRef.current = setTimeout(setToken, refreshTime);
       });
     }
   }, [isSignedIn, getToken]);
+
+  const setToken = async () => {
+    return getToken().then((newToken) => {
+      if (!newToken) return;
+      apiService.setAuthToken(newToken);
+      return newToken;
+    });
+  }
 
   return (
     <AuthContext.Provider value={{ loaded, organizationDetails }}>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
@@ -25,15 +25,16 @@ import { headerDataStore } from "@/store/HeaderDataStore";
 import { useRouter } from "next/navigation";
 import { SidebarProps } from "@/types/layout";
 import FolderCreateModal from '../action-modal/folder-create-modal';
-import { useStore } from '@/context/StoreContext';
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+
 
 export const Sidebar: React.FC<SidebarProps> = observer(
   ({ isSidebarOpen, setIsSidebarOpen, folders: initialFolders }) => {
 
     const [folders, setFolders] = useState(initialFolders);
+    const { albums: albumsFolders } = albumsFolderStore;
     const router = useRouter();
     const { session } = useSession();
-    const { UserStore } = useStore();
     const OrganizationDetails = getLastActiveOrganizationDetails(
       session?.user.organizationMemberships,
       session?.lastActiveOrganizationId,
@@ -43,6 +44,13 @@ export const Sidebar: React.FC<SidebarProps> = observer(
     const handleLogoClick = () => {
       router.push("/dashboard");
     };
+
+    useEffect(() => {
+      if (albumsFolders.length > 0) {
+        setFolders(albumsFolders);
+      }
+    }, [albumsFolders]);
+
     return (
       <>
        <div
@@ -99,11 +107,22 @@ export const Sidebar: React.FC<SidebarProps> = observer(
                 folders[0]?.other_albums.length > 0 && (
                   <AccordionContent className="ml-6 mt-2 accordionScrollar">
                     {renderFolders(folders[0]?.other_albums)}
-                    <FolderCreateModal organizationId={userOrganizationId} userId={UserStore.user?.id ?? 0} onCreated={(folder) => {
-                      setFolders((prev) => {
-                        return [{ ...prev[0], other_albums: [folder, ...prev[0].other_albums] }];
-                      });
-                    }} />
+                    <FolderCreateModal 
+                      organizationId={userOrganizationId} 
+                      userId={folders[0].user_id}
+                      parentFolderId={folders[0].id}
+                      onCreated={(folder) => {
+                        const newOtherAlbums = folders[0].other_albums.concat(folder);
+                        const newFolders = folders.map((f) => {
+                          if (f.id === folders[0].id) {
+                            return { ...f, other_albums: newOtherAlbums };
+                          }
+                          return f;
+                        });
+                        setFolders(newFolders);
+                        albumsFolderStore.setAlbums(newFolders);
+                      }}
+                    />
                   </AccordionContent>
                 )}
             </AccordionItem>

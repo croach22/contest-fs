@@ -38,6 +38,7 @@ const ActionModal = ({
       return;
     }
     handleSubmit(fileName);
+    setFileName("");
   }
 
   return (
