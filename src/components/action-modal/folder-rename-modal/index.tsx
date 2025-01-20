@@ -1,26 +1,30 @@
 import React from "react";
 import ActionModal from '..';
-import { Asset } from '@/types/asset';
+import { Album } from '@/types/album';
+import foldersService from '@/services/folders.service';
 
-interface FileRenameModalProps {
-  asset: Asset;
-  setAsset: (asset: Asset) => void;
+interface FolderRenameModalProps {
+  folder: Album;
+  setFolder: (folder: Album) => void;
 }
 
-const FileRenameModal = ({
-  asset,
-  setAsset,
-}: FileRenameModalProps) => {
+const FolderRenameModal = ({
+  folder,
+  setFolder,
+}: FolderRenameModalProps) => {
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Renaming file');
-    setAsset({ ...asset, display_name: asset.display_name });
+  const handleSubmit = async (name: string) => {
+    const updatedFolder = await foldersService.updateFolder(folder.id, {
+      id: folder.id,
+      name,
+    });
+    if (!updatedFolder) return;
+    setFolder(updatedFolder);
   }
 
   return (
-    <ActionModal title='Rename File' triggerText='Rename' placeholder='File Name' handleSubmit={handleSubmit} initialFileName={asset.display_name ?? ''} />
+    <ActionModal title='Rename Folder' triggerText='Rename' placeholder='Folder Name' handleSubmit={handleSubmit} initialFileName={folder.name} />
   );
 };
 
-export default FileRenameModal;
+export default FolderRenameModal;

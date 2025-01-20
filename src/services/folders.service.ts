@@ -1,6 +1,6 @@
 import { ENDPOINTS } from '@/app/api/config/endpoints';
 import apiService from './api.service';
-import { Album } from '@/types/album';
+import { Album, CreateAlbum, MoveToAlbum, UpdateAlbum } from '@/types/album';
 import { Asset } from '@/types/asset';
 
 type GetFoldersResponse = {
@@ -16,6 +16,11 @@ type GetFolderDetailsResponse = {
   data: Album[];
 }
 
+type CreateFolderResponse = {
+  message: string;
+  data: Album;
+}
+
 class FoldersService {
   async getAlbums(organizationId: string): Promise<Album[]> {
     const res = await apiService.get<GetFoldersResponse>(ENDPOINTS.ALBUM, { orgId: organizationId });
@@ -29,6 +34,21 @@ class FoldersService {
   async getFolderById(folderId: number) {
     const res = await apiService.get<GetFolderDetailsResponse>(`${ENDPOINTS.ALBUM}/${folderId}/details`); // Why details? It should be a GET /album/:id
     return res.data?.data[0];
+  }
+
+  async createFolder(folderData: CreateAlbum) {
+    const res = await apiService.post<CreateFolderResponse>(ENDPOINTS.ALBUM, folderData);
+    return res.data?.data;
+  }
+
+  async updateFolder(folderId: number, folderData: UpdateAlbum) {
+    const res = await apiService.put<Album>(`${ENDPOINTS.ALBUM}/${folderId}`, folderData);
+    return res.data;
+  }
+
+  async moveToFolder(folderData: MoveToAlbum) {
+    const res = await apiService.put<Album>(`${ENDPOINTS.ALBUM}`, folderData);
+    return res.data;
   }
 
   async deleteFolder(folderId: number) {

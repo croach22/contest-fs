@@ -1,16 +1,15 @@
 import foldersService from '@/services/folders.service';
-import apiService from '@/services/api.service';
-import { auth } from '@clerk/nextjs/server'
 import { notFound } from 'next/navigation';
 import { DashboardClient } from './components/client';
-
+import { auth } from '@clerk/nextjs/server';
+import apiService from '@/services/api.service';
 
 export default async function NewDashboardPage(
   properties: Readonly<{
     params: Promise<{ folderIds?: string[] }>;
   }>
 ) {
-  const { orgId, getToken } = await auth()
+  const { getToken, orgId } = await auth()
   await apiService.setAuthToken(await getToken())
   
   const { folderIds } = await properties.params
@@ -28,8 +27,6 @@ export default async function NewDashboardPage(
 
   const folder = await foldersService.getFolderById(folderId)
 
-  console.log(folder);
-  
 
   if (!folder) return notFound()
 

@@ -35,3 +35,10 @@ export interface UpdateAlbum {
   parent_album_id?: number | null;
   child_albums?: Album[];
 }
+
+export interface MoveToAlbum {
+  organization_id: string | undefined;
+  destination_album_id?: number;
+  photo_ids?: number[];
+  album_ids?: number[];
+}

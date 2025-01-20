@@ -1,20 +1,41 @@
 import React from "react";
 import ActionModal from '..';
+import foldersService from '@/services/folders.service';
+import { toast } from '@/hooks/use-toast';
+import { Album } from '@/types/album';
 
 interface FolderCreateModalProps {
   isBgColor?: boolean;
-  onCreated: () => void;
+  onCreated: (folder: Album) => void;
+  organizationId: string;
+  userId: number;
+  parentFolderId?: number;
 }
 
 const FolderCreateModal = ({
   isBgColor,
   onCreated,
+  organizationId,
+  userId,
+  parentFolderId,
 }: FolderCreateModalProps) => {
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    console.log('Renaming file');
-    onCreated();
+  const handleSubmit = async (name: string) => {
+    foldersService.createFolder({
+      name,
+      organization_id: organizationId,
+      user_id: userId,
+      parent_album_id: parentFolderId,
+    }).then((data) => {
+      if (data) {
+        onCreated(data);
+      } else {
+        toast({
+          title: 'Error',
+          description: 'Failed to create folder',
+        })
+      }
+    });
   }
 
   return (

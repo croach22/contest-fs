@@ -83,7 +83,7 @@ export default function UploadProvider({
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
     });
     setUploads((previousFile) => [...previousFile, fileDetails]);
-    await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id);
+    await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id, fileDetails?.asset?.album_id);
   };
 
   return (

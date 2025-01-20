@@ -28,7 +28,7 @@ import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 import { getVideoDetails } from '@/app/api/services/photo';
-import FileRenameModal from '../action-modal/folder-rename-modal';
+import FileRenameModal from '../action-modal/file-rename-modal';
 
 interface VideoItemProps {
   asset: Asset;
@@ -212,7 +212,7 @@ const VideoItem = memo(
           <div
             className={`relative max-w-[212px] max-h-[150px] h-[150px] w-full rounded-t-md`}
           >
-            {asset.id && (
+            {!!asset.id && (
               <div className="absolute right-0 top-2 z-10">
                 <DropdownMenu
                   open={contextMenuOpen}
@@ -254,6 +254,7 @@ const VideoItem = memo(
                     <FileRenameModal
                       asset={asset}
                       setAsset={setAsset}
+                      organizationId={asset.organization_id}
                     />
                     <DropdownMenuItem asChild>
                       <Dialog>
@@ -302,7 +303,7 @@ const VideoItem = memo(
             <div className="h-[150px] w-full -z-10">
               <Image
                 src={
-                  (asset && asset?.variants?.p1080?.thumbnail_url) ||
+                  (asset?.variants?.p1080?.thumbnail_url) ??
                   placeholderVideoImage
                 }
                 alt={asset.display_name ? asset.display_name : asset.filename}
@@ -328,7 +329,7 @@ const VideoItem = memo(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.display_name || asset.filename}
+                {asset?.display_name ?? asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <div>{formatDate(asset?.created_time)}</div>

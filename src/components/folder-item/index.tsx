@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import { Icon } from "@iconify/react";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
 import {
   DropdownMenu,
@@ -20,12 +19,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
-import FileFolderActionModal from "../action-modal";
 import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
 import { usePathname, useRouter } from 'next/navigation';
+import FolderRenameModal from '../action-modal/folder-rename-modal';
+import foldersService from '@/services/folders.service';
+import { Album } from '@/types/album';
 
 const FolderItem: React.FC<FolderItemProps> = ({
   folder,
+  setFolder,
   handleDeleteFolder,
   handleSelectFolder,
   selectedFolderIds,
@@ -56,25 +58,21 @@ const FolderItem: React.FC<FolderItemProps> = ({
     }),
   });
 
+  // TODO: Fix this
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps) => {
-      albumsFolderStore.moveAlbumsAndPhotos(
-        userOrganizationId,
-        folder.id,
-        item.folders,
-        item.videos,
-        () => {
+      foldersService.moveToFolder({
+        organization_id: userOrganizationId,
+        photo_ids: item.videos,
+        album_ids: item.folders,
+        destination_album_id: folder.id,
+      }).then(() => {
           toast({
             title: "Success",
             description: "The file has been successfully moved.",
           });
-          if (albumsFolderStore.selectedAlbumId) {
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId,
-            );
-          }
-          albumsFolderStore.fetchAlbums(userOrganizationId);
+          // TODO: refresh folder after moving files
         },
         () => {},
       );
@@ -113,6 +111,11 @@ const FolderItem: React.FC<FolderItemProps> = ({
     setContextMenuOpen(true);
   };
 
+  const updateFolder = (folder: Album) => {
+    foldersService.updateFolder(folder.id, folder);
+    setFolder(folder);
+  }
+
   return (
     <div
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""} ${selectedFolderIds?.includes(id) ? "opacity-50" : ""} ${
@@ -141,9 +144,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
           <DropdownMenuItem
             className="flex items-center gap-2 px-3 py-2 rounded-md hover:!bg-[#393939]"
             onClick={() => {
-              albumsFolderStore.setSelectedAlbumId(id);
-              albumsFolderStore.setSelectedFolderId(id);
-              albumsFolderStore.setSelectedFolderName(name);
+              router.push(`${pathname}/${id}`);
             }}
           >
             <Icon
@@ -153,7 +154,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <FileFolderActionModal folderId={id} isRenameFolder />
+            <FolderRenameModal folder={folder} setFolder={updateFolder} />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>

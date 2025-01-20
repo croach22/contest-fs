@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   DropdownMenu,
@@ -10,26 +10,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useStore } from "@/context/StoreContext";
 import Loader from "@/components/loader";
-import VideoItem from "@/components/videoItem/page";
-import FolderItem from "@/components/folderItem";
+import { observer } from "mobx-react-lite";
+import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import VideoItem from "@/components/video-item";
+import FolderItem from "@/components/folder-item";
+import FileFolderActionModal from "@/components/action-modal";
 import FileUploader from "@/components/file-uploader/fileUploader";
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { headerDataStore } from "@/store/HeaderDataStore";
+import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import CustomDragLayer from "@/components/customdragLayer";
-import { Album } from '@/types/album';
-import { Asset } from '@/types/asset';
-import foldersService from '@/services/folders.service';
-import { toast } from '@/hooks/use-toast';
-import FolderCreateModal from '@/components/action-modal/folder-create-modal';
-
-interface DashboardClientProps {
-  folder: Album;
-}
-
-export function DashboardClient({ folder: initialFolder }: Readonly<DashboardClientProps>) {
-  const [folder, setFolder] = useState(initialFolder);
-  const [loading, setLoading] = useState(false);
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
+const OrganizationUIComponent: React.FC = observer(() => {
+  const { UserStore } = useStore();
+  const { session } = useSession();
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships,
+    session?.lastActiveOrganizationId,
+  );
   const [folderFileSelectionState, setFolderFileSelectionState] = useState({
     selectedFileIds: [] as number[],
     selectedFolderIds: [] as number[],
@@ -37,17 +37,90 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     lastSelectedFolderIndex: null as number | null,
     sortOrder: "newest" as "newest" | "oldest",
   });
+  const userOrganizationId = OrganizationDetails.id;
+  const handleDeleteFolder = async (folderId: number) => {
+    albumsFolderStore.deleteAlbum(
+      folderId,
+      userOrganizationId,
+      () => {
+        albumsFolderStore.fetchAlbums(userOrganizationId);
+        albumsFolderStore.fetchSelectedFolderDetails(
+          albumsFolderStore.selectedAlbumId,
+        );
+      },
+      () => {},
+    );
+  };
+
+  useEffect(() => {
+    if (albumsFolderStore?.albums) {
+      albumsFolderStore.fetchSelectedFolderDetails(
+        albumsFolderStore.selectedAlbumId,
+      );
+    }
+    headerDataStore.setSearchInput("");
+    videoDetailsHeaderDataStore.setVideoDetailsSearchInputValue("");
+  }, [albumsFolderStore.selectedAlbumId]);
+
+  useEffect(() => {
+    if (!UserStore.user) {
+      UserStore.fetchUser(
+        () => {},
+        () => {},
+      );
+    }
+  }, [UserStore.user, userOrganizationId]);
+
+  useEffect(() => {
+    const fetchAlbumsData = async () => {
+      if (!albumsFolderStore.selectedAlbumId) {
+        await albumsFolderStore.fetchAlbums(userOrganizationId);
+      }
+      const albumId =
+        albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
+      if (albumId) {
+        await albumsFolderStore.fetchSelectedFolderDetails(albumId);
+      }
+    };
+
+    fetchAlbumsData()
+      .then(() => {
+        setFolderFileSelectionState((prevState) => ({
+          ...prevState,
+          selectedFileIds: [],
+          selectedFolderIds: [],
+          lastSelectedFileIndex: null,
+        }));
+      })
+      .catch((err) => console.error("Error fetching albums:", err));
+  }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
+
+  const getSortedAssets = () => {
+    const activeAlbumId =
+      albumsFolderStore.selectedAlbumId || albumsFolderStore?.albums?.[0]?.id;
+    const assets =
+      albumsFolderStore?.selectedAlbumDetails?.flatMap((item: any) =>
+        item?.id === activeAlbumId ? item?.photos || [] : [],
+      ) || [];
+
+    return assets.sort((a: any, b: any) => {
+      const timeA = Date.parse(a?.created_time);
+      const timeB = Date.parse(b?.created_time);
+
+      return folderFileSelectionState.sortOrder === "newest"
+        ? timeB - timeA
+        : timeA - timeB;
+    });
+  };
+  const sortedAssets = getSortedAssets();
 
   const handleSortChange = (order: "newest" | "oldest") => {
-    setFolder(initialFolder)
-    setLoading(false);
     setFolderFileSelectionState((prevState) => ({
       ...prevState,
       sortOrder: order,
     }));
   };
 
-  
   const handleSelectItem = (
     id: number,
     index: number,
@@ -67,7 +140,13 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
           folderFileSelectionState.lastSelectedFileIndex,
           index,
         );
-        const currentContent = folder.photos || [];
+        const currentContent = albumsFolderStore.selectedAlbumId
+          ? albumsFolderStore?.selectedAlbumDetails?.flatMap(
+              (item: any) => item?.photos || [],
+            )
+          : albumsFolderStore?.albums?.flatMap(
+              (folder: any) => folder?.photos || [],
+            );
         const rangeIds = currentContent
           .slice(start, end + 1)
           .map((item: any) => item.id);
@@ -109,7 +188,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
           folderFileSelectionState.lastSelectedFolderIndex,
           index,
         );
-        const rangeFolderIds = folder.other_albums
+        const rangeFolderIds = albumsFolderStore?.albums?.[0]?.other_albums
           .slice(start, end + 1)
           .map((folder: any) => folder.id);
 
@@ -139,79 +218,19 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     }
   };
 
-  const handleDeleteFolder = async (folderId: number) => {
-    const result = await foldersService.deleteFolder(folderId);
-    if (result) {
-      setFolder((prevFolder) => {
-      const newFolder = { ...prevFolder };
-      newFolder.other_albums = newFolder.other_albums.filter(
-        (folder) => folder.id !== folderId,
-        );
-        return newFolder;
-      });
-      toast({
-        variant: "default",
-        title: "Success",
-        description: "Folder deleted successfully",
-      });
-    } else {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "You do not have permissions to delete the folder",
-      });
-    }
-  };
-
-  const handleDeletePhoto = async (photoId: number) => {
-    // TODO: Implement delete photo
-  };
-
-  const handleUpdateAsset = (asset: Asset) => {
-    setFolder((prevFolder) => {
-      const newFolder = { ...prevFolder };
-      newFolder.photos = newFolder.photos?.map((photo) =>
-        photo.id === asset.id ? asset : photo,
-      );
-      return newFolder;
-    });
-  };
-
-  const refreshAlbum = (asset: Asset) => {
-    if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
-    }
-
-    refreshTimeoutRef.current = setTimeout(() => {
-      // TODO: This needs to update
-      setFolder((prevFolder) => {
-        const newFolder = { ...prevFolder };
-        newFolder.photos = [...(newFolder.photos ?? []), asset];
-        return newFolder;
-      });
-    }, 10000);
-  }
-
-  const sortedAssets = useMemo(() => {
-    const assets  = folder.photos || [];
-    return assets.sort((a, b) => {
-      const timeA = Date.parse(a?.created_time);
-      const timeB = Date.parse(b?.created_time);
-
-      return folderFileSelectionState.sortOrder === "newest"
-        ? timeB - timeA
-        : timeA - timeB;
-    });
-  }, [folder.photos, folderFileSelectionState.sortOrder]);
-
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
         <CustomDragLayer />
         <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-          {folder.name.length > 20 ? `${folder.name.slice(0, 20)}...` : folder.name}
+          {!albumsFolderStore.selectedAlbumId ||
+          !albumsFolderStore.selectedFolderId
+            ? albumsFolderStore?.albums?.[0]?.name
+            : albumsFolderStore.selectedFolderName.length > 20
+              ? `${albumsFolderStore.selectedFolderName.slice(0, 20)}...`
+              : albumsFolderStore.selectedFolderName}
           <div className="text-base text-[#868686]">
-            {`${folder.photos?.length ?? 0} total ${(folder.photos ?? []).length < 2 ? "item" : "items"}`}
+            {`${albumsFolderStore.totalLengthCount || 0} total ${albumsFolderStore.totalLengthCount < 2 ? "item" : "items"}`}
           </div>
         </h1>
         <div className="relative flex w-max items-center gap-2">
@@ -239,17 +258,20 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <FileUploader onUpload={refreshAlbum} folder={folder} />
+          <FileUploader />
         </div>
       </div>
 
       {/* Folder Section */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-9">
-        {loading ? (
+        {albumsFolderStore.loading &&
+        albumsFolderStore.tempFileUploadLoading ? (
           <div className="flex justify-center items-center col-span-full">
             <Loader />
           </div>
-        ) : (folder.other_albums.map((folder: any, index: number) => (
+        ) : albumsFolderStore.selectedAlbumId ? (
+          albumsFolderStore?.selectedAlbumDetails?.map((item: any) =>
+            item.other_albums.map((folder: any, index: number) => (
               <FolderItem
                 key={folder.id}
                 folder={folder}
@@ -260,29 +282,49 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
                 selectedFolderIds={folderFileSelectionState.selectedFolderIds}
                 selectedFileIds={folderFileSelectionState.selectedFileIds}
               />
-            ))
+            )),
+          )
+        ) : (
+          albumsFolderStore?.albums[0]?.other_albums?.map(
+            (folder: any, index: number) => (
+              <FolderItem
+                key={folder.id}
+                folder={folder}
+                handleDeleteFolder={handleDeleteFolder}
+                handleSelectFolder={(
+                  event: React.MouseEvent<HTMLButtonElement>,
+                ) => handleSelectItem(folder.id, index, event, "folder")}
+                selectedFolderIds={folderFileSelectionState.selectedFolderIds}
+                selectedFileIds={folderFileSelectionState.selectedFileIds}
+              />
+            ),
+          )
         )}
-        <FolderCreateModal isBgColor onCreated={() => {}} />
+        <FileFolderActionModal isCreateFolder isBgColor />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
+      {albumsFolderStore.loading && albumsFolderStore.tempFileUploadLoading ? (
+        <div className="text-center text-white text-lg">No data found.</div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
           {sortedAssets.map((asset: any, index: number) => {
             if (asset === null) return;
             return (
               <VideoItem
                 key={asset?.id}
                 asset={asset}
-                setAsset={handleUpdateAsset}
                 selectedFileIds={folderFileSelectionState.selectedFileIds}
                 handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
                   handleSelectItem(asset.id, index, event, "video")
                 }
-                handleDelete={() => handleDeletePhoto(asset.id)}
                 selectedFolderIds={folderFileSelectionState.selectedFolderIds}
               />
             );
           })}
         </div>
+      )}
     </div>
   );
-}
+});
+
+export default OrganizationUIComponent;

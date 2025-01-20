@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
@@ -6,7 +6,6 @@ import {
   AccordionTrigger,
   AccordionContent,
 } from "../ui/accordion";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { OrganizationSwitcher, SignOutButton } from "@clerk/nextjs";
 import {
   Dialog,
@@ -23,14 +22,18 @@ import { Button } from "../ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
-import FileFolderActionModal from "../action-modal";
 import { useRouter } from "next/navigation";
 import { SidebarProps } from "@/types/layout";
+import FolderCreateModal from '../action-modal/folder-create-modal';
+import { useStore } from '@/context/StoreContext';
 
 export const Sidebar: React.FC<SidebarProps> = observer(
-  ({ isSidebarOpen, setIsSidebarOpen }) => {
+  ({ isSidebarOpen, setIsSidebarOpen, folders: initialFolders }) => {
+
+    const [folders, setFolders] = useState(initialFolders);
     const router = useRouter();
     const { session } = useSession();
+    const { UserStore } = useStore();
     const OrganizationDetails = getLastActiveOrganizationDetails(
       session?.user.organizationMemberships,
       session?.lastActiveOrganizationId,
@@ -40,26 +43,6 @@ export const Sidebar: React.FC<SidebarProps> = observer(
     const handleLogoClick = () => {
       router.push("/dashboard");
     };
-
-    useEffect(() => {
-      if (!albumsFolderStore.albums) {
-        albumsFolderStore.fetchAlbums(userOrganizationId);
-      }
-    }, [userOrganizationId, OrganizationDetails]);
-
-    useEffect(() => {
-      const fetchAlbumsData = async () => {
-        if (!albumsFolderStore.selectedAlbumId) {
-          await albumsFolderStore.fetchAlbums(userOrganizationId);
-        } else {
-          await albumsFolderStore.fetchSelectedFolderDetails(
-            albumsFolderStore.selectedAlbumId,
-          );
-        }
-      };
-      fetchAlbumsData();
-    }, [albumsFolderStore.selectedAlbumId, userOrganizationId]);
-
     return (
       <>
        <div
@@ -100,27 +83,27 @@ export const Sidebar: React.FC<SidebarProps> = observer(
               <AccordionTrigger
                 className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
                 onClick={() => {
-                  albumsFolderStore.setSelectedAlbumId(
-                    albumsFolderStore?.albums[0]?.id,
-                  );
-                  albumsFolderStore.setSelectedFolderName(
-                    albumsFolderStore?.albums[0]?.name,
-                  );
+                  router.push("/dashboard");
                   headerDataStore.setSearchInput("");
                 }}
               >
                 <div className="flex items-center gap-2.5">
                   <Icon icon="entypo:images" className="h-5 w-5 text-white" />
                   <span className="text-white text-sm">
-                    {albumsFolderStore?.albums[0]?.name || "My Content"}
+                    {/* Get folder name */}
+                    {folders[0]?.name || "My Content"}
                   </span>
                 </div>
               </AccordionTrigger>
-              {albumsFolderStore?.albums[0]?.other_albums &&
-                albumsFolderStore?.albums[0]?.other_albums.length > 0 && (
+              {folders[0]?.other_albums &&
+                folders[0]?.other_albums.length > 0 && (
                   <AccordionContent className="ml-6 mt-2 accordionScrollar">
-                    {renderFolders(albumsFolderStore?.albums[0]?.other_albums)}
-                    <FileFolderActionModal isCreateFolder />
+                    {renderFolders(folders[0]?.other_albums)}
+                    <FolderCreateModal organizationId={userOrganizationId} userId={UserStore.user?.id ?? 0} onCreated={(folder) => {
+                      setFolders((prev) => {
+                        return [{ ...prev[0], other_albums: [folder, ...prev[0].other_albums] }];
+                      });
+                    }} />
                   </AccordionContent>
                 )}
             </AccordionItem>
@@ -173,9 +156,6 @@ export const Sidebar: React.FC<SidebarProps> = observer(
                     <Button
                       className="bg-white text-black rounded-md py-2 hover:bg-white"
                       variant="ghost"
-                      onClick={() => {
-                        albumsFolderStore.resetData();
-                      }}
                     >
                       Logout
                     </Button>

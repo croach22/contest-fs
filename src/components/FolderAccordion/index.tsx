@@ -6,7 +6,6 @@ import {
   AccordionContent,
 } from "../ui/accordion";
 import { Icon } from "@iconify/react";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { Folder, FolderMoveIdProps } from "@/types/folder";
 import { useDrop } from "react-dnd";
 import { useToast } from "@/hooks/use-toast";
@@ -14,6 +13,7 @@ import React from "react";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
+import { useRouter } from 'next/navigation';
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
@@ -21,11 +21,10 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
 }) => {
   const { toast } = useToast();
   const { session } = useSession();
+  const router = useRouter();
 
-  const handleAccordionClick = (id: number, folderName: string) => {
-    albumsFolderStore.setSelectedAlbumId(id);
-    albumsFolderStore.setSelectedFolderName(folderName);
-    albumsFolderStore.setSelectedFolderId(id);
+  const handleAccordionClick = (id: number) => {
+    router.push(`/dashboard/${id}`);
   };
 
   const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -38,24 +37,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps, monitor) => {
       if (!monitor.isOver({ shallow: true }))
-        albumsFolderStore.moveAlbumsAndPhotos(
-          userOrganizationId,
-          folder.id,
-          item.folders,
-          item.videos,
-          () => {
-            toast({
-              title: "Success",
-              description: "The file has been successfully moved.",
-            });
-            if (albumsFolderStore.selectedAlbumId) {
-              albumsFolderStore.fetchSelectedFolderDetails(
-                albumsFolderStore.selectedAlbumId,
-              );
-            }
-          },
-          () => {},
-        );
+        console.log("Not dropped on me");
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
@@ -90,7 +72,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
           }`}
           onClick={(e) => {
             e.stopPropagation();
-            handleAccordionClick(folder.id, folder.name);
+            handleAccordionClick(folder.id);
             headerDataStore.setSearchInput("");
           }}
         >

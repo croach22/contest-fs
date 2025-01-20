@@ -1,3 +1,5 @@
+import { Album } from './album';
+
 export interface Folder {
   id: number;
   name: string;
@@ -46,7 +48,8 @@ export type HandleSelectFolder = (
 ) => void;
 
 export type FolderItemProps = {
-  folder: FolderType;
+  folder: Album;
+  setFolder: (folder: Album) => void;
   handleDeleteFolder: (folderId: number) => void;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   handleSelectFolder: any;

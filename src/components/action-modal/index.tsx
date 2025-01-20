@@ -14,7 +14,7 @@ interface ActionModalProps {
   triggerText: string;
   title: string;
   placeholder: string;
-  handleSubmit: (e: React.FormEvent) => void;
+  handleSubmit: (fileName: string) => void;
   creating?: boolean;
   initialFileName?: string;
   isBgColor?: boolean;
@@ -31,109 +31,14 @@ const ActionModal = ({
 }: ActionModalProps) => {
   const [fileName, setFileName] = useState<string>(initialFileName ?? "");
 
-  // const handleSubmitFile = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-
-  //   if (!fileName) {
-  //     alert("Filename should not be blank");
-  //     return;
-  //   }
-
-  //   if (
-  //     isCreateFolder &&
-  //     userData &&
-  //     !folderId &&
-  //     !isRenameFolder &&
-  //     !isRenameFile
-  //   ) {
-  //     const createAlbumRequestData = {
-  //       name: fileName,
-  //       organization_id: useOrganizationId,
-  //       user_id: userData?.id,
-  //       parent_album_id: albumsFolderStore.selectedAlbumId
-  //         ? albumsFolderStore.selectedAlbumId
-  //         : albumsFolderStore?.albums?.[0]?.id,
-  //     };
-
-  //     albumsFolderStore.createAlbum(
-  //       createAlbumRequestData,
-  //       useOrganizationId,
-  //       () => {
-  //         albumsFolderStore.fetchSelectedFolderDetails(
-  //           albumsFolderStore.selectedAlbumId || userData?.id,
-  //         );
-  //         albumsFolderStore.fetchAlbums(useOrganizationId);
-  //         setFileName("");
-  //       },
-  //       () => {
-  //         setFileName("");
-  //       },
-  //     );
-  //   } else if (isRenameFolder && !isRenameFile) {
-  //     const updateAlbumObject = !albumsFolderStore.selectedAlbumId
-  //       ? albumsFolderStore?.albums[0]?.other_albums?.find(
-  //           (folder) => folder.id === folderId,
-  //         )
-  //       : albumsFolderStore.selectedAlbumDetails[0].other_albums?.find(
-  //           (item: Album) => item.id === folderId,
-  //         );
-  //     if (!updateAlbumObject) return;
-
-  //     const updateAlbumRequestData = {
-  //       id: updateAlbumObject.id,
-  //       name: fileName,
-  //       event_id: updateAlbumObject.event_id,
-  //       user_id: updateAlbumObject.user_id,
-  //       organization_id: updateAlbumObject.organization_id,
-  //       parent_album_id: !albumsFolderStore.selectedAlbumId
-  //         ? albumsFolderStore?.albums[0]?.id
-  //         : albumsFolderStore.selectedAlbumDetails[0].id,
-  //       child_albums: updateAlbumObject?.child_albums || [],
-  //     };
-
-  //     albumsFolderStore.updateAlbum(
-  //       updateAlbumRequestData,
-  //       () => {
-  //         setFileName("");
-  //         const fetchData = async () => {
-  //           if (!albumsFolderStore.selectedAlbumId) {
-  //             await albumsFolderStore.fetchAlbums(useOrganizationId);
-  //           } else {
-  //             await albumsFolderStore.fetchSelectedFolderDetails(
-  //               albumsFolderStore.selectedAlbumId,
-  //             );
-  //           }
-  //         };
-  //         fetchData();
-  //       },
-  //       () => {
-  //         setFileName("");
-  //       },
-  //     );
-  //   } else if (isRenameFile) {
-  //     const updatePhotoAlbumData = {
-  //       album_id: albumsFolderStore.selectedAlbumId
-  //         ? albumsFolderStore.selectedAlbumId
-  //         : albumsFolderStore?.albums?.[0]?.id,
-  //       organization_id: useOrganizationId,
-  //       display_name: fileName,
-  //     };
-  //     if (!folderId) return;
-  //     albumsFolderStore.updatePhotoAlbum(
-  //       updatePhotoAlbumData,
-  //       folderId,
-  //       () => {
-  //         setFileName("");
-  //     albumsFolderStore.fetchSelectedFolderDetails(
-  //           albumsFolderStore.selectedAlbumId || albumsFolderStore.albums[0].id,
-  //         );
-  //       },
-  //       () => {
-  //         setFileName("");
-  //       },
-  //     );
-  //   }
-  // };
+  const submitForm = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fileName) {
+      alert("Filename should not be blank");
+      return;
+    }
+    handleSubmit(fileName);
+  }
 
   return (
     <Dialog>
@@ -157,7 +62,7 @@ const ActionModal = ({
             {title}
           </DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={submitForm}>
           <div className="mb-6">
             <input
               type="text"
