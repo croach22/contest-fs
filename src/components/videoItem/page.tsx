@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
-import React, { memo, useEffect, useState } from "react";
+import React, {useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -29,6 +29,8 @@ import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
+import { downloadVideoStore } from "@/store/DownloadingStore";
+import { observer } from "mobx-react-lite";
 import { getVideoDetails } from '@/app/api/services/photo';
 
 interface VideoItemProps {
@@ -39,16 +41,14 @@ interface VideoItemProps {
 }
 
 const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
-
-const VideoItem = memo(
+const VideoItem = observer(
+  // eslint-disable-next-line react/display-name
   React.forwardRef<HTMLDivElement, VideoItemProps>(
     ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
-      const [downloadProgress, setDownloadProgress] = useState<number | null>(
-        null,
-      );
-      const [isDownloading, setIsDownloading] = useState(false);
+      const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
+      const downloadProgress = downloadVideoStore.getProgress(asset.id);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
@@ -167,7 +167,7 @@ const VideoItem = memo(
           });
           return;
         }
-        setIsDownloading(true); // Show the progress outside dropdown
+        downloadVideoStore.setIsDownloading(asset.id, true); // Show the progress outside dropdown
         setLoading(true);
 
         try {
@@ -198,7 +198,7 @@ const VideoItem = memo(
 
               // Update progress
               const progress = Math.floor((loaded / totalSize) * 100);
-              setDownloadProgress(progress); // Update the progress bar
+              downloadVideoStore.setProgress(asset.id, progress);
             }
           }
 
@@ -227,8 +227,7 @@ const VideoItem = memo(
           console.error("Error downloading the video:", error);
         } finally {
           setLoading(false);
-          setIsDownloading(false); // Hide the progress
-          setDownloadProgress(null);
+           downloadVideoStore.resetDownloadState(asset.id);
         }
       };
 
@@ -293,6 +292,7 @@ const VideoItem = memo(
                       folderId={asset?.id}
                       isRenameFolder
                       isRenameFile
+                      setContextMenuOpen={setContextMenuOpen}
                     />
                     <DropdownMenuItem asChild>
                       <Dialog>
