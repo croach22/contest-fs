@@ -46,6 +46,10 @@ class AlbumsFolderStore {
     this.tempFileUploadLoading = isBoolean;
   }
 
+  setSelectedAlbumDetails(albumDetails: any) {
+    this.selectedAlbumDetails = albumDetails;
+  }
+
   async fetchAlbums(organizationId: string | undefined) {
     if (!organizationId) return;
     runInAction(() => {
