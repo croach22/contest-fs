@@ -227,8 +227,7 @@ const VideoItem = observer(
           console.error("Error downloading the video:", error);
         } finally {
           setLoading(false);
-          downloadVideoStore.setIsDownloading(asset.id, false);
-          downloadVideoStore.setProgress(asset.id, 0);
+           downloadVideoStore.resetDownloadState(asset.id);
         }
       };
 

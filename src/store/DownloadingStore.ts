@@ -13,7 +13,7 @@ class DownloadFileStore {
   }
 
   getProgress(assetId: number) {
-    return this.progress.get(assetId) || 0;
+    return this.progress.get(assetId) ?? 0;
   }
 
   setIsDownloading(assetId: number, value: boolean) {
@@ -21,7 +21,12 @@ class DownloadFileStore {
   }
 
   getIsDownloading(assetId: number) {
-    return this.isDownloading.get(assetId) || false;
+     return this.isDownloading.get(assetId) ?? false;
+  }
+  
+  resetDownloadState(assetId: number) {
+    this.progress.delete(assetId);
+    this.isDownloading.delete(assetId);
   }
 }
 
