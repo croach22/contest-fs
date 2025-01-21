@@ -42,8 +42,8 @@ class FoldersService {
   }
 
   async updateFolder(folderId: number, folderData: UpdateAlbum) {
-    const res = await apiService.put<Album>(`${ENDPOINTS.ALBUM}/${folderId}`, folderData);
-    return res.data;
+    const res = await apiService.put<CreateFolderResponse>(`${ENDPOINTS.ALBUM}/${folderId}`, folderData);
+    return res.data?.data;
   }
 
   async moveToFolder(folderData: MoveToAlbum) {

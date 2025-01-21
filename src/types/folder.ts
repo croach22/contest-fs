@@ -56,4 +56,5 @@ export type FolderItemProps = {
   handleOnDrop: (selected: { videos: number[]; folders: number[] }) => void;
   selectedFolderIds: SelectedFileFolderIds;
   selectedFileIds: SelectedFileFolderIds;
+  parentFolderId: number | null;
 };

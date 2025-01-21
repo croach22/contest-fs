@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
 import {
   DropdownMenu,
@@ -21,15 +21,27 @@ import foldersService from '@/services/folders.service';
 import { toast } from '@/hooks/use-toast';
 import FolderCreateModal from '@/components/action-modal/folder-create-modal';
 import assetsService from '@/services/assets.service';
+import { useUploadContext } from '@/context/upload.context';
+import { FILE_UPLOAD_STATUS } from '@/interfaces/common-enums';
+import { observer } from 'mobx-react-lite';
+import { useStore } from '@/context/StoreContext';
+import Link from 'next/link';
 
 interface DashboardClientProps {
   folder: Album;
 }
 
-export function DashboardClient({ folder: initialFolder }: Readonly<DashboardClientProps>) {
-  const [folder, setFolder] = useState(initialFolder);
+export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folder: initialFolder }) => {
   const [loading, setLoading] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const { uploads } = useUploadContext();
+  const { FoldersStore } = useStore();
+  const { selectedFolder: folder, setSelectedFolder: setFolder } = FoldersStore;
+
+  useEffect(() => {
+    setFolder(initialFolder);
+  }, [initialFolder, setFolder]);
 
   const [folderFileSelectionState, setFolderFileSelectionState] = useState({
     selectedFileIds: [] as number[],
@@ -47,7 +59,6 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
       sortOrder: order,
     }));
   };
-
   
   const handleSelectItem = (
     id: number,
@@ -55,6 +66,7 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     event: React.MouseEvent,
     type: "video" | "folder" = "video",
   ) => {
+    if (!folder) return;
     if (type === "video") {
       if (
         event.shiftKey &&
@@ -141,14 +153,15 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
   };
 
   const handleDeleteFolder = async (folderId: number) => {
+    if (!folder) return;
     const result = await foldersService.deleteFolder(folderId);
     if (result) {
-      setFolder((prevFolder) => {
-      const newFolder = { ...prevFolder };
-      newFolder.other_albums = newFolder.other_albums.filter(
+      const updatedChilds = folder.other_albums.filter(
         (folder) => folder.id !== folderId,
-        );
-        return newFolder;
+      );
+      setFolder({
+        ...folder,
+        other_albums: updatedChilds,
       });
       toast({
         variant: "default",
@@ -165,14 +178,15 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
   };
 
   const handleDeletePhoto = async (photoId: number) => {
+    if (!folder) return;
     const result = await assetsService.deleteAsset(photoId);
     if (result) {
-      setFolder((prevFolder) => {
-        const newFolder = { ...prevFolder };
-        newFolder.photos = newFolder.photos?.filter(
-          (photo) => photo.id !== photoId,
-        );
-        return newFolder;
+      const updatedPhotos = folder.photos?.filter(
+        (photo) => photo.id !== photoId,
+      );
+      setFolder({
+        ...folder,
+        photos: updatedPhotos,
       });
       toast({
         variant: "default",
@@ -189,16 +203,18 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
   };
 
   const handleUpdateAsset = (asset: Asset) => {
-    setFolder((prevFolder) => {
-      const newFolder = { ...prevFolder };
-      newFolder.photos = newFolder.photos?.map((photo) =>
-        photo.id === asset.id ? asset : photo,
-      );
-      return newFolder;
+    if (!folder?.photos) return;
+    const updatedPhotos = folder.photos.map(p =>
+      p.id === asset.id ? asset : p
+    );
+    setFolder({
+      ...folder,
+      photos: updatedPhotos,
     });
   };
 
   const refreshAlbum = async (timeout: number = 10_000) => {
+    if (!folder) return;
     if (refreshTimeoutRef.current) {
       clearTimeout(refreshTimeoutRef.current);
     }
@@ -211,27 +227,32 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
     }, timeout);
   }
 
-  const updateChildFolder = (folder: Album) => {
-    setFolder((prevFolder) => {
-      const newFolder = { ...prevFolder };
-      newFolder.other_albums = newFolder.other_albums.map((childFolder) =>
-        childFolder.id === folder.id ? folder : childFolder,
-      );
-      return newFolder;
+  const updateChildFolder = (childFolder: Album) => {
+    if (!folder) return;
+    const updatedChilds = folder.other_albums.map((otherFolder) =>
+      otherFolder.id === childFolder.id ? childFolder : otherFolder,
+    );
+    
+    setFolder({
+      ...folder,
+      other_albums: updatedChilds,
     });
   }
 
-  const onChildFolderCreate = (folder: Album) => {
-    setFolder((prevFolder) => {
-      const newFolder = { ...prevFolder };
-      newFolder.other_albums = [...newFolder.other_albums, folder];
-      return newFolder;
+  const onChildFolderCreate = (childFolder: Album) => {
+    if (!folder) return;
+    const updatedChilds = [...folder.other_albums, childFolder];
+    setFolder({
+      ...folder,
+      other_albums: updatedChilds,
     });
   }
 
   const sortedAssets = useMemo(() => {
+    if (!folder) return [];
     const assets  = folder.photos || [];
-    return assets.sort((a, b) => {
+    // Add slice because MobX observable array is not a real array
+    return assets.slice().sort((a, b) => {
       const timeA = Date.parse(a?.created_time);
       const timeB = Date.parse(b?.created_time);
 
@@ -239,20 +260,29 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
         ? timeB - timeA
         : timeA - timeB;
     });
-  }, [folder.photos, folderFileSelectionState.sortOrder]);
+  }, [folder, folderFileSelectionState.sortOrder]);
 
-  // TODO: Add an useEffect for the uploads to appear in the folder
-
+  if (!folder) return null;
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
         <CustomDragLayer />
-        <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-          {folder.name.length > 20 ? `${folder.name.slice(0, 20)}...` : folder.name}
-          <div className="text-base text-[#868686]">
-            {`${folder.photos?.length ?? 0} total ${(folder.photos ?? []).length < 2 ? "item" : "items"}`}
-          </div>
-        </h1>
+        <div className='flex gap-4 items-center'>
+          { folder.parent_album_id && (
+            <Link href={`/dashboard/${folder.parent_album_id}`}>
+              <Icon
+                icon="ri:arrow-left-s-line"
+                className="h-5 w-5 text-white"
+              />
+            </Link>
+          )}
+          <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
+            {folder.name.length > 20 ? `${folder.name.slice(0, 20)}...` : folder.name}
+            <div className="text-base text-[#868686]">
+              {`${folder.photos?.length ?? 0} total ${(folder.photos ?? []).length < 2 ? "item" : "items"}`}
+            </div>
+          </h1>
+        </div>
         <div className="relative flex w-max items-center gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -288,32 +318,46 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
           <div className="flex justify-center items-center col-span-full">
             <Loader />
           </div>
-        ) : (folder.other_albums.map((folder: any, index: number) => (
+        ) : (folder.other_albums.map((childFolder, index: number) => (
               <FolderItem
-                key={folder.id}
-                folder={folder}
+                key={childFolder.id}
+                folder={childFolder}
+                parentFolderId={folder.id}
                 setFolder={updateChildFolder}
                 handleDeleteFolder={handleDeleteFolder}
                 handleOnDrop={() => refreshAlbum(0)}
                 handleSelectFolder={(
                   event: React.MouseEvent<HTMLButtonElement>,
-                ) => handleSelectItem(folder.id, index, event, "folder")}
+                ) => handleSelectItem(childFolder.id, index, event, "folder")}
                 selectedFolderIds={folderFileSelectionState.selectedFolderIds}
                 selectedFileIds={folderFileSelectionState.selectedFileIds}
               />
             ))
         )}
-        <FolderCreateModal 
-          isBgColor 
+        <FolderCreateModal
+          isBgColor
           onCreated={onChildFolderCreate}
           parentFolderId={folder.id}
-          userId={folder.user_id} 
-          organizationId={folder.organization_id} 
+          userId={folder.user_id}
+          organizationId={folder.organization_id}
         />
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
-          {sortedAssets.map((asset: any, index: number) => {
+          {uploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS && upload.asset.album_id === folder.id).map((upload) => {
+            return (
+              <VideoItem
+                key={upload?.id}
+                asset={upload.asset}
+                setAsset={handleUpdateAsset}
+                selectedFileIds={folderFileSelectionState.selectedFileIds}
+                handleClick={() => {}}
+                handleDelete={() => {}}
+                selectedFolderIds={folderFileSelectionState.selectedFolderIds}
+              />
+            );
+          })}
+          {sortedAssets.map((asset, index) => {
             if (asset === null) return;
             return (
               <VideoItem
@@ -332,4 +376,5 @@ export function DashboardClient({ folder: initialFolder }: Readonly<DashboardCli
         </div>
     </div>
   );
-}
+},
+);

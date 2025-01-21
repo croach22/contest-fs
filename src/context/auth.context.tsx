@@ -40,16 +40,11 @@ export default function AuthProvider({
     if (isSignedIn) {
       setToken().then((token) => {
         if (!token) return;
-        const decodedToken = JSON.parse(atob(token.split('.')[1]));
-        const now = new Date().getTime();
-        const beforeExpiration = decodedToken.exp * 1000 - now;
-        const beforeNbf = decodedToken.nbf * 1000 - now;
-        const refreshTime = beforeExpiration - beforeNbf;
-        console.log('refreshing token in', refreshTime);
-        
-        beforeExpirationRef.current = setTimeout(setToken, refreshTime);
+        // 7 minutes
+        beforeExpirationRef.current = setTimeout(setToken, 7 * 60 * 1000);
       });
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn, getToken]);
 
   const setToken = async () => {
@@ -62,9 +57,7 @@ export default function AuthProvider({
 
   return (
     <AuthContext.Provider value={{ loaded, organizationDetails }}>
-    <>
       {children}
-    </>
     </AuthContext.Provider>
   );
 }

@@ -85,7 +85,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       album_id: folder.id,
       capture_time: null,
       created_time: new Date().toISOString(),
-      display_name: "",
+      display_name: fileName,
       exif: {},
       file_size_bytes: fileSizeBytes,
       file_type: isDir ? "directory" : fileType,

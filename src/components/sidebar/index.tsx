@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Icon } from "@iconify/react";
 import {
   Accordion,
@@ -25,14 +25,14 @@ import { headerDataStore } from "@/store/HeaderDataStore";
 import { useRouter } from "next/navigation";
 import { SidebarProps } from "@/types/layout";
 import FolderCreateModal from '../action-modal/folder-create-modal';
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
+import { useStore } from '@/context/StoreContext';
 
 
 export const Sidebar: React.FC<SidebarProps> = observer(
   ({ isSidebarOpen, setIsSidebarOpen, folders: initialFolders }) => {
 
-    const [folders, setFolders] = useState(initialFolders);
-    const { albums: albumsFolders } = albumsFolderStore;
+    const { FoldersStore } = useStore();
+    const { folders, setFolders } = FoldersStore;
     const router = useRouter();
     const { session } = useSession();
     const OrganizationDetails = getLastActiveOrganizationDetails(
@@ -46,10 +46,8 @@ export const Sidebar: React.FC<SidebarProps> = observer(
     };
 
     useEffect(() => {
-      if (albumsFolders.length > 0) {
-        setFolders(albumsFolders);
-      }
-    }, [albumsFolders]);
+      setFolders(initialFolders);
+    }, [initialFolders, setFolders]);
 
     return (
       <>
@@ -120,7 +118,6 @@ export const Sidebar: React.FC<SidebarProps> = observer(
                           return f;
                         });
                         setFolders(newFolders);
-                        albumsFolderStore.setAlbums(newFolders);
                       }}
                     />
                   </AccordionContent>

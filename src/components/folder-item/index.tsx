@@ -23,7 +23,6 @@ import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
 import { usePathname, useRouter } from 'next/navigation';
 import FolderRenameModal from '../action-modal/folder-rename-modal';
 import foldersService from '@/services/folders.service';
-import { Album } from '@/types/album';
 import revalidateCache from '@/app/actions';
 
 const FolderItem: React.FC<FolderItemProps> = ({
@@ -34,6 +33,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
   selectedFolderIds,
   selectedFileIds,
   handleOnDrop,
+  parentFolderId,
 }) => {
 
   const router = useRouter();
@@ -121,11 +121,6 @@ const FolderItem: React.FC<FolderItemProps> = ({
     setContextMenuOpen(true);
   };
 
-  const updateFolder = (folder: Album) => {
-    foldersService.updateFolder(folder.id, folder);
-    setFolder(folder);
-  }
-
   return (
     <div
       className={`flex items-center justify-between max-w-[238px] max-h-[52px] w-full border border-[#F9F7F1] rounded-md px-4 py-2 text-base ${isOver && canDrop ? "bg-[#393939]" : ""} ${selectedFolderIds?.includes(id) ? "opacity-50" : ""} ${
@@ -164,7 +159,11 @@ const FolderItem: React.FC<FolderItemProps> = ({
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <FolderRenameModal folder={folder} setFolder={updateFolder} />
+            <FolderRenameModal 
+              folder={folder}
+              setFolder={setFolder}
+              parentFolderId={parentFolderId}
+            />
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Dialog>

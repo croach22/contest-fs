@@ -111,7 +111,7 @@ export class ApiService {
   }
 
   /**
-   * Handle non-2XX responses, including 401 → redirect to /login.
+   * Handle non-2XX responses, including 401 → redirect to /sign-in.
    */
   private async handleError<T>(
     response: Response,
@@ -120,12 +120,12 @@ export class ApiService {
     if (response.status === 401) {
       // Decide how to handle 401 in client vs. server
       if (isBrowser()) {
-        window.location.href = '/login';
+        window.location.href = '/sign-in';
       } else {
-        redirect('/login');
+        redirect('/sign-in');
       }
       // Let the caller know we triggered a redirect
-      return { error: 'Unauthorized; redirecting to /login...' };
+      return { error: 'Unauthorized; redirecting to /sign-in...' };
     }
 
     let responseData = { message: 'Server did not respond' };
