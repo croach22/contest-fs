@@ -109,7 +109,7 @@ const VideoItem = observer(
         if (PROCESSING_STATUSES.includes(asset.upload_status)) {
           handlePolling();
         }
-      }, []);
+      }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
         dragRef(node);
@@ -252,7 +252,10 @@ const VideoItem = observer(
                     </DropdownMenuItem>
                     <FileRenameModal
                       asset={asset}
-                      setAsset={setAsset}
+                      setAsset={(asset: Asset) => {
+                        setAsset(asset);
+                        setContextMenuOpen(false);
+                      }}
                       organizationId={asset.organization_id}
                     />
                     <DropdownMenuItem asChild>

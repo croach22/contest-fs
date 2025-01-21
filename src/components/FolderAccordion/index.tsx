@@ -8,10 +8,7 @@ import {
 import { Icon } from "@iconify/react";
 import { Folder, FolderMoveIdProps } from "@/types/folder";
 import { useDrop } from "react-dnd";
-import { useToast } from "@/hooks/use-toast";
 import React from "react";
-import { useSession } from "@clerk/nextjs";
-import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { useRouter } from 'next/navigation';
 
@@ -19,19 +16,11 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
   nested,
 }) => {
-  const { toast } = useToast();
-  const { session } = useSession();
   const router = useRouter();
 
   const handleAccordionClick = (id: number) => {
     router.push(`/dashboard/${id}`);
   };
-
-  const OrganizationDetails = getLastActiveOrganizationDetails(
-    session?.user.organizationMemberships,
-    session?.lastActiveOrganizationId,
-  );
-  const userOrganizationId = OrganizationDetails.id;
 
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
