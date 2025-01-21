@@ -40,15 +40,15 @@ export default function AuthProvider({
     if (isSignedIn) {
       setToken().then((token) => {
         if (!token) return;
-        // 7 minutes
-        beforeExpirationRef.current = setTimeout(setToken, 7 * 60 * 1000);
+        // 12 hours
+        beforeExpirationRef.current = setTimeout(setToken, 12 * 60 * 60 * 1000);
       });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isSignedIn, getToken]);
 
   const setToken = async () => {
-    return getToken().then((newToken) => {
+    return getToken({ template: 'ClikJWT' }).then((newToken) => {
       if (!newToken) return;
       apiService.setAuthToken(newToken);
       return newToken;
