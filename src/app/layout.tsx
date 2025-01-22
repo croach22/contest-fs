@@ -9,6 +9,8 @@ import { Analytics } from '@vercel/analytics/react';
 
 import DndProviderComponent from "@/components/DndProvider";
 import { NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
+import UploadProvider from '@/context/upload.context';
+import AuthProvider from '@/context/auth.context';
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -47,7 +49,13 @@ export default function RootLayout({
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
         >
           <StoreProvider>
-            <DndProviderComponent>{children} </DndProviderComponent>
+            <AuthProvider>
+              <UploadProvider>
+                <DndProviderComponent>
+                  {children}
+                </DndProviderComponent>
+              </UploadProvider>
+            </AuthProvider>
           </StoreProvider>
           <Toaster />
           <Analytics />

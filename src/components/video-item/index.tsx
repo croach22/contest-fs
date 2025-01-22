@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
-import React, { memo, useEffect, useState } from "react";
+import React, {useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,29 +23,33 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { Button } from "../ui/button";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
-import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
+import { downloadVideoStore } from "@/store/DownloadingStore";
+import { observer } from "mobx-react-lite";
+import { getVideoDetails } from '@/app/api/services/photo';
+import FileRenameModal from '../action-modal/file-rename-modal';
 
 interface VideoItemProps {
   asset: Asset;
+  setAsset: (asset: Asset) => any;
   selectedFileIds: any;
   handleClick: any;
+  handleDelete: () => void;
   selectedFolderIds: any;
 }
 
-const VideoItem = memo(
+const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
+const VideoItem = observer(
+  // eslint-disable-next-line react/display-name
   React.forwardRef<HTMLDivElement, VideoItemProps>(
-    ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
+    ({ asset, setAsset, selectedFileIds, handleClick, handleDelete, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
-      const [downloadProgress, setDownloadProgress] = useState<number | null>(
-        null,
-      );
-      const [isDownloading, setIsDownloading] = useState(false);
+      const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
+      const downloadProgress = downloadVideoStore.getProgress(asset.id);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
@@ -69,25 +73,29 @@ const VideoItem = memo(
         videoDetailsHeaderDataStore.setExternalId(asset?.twelve_labs_id);
       };
 
-      const handleDeletePhoto = () => {
-        albumsFolderStore.deletePhotoAlbum(
-          asset.id,
-          "",
-          () => {
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId ||
-                albumsFolderStore.albums[0].id,
-            );
-          },
-          () => {
-            toast({
-              variant: "destructive",
-              title: "Failed",
-              description: "You do not have permissions to delete photo",
-            });
-          },
-        );
+      // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
+      const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
+      const handlePolling = () => {
+        if (intervalRef.current) {
+          clearInterval(intervalRef.current);
+        }
+        intervalRef.current = setInterval(async () => {
+          if (asset.upload_status === "COMPLETED") {
+            clearInterval(intervalRef.current!);
+          } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
+              await getVideoDetails(asset.id, (response: any) => {
+                const polledAsset = response.data;
+                setAsset(polledAsset);
+                }, () => {
+                  clearInterval(intervalRef.current!);
+              });
+              if (asset.upload_status === "COMPLETED") {
+                clearInterval(intervalRef.current!);
+              }
+          }
+        }, 30_000);
       };
+
       useEffect(() => {
         if (typeof window !== "undefined") {
           const img = new window.Image();
@@ -96,6 +104,10 @@ const VideoItem = memo(
           preview(img, { captureDraggingState: true });
         }
       }, [preview]);
+
+      useEffect(() => {
+          handlePolling();
+      }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
         dragRef(node);
@@ -115,7 +127,7 @@ const VideoItem = memo(
           });
           return;
         }
-        setIsDownloading(true); // Show the progress outside dropdown
+        downloadVideoStore.setIsDownloading(asset.id, true); // Show the progress outside dropdown
         setLoading(true);
 
         try {
@@ -146,7 +158,7 @@ const VideoItem = memo(
 
               // Update progress
               const progress = Math.floor((loaded / totalSize) * 100);
-              setDownloadProgress(progress); // Update the progress bar
+              downloadVideoStore.setProgress(asset.id, progress);
             }
           }
 
@@ -175,8 +187,7 @@ const VideoItem = memo(
           console.error("Error downloading the video:", error);
         } finally {
           setLoading(false);
-          setIsDownloading(false); // Hide the progress
-          setDownloadProgress(null);
+           downloadVideoStore.resetDownloadState(asset.id);
         }
       };
 
@@ -198,7 +209,7 @@ const VideoItem = memo(
           <div
             className={`relative max-w-[212px] max-h-[150px] h-[150px] w-full rounded-t-md`}
           >
-            {asset.id && (
+            {!!asset.id && (
               <div className="absolute right-0 top-2 z-10">
                 <DropdownMenu
                   open={contextMenuOpen}
@@ -237,10 +248,13 @@ const VideoItem = memo(
                         "Download"
                       )}
                     </DropdownMenuItem>
-                    <FileFolderActionModal
-                      folderId={asset?.id}
-                      isRenameFolder
-                      isRenameFile
+                    <FileRenameModal
+                      asset={asset}
+                      setAsset={(asset: Asset) => {
+                        setAsset(asset);
+                        setContextMenuOpen(false);
+                      }}
+                      organizationId={asset.organization_id}
                     />
                     <DropdownMenuItem asChild>
                       <Dialog>
@@ -273,7 +287,7 @@ const VideoItem = memo(
                             <DialogClose asChild>
                               <Button
                                 className="bg-gray-100 text-black rounded-md py-2"
-                                onClick={() => handleDeletePhoto()}
+                                onClick={handleDelete}
                               >
                                 Delete
                               </Button>
@@ -289,17 +303,22 @@ const VideoItem = memo(
             <div className="h-[150px] w-full -z-10">
               <Image
                 src={
-                  (asset && asset?.variants?.p1080?.thumbnail_url) ||
+                  (asset?.variants?.p1080?.thumbnail_url) ??
                   placeholderVideoImage
                 }
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
                 fill
-                quality={100}
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
               />
               {asset?.upload_status !== "COMPLETED" && (
-                <div className="absolute inset-0 flex items-center justify-center text-white z-[10] bg-opacity-50 bg-black">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">
                   <SmallLoader />
+                  <span>
+                    {asset.upload_status === "META_DATA_SAVED" && "Transcoding file..."}
+                    {asset.upload_status === "TRANSCODINGS_SAVED" && "Indexing file..."}
+                    {asset.upload_status === "PENDING" && "Uploading file..."}
+                  </span>
                 </div>
               )}
               {asset?.variants?.p240?.duration_in_ms && (
@@ -310,7 +329,7 @@ const VideoItem = memo(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.display_name || asset.filename}
+                {asset?.display_name ?? asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <div>{formatDate(asset?.created_time)}</div>
@@ -335,6 +354,6 @@ const VideoItem = memo(
       );
     },
   ),
-);
+)
 
 export default VideoItem;

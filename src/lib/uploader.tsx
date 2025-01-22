@@ -36,16 +36,14 @@ class Uploader {
     this.onErrorFn = () => {};
   }
 
-  async start(sub: string, organizationId: string) {
+  async start(sub: string, organizationId: string, albumId: number) {
     // check chunkSize with the file.size, it cannot have more than 2000 parts
-    console.log(this.file.size / this.chunkSize);
-    
     if (this.file.size / this.chunkSize > 1000) {
        this.chunkSize = Math.ceil(this.file.size / 2000);
     }
   
     try {
-      await getPresignedURL(this.file, sub, organizationId, async (response) => {
+      await getPresignedURL(this.file, sub, organizationId, albumId, async (response) => {
         if (this.aborted) throw new Error("Upload aborted");
         this.uploadId = response.uploadId;
         this.key = response.key;

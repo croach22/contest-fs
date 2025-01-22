@@ -2,12 +2,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
-import FileUploadingProgress from "../file-uploading-progress/fileUploadingProgress";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
-import { useSession, useUser } from "@clerk/nextjs";
+import { useSession } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
-import { observer } from "mobx-react-lite";
 import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
@@ -26,11 +23,14 @@ import {
 import {
   FileData,
   FileDetails,
+  FileDetailsParams,
 } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from '@/lib/uploader';
 import { Asset } from '@/types/asset';
 import { useStore } from '@/context/StoreContext';
+import { useUploadContext } from '@/context/upload.context';
+import { Album } from '@/types/album';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -48,23 +48,95 @@ const ALLOWED_CONTENT_TYPES = [
   "video/heic",
   "video/hevc",
 ];
-const FileUploader: React.FC = observer(() => {
+
+interface FileUploaderProps {
+  folder: Album;
+  onUpload: (asset: Asset) => void;
+}
+export default function FileUploader({ onUpload, folder }: Readonly<FileUploaderProps>) {
+
+  const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
+  const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
   const organizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
   );
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [showProgressBar, setShowProgressBar] = useState<boolean>(false);
   const handleClick = () => {
     fileInputRef?.current?.click();
   };
 
-  const [filesForUpload, setFilesForUpload] = useState<FileDetails[]>([]);
-  const { user } = useUser();
   const { UserStore } = useStore();
 
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  function createAsset({
+    fileName,
+    fileSizeBytes,
+    fileType,
+    isDir,
+    thumbnailUrl,
+  }: {
+    fileName: string;
+    fileSizeBytes: number;
+    fileType: string;
+    isDir: boolean;
+    thumbnailUrl: string;
+  }): Asset {
+    return {
+      album_id: folder.id,
+      capture_time: null,
+      created_time: new Date().toISOString(),
+      display_name: fileName,
+      exif: {},
+      file_size_bytes: fileSizeBytes,
+      file_type: isDir ? "directory" : fileType,
+      filename: fileName,
+      id: Math.floor(Math.random() * 1000000),
+      ingest_key: "",
+      organization_id: organizationDetails?.id ?? "",
+      twelve_labs_id: "",
+      upload_status: "PENDING",
+      user_id: UserStore.user?.id ?? 0,
+      variants: {
+        p1080: {
+          thumbnail_url: thumbnailUrl,
+          s3_uri: "",
+          video_url: "",
+        },
+      },
+      video_duration_ms: 0,
+    };
+  }
+
+  function createPlaceholderFileDetails({
+    tempId,
+    fileName,
+    fileSizeBytes,
+    fileType,
+    fileSource,
+    isDir = false,
+    thumbnailUrl = "",
+    newUploader
+  }: FileDetailsParams): FileDetails {
+    return {
+      id: tempId,
+      file: new File([], fileName),
+      progress: 0,
+      status: FILE_UPLOAD_STATUS.FETCHING,
+      albumDetails: folder,
+      timeLeft: 0,
+      errorMessage: "",
+      fileUploadFrom: fileSource,
+      uploader: newUploader,
+      asset: createAsset({
+        fileName,
+        fileSizeBytes,
+        fileType,
+        isDir,
+        thumbnailUrl,
+      }),
+    };
+  }
   
   const handleGoogleDriveUpload = async () => {
     const picker = new GoogleDrivePicker(
@@ -77,25 +149,58 @@ const FileUploader: React.FC = observer(() => {
       await picker.authenticate();
 
       picker.createPicker(async (pickedFiles, accessToken) => {
-        for (const file of pickedFiles) {
+        if (!pickedFiles || pickedFiles.length === 0) return;
+  
+        for (const googleDriveFileData of pickedFiles) {
+          const tempId = uuid();
+  
+          const newUploader = new Uploader({
+            file: new File([], googleDriveFileData.name ?? "unknown"),
+          });
+          
+          const newFileDetails = createPlaceholderFileDetails({
+            tempId,
+            fileName: googleDriveFileData.name ?? "unknown",
+            fileSizeBytes: googleDriveFileData.sizeBytes ?? 0,
+            fileType: googleDriveFileData.mimeType ?? "file",
+            fileSource: "Google Drive",
+            newUploader
+          });
+
+          addUpload(newFileDetails);
+          
+          setUploads((prev) => [...prev, newFileDetails]);
+  
           try {
-            const response = await fetch(
-              `https://www.googleapis.com/drive/v3/files/${file.id}?alt=media`,
+            const fileUrl = `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`;
+            const downloadedFile = await downloadFileAsStream(
+              fileUrl,
+              googleDriveFileData.name ?? "",
               {
                 headers: {
                   Authorization: `Bearer ${accessToken}`,
-                },
+                }
               },
+              (progress) => {
+                setUploads((prevFiles) =>
+                  prevFiles.map((f) =>
+                    f.id === tempId ? { ...f, progress } : f
+                  )
+                );
+              }
             );
-
-            const blob = await response.blob();
-            const googleFile = new File([blob], file.name ?? "", {
-              type: file.mimeType,
-            });
-
-            await uploadFile(googleFile);
+            
+            await uploadFile(downloadedFile);
           } catch (error) {
-            console.error(`Error uploading file ${file.name}:`, error);
+            console.error(`Error downloading or uploading file ${googleDriveFileData.name}:`, error);
+  
+            setUploads((prevFiles) =>
+              prevFiles.map((f) =>
+                f.id === tempId
+                  ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
+                  : f
+              )
+            );
           }
         }
       })
@@ -104,19 +209,6 @@ const FileUploader: React.FC = observer(() => {
     }
   };
 
-  const handleCancelClik = async (fileDetails: FileDetails) => {
-      fileDetails.uploader.cancel();
-      setFilesForUpload(
-        filesForUpload.map((file: FileDetails) => {
-          if (file.id === fileDetails.id) {
-            file.status = FILE_UPLOAD_STATUS.CANCELLED;
-            return file;
-          }
-          return file;
-        }),
-      );
-      removeLoadingPhoto(fileDetails);
-  };
   const extractThumbnail = (videoFile: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const videoElement = document.createElement("video");
@@ -154,131 +246,37 @@ const FileUploader: React.FC = observer(() => {
     errorMessage: string,
   ) => {
 
-    const album = albumsFolderStore.selectedAlbumId !== null
-    ? albumsFolderStore.selectedAlbumDetails.find(
-        (album: { id: number | null }) =>
-          album.id === albumsFolderStore.selectedAlbumId,
-      )
-    : albumsFolderStore.albums[0];
-
-    const videoObject: Asset = {
-      album_id: album.id,
-      capture_time: null,
-      created_time: new Date().toISOString(),
-      display_name: "",
-      exif: {},
-      file_size_bytes: file.size,
-      file_type: file.type,
-      filename: file.name,
-      id: Math.floor(Math.random() * 1000000),
-      ingest_key: '',
-      organization_id: organizationDetails?.id ?? "",
-      twelve_labs_id: '',
-      upload_status: "PENDING",
-      user_id: UserStore.user?.id ?? 0,
-      variants: {
-        p1080: {
-          thumbnail_url: thumbnail,
-          s3_uri: "",
-          video_url: "",
-        },
-      },
-      video_duration_ms: 0,
-    };
+    const asset: Asset = createAsset({
+      fileName: file.name,
+      fileSizeBytes: file.size,
+      fileType: file.type,
+      isDir: false,
+      thumbnailUrl: thumbnail,
+    })
 
     const fileDetails: FileDetails = {
       id: uuid(),
       file,
       progress: 0,
       status,
-      albumDetails: album,
+      albumDetails: folder,
       timeLeft: 0,
       errorMessage,
       uploader: new Uploader({
         file,
       }),
-      asset: videoObject,
+      asset,
     };
-    
-    setShowProgressBar(true);
 
-    fileDetails.uploader.onProgress(({ percentage, timeLeft }) => {
-      setFilesForUpload((prevFiles) =>
-        prevFiles.map((previousDetails) =>
-          previousDetails.id === fileDetails.id
-            ? { ...previousDetails, progress: percentage, status: FILE_UPLOAD_STATUS.IN_PROGRESS, timeLeft }
-            : previousDetails,
-        ),
-      );
-    });
-
-    fileDetails.uploader.onError(() => {
-      setFilesForUpload((prevFiles) =>
-        prevFiles.map((previousDetails) =>
-          previousDetails.id === fileDetails.id
-            ? { ...previousDetails, status: FILE_UPLOAD_STATUS.FAILED }
-            : previousDetails,
-        ),
-      );
-      removeLoadingPhoto(fileDetails);
-    });
-
-    fileDetails.uploader.onFinished(() => {
-      setFilesForUpload((prevFiles) =>
-        prevFiles.map((previousDetails) =>
-          previousDetails.id === fileDetails.id
-            ? { ...previousDetails, status: FILE_UPLOAD_STATUS.COMPLETED }
-            : previousDetails,
-        ),
-      );
-      removeLoadingPhoto(fileDetails);
-    });
-
-    setFilesForUpload((previousFile) => [...previousFile, fileDetails]);
-    albumsFolderStore.setTempFileLoading(true);
-    albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(
-      videoObject,
-    );
-
-    await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id);
+    await addUpload(fileDetails, { onFinished: () => setUploadedAsset(asset) });
   };
 
-  const removeLoadingPhoto = (fileDetails: FileDetails) => {
-    if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
-    }
-
-    refreshTimeoutRef.current = setTimeout(() => {
-      refreshAlbumDetails(fileDetails);
-    }, 10000);
-  }
-
-  const refreshAlbumDetails = (fileDetails: FileDetails) => {
-    albumsFolderStore.fetchSelectedFolderDetails(
-      fileDetails.albumDetails?.id ?? albumsFolderStore.albums[0].id,
-    )
-  }
-
   useEffect(() => {
-    const files = filesForUpload.filter(
-      (file) =>
-        (file.status === FILE_UPLOAD_STATUS.IN_PROGRESS ||
-        file.status === FILE_UPLOAD_STATUS.SCHEDULED),
-    );
-    if (files.length > 0) {
-      albumsFolderStore.setTempFileUploadLoading(true);
-      albumsFolderStore.setTempFileLoading(true);
-      files.forEach((file) => {
-        albumsFolderStore.selectedAlbumDetails?.[0]?.photos.push(file.asset);
-      });
-    } else {
-      albumsFolderStore.setTempFileUploadLoading(false);
-      albumsFolderStore.setTempFileLoading(false);
-    }
-  }, [albumsFolderStore.selectedAlbumDetails?.[0]?.photos]);
+    if (uploadedAsset) onUpload(uploadedAsset);
+  }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
-    const isDuplicate = filesForUpload.some(
+    const isDuplicate = uploads.some(
       (f) =>
         f.file.name == file.name &&
         ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(
@@ -339,116 +337,179 @@ const FileUploader: React.FC = observer(() => {
   };
 
   const handleDropBoxUpload = async (files: FileData[]) => {
-    for (const file of files) {
+    if (!files || files.length === 0) return;
+  
+    for (const dropboxFileData of files) {
+      const tempId = uuid();
+  
+      const newUploader = new Uploader({
+        file: new File([], dropboxFileData.name),
+      });
+      
+      const newFileDetails = createPlaceholderFileDetails({
+        tempId,
+        fileName: dropboxFileData.name,
+        fileSizeBytes: dropboxFileData.bytes,
+        fileType: dropboxFileData.isDir ? "directory" : "file",
+        fileSource: "Dropbox",
+        isDir: dropboxFileData.isDir,
+        thumbnailUrl: dropboxFileData.thumbnailLink,
+        newUploader
+      });
+      setUploads((prev) => [...prev, newFileDetails]);
+  
       try {
-        const downloadLink = file.link.includes("?dl=1")
-          ? file.link
-          : file.link.includes("?")
-            ? `${file.link}&dl=1`
-            : `${file.link}?dl=1`;
-
-        const response = await fetch(downloadLink);
-        if (!response.ok) {
-          throw new Error(`Failed to fetch file: ${response.statusText}`);
-        }
-
-        const blob = await response.blob();
-        const dropboxFile = new File([blob], file.name, {
-          type: blob.type,
-        });
-
-        await uploadFile(dropboxFile);
+        const downloadLink = dropboxFileData.link.includes("?dl=1")
+          ? dropboxFileData.link
+          : dropboxFileData.link.includes("?")
+          ? `${dropboxFileData.link}&dl=1`
+          : `${dropboxFileData.link}?dl=1`;
+       
+    
+          const downloadedFile = await downloadFileAsStream(
+            downloadLink,
+            dropboxFileData.name,
+            {},
+            (progress) => {
+              setUploads((prevFiles) =>
+                prevFiles.map((f) =>
+                  f.id === tempId ? { ...f, progress } : f
+                )
+              );
+            }
+          );     
+        await uploadFile(downloadedFile);
+  
       } catch (error) {
-        console.error(`Error uploading file ${file.name}:`, error);
+        console.error(`Error downloading or uploading file ${dropboxFileData.name}:`, error);
+  
+        setUploads((prevFiles) =>
+          prevFiles.map((f) =>
+            f.id === tempId
+              ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
+              : f
+          )
+        );
       }
     }
   };
 
-  return (
-    <>
-      <div className="">
-        <div className="flex gap-2">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" className="text-white">
-                <Icon icon="icon-park-outline:upload-two" />
-                <span className="hidden md:block"> Upload Content</span>
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-sm md:max-w-[351px] text-white space-y-4 bg-black">
-              <DialogHeader className="flex-row justify-between items-center">
-                <DialogTitle>Upload</DialogTitle>
-                <DialogClose asChild>
-                  <Icon
-                    icon="material-symbols:close"
-                    className="text-2xl cursor-pointer"
-                  />
-                </DialogClose>
-              </DialogHeader>
-              <DialogClose asChild>
-                <Button
-                  className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
-                  onClick={handleClick}
-                  type="button"
-                >
-                  <Icon icon="mynaui:file" className="text-lg" />
-                  Browse from files
-                </Button>
-              </DialogClose>
-              <div className="flex items-center gap-2 w-full">
-                <div className="flex-1 h-px !bg-white"></div>
-                <div className="text-[#52525B]">or</div>
-                <div className="flex-1 h-px !bg-white"></div>
-              </div>
-              <DialogClose asChild>
-                <Button
-                  className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
-                  onClick={handleGoogleDriveUpload}
-                >
-                  <Icon icon="logos:google-drive" className="text-lg" />
-                  Continue with Google
-                </Button>
-              </DialogClose>
-              <DialogClose asChild>
-                <Button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
-                  <DropboxChooser
-                    appKey={NEXT_PUBLIC_DROPBOX_APP_KEY}
-                    success={handleDropBoxUpload}
-                    linkType="direct"
-                    cancel={() =>
-                      console.log("Picker closed without selection")
-                    }
-                    multiselect={true}
-                    extensions={[".mp4", ".mov", ".avi"]}
-                  >
-                    <div className="flex gap-2">
-                      <Icon icon="logos:dropbox" className="text-lg" />
-                      Upload with Dropbox
-                    </div>
-                  </DropboxChooser>
-                </Button>
-              </DialogClose>
-            </DialogContent>
-          </Dialog>
-        </div>
-        <input
-          ref={fileInputRef}
-          type="file"
-          style={{ display: "none" }}
-          onChange={handleFileChange}
-          multiple={true}
-          accept={ALLOWED_CONTENT_TYPES.join(", ")}
-        />
-      </div>
-      {showProgressBar ? (
-        <FileUploadingProgress
-          allFiles={filesForUpload}
-          onCancelUpload={handleCancelClik}
-          setShowProgressBar={setShowProgressBar}
-        />
-      ) : null}
-    </>
-  );
-});
+  const downloadFileAsStream = async(
+    url: string,
+    fileName: string,
+    fetchOptions: RequestInit = {},
+    onProgress?: (percent: number) => void
+  ): Promise<File>  => {
+    const response = await fetch(url, fetchOptions);
+  
+    if (!response.ok) {
+      throw new Error(`Failed to fetch file: ${response.statusText}`);
+    }
+    if (!response.body) {
+      throw new Error(`No response body from ${url}`);
+    }
+  
+    const contentLength = parseInt(response.headers.get("Content-Length") ?? "0", 10);
+    const reader = response.body.getReader();
+  
+    let receivedLength = 0;
+    const chunks: Uint8Array[] = [];
+  
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+  
+      if (value) {
+        chunks.push(value);
+        receivedLength += value.length;
+  
+        if (contentLength && onProgress) {
+          const percent = (receivedLength / contentLength) * 100;
+          onProgress(percent);
+        }
+      }
+    }
+  
+    const blob = new Blob(chunks, { type: response.headers.get("Content-Type") || "" });
+    return new File([blob], fileName, { type: blob.type });
+  }
 
-export default FileUploader;
+  return (
+    <div className="">
+      <div className="flex gap-2">
+        <Dialog>
+          <DialogTrigger asChild>
+            <Button variant="outline" className="text-white">
+              <Icon icon="icon-park-outline:upload-two" />
+              <span className="hidden md:block">
+                Upload Content
+              </span>
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-sm md:max-w-[351px] text-white space-y-4 bg-black">
+            <DialogHeader className="flex-row justify-between items-center">
+              <DialogTitle>Upload</DialogTitle>
+              <DialogClose asChild>
+                <Icon
+                  icon="material-symbols:close"
+                  className="text-2xl cursor-pointer"
+                />
+              </DialogClose>
+            </DialogHeader>
+            <DialogClose asChild>
+              <Button
+                className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+                onClick={handleClick}
+                type="button"
+              >
+                <Icon icon="mynaui:file" className="text-lg" />
+                Browse from files
+              </Button>
+            </DialogClose>
+            <div className="flex items-center gap-2 w-full">
+              <div className="flex-1 h-px !bg-white"></div>
+              <div className="text-[#52525B]">or</div>
+              <div className="flex-1 h-px !bg-white"></div>
+            </div>
+            <DialogClose asChild>
+              <Button
+                className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center"
+                onClick={handleGoogleDriveUpload}
+              >
+                <Icon icon="logos:google-drive" className="text-lg" />
+                Continue with Google
+              </Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button className="border text-white rounded-md px-[16px] !py-[7px] flex gap-2 items-center">
+                <DropboxChooser
+                  appKey={NEXT_PUBLIC_DROPBOX_APP_KEY}
+                  success={handleDropBoxUpload}
+                  linkType="direct"
+                  cancel={() =>
+                    console.log("Picker closed without selection")
+                  }
+                  multiselect={true}
+                  extensions={[".mp4", ".mov", ".avi"]}
+                >
+                  <div className="flex gap-2">
+                    <Icon icon="logos:dropbox" className="text-lg" />
+                    Upload with Dropbox
+                  </div>
+                </DropboxChooser>
+              </Button>
+            </DialogClose>
+          </DialogContent>
+        </Dialog>
+      </div>
+      <input
+        ref={fileInputRef}
+        type="file"
+        style={{ display: "none" }}
+        onChange={handleFileChange}
+        multiple={true}
+        accept={ALLOWED_CONTENT_TYPES.join(", ")}
+      />
+    </div>
+  );
+}
