@@ -37,3 +37,10 @@ To run this project, you need the following installed on your machine:
 4.  Start the development server:
 
         `npm run dev`
+
+### Considerations
+- We are migrating the services from src/app/api/services to the new format src/services. This is a work in progress, but if new endpoints need to be added, please respect the folders.service.ts format.
+
+- We are migrating to SSR for the initial load of the pages. If new pages are added, consider using the new service format to fetch the data (migrate the deprecated services if needed).
+
+- Creating new contexts should only be necessary if there's a need of global JSX components (check src/contexts/upload.context.tsx for an example) or if there's logic that needs to run in every client side page (check src/contexts/auth.context.tsx). If you need to store global state, please add a new store to the RootStore.
