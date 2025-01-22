@@ -267,8 +267,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       asset,
     };
 
-    await addUpload(fileDetails);
-    onUpload(fileDetails.asset);
+    await addUpload(fileDetails, { onFinished: () => onUpload(asset) });
   };
 
   const uploadFile = async (file: File) => {
