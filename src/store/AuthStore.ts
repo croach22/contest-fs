@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 /* AuthStore.ts */
 import { makeAutoObservable, runInAction } from "mobx";
 import apiService from "@/services/api.service";
