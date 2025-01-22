@@ -44,7 +44,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const alertBeforeClosing = () => {
     let confirmed = true;
     if (isProcessing) {
-      confirmed = window.confirm('Are you sure you want to go back? Your changes will be lost.');
+      confirmed = window.confirm('Are you sure you want to go back? The video clip is still processing.');
     }
 
     if (confirmed) {
