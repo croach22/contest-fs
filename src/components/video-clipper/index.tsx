@@ -7,6 +7,7 @@ import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
 import { Icon } from '@iconify/react/dist/iconify.js';
 import ReactPlayer from 'react-player';
+import HlsClipper from './hls-clipper';
 
 interface VideoClipperProps {
   fileUrl: string;
@@ -191,6 +192,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     document.addEventListener('mouseup', handleMouseUp);
   };
 
+  return <HlsClipper m3u8Url={fileUrl} startTime={0} endTime={30} />;
   return (
     <>
       {/* Top section: times & download button */}
