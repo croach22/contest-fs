@@ -108,7 +108,6 @@ const VideoItem = observer(
 
       useEffect(() => {
           handlePolling();
-          console.log("asset", asset);
           return () => {
             if (intervalRef.current) {
               clearInterval(intervalRef.current);
