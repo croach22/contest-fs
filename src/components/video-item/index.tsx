@@ -66,6 +66,7 @@ const VideoItem = observer(
         }),
       });
 
+      
       const handleNavigate = () => {
         if (asset.upload_status !== "COMPLETED") return;
         router.push(`/dashboard/videoDetails/${asset.id}`);
@@ -107,6 +108,7 @@ const VideoItem = observer(
 
       useEffect(() => {
           handlePolling();
+          console.log("asset", asset);
           return () => {
             if (intervalRef.current) {
               clearInterval(intervalRef.current);
