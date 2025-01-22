@@ -70,7 +70,7 @@ function VideoClipper({ waveformFileUrl, fileUrl, videoRef, playedSeconds = 0, c
     });
 
     // Just fetch once to ensure it’s valid.
-    await fetchFile(waveformFileUrl);
+    // await fetchFile(waveformFileUrl);
     await fetchFile(fileUrl);
   };
 
@@ -110,7 +110,9 @@ function VideoClipper({ waveformFileUrl, fileUrl, videoRef, playedSeconds = 0, c
 
   // Load on mount; generate the waveform
   useEffect(() => {
-    load().then(() => generateWaveform());
+    load().then(() => {
+      // generateWaveform()
+    });
   }, [fileUrl]);
 
   // If we have a videoRef, set slider max to the video duration
