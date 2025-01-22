@@ -106,9 +106,7 @@ const VideoItem = observer(
       }, [preview]);
 
       useEffect(() => {
-        if (PROCESSING_STATUSES.includes(asset.upload_status)) {
           handlePolling();
-        }
       }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {

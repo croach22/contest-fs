@@ -227,6 +227,17 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     }, timeout);
   }
 
+  const onUpload = async (asset: Asset) => {
+    if (!folder) return;
+    // add asset to folder
+    const updatedPhotos = folder.photos ? [...folder.photos, asset] : [asset];
+    setFolder({
+      ...folder,
+      photos: updatedPhotos,
+    });
+    await refreshAlbum();
+  }
+
   const updateChildFolder = (childFolder: Album) => {
     if (!folder) return;
     const updatedChilds = folder.other_albums.map((otherFolder) =>
@@ -308,7 +319,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <FileUploader onUpload={() => refreshAlbum()} folder={folder} />
+          <FileUploader onUpload={onUpload} folder={folder} />
         </div>
       </div>
 

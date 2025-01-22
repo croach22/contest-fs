@@ -12,7 +12,7 @@ import FileUploadingProgress from '@/components/file-uploading-progress/fileUplo
 interface IUploadContext {
   uploads: FileDetails[];
   setUploads: (uploads: FileDetails[] | ((uploads: FileDetails[]) => FileDetails[])) => void;
-  addUpload: (upload: FileDetails) => Promise<void>;
+  addUpload: (upload: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }) => Promise<void>;
 }
 
 export const UploadContext = createContext<IUploadContext>(
@@ -70,17 +70,21 @@ export default function UploadProvider({
     );
   }
 
-  const addUpload = async (fileDetails: FileDetails) => {
+  const addUpload = async (fileDetails: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }) => { 
+    const { onProgress, onError, onFinished } = callbacks ?? {};
     fileDetails.uploader.onProgress(({ percentage, timeLeft }) => {
       setUploads((prevFiles) => setUploadsOnProgress(prevFiles, fileDetails, percentage, timeLeft));
+      if (onProgress) onProgress();
     });
 
     fileDetails.uploader.onError(() => {
       setUploads((prevFiles) => setUploadsOnError(prevFiles, fileDetails));
+      if (onError) onError();
     });
 
     fileDetails.uploader.onFinished(() => {
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
+      if (onFinished) onFinished();
     });
     setUploads((previousFile) => [...previousFile, fileDetails]);
     await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id, fileDetails?.asset?.album_id);
