@@ -23,20 +23,21 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { Button } from "../ui/button";
-import { albumsFolderStore } from "@/store/AlbumsFolderStore";
 import { useToast } from "@/hooks/use-toast";
-import FileFolderActionModal from "../fileFolderActionModal";
 import SmallLoader from "../loader/smallLoader";
 import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 import { downloadVideoStore } from "@/store/DownloadingStore";
 import { observer } from "mobx-react-lite";
 import { getVideoDetails } from '@/app/api/services/photo';
+import FileRenameModal from '../action-modal/file-rename-modal';
 
 interface VideoItemProps {
   asset: Asset;
+  setAsset: (asset: Asset) => any;
   selectedFileIds: any;
   handleClick: any;
+  handleDelete: () => void;
   selectedFolderIds: any;
 }
 
@@ -44,7 +45,7 @@ const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
 const VideoItem = observer(
   // eslint-disable-next-line react/display-name
   React.forwardRef<HTMLDivElement, VideoItemProps>(
-    ({ asset, selectedFileIds, handleClick, selectedFolderIds }, ref) => {
+    ({ asset, setAsset, selectedFileIds, handleClick, handleDelete, selectedFolderIds }, ref) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
@@ -72,26 +73,6 @@ const VideoItem = observer(
         videoDetailsHeaderDataStore.setExternalId(asset?.twelve_labs_id);
       };
 
-      const handleDeletePhoto = () => {
-        albumsFolderStore.deletePhotoAlbum(
-          asset.id,
-          "",
-          () => {
-            albumsFolderStore.fetchSelectedFolderDetails(
-              albumsFolderStore.selectedAlbumId ||
-                albumsFolderStore.albums[0].id,
-            );
-          },
-          () => {
-            toast({
-              variant: "destructive",
-              title: "Failed",
-              description: "You do not have permissions to delete photo",
-            });
-          },
-        );
-      };
-
       // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
       const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
       const handlePolling = () => {
@@ -104,27 +85,8 @@ const VideoItem = observer(
           } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
               await getVideoDetails(asset.id, (response: any) => {
                 const polledAsset = response.data;
-                  if (albumsFolderStore.selectedAlbumDetails?.[0]) {
-                    const updatedPhotos = albumsFolderStore.selectedAlbumDetails[0].photos.map((photo: Asset) =>
-                      photo.id === polledAsset.id
-                        ? {
-                            ...photo,
-                            upload_status: polledAsset.upload_status,
-                          }
-                        : photo,
-                    );
-
-                    console.log("Updated Photos", updatedPhotos);
-                    
-                    albumsFolderStore.setSelectedAlbumDetails([
-                      {
-                        ...albumsFolderStore.selectedAlbumDetails[0],
-                        photos: updatedPhotos,
-                      },
-                    ])
-                  }
+                setAsset(polledAsset);
                 }, () => {
-                  console.log('Error polling');
                   clearInterval(intervalRef.current!);
               });
               if (asset.upload_status === "COMPLETED") {
@@ -147,7 +109,7 @@ const VideoItem = observer(
         if (PROCESSING_STATUSES.includes(asset.upload_status)) {
           handlePolling();
         }
-      }, []);
+      }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
         dragRef(node);
@@ -249,7 +211,7 @@ const VideoItem = observer(
           <div
             className={`relative max-w-[212px] max-h-[150px] h-[150px] w-full rounded-t-md`}
           >
-            {asset.id && (
+            {!!asset.id && (
               <div className="absolute right-0 top-2 z-10">
                 <DropdownMenu
                   open={contextMenuOpen}
@@ -288,11 +250,13 @@ const VideoItem = observer(
                         "Download"
                       )}
                     </DropdownMenuItem>
-                    <FileFolderActionModal
-                      folderId={asset?.id}
-                      isRenameFolder
-                      isRenameFile
-                      setContextMenuOpen={setContextMenuOpen}
+                    <FileRenameModal
+                      asset={asset}
+                      setAsset={(asset: Asset) => {
+                        setAsset(asset);
+                        setContextMenuOpen(false);
+                      }}
+                      organizationId={asset.organization_id}
                     />
                     <DropdownMenuItem asChild>
                       <Dialog>
@@ -325,7 +289,7 @@ const VideoItem = observer(
                             <DialogClose asChild>
                               <Button
                                 className="bg-gray-100 text-black rounded-md py-2"
-                                onClick={() => handleDeletePhoto()}
+                                onClick={handleDelete}
                               >
                                 Delete
                               </Button>
@@ -341,13 +305,13 @@ const VideoItem = observer(
             <div className="h-[150px] w-full -z-10">
               <Image
                 src={
-                  (asset && asset?.variants?.p1080?.thumbnail_url) ||
+                  (asset?.variants?.p1080?.thumbnail_url) ??
                   placeholderVideoImage
                 }
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
                 fill
-                quality={100}
+                sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
               />
               {asset?.upload_status !== "COMPLETED" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">
@@ -367,7 +331,7 @@ const VideoItem = observer(
             </div>
             <div className="p-2 bg-[#363636] rounded-b-md text-white">
               <h2 className="font-semibold truncate max-w-[80%] text-base">
-                {asset?.display_name || asset.filename}
+                {asset?.display_name ?? asset.filename}
               </h2>
               <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
                 <div>{formatDate(asset?.created_time)}</div>
