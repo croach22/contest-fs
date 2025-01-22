@@ -3,8 +3,9 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "../sidebar";
 import { Header } from "../header";
 import { useState } from "react";
+import { Album } from '@/types/album';
 
-const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
+const HomePageLayout = ({ children, folders }: { children: React.ReactNode, folders: Album[] }) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const pathname = usePathname();
 
@@ -18,6 +19,7 @@ const HomePageLayout = ({ children }: { children: React.ReactNode }) => {
     <div className={`flex h-screen bg-black`}>
       <div className={isHidden() ? "hidden" : ""}>
         <Sidebar
+          folders={folders}
           isSidebarOpen={isSidebarOpen}
           setIsSidebarOpen={setIsSidebarOpen}
           isHidden={isHidden}

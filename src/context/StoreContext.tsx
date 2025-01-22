@@ -1,6 +1,6 @@
 "use client"
 import React, { createContext, useContext, ReactNode } from 'react';
-import { RootStore,initializeStore } from '@/store';
+import { RootStore, initializeStore } from '@/store';
 
 interface StoreContextValue {
   store: RootStore;
