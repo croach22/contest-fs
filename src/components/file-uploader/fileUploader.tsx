@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
@@ -55,6 +55,7 @@ interface FileUploaderProps {
 }
 export default function FileUploader({ onUpload, folder }: Readonly<FileUploaderProps>) {
 
+  const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
   const organizationDetails = getLastActiveOrganizationDetails(
@@ -267,9 +268,12 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       asset,
     };
 
-    await addUpload(fileDetails);
-    onUpload(fileDetails.asset);
+    await addUpload(fileDetails, { onFinished: () => setUploadedAsset(asset) });
   };
+
+  useEffect(() => {
+    if (uploadedAsset) onUpload(uploadedAsset);
+  }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(

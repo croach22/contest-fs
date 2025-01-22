@@ -40,6 +40,18 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const containerRef = useRef<HTMLDivElement>(null);
   const [waveformWidth, setWaveformWidth] = useState(0);
 
+  // on 'Go Back' button click, show an alert to confirm
+  const alertBeforeClosing = () => {
+    let confirmed = true;
+    if (isProcessing) {
+      confirmed = window.confirm('Are you sure you want to go back? The video clip is still processing.');
+    }
+
+    if (confirmed) {
+      closeClipper();
+    }
+  };
+
   // Load FFmpeg
   const load = async () => {
     const ffmpeg = ffmpegRef.current;
@@ -191,8 +203,7 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
         <div className='flex gap-2'>
           <button
             className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
-            onClick={closeClipper}
-            disabled={isProcessing}
+            onClick={alertBeforeClosing}
           >
             Go Back
           </button>
