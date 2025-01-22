@@ -167,8 +167,6 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
             newUploader
           });
 
-          addUpload(newFileDetails);
-          
           setUploads((prev) => [...prev, newFileDetails]);
   
           try {

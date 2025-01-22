@@ -107,6 +107,11 @@ const VideoItem = observer(
 
       useEffect(() => {
           handlePolling();
+          return () => {
+            if (intervalRef.current) {
+              clearInterval(intervalRef.current);
+            }
+          }
       }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
