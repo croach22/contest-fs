@@ -35,11 +35,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
   const [loading, setLoading] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { uploads } = useUploadContext();
+  const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
   const { FoldersStore } = useStore();
   const { selectedFolder: folder, setSelectedFolder: setFolder } = FoldersStore;
 
-  const [hiddenUploads, setHiddenUploads] = useState<string[]>([]);
 
   useEffect(() => {
     setFolder(initialFolder);
@@ -226,7 +225,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
       // get completed uploads and mark them as hidden
       const completedUploads = uploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED);
       const hiddenUploads = completedUploads.map((upload) => upload.id);
-      setHiddenUploads(hiddenUploads);
+      setHiddenUploadIds(hiddenUploads);
       const updatedFolder = await foldersService.getFolderById(folder.id);
       if (updatedFolder) setFolder(updatedFolder);
     }, timeout);
@@ -264,7 +263,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     if (!folder) return [];
     const assets  = folder.photos || [];
     // Add slice because MobX observable array is not a real array
-    const uploadAssets = uploads.filter((upload) => upload.asset.album_id === folder.id && VISIBLE_FILE_STATUSES.includes(upload.status) && !hiddenUploads.includes(upload.id)).map((upload) => upload.asset);
+    const uploadAssets = uploads.filter((upload) => upload.asset.album_id === folder.id && VISIBLE_FILE_STATUSES.includes(upload.status) && !hiddenUploadIds.includes(upload.id)).map((upload) => upload.asset);
     const fullAssets = [...assets.slice(), ...uploadAssets];
     return fullAssets.sort((a, b) => {
       const timeA = Date.parse(a?.created_time);

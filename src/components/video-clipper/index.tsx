@@ -283,6 +283,8 @@ function VideoClipper({
           src="/default/waveform.png"
           alt="waveform"
           className="w-full h-16 absolute z-0 object-cover select-none pointer-events-none"
+          height={64}
+          width={1000}
         />
 
         {/* Blue highlight showing the trim region */}
