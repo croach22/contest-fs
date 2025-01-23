@@ -8,6 +8,10 @@ import "react-range-slider-input/dist/style.css";
 import { Icon } from '@iconify/react/dist/iconify.js';
 import ReactPlayer from 'react-player';
 
+import { parse, stringify } from 'hls-parser';
+import { MediaPlaylist, MasterPlaylist, Segment } from 'hls-parser/types';
+import Image from 'next/image';
+
 interface VideoClipperProps {
   fileUrl: string;
   videoRef?: React.MutableRefObject<ReactPlayer | null>;
@@ -15,13 +19,16 @@ interface VideoClipperProps {
   closeClipper: () => void;
 }
 
-function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Readonly<VideoClipperProps>) {
+function VideoClipper({
+  fileUrl,
+  videoRef,
+  playedSeconds = 0,
+  closeClipper,
+}: Readonly<VideoClipperProps>) {
   // FFmpeg instance, loaded state
-  const [loadedWaveform, setLoadedWaveform] = useState(false);
   const ffmpegRef = useRef(new FFmpeg());
 
   const messageRef = useRef<HTMLParagraphElement>(null);
-  const waveformRef = useRef<HTMLImageElement>(null);
 
   // Range slider states
   const [startTime, setStartTime] = useState(0);
@@ -44,7 +51,9 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
   const alertBeforeClosing = () => {
     let confirmed = true;
     if (isProcessing) {
-      confirmed = window.confirm('Are you sure you want to go back? The video clip is still processing.');
+      confirmed = window.confirm(
+        'Are you sure you want to go back? The video clip is still processing.'
+      );
     }
 
     if (confirmed) {
@@ -52,13 +61,14 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
     }
   };
 
-  // Load FFmpeg
+  // 1. Load FFmpeg
   const load = async () => {
     const ffmpeg = ffmpegRef.current;
 
-        ffmpeg.on('log', ({ message }: { message: string }) => {
-      if (!messageRef.current) return;
-      messageRef.current.innerHTML = message;
+    ffmpeg.on('log', ({ message }: { message: string }) => {
+      if (messageRef.current) {
+        messageRef.current.innerHTML = message;
+      }
     });
 
     await ffmpeg.load({
@@ -66,92 +76,151 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
       wasmURL: '/ffmpeg/ffmpeg-core.wasm',
     });
 
-    // Just fetch once to ensure it’s valid.
+    // Fetch the M3U8 once to ensure it’s valid (optional)
     await fetchFile(fileUrl);
   };
 
-  // Generate the waveform image
-  const generateWaveform = async () => {
-    const ffmpeg = ffmpegRef.current;
-    const video = await fetchFile(fileUrl);
+  // 3. The “fast approach” clip => segment-level copy
+  const trimAndDownloadVideo = async () => {
+    setIsProcessing(true);
 
-    // Write input video
-    await ffmpeg.writeFile('input.mp4', video);
-
-    // Generate the waveform
-    await ffmpeg.exec([
-      '-i', 'input.mp4',
-      '-filter_complex', 'showwavespic=s=640x120:colors=#94938F',
-      '-frames:v', '1',
-      'output.png',
-    ]);
-
-    // Read the result
-    const data = await ffmpeg.readFile('output.png');
-    const url = URL.createObjectURL(new Blob([data]));
-
-    if (waveformRef.current) {
-      waveformRef.current.setAttribute('src', url);
-      setLoadedWaveform(true);
+    try {
+      const ffmpeg = ffmpegRef.current;
+      const mediaPlaylist = await fetchAndParseM3U8(fileUrl);
+      const neededSegments = identifySegments(mediaPlaylist, startTime, endTime);
+      await fetchSegmentsIntoFFmpeg(ffmpeg, neededSegments, fileUrl);
+      await buildAndWriteM3U8(ffmpeg, neededSegments);
+      await copySegmentsToMP4(ffmpeg);
+      downloadMP4(ffmpeg);
+    } catch (error) {
+      console.error('Fast clip error:', error);
+      alert(`Error: ${error}`);
+    } finally {
+      setIsProcessing(false);
+      closeClipper();
     }
   };
 
-  // Trim + download
-  const trimAndDownloadVideo = async () => {
-    setIsProcessing(true);
-    const ffmpeg = ffmpegRef.current;
-    const video = await fetchFile(fileUrl);
+  const fetchAndParseM3U8 = async (fileUrl: string): Promise<MediaPlaylist> => {
+    const resp = await fetch(fileUrl);
+    if (!resp.ok) throw new Error(`Failed to fetch M3U8: ${fileUrl}`);
+    const originalM3U8Text = await resp.text();
 
-    await ffmpeg.writeFile('input.mp4', video);
-    await ffmpeg.exec([
-      '-i', 'input.mp4',
-      '-ss', startTime.toString(),
-      '-to', endTime.toString(),
-      'output.mp4',
-    ]);
-
-    const data = await ffmpeg.readFile('output.mp4');
-    const url = URL.createObjectURL(new Blob([data]));
-
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'output.mp4';
-    a.click();
-
-    setIsProcessing(false);
-    closeClipper();
+    const parsedManifest = parse(originalM3U8Text);
+    if (parsedManifest.isMasterPlaylist && parsedManifest instanceof MasterPlaylist) {
+      throw new Error('Master playlist handling not implemented in this snippet.');
+    }
+    return parsedManifest as MediaPlaylist;
   };
 
-  // Load on mount; generate the waveform
+  const identifySegments = (mediaPlaylist: MediaPlaylist, startTime: number, endTime: number) => {
+    let cumulativeTime = 0;
+    let firstIndex = -1;
+    let lastIndex = -1;
+
+    for (let i = 0; i < mediaPlaylist.segments.length; i++) {
+      const seg = mediaPlaylist.segments[i];
+      const segStart = cumulativeTime;
+      const segEnd = segStart + seg.duration;
+
+      if (segEnd >= startTime && segStart < endTime) {
+        if (firstIndex === -1) firstIndex = i;
+        lastIndex = i;
+      }
+
+      cumulativeTime = segEnd;
+      if (cumulativeTime > endTime) break;
+    }
+    if (firstIndex === -1 || lastIndex === -1) {
+      throw new Error('No segments intersect the requested time range.');
+    }
+
+    return mediaPlaylist.segments.slice(firstIndex, lastIndex + 1);
+  };
+
+  const fetchSegmentsIntoFFmpeg = async (ffmpeg: FFmpeg, segments: Segment[], fileUrl: string) => {
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const segUrl = new URL(seg.uri, fileUrl).href;
+      const segResp = await fetch(segUrl);
+      if (!segResp.ok) throw new Error(`Failed to fetch segment: ${segUrl}`);
+      const segData = new Uint8Array(await segResp.arrayBuffer());
+
+      await ffmpeg.writeFile(`seg${i}.ts`, segData);
+    }
+  };
+
+  const buildAndWriteM3U8 = async (ffmpeg: FFmpeg, segments: Segment[]) => {
+    const maxSegDuration = Math.ceil(
+      Math.max(...segments.map(s => s.duration))
+    );
+
+    const clippedMediaPlaylist: MediaPlaylist = {
+      isMasterPlaylist: false,
+      targetDuration: maxSegDuration,
+      segments: segments.map((seg, i) => ({
+        ...seg,
+        uri: `seg${i}.ts`,
+      })),
+      endlist: true,
+      mediaSequenceBase: 0,
+      discontinuitySequenceBase: 0,
+      prefetchSegments: [],
+      renditionReports: [],
+      skip: 0,
+      independentSegments: true,
+      type: 'playlist',
+    };
+
+    const clippedM3U8Text = stringify(clippedMediaPlaylist);
+    await ffmpeg.writeFile('clipped.m3u8', new TextEncoder().encode(clippedM3U8Text));
+  };
+
+  const copySegmentsToMP4 = async (ffmpeg: FFmpeg) => {
+    await ffmpeg.exec([
+      '-i', 'clipped.m3u8',
+      '-c', 'copy',
+      'output.mp4'
+    ]);
+  };
+
+  const downloadMP4 = async (ffmpeg: FFmpeg) => {
+    const data = await ffmpeg.readFile('output.mp4');
+    const blob = new Blob([data], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+
+    const filename = fileUrl.split('/').pop()?.replace('.m3u8', '-clip.mp4') ?? 'clip.mp4';
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+  };
+
+  // -- Lifecycle / Setup --
   useEffect(() => {
-    load().then(() => generateWaveform());
+    load();
   }, [fileUrl]);
 
-  // If we have a videoRef, set slider max to the video duration
   useEffect(() => {
     if (videoRef?.current) {
       setSliderMax(videoRef.current.getDuration());
     }
   }, [videoRef]);
 
-  // Keep track of container width
   useEffect(() => {
     if (containerRef.current) {
       setWaveformWidth(containerRef.current.offsetWidth);
     }
   }, [containerRef.current]);
 
-  // If NOT dragging, sync cursorTime from external playedSeconds
   useEffect(() => {
+    // Sync cursorTime with external playedSeconds if not dragging
     if (!isDraggingCursor) {
-      
       setCursorTime(playedSeconds);
     }
   }, [playedSeconds, isDraggingCursor]);
 
-  /**
-   * Called when user presses mouse down on the white cursor line
-   */
+  // -- Draggable Cursor Logic --
   const handleCursorMouseDown = () => {
     setIsDraggingCursor(true);
 
@@ -159,48 +228,39 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
       if (!containerRef.current) return;
       const rect = containerRef.current.getBoundingClientRect();
 
-      // Calculate how far from the left the user’s pointer is
       let x = event.clientX - rect.left;
-      // Constrain to [0, width]
       if (x < 0) x = 0;
       if (x > rect.width) x = rect.width;
 
-      // Convert that x to a time
       const newTime = (x / rect.width) * sliderMax;
       setCursorTime(newTime);
 
-      // Also set the video’s playback time
       if (videoRef?.current) {
         videoRef.current.seekTo(newTime, 'seconds');
       }
     };
 
     const handleMouseUp = () => {
-      setTimeout(() => {
-        setIsDraggingCursor(false);
-      // Force update the cursor time
-      }, 500);
-      // remove selection
+      setTimeout(() => setIsDraggingCursor(false), 500);
       document.getSelection()?.removeAllRanges();
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
 
-    // Add listeners on the document
     document.addEventListener('mousemove', handleMouseMove);
     document.addEventListener('mouseup', handleMouseUp);
   };
 
   return (
     <>
-      {/* Top section: times & download button */}
+      {/* Top section */}
       <div className="flex justify-between items-center my-4">
-        <div className="flex justify-end mt-2 gap-2 items-center">
+        <div className="flex gap-2 items-center">
           <span className="text-white text-sm">
             {formatTimeSecond(startTime)} to {formatTimeSecond(endTime)}
           </span>
         </div>
-        <div className='flex gap-2'>
+        <div className="flex gap-2">
           <button
             className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
             onClick={alertBeforeClosing}
@@ -219,16 +279,13 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
       </div>
 
       {/* Waveform container */}
-      <div
-        ref={containerRef}
-        className="mt-4 relative h-16"
-      >
-        {/* Waveform image (white on black) */}
-        <img
+      <div ref={containerRef} className="mt-4 relative h-16">
+        <Image
           src="/default/waveform.png"
-          ref={waveformRef}
           alt="waveform"
           className="w-full h-16 absolute z-0 object-cover select-none pointer-events-none"
+          height={64}
+          width={1000}
         />
 
         {/* Blue highlight showing the trim region */}
@@ -259,20 +316,14 @@ function VideoClipper({ fileUrl, videoRef, playedSeconds = 0, closeClipper }: Re
           min={sliderMin}
           max={sliderMax}
           step={1}
-          onInput={([newStartTime, newEndTime]: [number, number]) => {
-            setStartTime(newStartTime);
-            setEndTime(newEndTime);
+          onInput={([newStart, newEnd]: [number, number]) => {
+            setStartTime(newStart);
+            setEndTime(newEnd);
           }}
         />
       </div>
-
-      {!loadedWaveform && (
-        <p ref={messageRef} className="text-center mt-2 text-xs text-[#9B9B9B]">
-          Fetching waveform...
-        </p>
-      )}
       <p className="text-center mt-2 text-sm text-[#9B9B9B]">
-        Drag the ends to trim clip length for export. You can also drag the white line to scrub the video.
+        Drag the ends to trim clip length for export.
       </p>
     </>
   );
