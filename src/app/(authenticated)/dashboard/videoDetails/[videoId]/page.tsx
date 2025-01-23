@@ -230,8 +230,13 @@ const VideoDetails = observer(() => {
                   <h1 className="text-2xl font-bold text-white">Transcript</h1>
                   <div className="flex items-center gap-4">
                     <button
-                      className="text-black px-4 py-2 rounded bg-white flex items-center gap-2"
+                      className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
+                        !videoDetailsData?.variants?.hls?.full?.video_url
+                          ? 'bg-gray-300 cursor-not-allowed opacity-70'
+                          : 'bg-white cursor-pointer'
+                      }`}
                       onClick={handleTrimClick}
+                      disabled={!videoDetailsData?.variants?.hls?.full?.video_url}
                     >
                       <Icon
                         icon="fluent-mdl2:trim"
@@ -282,9 +287,9 @@ const VideoDetails = observer(() => {
                     </DropdownMenu>
                   </div>
                 </div>
-              ) : (
+              ) : videoDetailsData?.variants?.hls?.full?.video_url && (
                 <VideoClipper
-                  fileUrl={videoDetailsData?.variants?.full.video_url}
+                  fileUrl={videoDetailsData?.variants?.hls.full.video_url}
                   videoRef={videoRef}
                   playedSeconds={playedSeconds}
                   closeClipper={() => setShowTrimOptions(false)}
