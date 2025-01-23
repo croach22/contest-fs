@@ -189,9 +189,10 @@ function VideoClipper({
     const blob = new Blob([data], { type: 'video/mp4' });
     const url = URL.createObjectURL(blob);
 
+    const filename = fileUrl.split('/').pop()?.replace('.m3u8', '-clip.mp4') ?? 'clip.mp4';
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'clip.mp4';
+    a.download = filename;
     a.click();
   };
 

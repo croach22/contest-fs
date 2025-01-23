@@ -282,7 +282,7 @@ const VideoDetails = observer(() => {
                     </DropdownMenu>
                   </div>
                 </div>
-              ) : (
+              ) : videoDetailsData?.variants?.hls?.full?.video_url && (
                 <VideoClipper
                   fileUrl={videoDetailsData?.variants?.hls.full.video_url}
                   videoRef={videoRef}
