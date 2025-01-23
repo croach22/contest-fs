@@ -8,7 +8,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Analytics } from '@vercel/analytics/react';
 
 import DndProviderComponent from "@/components/DndProvider";
-import { NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
+import { ENVIRONMENT, NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
 import UploadProvider from '@/context/upload.context';
 import AuthProvider from '@/context/auth.context';
 
@@ -58,8 +58,8 @@ export default function RootLayout({
             </AuthProvider>
           </StoreProvider>
           <Toaster />
-          <Analytics />
-        </body>
+          {ENVIRONMENT === 'PRODUCTION' && <Analytics />}
+          </body>
       </html>
     </ClerkProvider>
   );
