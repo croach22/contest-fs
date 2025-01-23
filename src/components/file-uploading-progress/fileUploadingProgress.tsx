@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { FileDetails } from "@/types/fileUploder";
+import { Icon } from '@iconify/react/dist/iconify.js';
 
 export type PropTypes = {
   allFiles: FileDetails[];
@@ -16,11 +17,17 @@ function FileUploadingProgress(props: PropTypes) {
   const [showDetails, setShowDetails] = useState<boolean>(true);
   const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(allFiles);
   const [currentFilter, setCurrentFilter] = useState<FileFilters>("All");
+  const [showProgressBar, setShowProgressBar] = useState<boolean>(true);
+
   useEffect(() => {
     if (currentFilter === "All") {
       setFilteredFiles([...allFiles]);
     }
   }, [allFiles, allFiles.length, currentFilter]);
+
+  useEffect(() => {
+    setShowProgressBar(true);
+  }, [allFiles.length]);
 
   const filterButtons = [
     {
@@ -233,6 +240,8 @@ function FileUploadingProgress(props: PropTypes) {
     if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#2a7253]";
     return "bg-[#2a2f72]";
   };
+  if (!showProgressBar) return null;
+
   return (
     <div className="fixed right-4 bottom-4 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]">
       {showDetails ? (
@@ -483,22 +492,13 @@ function FileUploadingProgress(props: PropTypes) {
                 onClick={toggleAccordion}
                 className="h-auto w-auto p-0 text-white"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  width="24"
-                  height="24"
-                  role="presentation"
-                  focusable="false"
-                >
-                  <path
-                    d="m5.25 14.75 6.5-6.25 6.5 6.25"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeMiterlimit="10"
-                    vectorEffect="non-scaling-stroke"
-                  ></path>
-                </svg>
+                <Icon icon="uiw:down" width="24" height="24" />
+              </button>
+              <button
+                className="h-auto test w-auto p-0 text-white"
+                onClick={() => setShowProgressBar(false)}
+              >
+                <Icon icon="uiw:close" width="24" height="24" />
               </button>
             </div>
           ) : null}
