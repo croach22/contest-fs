@@ -82,14 +82,29 @@ const CommonSearchResults = observer(() => {
                   <h2 className="font-semibold truncate max-w-[80%] text-base">
                     {item?.display_name ? item?.display_name : item.filename}
                   </h2>
-                  <div className="flex items-center flex-wrap gap-3 md:text-[12px] text-[10px] mt-1 text-[#9B9B9B]">
+                  <div className="flex items-center flex-wrap gap-1 md:text-[12px] text-[10px] mt-1 text-[#9B9B9B]">
                     <span>{formatDate(item?.created_time)}</span>
                     <span>•</span>
                     <span>{formatFileSize(item?.fileSizeBytes)}</span>
-                    {headerDataStore.clipVideoToggle === "clip" && (
+                    {headerDataStore.clipVideoToggle === "clip" ? (
                       <>
-                        <span className="mx-2 hidden md:block">•</span>
+                        <span className="hidden mx-1 md:block">•</span>
                         <ConfidenceTag confidence={item?.confidence} />
+                      </>
+                    ) : (
+                      <>
+                        <span className="hidden mx-1 md:block">•</span>
+                        <ConfidenceTag
+                          confidence={
+                            item?.clips?.length
+                              ? item.clips.reduce((highest: "low" | "medium" | "high", clip: any) => {
+                                  if (clip.confidence === "high") return "high";
+                                  if (clip.confidence === "medium" && highest !== "high") return "medium";
+                                  return highest;
+                                }, "low")
+                              : "low"
+                          }
+                        />
                       </>
                     )}
                   </div>
