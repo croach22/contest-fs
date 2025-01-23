@@ -191,7 +191,7 @@ function VideoClipper({
 
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'fast-clip.mp4';
+    a.download = 'clip.mp4';
     a.click();
   };
 
@@ -322,8 +322,7 @@ function VideoClipper({
         />
       </div>
       <p className="text-center mt-2 text-sm text-[#9B9B9B]">
-        Drag the ends to trim clip length for export. The final MP4 may be longer
-        if your times don’t align with segment boundaries. This is faster than re-encoding!
+        Drag the ends to trim clip length for export.
       </p>
     </>
   );
