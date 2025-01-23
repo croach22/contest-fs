@@ -13,6 +13,8 @@ interface IUploadContext {
   uploads: FileDetails[];
   setUploads: (uploads: FileDetails[] | ((uploads: FileDetails[]) => FileDetails[])) => void;
   addUpload: (upload: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }) => Promise<void>;
+  hiddenUploadIds: string[];
+  setHiddenUploadIds: (hiddenUploadIds: string[]) => void;
 }
 
 export const UploadContext = createContext<IUploadContext>(
@@ -31,6 +33,7 @@ export default function UploadProvider({
   );
 
   const [uploads, setUploads] = useState<FileDetails[]>([]);
+  const [hiddenUploadIds, setHiddenUploadIds] = useState<string[]>([]);
   const { user } = useUser();
 
   const handleCancelClik = async (fileDetails: FileDetails) => {
@@ -86,7 +89,7 @@ export default function UploadProvider({
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
       if (onFinished) onFinished();
     });
-    setUploads((previousFile) => [...previousFile, fileDetails]);
+    setUploads((previousFile) => [...previousFile.filter((file) => file.id === fileDetails.id), fileDetails]);
     await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id, fileDetails?.asset?.album_id);
   };
 
@@ -96,6 +99,8 @@ export default function UploadProvider({
         uploads,
         setUploads,
         addUpload,
+        hiddenUploadIds,
+        setHiddenUploadIds,
       }}
     >
     <>

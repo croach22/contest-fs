@@ -22,7 +22,7 @@ import { toast } from '@/hooks/use-toast';
 import FolderCreateModal from '@/components/action-modal/folder-create-modal';
 import assetsService from '@/services/assets.service';
 import { useUploadContext } from '@/context/upload.context';
-import { FILE_UPLOAD_STATUS } from '@/interfaces/common-enums';
+import { VISIBLE_FILE_STATUSES, FILE_UPLOAD_STATUS } from '@/interfaces/common-enums';
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/context/StoreContext';
 import Link from 'next/link';
@@ -35,9 +35,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
   const [loading, setLoading] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const { uploads } = useUploadContext();
+  const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
   const { FoldersStore } = useStore();
   const { selectedFolder: folder, setSelectedFolder: setFolder } = FoldersStore;
+
 
   useEffect(() => {
     setFolder(initialFolder);
@@ -52,6 +53,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
   });
 
   const handleSortChange = (order: "newest" | "oldest") => {
+    setLoading(true);
     setFolder(initialFolder)
     setLoading(false);
     setFolderFileSelectionState((prevState) => ({
@@ -220,22 +222,20 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     }
 
     refreshTimeoutRef.current = setTimeout(async () => {
-      setLoading(true);
+      // get completed uploads and mark them as hidden
+      const completedUploads = uploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED);
+      const hiddenUploads = completedUploads.map((upload) => upload.id);
+      setHiddenUploadIds(hiddenUploads);
       const updatedFolder = await foldersService.getFolderById(folder.id);
       if (updatedFolder) setFolder(updatedFolder);
-      setLoading(false);
     }, timeout);
   }
 
-  const onUpload = async (asset: Asset) => {
+  const onUpload = async () => {
+    setLoading(true);
     if (!folder) return;
-    // add asset to folder
-    const updatedPhotos = folder.photos ? [...folder.photos, asset] : [asset];
-    setFolder({
-      ...folder,
-      photos: updatedPhotos,
-    });
     await refreshAlbum();
+    setLoading(false);
   }
 
   const updateChildFolder = (childFolder: Album) => {
@@ -263,7 +263,9 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     if (!folder) return [];
     const assets  = folder.photos || [];
     // Add slice because MobX observable array is not a real array
-    return assets.slice().sort((a, b) => {
+    const uploadAssets = uploads.filter((upload) => upload.asset.album_id === folder.id && VISIBLE_FILE_STATUSES.includes(upload.status) && !hiddenUploadIds.includes(upload.id)).map((upload) => upload.asset);
+    const fullAssets = [...assets.slice(), ...uploadAssets];
+    return fullAssets.sort((a, b) => {
       const timeA = Date.parse(a?.created_time);
       const timeB = Date.parse(b?.created_time);
 
@@ -271,7 +273,8 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
         ? timeB - timeA
         : timeA - timeB;
     });
-  }, [folder, folderFileSelectionState.sortOrder]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [folder, folderFileSelectionState.sortOrder, uploads]);
 
   if (!folder) return null;
   return (
@@ -355,19 +358,6 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
-          {uploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS && upload.asset.album_id === folder.id).map((upload) => {
-            return (
-              <VideoItem
-                key={upload?.id}
-                asset={upload.asset}
-                setAsset={handleUpdateAsset}
-                selectedFileIds={folderFileSelectionState.selectedFileIds}
-                handleClick={() => {}}
-                handleDelete={() => {}}
-                selectedFolderIds={folderFileSelectionState.selectedFolderIds}
-              />
-            );
-          })}
           {sortedAssets.map((asset, index) => {
             if (asset === null) return;
             return (

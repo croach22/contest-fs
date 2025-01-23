@@ -66,6 +66,7 @@ const VideoItem = observer(
         }),
       });
 
+      
       const handleNavigate = () => {
         if (asset.upload_status !== "COMPLETED") return;
         router.push(`/dashboard/videoDetails/${asset.id}`);
@@ -107,6 +108,11 @@ const VideoItem = observer(
 
       useEffect(() => {
           handlePolling();
+          return () => {
+            if (intervalRef.current) {
+              clearInterval(intervalRef.current);
+            }
+          }
       }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
