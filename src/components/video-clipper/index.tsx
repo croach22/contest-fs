@@ -9,29 +9,26 @@ import { Icon } from '@iconify/react/dist/iconify.js';
 import ReactPlayer from 'react-player';
 
 import { parse, stringify } from 'hls-parser';
-import { MediaPlaylist, MasterPlaylist } from 'hls-parser/types';
+import { MediaPlaylist, MasterPlaylist, Segment } from 'hls-parser/types';
+import Image from 'next/image';
 
 interface VideoClipperProps {
-  waveformFileUrl: string;
-  fileUrl: string;          // The .m3u8 URL
+  fileUrl: string;
   videoRef?: React.MutableRefObject<ReactPlayer | null>;
   playedSeconds?: number;
   closeClipper: () => void;
 }
 
 function VideoClipper({
-  waveformFileUrl,
   fileUrl,
   videoRef,
   playedSeconds = 0,
   closeClipper,
 }: Readonly<VideoClipperProps>) {
   // FFmpeg instance, loaded state
-  const [loadedWaveform, setLoadedWaveform] = useState(false);
   const ffmpegRef = useRef(new FFmpeg());
 
   const messageRef = useRef<HTMLParagraphElement>(null);
-  const waveformRef = useRef<HTMLImageElement>(null);
 
   // Range slider states
   const [startTime, setStartTime] = useState(0);
@@ -83,134 +80,18 @@ function VideoClipper({
     await fetchFile(fileUrl);
   };
 
-  // 2. (Optional) Generate the waveform (commented out for brevity)
-  const generateWaveform = async () => {
-    const ffmpeg = ffmpegRef.current;
-    const video = await fetchFile(waveformFileUrl);
-
-    await ffmpeg.writeFile('input.mp4', video);
-    await ffmpeg.exec([
-      '-i', 'input.mp4',
-      '-filter_complex', 'showwavespic=s=640x120:colors=#94938F',
-      '-frames:v', '1',
-      'output.png',
-    ]);
-
-    const data = await ffmpeg.readFile('output.png');
-    const url = URL.createObjectURL(new Blob([data]));
-
-    if (waveformRef.current) {
-      waveformRef.current.setAttribute('src', url);
-      setLoadedWaveform(true);
-    }
-  };
-
   // 3. The “fast approach” clip => segment-level copy
   const trimAndDownloadVideo = async () => {
     setIsProcessing(true);
 
     try {
       const ffmpeg = ffmpegRef.current;
-
-      // -- Fetch and parse M3U8 --
-      const resp = await fetch(fileUrl);
-      if (!resp.ok) throw new Error(`Failed to fetch M3U8: ${fileUrl}`);
-      const originalM3U8Text = await resp.text();
-
-      const parsedManifest = parse(originalM3U8Text);
-      let mediaPlaylist: MediaPlaylist;
-      if (parsedManifest.isMasterPlaylist && parsedManifest instanceof MasterPlaylist) {
-        // For a master playlist, you'd pick a variant, fetch & parse again
-        throw new Error('Master playlist handling not implemented in this snippet.');
-      } else {
-        mediaPlaylist = parsedManifest as MediaPlaylist;
-      }
-
-      // -- Identify relevant segments by time range --
-      let cumTime = 0;
-      let firstIndex = -1;
-      let lastIndex = -1;
-
-      for (let i = 0; i < mediaPlaylist.segments.length; i++) {
-        const seg = mediaPlaylist.segments[i];
-        const segStart = cumTime;
-        const segEnd = segStart + seg.duration;
-
-        // If this segment intersects [startTime, endTime], we want it
-        if (segEnd >= startTime && segStart < endTime) {
-          if (firstIndex === -1) firstIndex = i;
-          lastIndex = i;
-        }
-
-        cumTime = segEnd;
-        if (cumTime > endTime) break;
-      }
-      if (firstIndex === -1 || lastIndex === -1) {
-        throw new Error('No segments intersect the requested time range.');
-      }
-
-      // Optional: Expand by one segment if you want to ensure keyframes
-      // if (firstIndex > 0) firstIndex--;
-      // if (lastIndex < mediaPlaylist.segments.length - 1) lastIndex++;
-
-      const neededSegments = mediaPlaylist.segments.slice(firstIndex, lastIndex + 1);
-
-      // -- Fetch those segments into FFmpeg FS --
-      for (let i = 0; i < neededSegments.length; i++) {
-        const seg = neededSegments[i];
-        const segUrl = new URL(seg.uri, fileUrl).href;
-        const segResp = await fetch(segUrl);
-        if (!segResp.ok) throw new Error(`Failed to fetch segment: ${segUrl}`);
-        const segData = new Uint8Array(await segResp.arrayBuffer());
-
-        await ffmpeg.writeFile(`seg${i}.ts`, segData);
-      }
-
-      // -- Build a minimal local M3U8 referencing these segments --
-      const maxSegDuration = Math.ceil(
-        Math.max(...neededSegments.map(s => s.duration))
-      );
-
-      const clippedMediaPlaylist: MediaPlaylist = {
-        isMasterPlaylist: false,
-        targetDuration: maxSegDuration,
-        segments: neededSegments.map((seg, i) => ({
-          ...seg,
-          uri: `seg${i}.ts`,
-        })),
-        endlist: true,
-        mediaSequenceBase: 0,
-        discontinuitySequenceBase: 0,
-        prefetchSegments: [],
-        renditionReports: [],
-        skip: 0,
-        independentSegments: true,
-        type: 'playlist',
-      };
-
-      const clippedM3U8Text = stringify(clippedMediaPlaylist);
-      await ffmpeg.writeFile('clipped.m3u8', new TextEncoder().encode(clippedM3U8Text));
-
-      // -- FAST copy the selected segments into an MP4 --
-      //    Note: No "-ss" or "-to", no re-encode. We do entire segments only.
-      //    This means the final clip may start slightly earlier and/or end later
-      //    than the user’s selected range if those times fall in the middle of a segment.
-      await ffmpeg.exec([
-        '-i', 'clipped.m3u8',
-        '-c', 'copy',
-        'output.mp4'
-      ]);
-
-      // -- Retrieve final MP4 --
-      const data = await ffmpeg.readFile('output.mp4');
-      const blob = new Blob([data], { type: 'video/mp4' });
-      const url = URL.createObjectURL(blob);
-
-      // -- Download or display --
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'fast-clip.mp4';
-      a.click();
+      const mediaPlaylist = await fetchAndParseM3U8(fileUrl);
+      const neededSegments = identifySegments(mediaPlaylist, startTime, endTime);
+      await fetchSegmentsIntoFFmpeg(ffmpeg, neededSegments, fileUrl);
+      await buildAndWriteM3U8(ffmpeg, neededSegments);
+      await copySegmentsToMP4(ffmpeg);
+      downloadMP4(ffmpeg);
     } catch (error) {
       console.error('Fast clip error:', error);
       alert(`Error: ${error}`);
@@ -220,11 +101,103 @@ function VideoClipper({
     }
   };
 
+  const fetchAndParseM3U8 = async (fileUrl: string): Promise<MediaPlaylist> => {
+    const resp = await fetch(fileUrl);
+    if (!resp.ok) throw new Error(`Failed to fetch M3U8: ${fileUrl}`);
+    const originalM3U8Text = await resp.text();
+
+    const parsedManifest = parse(originalM3U8Text);
+    if (parsedManifest.isMasterPlaylist && parsedManifest instanceof MasterPlaylist) {
+      throw new Error('Master playlist handling not implemented in this snippet.');
+    }
+    return parsedManifest as MediaPlaylist;
+  };
+
+  const identifySegments = (mediaPlaylist: MediaPlaylist, startTime: number, endTime: number) => {
+    let cumulativeTime = 0;
+    let firstIndex = -1;
+    let lastIndex = -1;
+
+    for (let i = 0; i < mediaPlaylist.segments.length; i++) {
+      const seg = mediaPlaylist.segments[i];
+      const segStart = cumulativeTime;
+      const segEnd = segStart + seg.duration;
+
+      if (segEnd >= startTime && segStart < endTime) {
+        if (firstIndex === -1) firstIndex = i;
+        lastIndex = i;
+      }
+
+      cumulativeTime = segEnd;
+      if (cumulativeTime > endTime) break;
+    }
+    if (firstIndex === -1 || lastIndex === -1) {
+      throw new Error('No segments intersect the requested time range.');
+    }
+
+    return mediaPlaylist.segments.slice(firstIndex, lastIndex + 1);
+  };
+
+  const fetchSegmentsIntoFFmpeg = async (ffmpeg: FFmpeg, segments: Segment[], fileUrl: string) => {
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      const segUrl = new URL(seg.uri, fileUrl).href;
+      const segResp = await fetch(segUrl);
+      if (!segResp.ok) throw new Error(`Failed to fetch segment: ${segUrl}`);
+      const segData = new Uint8Array(await segResp.arrayBuffer());
+
+      await ffmpeg.writeFile(`seg${i}.ts`, segData);
+    }
+  };
+
+  const buildAndWriteM3U8 = async (ffmpeg: FFmpeg, segments: Segment[]) => {
+    const maxSegDuration = Math.ceil(
+      Math.max(...segments.map(s => s.duration))
+    );
+
+    const clippedMediaPlaylist: MediaPlaylist = {
+      isMasterPlaylist: false,
+      targetDuration: maxSegDuration,
+      segments: segments.map((seg, i) => ({
+        ...seg,
+        uri: `seg${i}.ts`,
+      })),
+      endlist: true,
+      mediaSequenceBase: 0,
+      discontinuitySequenceBase: 0,
+      prefetchSegments: [],
+      renditionReports: [],
+      skip: 0,
+      independentSegments: true,
+      type: 'playlist',
+    };
+
+    const clippedM3U8Text = stringify(clippedMediaPlaylist);
+    await ffmpeg.writeFile('clipped.m3u8', new TextEncoder().encode(clippedM3U8Text));
+  };
+
+  const copySegmentsToMP4 = async (ffmpeg: FFmpeg) => {
+    await ffmpeg.exec([
+      '-i', 'clipped.m3u8',
+      '-c', 'copy',
+      'output.mp4'
+    ]);
+  };
+
+  const downloadMP4 = async (ffmpeg: FFmpeg) => {
+    const data = await ffmpeg.readFile('output.mp4');
+    const blob = new Blob([data], { type: 'video/mp4' });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'fast-clip.mp4';
+    a.click();
+  };
+
   // -- Lifecycle / Setup --
   useEffect(() => {
-    load().then(() => {
-      // (Optional) generateWaveform();
-    });
+    load();
   }, [fileUrl]);
 
   useEffect(() => {
@@ -306,9 +279,8 @@ function VideoClipper({
 
       {/* Waveform container */}
       <div ref={containerRef} className="mt-4 relative h-16">
-        <img
+        <Image
           src="/default/waveform.png"
-          ref={waveformRef}
           alt="waveform"
           className="w-full h-16 absolute z-0 object-cover select-none pointer-events-none"
         />
@@ -347,13 +319,6 @@ function VideoClipper({
           }}
         />
       </div>
-
-      {!loadedWaveform && (
-        <p ref={messageRef} className="text-center mt-2 text-xs text-[#9B9B9B]">
-          {/* any FFmpeg logs */}
-        </p>
-      )}
-
       <p className="text-center mt-2 text-sm text-[#9B9B9B]">
         Drag the ends to trim clip length for export. The final MP4 may be longer
         if your times don’t align with segment boundaries. This is faster than re-encoding!

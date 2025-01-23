@@ -284,8 +284,7 @@ const VideoDetails = observer(() => {
                 </div>
               ) : (
                 <VideoClipper
-                  fileUrl={videoDetailsData?.variants?.hls.video_url}
-                  waveformFileUrl={videoDetailsData?.variants?.p480.video_url}
+                  fileUrl={videoDetailsData?.variants?.hls.full.video_url}
                   videoRef={videoRef}
                   playedSeconds={playedSeconds}
                   closeClipper={() => setShowTrimOptions(false)}
