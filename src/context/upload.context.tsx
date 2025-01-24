@@ -89,7 +89,7 @@ export default function UploadProvider({
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
       if (onFinished) onFinished();
     });
-    setUploads((previousFile) => [...previousFile.filter((file) => file.id === fileDetails.id), fileDetails]);
+    setUploads((previousFiles) => [...previousFiles, fileDetails]);
     await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id, fileDetails?.asset?.album_id);
   };
 
