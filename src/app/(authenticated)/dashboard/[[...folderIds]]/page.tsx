@@ -1,5 +1,4 @@
 import foldersService from '@/services/folders.service';
-import { notFound } from 'next/navigation';
 import { DashboardClient } from './components/client';
 import { auth } from '@clerk/nextjs/server';
 import apiService from '@/services/api.service';
@@ -19,7 +18,7 @@ export default async function NewDashboardPage(
   if (!folderIds) {
     if (!orgId) return <NoAccess />
     const folders = await foldersService.getAlbums(orgId);
-    if (folders.length === 0) return notFound()
+    if (folders.length === 0) return <NoAccess />
     folderId = folders[0].id
   } else {
     folderId = Number(folderIds[folderIds.length - 1])
