@@ -28,7 +28,6 @@ export default async function NewDashboardPage(
 
   const folder = await foldersService.getFolderById(folderId)
 
-
   if (!folder) return <NoAccess />
 
   return (

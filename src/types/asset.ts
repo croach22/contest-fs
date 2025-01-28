@@ -13,6 +13,10 @@ export interface Asset {
     p480?: VideoVariantWithDuration;
     p720?: VideoVariantWithDuration;
     p1080?: VideoVariantWithDuration;
+    hls: {
+      full: VideoVariantWithDuration;
+      p720: VideoVariantWithDuration;
+    }
   };
   exif: any | null;
   capture_time: any | null;
