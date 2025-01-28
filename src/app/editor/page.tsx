@@ -75,7 +75,8 @@ const EditorPage: NextPage = () => {
 };
 
   return (
-    <div className="grid grid-cols-3 h-screen text-white bg-black p-2">
+    <div className="grid grid-rows-2 w-full h-screen bg-black text-white  p-2">
+    <div className="grid grid-cols-3">
       {/* Left panel: video library */}
       <div className="border-r border-gray-300 overflow-y-auto">
         <VideoLibrary
@@ -83,22 +84,16 @@ const EditorPage: NextPage = () => {
           suggestedClips={suggestedClips}
         />
       </div>
-
-      {/* Right area: top half = preview, bottom half = timeline */}
-      <div className="col-span-2 p-4">
-        <div className="grid grid-rows-2 w-full">
-          <div className='grid grid-cols-2 gap-4'>
-            <PreviewPlayer clips={clips} assets={MOCK_VIDEOS} />
-            <OutlinePanel messages={messages} sections={sections} onNewOutline={handleNewOutline} />
-          </div>
-
-          <Timeline
-            clips={clips}
-            setClips={setClips}
-            assets={MOCK_VIDEOS}
-          />
-        </div>
-      </div>
+      <PreviewPlayer clips={clips} assets={MOCK_VIDEOS} />
+      <OutlinePanel messages={messages} sections={sections} onNewOutline={handleNewOutline} />
+    </div>
+    <div>
+    <Timeline
+      clips={clips}
+      setClips={setClips}
+      assets={MOCK_VIDEOS}
+    />
+    </div>
   </div>
   );
 };
