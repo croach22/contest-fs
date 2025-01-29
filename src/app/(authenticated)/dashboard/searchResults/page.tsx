@@ -14,9 +14,18 @@ import AudioClipSearchResults from "@/components/AudioClipSearchResults";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import CommonSearchResults from "@/components/commonSearchResults";
 import { useRouter } from "next/navigation";
+import { useSession } from '@clerk/nextjs';
+import { getLastActiveOrganizationDetails } from '@/lib/utils';
 
 const SearchResults = observer(() => {
   const router = useRouter();
+  const { session } = useSession();
+
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships || [],
+    session?.lastActiveOrganizationId ?? "",
+  );
+  const userOrganizationId = OrganizationDetails?.id || "";
 
   useEffect(() => {
     if (headerDataStore.searchInput.trim() === "") {
@@ -25,7 +34,7 @@ const SearchResults = observer(() => {
   }, [router, headerDataStore.searchInput]);
 
   const handleSortChange = (sortOrder: string) => {
-    headerDataStore.setsortOrder(sortOrder);
+    headerDataStore.setSortOrder(sortOrder);
   };
 
   const handleToggleChange = (toggleValue: string) => {
@@ -90,7 +99,17 @@ const SearchResults = observer(() => {
       ) : (
         <CommonSearchResults />
       )}
-      <div id="scroll-anchor" style={{ height: "1px" }} />
+
+      {!headerDataStore.loading && headerDataStore.searchResults && headerDataStore.searchResults.pagination?.totalResults > headerDataStore.currentPage * 25 && (
+        <div className="flex justify-center mt-6">
+          <button
+            className="text-white bg-[#393939] rounded-md px-4 py-2"
+            onClick={() => headerDataStore.loadMore({ organizationId: userOrganizationId })}
+          >
+            Load more
+          </button>
+        </div>
+      )}
     </div>
   );
 });

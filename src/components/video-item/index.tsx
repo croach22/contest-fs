@@ -25,12 +25,12 @@ import {
 import { Button } from "../ui/button";
 import { useToast } from "@/hooks/use-toast";
 import SmallLoader from "../loader/smallLoader";
-import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 import { downloadVideoStore } from "@/store/DownloadingStore";
 import { observer } from "mobx-react-lite";
 import { getVideoDetails } from '@/app/api/services/photo';
 import FileRenameModal from '../action-modal/file-rename-modal';
+import { headerDataStore } from '@/store/HeaderDataStore';
 
 interface VideoItemProps {
   asset: Asset;
@@ -71,7 +71,7 @@ const VideoItem = observer(
         if (asset.upload_status !== "COMPLETED") return;
         router.push(`/dashboard/videoDetails/${asset.id}`);
         videoDetailsStore.setSelectedVideoData(asset);
-        videoDetailsHeaderDataStore.setExternalId(asset?.twelve_labs_id);
+        headerDataStore.setSearchInput("");        
       };
 
       // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
