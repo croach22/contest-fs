@@ -31,6 +31,7 @@ import { Asset } from '@/types/asset';
 import { useStore } from '@/context/StoreContext';
 import { useUploadContext } from '@/context/upload.context';
 import { Album } from '@/types/album';
+import { useToast } from '@/hooks/use-toast';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -58,6 +59,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
   const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
+  const { toast } = useToast();
   const organizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
     session?.lastActiveOrganizationId,
@@ -143,33 +145,46 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       NEXT_PUBLIC_DEVELOPER_KEY!,
       NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!
     );
-
+  
     try {
       await picker.loadGoogleApis();
       await picker.authenticate();
-
+  
       picker.createPicker(async (pickedFiles, accessToken) => {
         if (!pickedFiles || pickedFiles.length === 0) return;
   
         for (const googleDriveFileData of pickedFiles) {
-          const tempId = uuid();
+          // BEFORE creating the placeholder or downloading, check file size:
+          if (
+            googleDriveFileData.sizeBytes &&
+            googleDriveFileData.sizeBytes > 2 * 1024 * 1024 * 1024
+          ) {
+            toast({
+              variant: "destructive",
+              title: "Download Error",
+              description: `File ${googleDriveFileData.name} is too large to upload`,
+            });
+            continue; // Skip to next file
+          }
   
+          const tempId = uuid();
           const newUploader = new Uploader({
             file: new File([], googleDriveFileData.name ?? "unknown"),
           });
-          
+  
           const newFileDetails = createPlaceholderFileDetails({
             tempId,
             fileName: googleDriveFileData.name ?? "unknown",
             fileSizeBytes: googleDriveFileData.sizeBytes ?? 0,
             fileType: googleDriveFileData.mimeType ?? "file",
             fileSource: "Google Drive",
-            newUploader
+            newUploader,
           });
-
+  
           setUploads((prev) => [...prev, newFileDetails]);
   
           try {
+            // Download file from Google Drive
             const fileUrl = `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`;
             const downloadedFile = await downloadFileAsStream(
               fileUrl,
@@ -177,7 +192,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
               {
                 headers: {
                   Authorization: `Bearer ${accessToken}`,
-                }
+                },
               },
               (progress) => {
                 setUploads((prevFiles) =>
@@ -187,11 +202,19 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
                 );
               }
             );
-            
-            await uploadFile(downloadedFile);
-          } catch (error) {
-            console.error(`Error downloading or uploading file ${googleDriveFileData.name}:`, error);
   
+            await uploadFileAndTrackProgress(
+              downloadedFile,
+              "", 
+              FILE_UPLOAD_STATUS.SCHEDULED,
+              "",
+              newFileDetails
+            );
+          } catch (error) {
+            console.error(
+              `Error downloading or uploading file ${googleDriveFileData.name}:`,
+              error
+            );
             setUploads((prevFiles) =>
               prevFiles.map((f) =>
                 f.id === tempId
@@ -201,12 +224,12 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
             );
           }
         }
-      })
+      });
     } catch (error) {
       console.error("Error using Google Drive Picker:", error);
     }
   };
-
+  
   const extractThumbnail = (videoFile: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const videoElement = document.createElement("video");
@@ -242,6 +265,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
     thumbnail: string,
     status: FILE_UPLOAD_STATUS,
     errorMessage: string,
+    existingFileDetails?: FileDetails,
   ) => {
 
     const asset: Asset = createAsset({
@@ -266,7 +290,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       asset,
     };
 
-    await addUpload(fileDetails, { onFinished: () => setUploadedAsset(asset) });
+    await addUpload(fileDetails, { onFinished: () => setUploadedAsset(asset) }, existingFileDetails);
   };
 
   useEffect(() => {
@@ -375,8 +399,9 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
                 )
               );
             }
-          );     
-        await uploadFile(downloadedFile);
+          );
+
+        await uploadFileAndTrackProgress(downloadedFile, dropboxFileData.thumbnailLink, FILE_UPLOAD_STATUS.SCHEDULED, "", newFileDetails);
   
       } catch (error) {
         console.error(`Error downloading or uploading file ${dropboxFileData.name}:`, error);
