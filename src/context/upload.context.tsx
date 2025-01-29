@@ -12,7 +12,7 @@ import FileUploadingProgress from '@/components/file-uploading-progress/fileUplo
 interface IUploadContext {
   uploads: FileDetails[];
   setUploads: (uploads: FileDetails[] | ((uploads: FileDetails[]) => FileDetails[])) => void;
-  addUpload: (upload: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }) => Promise<void>;
+  addUpload: (upload: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }, existingUpload?: FileDetails) => Promise<void>;
   hiddenUploadIds: string[];
   setHiddenUploadIds: (hiddenUploadIds: string[]) => void;
 }
@@ -73,7 +73,7 @@ export default function UploadProvider({
     );
   }
 
-  const addUpload = async (fileDetails: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }) => { 
+  const addUpload = async (fileDetails: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }, existingUpload?: FileDetails) => { 
     const { onProgress, onError, onFinished } = callbacks ?? {};
     fileDetails.uploader.onProgress(({ percentage, timeLeft }) => {
       setUploads((prevFiles) => setUploadsOnProgress(prevFiles, fileDetails, percentage, timeLeft));
@@ -89,7 +89,7 @@ export default function UploadProvider({
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
       if (onFinished) onFinished();
     });
-    setUploads((previousFiles) => [...previousFiles, fileDetails]);
+    setUploads((previousFiles) => [...previousFiles.filter((file) => file.id !== existingUpload?.id), fileDetails]);
     await fileDetails.uploader.start(user?.id ?? "", organizationDetails?.id, fileDetails?.asset?.album_id);
   };
 
