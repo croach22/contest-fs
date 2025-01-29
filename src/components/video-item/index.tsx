@@ -49,7 +49,6 @@ const VideoItem = observer(
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
-      const downloadProgress = downloadVideoStore.getProgress(asset.id);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
@@ -138,51 +137,17 @@ const VideoItem = observer(
 
         try {
           const videoUrl = asset?.variants?.full?.video_url;
-          const response = await fetch(videoUrl);
-
-          if (!response.ok || !response.body) {
-            throw new Error("Failed to fetch the video");
-          }
-
-          const contentLength = response.headers.get("content-length");
-          if (!contentLength) {
-            throw new Error("Content-Length header is missing");
-          }
-
-          const totalSize = parseInt(contentLength, 10);
-          let loaded = 0;
-
-          const reader = response.body.getReader();
-          const chunks: Uint8Array[] = [];
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            if (value) {
-              chunks.push(value);
-              loaded += value.length;
-
-              // Update progress
-              const progress = Math.floor((loaded / totalSize) * 100);
-              downloadVideoStore.setProgress(asset.id, progress);
-            }
-          }
-
-          const blob = new Blob(chunks);
-          const url = window.URL.createObjectURL(blob);
-
           const link = document.createElement("a");
-          link.href = url;
-          link.download = `${asset.filename}.mp4`;
-          document.body.appendChild(link);
+
+          link.style.display = "none";
+          link.href = videoUrl;
+          link.download = asset.display_name ?? asset.filename;
           link.click();
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(link);
 
           toast({
             variant: "default",
-            title: "Download Completed",
-            description: "The video has been downloaded successfully.",
+            title: "Download Started",
+            description: "The video is being downloaded.",
           });
         } catch (error) {
           toast({
@@ -348,9 +313,7 @@ const VideoItem = observer(
                 <div className="flex items-center gap-2">
                   <SmallLoader />
                   <span>
-                    {downloadProgress !== null
-                      ? `Downloading... ${downloadProgress}%`
-                      : "Downloading..."}
+                      Downloading...
                   </span>
                 </div>
               </div>
