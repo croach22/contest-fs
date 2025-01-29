@@ -34,6 +34,7 @@ import { Album } from '@/types/album';
 import { useToast } from '@/hooks/use-toast';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
+const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
 const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60; // 2 Hours
 
@@ -157,7 +158,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
           // BEFORE creating the placeholder or downloading, check file size:
           if (
             googleDriveFileData.sizeBytes &&
-            googleDriveFileData.sizeBytes > 2 * 1024 * 1024 * 1024
+            googleDriveFileData.sizeBytes > MAX_FILE_SIZE_PROVIDER
           ) {
             toast({
               variant: "destructive",
@@ -363,6 +364,18 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
   
     for (const dropboxFileData of files) {
       const tempId = uuid();
+
+      if (
+        dropboxFileData.bytes &&
+        dropboxFileData.bytes > MAX_FILE_SIZE_PROVIDER
+      ) {
+        toast({
+          variant: "destructive",
+          title: "Download Error",
+          description: `File ${dropboxFileData.name} is too large to upload`,
+        });
+        continue; // Skip to next file
+      }
   
       const newUploader = new Uploader({
         file: new File([], dropboxFileData.name),
