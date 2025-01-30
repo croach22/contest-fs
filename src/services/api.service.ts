@@ -1,13 +1,4 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { redirect } from 'next/navigation';
-
-/** 
- * Utility: check if we're in the browser (client) or server (SSR).
- */
-function isBrowser() {
-  return typeof window !== 'undefined';
-}
-
 /**
  * List of statuses considered successful.
  */
@@ -117,17 +108,6 @@ export class ApiService {
     response: Response,
     endpoint: string
   ): Promise<ApiResponse<T>> {
-    if (response.status === 401) {
-      // Decide how to handle 401 in client vs. server
-      if (isBrowser()) {
-        window.location.href = '/sign-in';
-      } else {
-        redirect('/sign-in');
-      }
-      // Let the caller know we triggered a redirect
-      return { error: 'Unauthorized; redirecting to /sign-in...' };
-    }
-
     let responseData = { message: 'Server did not respond' };
     try {
       responseData = await response.json();

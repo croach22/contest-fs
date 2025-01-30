@@ -137,6 +137,7 @@ export const Sidebar: React.FC<SidebarProps> = observer(
                     organizationSwitcherTriggerIcon: "text-white",
                   },
                 }}
+                afterSelectOrganizationUrl={"/dashboard"}
               />
             </span>
           </div>

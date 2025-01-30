@@ -29,9 +29,7 @@ const VideoDetails = observer(() => {
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState<number | null>(
-    null,
-  );
+
   const searchParams = useSearchParams();
   const params = useParams();
   const startTimePoint = searchParams.get("startTime");
@@ -65,56 +63,19 @@ const VideoDetails = observer(() => {
   const downloadVideo = async (url: string) => {
     try {
       setIsDownloading(true);
-      const response = await fetch(url);
-
-      if (!response.ok || !response.body) {
-        throw new Error("Failed to fetch the video");
-      }
-
-      const contentLength = parseInt(response.headers.get("content-length") ?? "0", 10);
-      if (!contentLength) {
-        throw new Error("Content-Length header is missing");
-      }
-
-      const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
-      let loaded = 0;
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        if (value) {
-          chunks.push(value);
-          loaded += value.length;
-          const progress = Math.floor((loaded / contentLength) * 100);
-          setDownloadProgress(progress);
-        }
-      }
-
-      const blob = new Blob(chunks);
-      await downloadVideoBlob(blob, videoDetailsData.filename);
-    } catch (error) {
-      console.error("Error downloading the video:", error);
-    } finally {
-      setIsDownloading(false);
-      setDownloadProgress(null);
-    }
-  };
-
-  const downloadVideoBlob = async (blob: unknown, filename: string) => {
-    const url = window.URL.createObjectURL(blob as Blob);
-    try {
       const link = document.createElement("a");
       link.style.display = "none";
       link.href = url;
-      link.download = filename;
+      link.download = url.split("/").pop() ?? "video.mp4";
       document.body.appendChild(link);
       link.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
+
     } catch (error) {
       console.error("Error downloading the video:", error);
+    } finally {
+      setIsDownloading(false);
     }
   };
 
@@ -255,10 +216,7 @@ const VideoDetails = observer(() => {
                           disabled={isDownloading}
                         >
                           {isDownloading ? (
-                            <>
-                              <Icon icon="eos-icons:loading" className="animate-spin text-2xl" />
-                              <span>{downloadProgress}%</span>
-                            </>
+                            <Icon icon="eos-icons:loading" className="animate-spin text-2xl" />
                           ) : (
                             <>
                               <Icon
