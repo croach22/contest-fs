@@ -317,7 +317,9 @@ function FileUploadingProgress(props: PropTypes) {
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
-                            : "Uploading "}
+                            : FILE_UPLOAD_STATUS.SCHEDULED === fileDetails.status
+                              ? "Preparing to upload "
+                              : "Uploading "}
                       to
                       <span className="ml-1 underline">
                         {fileDetails?.albumDetails?.name ?? "My Content"}
@@ -356,7 +358,8 @@ function FileUploadingProgress(props: PropTypes) {
                 ![
                   FILE_UPLOAD_STATUS.FAILED,
                   FILE_UPLOAD_STATUS.CANCELLED,
-                  FILE_UPLOAD_STATUS.FETCHING
+                  FILE_UPLOAD_STATUS.FETCHING,
+                  FILE_UPLOAD_STATUS.SCHEDULED,
                 ].includes(fileDetails.status) ? (
                   <div className="flex gap-2 items-center">
                     <button

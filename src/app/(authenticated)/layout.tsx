@@ -3,7 +3,7 @@ import HomePageLayout from "@/components/homepage";
 import { auth } from '@clerk/nextjs/server';
 import apiService from '@/services/api.service';
 import foldersService from '@/services/folders.service';
-import { notFound } from 'next/navigation';
+import { Album } from '@/types/album';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -13,11 +13,12 @@ const Layout: React.FC<LayoutProps> = async ({ children }) => {
   const { getToken, orgId } = await auth()
   await apiService.setAuthToken(await getToken())
 
-  if (!orgId) return notFound();
+  let folders: Album[] = [];
+  if (orgId) {
+    folders = await foldersService.getAlbums(orgId);
+  } 
 
-  const folders = await foldersService.getAlbums(orgId);
-
-  return <HomePageLayout folders={folders ?? []}>
+  return <HomePageLayout folders={folders}>
     {children}
   </HomePageLayout>;
 };
