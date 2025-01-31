@@ -11,7 +11,6 @@ class HeaderDataStore {
   searchInput: string = "";
   sortOrder: string = "";
   currentPage = 1;
-  hasMore = true;
   pageSize = 50;
   nextPageToken: string | undefined;
 
@@ -49,7 +48,6 @@ class HeaderDataStore {
     const { organizationId, asset, reset = true } = params;
     if (this.searchInput.trim() === "") return;
     if (reset) {
-      this.currentPage = 1;
       this.nextPageToken = undefined;
     }
     
