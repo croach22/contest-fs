@@ -11,9 +11,9 @@ class HeaderDataStore {
   searchInput: string = "";
   sortOrder: string = "";
   currentPage = 1;
-  isLoading = false;
   hasMore = true;
-  pageSize = 2;
+  pageSize = 50;
+  nextPageToken: string | undefined;
 
   constructor() {
     makeAutoObservable(this);
@@ -47,10 +47,12 @@ class HeaderDataStore {
 
   fetchSearchResults = async (params: { organizationId: string, asset?: Asset, reset?: boolean }) => {
     const { organizationId, asset, reset = true } = params;
-    console.log(this.searchInput, asset?.twelve_labs_id);
-    
     if (this.searchInput.trim() === "") return;
-
+    if (reset) {
+      this.currentPage = 1;
+      this.nextPageToken = undefined;
+    }
+    
     const queryType = this.getQueryType();
     headerDataStore.setLoading(true);
     try {
@@ -58,25 +60,30 @@ class HeaderDataStore {
         this.searchInput,
         queryType,
         organizationId,
-        this.currentPage,
         this.pageSize,
         asset ? 'clip' : this.clipVideoToggle,
         this.sortOrder,
         (res) => {
+          headerDataStore.nextPageToken = res.pagination.nextPageToken;
           if (reset) {
             headerDataStore.setSearchResults(res);
           } else {
-            headerDataStore.setSearchResults({
+            const results = asset ? 
+              res.results :
+              res.results.filter((result: any) => !headerDataStore.searchResults.results.some((r: any) => r.externalId === result.externalId));
+            
+              headerDataStore.setSearchResults({
               pagination: res.pagination,
               results: [
                 ...headerDataStore.searchResults.results,
-                ...res.results.filter((result: any) => !headerDataStore.searchResults.results.find((r: any) => r.externalId === result.externalId)),
+                ...results,
               ],
             });
           }
         },
         () => {},
         asset ? asset.twelve_labs_id : undefined,
+        this.nextPageToken,
       );
     } catch (err) {
       console.error("Error fetching search results:", err);

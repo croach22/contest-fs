@@ -443,7 +443,7 @@ const VideoDetails = observer(() => {
                   </div>
                 ) : (
                   <>
-                    {headerDataStore.loading ? (
+                    {headerDataStore.loading && !headerDataStore.nextPageToken ? (
                       <div className="flex justify-center h-screen mt-6">
                         <Loader />
                       </div>
@@ -455,17 +455,7 @@ const VideoDetails = observer(() => {
                     ) : (
                       <div className='flex flex-col gap-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar'>
                       <ul className="space-y-4">
-                        {headerDataStore?.searchResults?.results
-                          ?.slice()
-                          .sort(
-                            (a: SearchResult, b: SearchResult) =>
-                              a.start - b.start,
-                          )
-                          .filter(
-                            (item: SearchResult) =>
-                              item?.fileId === videoDetailsData?.id,
-                          )
-                          .map((item: SearchResult, index: number) => {
+                        {headerDataStore?.searchResults?.results.map((item: SearchResult, index: number) => {
                             return (
                               <div
                                 className={`gap-2 cursor-pointer p-3 rounded-md ${
@@ -522,9 +512,14 @@ const VideoDetails = observer(() => {
                           })}
                       </ul>
                       {/* load more */}
+                      { headerDataStore.nextPageToken && (
                       <Button variant='secondary' className="bg-white text-black rounded-md py-2 hover:bg-white mx-2"
                         onClick={handleLoadMore}
-                      > Load more </Button>
+                        disabled={headerDataStore.loading}
+                      > 
+                        {headerDataStore.loading ? 'Loading...' : 'Load More'}
+                      </Button>
+                      )}
                       </div>
                     )}
                   </>

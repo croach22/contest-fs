@@ -6,7 +6,6 @@ export const getSearchResults = async (
   query: string,
   queryType: string,
   organizationId: string,
-  page: number,
   pageSize: number,
   searchparamsCV: string,
   filter: string,
@@ -14,13 +13,14 @@ export const getSearchResults = async (
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
   externalId?: string,
+  pageToken?: string,
 ) => {
   const url = encodeParameters(`${API_PATHS.SEARCH}/${searchparamsCV}`, {
     q: query,
     queryType: queryType,
     organizationId: organizationId,
-    page: String(page),
     pageSize: String(pageSize),
+    pageToken: pageToken ?? "",
     filter: filter,
     ...(externalId ? { externalId: externalId } : {}),
   });

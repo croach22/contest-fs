@@ -16,6 +16,8 @@ import CommonSearchResults from "@/components/commonSearchResults";
 import { useRouter } from "next/navigation";
 import { useSession } from '@clerk/nextjs';
 import { getLastActiveOrganizationDetails } from '@/lib/utils';
+import Loader from '@/components/loader';
+import { Button } from '@/components/ui/button';
 
 const SearchResults = observer(() => {
   const router = useRouter();
@@ -93,21 +95,26 @@ const SearchResults = observer(() => {
         </div>
       </div>
 
-      {headerDataStore.audioVisualToggle === "Audio" &&
+      {headerDataStore.loading && !headerDataStore.nextPageToken ? (
+        <div className="flex justify-center h-screen mt-6">
+          <Loader />
+        </div>
+        ) : headerDataStore.audioVisualToggle === "Audio" &&
       headerDataStore.clipVideoToggle === "clip" ? (
         <AudioClipSearchResults />
       ) : (
         <CommonSearchResults />
       )}
 
-      {!headerDataStore.loading && headerDataStore.searchResults && headerDataStore.searchResults.pagination?.totalResults > headerDataStore.currentPage * 25 && (
+      {headerDataStore.searchResults && headerDataStore.nextPageToken && (
         <div className="flex justify-center mt-6">
-          <button
+          <Button
             className="text-white bg-[#393939] rounded-md px-4 py-2"
             onClick={() => headerDataStore.loadMore({ organizationId: userOrganizationId })}
+            disabled={headerDataStore.loading}
           >
-            Load more
-          </button>
+            {headerDataStore.loading ? "Loading..." : "Load more"}
+          </Button>
         </div>
       )}
     </div>

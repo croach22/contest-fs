@@ -31,6 +31,8 @@ interface DashboardClientProps {
   folder: Album;
 }
 
+type SortOrder = 'newest' | 'oldest' | 'a-z' | 'z-a';
+
 export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folder: initialFolder }) => {
   const [loading, setLoading] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -49,10 +51,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     selectedFolderIds: [] as number[],
     lastSelectedFileIndex: null as number | null,
     lastSelectedFolderIndex: null as number | null,
-    sortOrder: "newest" as "newest" | "oldest",
+    sortOrder: "newest" as SortOrder,
   });
 
-  const handleSortChange = (order: "newest" | "oldest") => {
+  const handleSortChange = (order: SortOrder) => {
     setLoading(true);
     setFolder(initialFolder)
     setLoading(false);
@@ -266,6 +268,11 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     const uploadAssets = uploads.filter((upload) => upload.asset.album_id === folder.id && VISIBLE_FILE_STATUSES.includes(upload.status) && !hiddenUploadIds.includes(upload.id)).map((upload) => upload.asset);
     const fullAssets = [...assets.slice(), ...uploadAssets];
     return fullAssets.sort((a, b) => {
+      if (folderFileSelectionState.sortOrder === "a-z") {
+        return (a.display_name ?? a.filename).localeCompare((b.display_name ?? b.filename));
+      } else if (folderFileSelectionState.sortOrder === "z-a") {
+        return (b.display_name ?? b.filename).localeCompare((a.display_name ?? a.filename));
+      }
       const timeA = Date.parse(a?.created_time);
       const timeB = Date.parse(b?.created_time);
 
@@ -319,6 +326,18 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
                 checked={folderFileSelectionState.sortOrder === "oldest"}
               >
                 Oldest to Newest
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("a-z")}
+                checked={folderFileSelectionState.sortOrder === "a-z"}
+              >
+                A-Z
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("z-a")}
+                checked={folderFileSelectionState.sortOrder === "z-a"}
+              >
+                Z-A
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
