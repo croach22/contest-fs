@@ -26,6 +26,7 @@ import { VISIBLE_FILE_STATUSES, FILE_UPLOAD_STATUS } from '@/interfaces/common-e
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/context/StoreContext';
 import Link from 'next/link';
+import { SortOrder } from '@/enums/sort-order';
 
 interface DashboardClientProps {
   folder: Album;
@@ -49,10 +50,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     selectedFolderIds: [] as number[],
     lastSelectedFileIndex: null as number | null,
     lastSelectedFolderIndex: null as number | null,
-    sortOrder: "newest" as "newest" | "oldest",
+    sortOrder: "new" as SortOrder,
   });
 
-  const handleSortChange = (order: "newest" | "oldest") => {
+  const handleSortChange = (order: SortOrder) => {
     setLoading(true);
     setFolder(initialFolder)
     setLoading(false);
@@ -266,10 +267,15 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     const uploadAssets = uploads.filter((upload) => upload.asset.album_id === folder.id && VISIBLE_FILE_STATUSES.includes(upload.status) && !hiddenUploadIds.includes(upload.id)).map((upload) => upload.asset);
     const fullAssets = [...assets.slice(), ...uploadAssets];
     return fullAssets.sort((a, b) => {
+      if (folderFileSelectionState.sortOrder === "a-z") {
+        return (a.display_name ?? a.filename).localeCompare((b.display_name ?? b.filename));
+      } else if (folderFileSelectionState.sortOrder === "z-a") {
+        return (b.display_name ?? b.filename).localeCompare((a.display_name ?? a.filename));
+      }
       const timeA = Date.parse(a?.created_time);
       const timeB = Date.parse(b?.created_time);
 
-      return folderFileSelectionState.sortOrder === "newest"
+      return folderFileSelectionState.sortOrder === "new"
         ? timeB - timeA
         : timeA - timeB;
     });
@@ -309,16 +315,28 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
               <DropdownMenuLabel>Sort By</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
-                onClick={() => handleSortChange("newest")}
-                checked={folderFileSelectionState.sortOrder === "newest"}
+                onClick={() => handleSortChange("new")}
+                checked={folderFileSelectionState.sortOrder === "new"}
               >
                 Newest to Oldest
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
-                onClick={() => handleSortChange("oldest")}
-                checked={folderFileSelectionState.sortOrder === "oldest"}
+                onClick={() => handleSortChange("old")}
+                checked={folderFileSelectionState.sortOrder === "old"}
               >
                 Oldest to Newest
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("a-z")}
+                checked={folderFileSelectionState.sortOrder === "a-z"}
+              >
+                A-Z
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("z-a")}
+                checked={folderFileSelectionState.sortOrder === "z-a"}
+              >
+                Z-A
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>

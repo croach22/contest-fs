@@ -10,8 +10,7 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
-import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
-import { formatDate, formatTime, formatTimeSecond } from "@/lib/utils";
+import { formatDate, formatTime, formatTimeSecond, getLastActiveOrganizationDetails } from "@/lib/utils";
 import placeholderClip from "@/app/assets/images/PlaceHolder-image.svg";
 import ConfidenceTag from "@/components/confidence-tag";
 import { SearchResult } from "@/interfaces/clip";
@@ -22,6 +21,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import VideoClipper from '@/components/video-clipper';
+import { Button } from '@/components/ui/button';
+import { useSession } from '@clerk/nextjs';
 
 const VideoDetails = observer(() => {
   const router = useRouter();
@@ -36,6 +37,14 @@ const VideoDetails = observer(() => {
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<ReactPlayer | null>(null);
   const [isReady, setIsReady] = React.useState(false);
+  const { session } = useSession();
+
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships || [],
+    session?.lastActiveOrganizationId ?? "",
+  );
+  const userOrganizationId = OrganizationDetails?.id || "";
+
 
   const handleTrimClick = () => {
     setShowTrimOptions(true);
@@ -46,12 +55,6 @@ const VideoDetails = observer(() => {
     headerDataStore.setSearchResults([]);
   }, []);
 
-  useEffect(() => {
-    videoDetailsHeaderDataStore.setExternalId(
-      videoDetailsStore.videoDetails.twelve_labs_id,
-    );
-  }, [videoDetailsStore.videoDetails]);
-
   const videoDetailsData = videoDetailsStore.videoDetails;
   const [hasWindow, setHasWindow] = useState(false);
   useEffect(() => {
@@ -61,6 +64,7 @@ const VideoDetails = observer(() => {
   }, []);
 
   const downloadVideo = async (url: string) => {
+    if (!videoDetailsData) return;
     try {
       setIsDownloading(true);
       const link = document.createElement("a");
@@ -83,6 +87,10 @@ const VideoDetails = observer(() => {
     if (videoRef.current) {
       videoRef.current.seekTo(seconds, "seconds");
     }
+  };
+
+  const handleLoadMore = () => {
+    headerDataStore.loadMore({ organizationId: userOrganizationId, asset: videoDetailsStore.videoDetails });
   };
 
   /**
@@ -114,7 +122,7 @@ const VideoDetails = observer(() => {
 
   return (
     <div className="container mx-auto">
-      {videoDetailsStore.loading ? (
+      {videoDetailsStore.loading || !videoDetailsData ? (
         <div className="flex justify-center items-center h-screen">
           <Loader />
         </div>
@@ -136,7 +144,7 @@ const VideoDetails = observer(() => {
                 { hasWindow && (
                   <ReactPlayer
                     ref={videoRef}
-                    url={videoDetailsData?.variants?.p1080.video_url}
+                    url={videoDetailsData?.variants?.p1080?.video_url ?? ''}
                     controls={true}
                     onProgress={(progress) =>
                       setPlayedSeconds(progress.playedSeconds)
@@ -231,13 +239,13 @@ const VideoDetails = observer(() => {
                       <DropdownMenuContent className="w-48 bg-white border border-gray-200">
                         <DropdownMenuItem 
                           className="text-black data-[highlighted]:bg-gray-200 cursor-pointer border-b border-black" 
-                          onClick={() => downloadVideo(videoDetailsData?.variants?.full.video_url)}
+                          onClick={() => videoDetailsData?.variants?.full && downloadVideo(videoDetailsData?.variants?.full.video_url)}
                         >
                           Resolution - Full Size
                         </DropdownMenuItem>
                         <DropdownMenuItem 
                           className="text-black data-[highlighted]:bg-gray-200 cursor-pointer" 
-                          onClick={() => downloadVideo(videoDetailsData?.variants?.p1080.video_url)}
+                          onClick={() => videoDetailsData?.variants?.p1080 && downloadVideo(videoDetailsData?.variants?.p1080.video_url)}
                         >
                           Resolution - 1080p
                         </DropdownMenuItem>
@@ -259,7 +267,7 @@ const VideoDetails = observer(() => {
                   ref={transcriptRef}
                 >
                   <p className="text-base font-light text-[#4B4B4B]">
-                    {videoDetailsData?.transcription?.words.length > 300 ? (
+                    {videoDetailsData && videoDetailsData.transcription?.words.length > 300 ? (
                       videoDetailsData.transcription.words
                         .filter(
                           (word: Words) =>
@@ -393,7 +401,7 @@ const VideoDetails = observer(() => {
                   </div>
                 ) : (
                   <>
-                    {headerDataStore.loading ? (
+                    {headerDataStore.loading && !headerDataStore.nextPageToken ? (
                       <div className="flex justify-center h-screen mt-6">
                         <Loader />
                       </div>
@@ -403,18 +411,9 @@ const VideoDetails = observer(() => {
                         No data available.
                       </div>
                     ) : (
-                      <ul className="space-y-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
-                        {headerDataStore?.searchResults?.results
-                          ?.slice()
-                          .sort(
-                            (a: SearchResult, b: SearchResult) =>
-                              a.start - b.start,
-                          )
-                          .filter(
-                            (item: SearchResult) =>
-                              item?.fileId === videoDetailsData?.id,
-                          )
-                          .map((item: SearchResult, index: number) => {
+                      <div className='flex flex-col gap-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar'>
+                      <ul className="space-y-4">
+                        {headerDataStore?.searchResults?.results.map((item: SearchResult, index: number) => {
                             return (
                               <div
                                 className={`gap-2 cursor-pointer p-3 rounded-md ${
@@ -470,6 +469,16 @@ const VideoDetails = observer(() => {
                             );
                           })}
                       </ul>
+                      {/* load more */}
+                      { headerDataStore.nextPageToken && (
+                      <Button variant='secondary' className="bg-white text-black rounded-md py-2 hover:bg-white mx-2"
+                        onClick={handleLoadMore}
+                        disabled={headerDataStore.loading}
+                      > 
+                        {headerDataStore.loading ? 'Loading...' : 'Load More'}
+                      </Button>
+                      )}
+                      </div>
                     )}
                   </>
                 )

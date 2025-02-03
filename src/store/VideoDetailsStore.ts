@@ -1,12 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getVideoDetails } from "@/app/api/services/photo";
+import { Asset } from '@/types/asset';
 import { makeAutoObservable } from "mobx";
 
 class VideoDetailsStore {
-  selectedVideoData: any = {};
+  selectedVideoData: Asset | undefined;
   loading = false;
   error: string | null = null;
-  videoDetails: any = {};
+  videoDetails: Asset | undefined;
 
   constructor() {
     makeAutoObservable(this);

@@ -14,9 +14,21 @@ import AudioClipSearchResults from "@/components/AudioClipSearchResults";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import CommonSearchResults from "@/components/commonSearchResults";
 import { useRouter } from "next/navigation";
+import { useSession } from '@clerk/nextjs';
+import { getLastActiveOrganizationDetails } from '@/lib/utils';
+import Loader from '@/components/loader';
+import { Button } from '@/components/ui/button';
+import { SortOrder } from '@/enums/sort-order';
 
 const SearchResults = observer(() => {
   const router = useRouter();
+  const { session } = useSession();
+
+  const OrganizationDetails = getLastActiveOrganizationDetails(
+    session?.user.organizationMemberships || [],
+    session?.lastActiveOrganizationId ?? "",
+  );
+  const userOrganizationId = OrganizationDetails?.id || "";
 
   useEffect(() => {
     if (headerDataStore.searchInput.trim() === "") {
@@ -24,8 +36,8 @@ const SearchResults = observer(() => {
     }
   }, [router, headerDataStore.searchInput]);
 
-  const handleSortChange = (sortOrder: string) => {
-    headerDataStore.setsortOrder(sortOrder);
+  const handleSortChange = (sortOrder: SortOrder | undefined) => {
+    headerDataStore.setSortOrder(sortOrder);
   };
 
   const handleToggleChange = (toggleValue: string) => {
@@ -57,9 +69,9 @@ const SearchResults = observer(() => {
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 className={`pl-4 ${
-                  headerDataStore.sortOrder === "" ? "font-extrabold" : ""
+                  headerDataStore.sortOrder === undefined ? "font-extrabold" : ""
                 }`}
-                onClick={() => handleSortChange("")}
+                onClick={() => handleSortChange(undefined)}
               >
                 Most Relevant
               </DropdownMenuCheckboxItem>
@@ -79,18 +91,49 @@ const SearchResults = observer(() => {
               >
                 Oldest to Newest
               </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "a-z" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("a-z")}
+              >
+                A-Z
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "z-a" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("z-a")}
+              >
+                Z-A
+              </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>
 
-      {headerDataStore.audioVisualToggle === "Audio" &&
+      {headerDataStore.loading && !headerDataStore.nextPageToken ? (
+        <div className="flex justify-center h-screen mt-6">
+          <Loader />
+        </div>
+        ) : headerDataStore.audioVisualToggle === "Audio" &&
       headerDataStore.clipVideoToggle === "clip" ? (
         <AudioClipSearchResults />
       ) : (
         <CommonSearchResults />
       )}
-      <div id="scroll-anchor" style={{ height: "1px" }} />
+
+      {headerDataStore.searchResults && headerDataStore.nextPageToken && (
+        <div className="flex justify-center mt-6">
+          <Button
+            className="text-white bg-[#393939] rounded-md px-4 py-2"
+            onClick={() => headerDataStore.loadMore({ organizationId: userOrganizationId })}
+            disabled={headerDataStore.loading}
+          >
+            {headerDataStore.loading ? "Loading..." : "Load more"}
+          </Button>
+        </div>
+      )}
     </div>
   );
 });
