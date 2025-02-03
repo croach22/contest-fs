@@ -18,6 +18,7 @@ import { useSession } from '@clerk/nextjs';
 import { getLastActiveOrganizationDetails } from '@/lib/utils';
 import Loader from '@/components/loader';
 import { Button } from '@/components/ui/button';
+import { SortOrder } from '@/enums/sort-order';
 
 const SearchResults = observer(() => {
   const router = useRouter();
@@ -35,7 +36,7 @@ const SearchResults = observer(() => {
     }
   }, [router, headerDataStore.searchInput]);
 
-  const handleSortChange = (sortOrder: string) => {
+  const handleSortChange = (sortOrder: SortOrder | undefined) => {
     headerDataStore.setSortOrder(sortOrder);
   };
 
@@ -68,9 +69,9 @@ const SearchResults = observer(() => {
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 className={`pl-4 ${
-                  headerDataStore.sortOrder === "" ? "font-extrabold" : ""
+                  headerDataStore.sortOrder === undefined ? "font-extrabold" : ""
                 }`}
-                onClick={() => handleSortChange("")}
+                onClick={() => handleSortChange(undefined)}
               >
                 Most Relevant
               </DropdownMenuCheckboxItem>
@@ -89,6 +90,22 @@ const SearchResults = observer(() => {
                 onClick={() => handleSortChange("old")}
               >
                 Oldest to Newest
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "a-z" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("a-z")}
+              >
+                A-Z
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                className={`pl-4 ${
+                  headerDataStore.sortOrder === "z-a" ? "font-extrabold" : ""
+                }`}
+                onClick={() => handleSortChange("z-a")}
+              >
+                Z-A
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>

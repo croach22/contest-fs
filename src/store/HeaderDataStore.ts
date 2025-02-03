@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getSearchResults } from '@/app/api/services/search';
+import { SortOrder } from '@/enums/sort-order';
 import { Asset } from '@/types/asset';
 import { makeAutoObservable } from "mobx";
 
@@ -9,7 +10,7 @@ class HeaderDataStore {
   searchResults: any = [];
   loading: boolean = false;
   searchInput: string = "";
-  sortOrder: string = "";
+  sortOrder: SortOrder | undefined = undefined;
   currentPage = 1;
   pageSize = 50;
   nextPageToken: string | undefined;
@@ -33,7 +34,7 @@ class HeaderDataStore {
   setSearchInput = (searchData: string) => {
     this.searchInput = searchData;
   };
-  setSortOrder = (sortData: string) => {
+  setSortOrder = (sortData?: SortOrder) => {
     this.sortOrder = sortData;
   };
   setCurrentPage = (page: number) => {

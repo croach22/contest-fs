@@ -26,12 +26,11 @@ import { VISIBLE_FILE_STATUSES, FILE_UPLOAD_STATUS } from '@/interfaces/common-e
 import { observer } from 'mobx-react-lite';
 import { useStore } from '@/context/StoreContext';
 import Link from 'next/link';
+import { SortOrder } from '@/enums/sort-order';
 
 interface DashboardClientProps {
   folder: Album;
 }
-
-type SortOrder = 'newest' | 'oldest' | 'a-z' | 'z-a';
 
 export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folder: initialFolder }) => {
   const [loading, setLoading] = useState(false);
@@ -51,7 +50,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
     selectedFolderIds: [] as number[],
     lastSelectedFileIndex: null as number | null,
     lastSelectedFolderIndex: null as number | null,
-    sortOrder: "newest" as SortOrder,
+    sortOrder: "new" as SortOrder,
   });
 
   const handleSortChange = (order: SortOrder) => {
@@ -276,7 +275,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
       const timeA = Date.parse(a?.created_time);
       const timeB = Date.parse(b?.created_time);
 
-      return folderFileSelectionState.sortOrder === "newest"
+      return folderFileSelectionState.sortOrder === "new"
         ? timeB - timeA
         : timeA - timeB;
     });
@@ -316,14 +315,14 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
               <DropdownMenuLabel>Sort By</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
-                onClick={() => handleSortChange("newest")}
-                checked={folderFileSelectionState.sortOrder === "newest"}
+                onClick={() => handleSortChange("new")}
+                checked={folderFileSelectionState.sortOrder === "new"}
               >
                 Newest to Oldest
               </DropdownMenuCheckboxItem>
               <DropdownMenuCheckboxItem
-                onClick={() => handleSortChange("oldest")}
-                checked={folderFileSelectionState.sortOrder === "oldest"}
+                onClick={() => handleSortChange("old")}
+                checked={folderFileSelectionState.sortOrder === "old"}
               >
                 Oldest to Newest
               </DropdownMenuCheckboxItem>
