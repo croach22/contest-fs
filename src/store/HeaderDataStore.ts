@@ -61,7 +61,6 @@ class HeaderDataStore {
         organizationId,
         this.pageSize,
         asset ? 'clip' : this.clipVideoToggle,
-        this.sortOrder,
         (res) => {
           headerDataStore.nextPageToken = res.pagination.nextPageToken;
           if (reset) {
@@ -83,6 +82,7 @@ class HeaderDataStore {
         () => {},
         asset ? asset.twelve_labs_id : undefined,
         this.nextPageToken,
+        this.sortOrder,
       );
     } catch (err) {
       console.error("Error fetching search results:", err);

@@ -8,12 +8,12 @@ export const getSearchResults = async (
   organizationId: string,
   pageSize: number,
   searchparamsCV: string,
-  filter: string,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
   externalId?: string,
   pageToken?: string,
+  filter?: string,
 ) => {
   const url = encodeParameters(`${API_PATHS.SEARCH}/${searchparamsCV}`, {
     q: query,
@@ -21,7 +21,7 @@ export const getSearchResults = async (
     organizationId: organizationId,
     pageSize: String(pageSize),
     pageToken: pageToken ?? "",
-    filter: filter,
+    filter: filter ?? "",
     ...(externalId ? { externalId: externalId } : {}),
   });
 
