@@ -1,4 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
+import { ChatMessage } from "./chat.service";
+
 /**
  * List of statuses considered successful.
  */
@@ -32,6 +35,10 @@ export class ApiService {
    */
   public async setAuthToken(token: string | null) {
     this.authToken = token;
+  }
+
+  public async getAuthToken() {
+    return this.authToken;
   }
 
   /**
@@ -164,6 +171,83 @@ export class ApiService {
     parameters?: Record<string, any> | null
   ): Promise<ApiResponse<T>> {
     return this.callApi<T>('DELETE', endpoint, { parameters });
+  }
+
+  /**
+   * Core method to unify streaming API calls with Server-Sent Events.
+   */
+  public async streamApi(
+    method: string,
+    endpoint: string,
+    onMessage: (content: string) => void,
+    onError: (error: string) => void,
+    onComplete: () => void,
+    options?: {
+      body?: any;
+      parameters?: Record<string, any> | null;
+    }
+  ): Promise<void> {
+    const { body, parameters } = options || {};
+    const queryString = this.buildQueryString(parameters);
+    const url = `http://localhost:8080/${endpoint}${queryString}`
+//    const url = `${this.baseUrl}/${endpoint}${queryString}`
+
+    try {
+      const response = await fetch(url, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: this.authToken ? `Bearer ${this.authToken}` : '',
+        },
+        ...((['POST', 'PUT', 'PATCH'].includes(method) && body) && {
+          body: JSON.stringify(body)
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
+      const reader = response.body?.getReader();
+      if (!reader) {
+        throw new Error('Response body is null');
+      }
+
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        
+        if (done) {
+          onComplete();
+          break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+        
+        // Process complete messages from the buffer
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || ''; // Keep the last incomplete line in the buffer
+
+        for (const line of lines) {
+          if (line.trim() === '') continue;
+          
+          try {
+            const content = line.replace(/^data: /, '');
+            if (content === '[DONE]') {
+              onComplete();
+              return;
+            }
+            onMessage(content);
+          } catch (e) {
+            console.error('Error parsing SSE message:', e);
+          }
+        }
+      }
+    } catch (error: any) {
+      onError(error?.message || 'Unknown error occurred');
+    }
   }
 }
 

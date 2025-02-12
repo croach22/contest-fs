@@ -9,6 +9,7 @@ export const ENDPOINTS = {
   PRESIGNED: "presignedurl/video",
   COMPLETE_UPLOAD: "presignedurl/complete-upload",
   CANCEL_UPLOAD: "presignedurl/cancel-upload",
+  CHAT: "chat/message",
 };
 export const API_PATHS = {
   SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,
