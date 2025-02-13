@@ -6,6 +6,7 @@ export const ENDPOINTS = {
   ALBUM: "albums",
   DOWNLOAD: "download",
   PHOTO: "photo",
+  PROJECT: "projects",
   USER: "user",
   PRESIGNED: "presignedurl/video",
   COMPLETE_UPLOAD: "presignedurl/complete-upload",

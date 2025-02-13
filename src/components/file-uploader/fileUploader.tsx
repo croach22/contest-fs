@@ -103,7 +103,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
           s3_uri: "",
           video_url: "",
         },
-      },
+      } as never,
       video_duration_ms: 0,
     };
   }

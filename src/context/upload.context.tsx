@@ -15,6 +15,8 @@ interface IUploadContext {
   addUpload: (upload: FileDetails, callbacks?: { onProgress?: () => void, onError?: () => void, onFinished?: () => void }) => Promise<void>;
   hiddenUploadIds: string[];
   setHiddenUploadIds: (hiddenUploadIds: string[]) => void;
+  visible: boolean;
+  setVisible: (visible: boolean) => void;
 }
 
 export const UploadContext = createContext<IUploadContext>(
@@ -34,6 +36,7 @@ export default function UploadProvider({
 
   const [uploads, setUploads] = useState<FileDetails[]>([]);
   const [hiddenUploadIds, setHiddenUploadIds] = useState<string[]>([]);
+  const [visible, setVisible] = useState<boolean>(true);
   const { user } = useUser();
 
   const handleCancelClik = async (fileDetails: FileDetails) => {
@@ -101,11 +104,13 @@ export default function UploadProvider({
         addUpload,
         hiddenUploadIds,
         setHiddenUploadIds,
+        visible,
+        setVisible,
       }}
     >
     <>
       {children}
-      {uploads.length > 0 ? (
+      {(uploads.length > 0 && visible) ? (
         <FileUploadingProgress
           allFiles={uploads}
           onCancelUpload={handleCancelClik}

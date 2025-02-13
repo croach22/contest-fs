@@ -1,0 +1,26 @@
+import { Asset } from './asset';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+export interface Project {
+  id: number;
+  name: string;
+  organization_id: string;
+  folder_id: number;
+  projectAssets: ProjectAsset[];
+  projectClips: ProjectClips[];
+  created_time: string;
+  updated_time: string;
+}
+
+interface ProjectAsset {
+  id: number;
+  asset: Asset;
+}
+
+interface ProjectClips {
+  id: number;
+  asset: Asset;
+  startTime: number;
+  endTime: number;
+  order: number;
+}

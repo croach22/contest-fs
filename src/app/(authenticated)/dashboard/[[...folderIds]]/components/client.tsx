@@ -39,8 +39,6 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(({ folde
   const { FoldersStore } = useStore();
   const { selectedFolder: folder, setSelectedFolder: setFolder } = FoldersStore;
   
-  console.log('folder', initialFolder);
-
   useEffect(() => {
     setFolder(initialFolder);
   }, [initialFolder, setFolder]);
