@@ -1,36 +1,26 @@
-"use client";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
-import { Header } from '@/components/header';
+import React from "react";
+import HomePageLayout from "@/components/homepage";
+import { auth } from '@clerk/nextjs/server';
+import apiService from '@/services/api.service';
+import foldersService from '@/services/folders.service';
+import { Album } from '@/types/album';
 
-const HeaderLayout = ({ children }: { children: React.ReactNode }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const pathname = usePathname();
+interface LayoutProps {
+  children: React.ReactNode;
+}
 
-  const isHidden = () => {
-    return (
-      pathname.startsWith("/dashboard/videoDetails/") ||
-      pathname.startsWith("/dashboard/visualVideoDetails")
-    );
-  };
-  return (
-    <div className={`flex h-screen bg-black`}>
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header
-          isHidden={isHidden}
-          setIsSidebarOpen={setIsSidebarOpen}
-          isSidebarOpen={isSidebarOpen}
-        />
-        <main
-          className={`flex-1 overflow-y-auto w-full p-4 bg-black main-content ${
-            isHidden() ? "md:px-[112px] px-[32px]" : ""
-          }`}
-        >
-          {children}
-        </main>
-      </div>
-    </div>
-  );
+const Layout: React.FC<LayoutProps> = async ({ children }) => {
+  const { getToken, orgId } = await auth()
+  await apiService.setAuthToken(await getToken())
+
+  let folders: Album[] = [];
+  if (orgId) {
+    folders = await foldersService.getAlbums(orgId);
+  }
+
+  return <HomePageLayout folders={folders}>
+    {children}
+  </HomePageLayout>;
 };
 
-export default HeaderLayout;
+export default Layout;

@@ -1,6 +1,5 @@
 'use client';
 import FileUploader from '@/components/file-uploader/fileUploader';
-import { Button } from '@/components/ui/button';
 import VideoItemCheckbox from '@/components/video-item/video-item-checkbox';
 import { useUploadContext } from '@/context/upload.context';
 import { FILE_UPLOAD_STATUS } from '@/interfaces/common-enums';
@@ -9,6 +8,7 @@ import { Album } from '@/types/album';
 import { Project } from '@/types/project';
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { useMemo, useRef, useState } from "react";
+import ContentSelection from './content-selection';
 
 interface ProjectMediaPageProps {
   project: Project;
@@ -106,9 +106,7 @@ export default function ProjectMediaPage({ project, folder: initialFolder }: Rea
               <Icon icon="bi:search" className='text-neutral-300 size-16' />
             </div>
             <p className="text-lg mb-4">Search from Library</p>
-            <Button className="px-4 py-2 bg-neutral-200 text-black rounded">
-              Browse Folders
-            </Button>
+            <ContentSelection />
           </div>
         </div>
       </div>

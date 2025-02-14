@@ -20,12 +20,12 @@ interface Links {
   subLinks?: Links[];
 }
 
-interface NewSidebarProps {
+interface NewHomeLayoutProps {
   children: React.ReactNode;
   folders: Folder[];
 }
 
-export function NewSidebar({ children, folders }: Readonly<NewSidebarProps>) {
+export function NewHomeLayout({ children, folders }: Readonly<NewHomeLayoutProps>) {
   const [open, setOpen] = useState(false);
 
   const mapFoldersToSubLinks = (folders: Folder[]): Links[] => {

@@ -7,9 +7,10 @@ import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordi
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { useRouter } from 'next/navigation';
 
-interface Links {
+export interface Links {
   label: string;
   href?: string;
+  onClick?: () => void;
   icon: React.JSX.Element | React.ReactNode;
   subLinks?: Links[];
 }
@@ -175,7 +176,13 @@ export const SidebarLink = ({
           className={cn(
             "flex items-center justify-between p-2 hover:bg-[#393939] rounded-lg w-full"
           )}
-          onClick={() => link.href && router.push(link.href)}
+          onClick={() => {
+            if (link.onClick) {
+              link.onClick();
+            } else if (link.href) {
+              router.push(link.href);
+            }
+          }}
         >
           <div className="flex items-center gap-2.5 text-white">
             {link.icon}
