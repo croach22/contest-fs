@@ -67,8 +67,9 @@ export const Sidebar = ({
   setOpen?: React.Dispatch<React.SetStateAction<boolean>>;
   animate?: boolean;
 }) => {
+
   return (
-    <SidebarProvider open={open} setOpen={setOpen} animate={animate}>
+    <SidebarProvider open={!animate ? open : true} setOpen={setOpen} animate={animate}>
       {children}
     </SidebarProvider>
   );
@@ -95,9 +96,9 @@ export const DesktopSidebar = ({
         "h-full px-4 py-4 hidden  md:flex md:flex-col bg-neutral-900 w-[300px] flex-shrink-0",
         className
       )}
-      animate={{
-        width: animate ? (open ? "300px" : "76px") : "300px",
-      }}
+      animate={animate ? {
+        width: open ? "300px" : "76px",
+      } : {}}
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       {...props}
@@ -172,7 +173,7 @@ export const SidebarLink = ({
     return (
       <AccordionItem value={link.label} className="w-full">
         <AccordionTrigger
-          showChevron={open}
+          showChevron={animate ? open : true}
           className={cn(
             "flex items-center justify-between p-2 hover:bg-[#393939] rounded-lg w-full"
           )}
