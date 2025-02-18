@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import localFont from "next/font/local";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
 import { StoreProvider } from "@/context/StoreContext";
@@ -11,16 +10,11 @@ import DndProviderComponent from "@/components/DndProvider";
 import { ENVIRONMENT, NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
 import UploadProvider from '@/context/upload.context';
 import AuthProvider from '@/context/auth.context';
+import { Inter } from 'next/font/google'
 
-const geistSans = localFont({
-  src: "./fonts/GeistVF.woff",
-  variable: "--font-geist-sans",
-  weight: "100 900",
-});
-const geistMono = localFont({
-  src: "./fonts/GeistMonoVF.woff",
-  variable: "--font-geist-mono",
-  weight: "100 900",
+const inter = Inter({
+  subsets: ['latin'],
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
@@ -33,6 +27,7 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+
   return (
     <ClerkProvider
       appearance={{
@@ -46,7 +41,7 @@ export default function RootLayout({
           <meta name="google-signin-scope" content="https://www.googleapis.com/auth/drive.file" />
         </head>
         <body
-          className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+          className={`${inter.className} antialiased`}
         >
           <StoreProvider>
             <AuthProvider>

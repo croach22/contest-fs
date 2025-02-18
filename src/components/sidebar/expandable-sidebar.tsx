@@ -1,6 +1,6 @@
 "use client";
 import { cn } from "@/lib/utils";
-import Link, { LinkProps } from "next/link";
+import { LinkProps } from "next/link";
 import React, { useState, createContext, useContext } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
@@ -13,6 +13,7 @@ export interface Links {
   onClick?: () => void;
   icon: React.JSX.Element | React.ReactNode;
   subLinks?: Links[];
+  active?: boolean;
 }
 
 interface SidebarContextProps {
@@ -46,8 +47,8 @@ export const SidebarProvider = ({
 }) => {
   const [openState, setOpenState] = useState(false);
 
-  const open = openProp !== undefined ? openProp : openState;
-  const setOpen = setOpenProp !== undefined ? setOpenProp : setOpenState;
+  const open = openProp ?? openState;
+  const setOpen = setOpenProp ?? setOpenState;
 
   return (
     <SidebarContext.Provider value={{ open, setOpen, animate: animate }}>
@@ -200,7 +201,7 @@ export const SidebarLink = ({
           </div>
         </AccordionTrigger>
 
-        <AccordionContent className="ml-6 mt-2 accordionScrollar">
+        <AccordionContent className="ml-3 mt-2 accordionScrollar">
           {link.subLinks.map((subLink, idx) => (
             <SidebarLink key={idx} link={subLink} />
           ))}
@@ -209,38 +210,17 @@ export const SidebarLink = ({
     );
   }
 
-  // 2) If no subLinks, just render a normal link or a span
-  //    (because href might be undefined).
-  if (!link.href) {
-    // Parent link with no href
-    return (
-      <div
-        className={cn(
-          "flex items-center justify-between p-2 hover:bg-[#393939] rounded-lg w-full",
-          className
-        )}
-        {...props}
-      >
-        {link.icon}
-        <motion.span
-          animate={{
-            display: animate ? (open ? "inline-block" : "none") : "inline-block",
-            opacity: animate ? (open ? 1 : 0) : 1,
-          }}
-          className="text-neutral-200 text-sm transition duration-150 whitespace-pre inline-block !p-0 !m-0"
-        >
-          {link.label}
-        </motion.span>
-      </div>
-    );
-  }
-
-  // 3) Normal link with a valid href
   return (
-    <Link
-      href={link.href}
+    <div
+      onClick={() => {
+        if (link.onClick) {
+          link.onClick();
+        } else if (link.href) {
+          router.push(link.href);
+        }
+      }}
       className={cn(
-        "flex items-center justify-start gap-2 p-2 hover:bg-[#393939] rounded-lg ",
+        "flex items-center justify-start gap-2 p-2 hover:bg-[#393939] rounded-lg cursor-pointer",
         className
       )}
       {...props}
@@ -256,6 +236,6 @@ export const SidebarLink = ({
       >
         {link.label}
       </motion.span>
-    </Link>
+    </div>
   );
 };

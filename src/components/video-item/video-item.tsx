@@ -23,7 +23,7 @@ export default function NewVideoItem({ asset, size, children, onClick }: Readonl
   const getWidthAndHeight = () => {
     switch (size) {
       case "small":
-        return "w-44 h-40";
+        return "w-44 h-44";
       case "medium":
         return "w-56 h-56";
       case "large":
@@ -36,9 +36,9 @@ export default function NewVideoItem({ asset, size, children, onClick }: Readonl
   const getImageSize = () => {
     switch (size) {
       case "small":
-        return "h-32";
+        return "h-28";
       case "medium":
-        return "h-40";
+        return "h-36";
       case "large":
         return "h-64";
       default:

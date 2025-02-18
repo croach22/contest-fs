@@ -6,15 +6,16 @@ export interface Project {
   name: string;
   organization_id: string;
   folder_id: number;
-  projectAssets: ProjectAsset[];
-  projectClips: ProjectClips[];
+  project_assets: ProjectAsset[];
+  project_clips: ProjectClips[];
   created_time: string;
   updated_time: string;
 }
 
 interface ProjectAsset {
   id: number;
-  asset: Asset;
+  asset_id: number;
+  asset?: Asset;
 }
 
 interface ProjectClips {

@@ -14,7 +14,7 @@ interface SmallSidebarProps {
   setSelectedFolder: (folder: Album) => void;
 }
 
-export function SmallSidebar({ children, folders, setSelectedFolder }: Readonly<SmallSidebarProps>) {
+export function SmallSidebar({ children, folders, selectedFolder, setSelectedFolder }: Readonly<SmallSidebarProps>) {
   const [open, setOpen] = useState(false);
 
   const mapFoldersToSubLinks = (folders: Album[]): Links[] => {
@@ -24,6 +24,7 @@ export function SmallSidebar({ children, folders, setSelectedFolder }: Readonly<
         className="text-neutral-200 size-5 flex-shrink-0" />,
       onClick: () => setSelectedFolder(folder),
       subLinks: mapFoldersToSubLinks(folder.other_albums ?? []),
+      active: selectedFolder?.id === folder.id,
     }));
   }
   const links: Links[] = mapFoldersToSubLinks(folders);
@@ -37,7 +38,6 @@ export function SmallSidebar({ children, folders, setSelectedFolder }: Readonly<
     >
       <Sidebar open={open} setOpen={setOpen} animate={false}>
         <SidebarBody className="justify-between gap-10 w-[250px]">
-          {/* Top portion */}
           <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
             <Accordion type="multiple" className="flex flex-col gap-2">
               {links.map((link, idx) => (
@@ -48,7 +48,7 @@ export function SmallSidebar({ children, folders, setSelectedFolder }: Readonly<
         </SidebarBody>
       </Sidebar>
 
-      <div className="flex-1 flex flex-col overflow-hidden h-full">
+      <div className="flex-1 flex flex-col overflow-x-hidden h-full">
         {children}
       </div>
     </div>
