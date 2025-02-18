@@ -4,12 +4,11 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import chatService from "@/services/chat.service";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ChatMessage } from "@/services/chat.service";
 import { AIMessageChunk } from "@langchain/core/messages";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-  import { TypeAnimation } from 'react-type-animation';
 
 
 interface StreamResponse {

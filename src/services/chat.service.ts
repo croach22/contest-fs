@@ -21,7 +21,7 @@ class ChatService {
       callbacks: ChatStreamCallbacks
     ): Promise<void> {
       return apiService.streamApi('POST', 
-        ENDPOINTS.CHAT,
+        ENDPOINTS.CONVERSATION,
         callbacks.onMessage,
         callbacks.onError,
         callbacks.onComplete, {
