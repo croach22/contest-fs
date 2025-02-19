@@ -57,7 +57,7 @@ const VideoDetails = observer(() => {
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(+params.videoId);
     headerDataStore.setSearchResults([]);
-  }, []);
+  }, [params.videoId]);
 
   const videoDetailsData = videoDetailsStore.videoDetails;
   const [hasWindow, setHasWindow] = useState(false);

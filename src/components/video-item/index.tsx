@@ -84,30 +84,37 @@ const VideoItem = observer(
 
       // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
       const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
-      const handlePolling = () => {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-        }
-        intervalRef.current = setInterval(async () => {
-          if (asset.upload_status === "COMPLETED") {
-            clearInterval(intervalRef.current!);
-          } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
-            await getVideoDetails(
-              asset.id,
-              (response: any) => {
-                const polledAsset = response.data;
-                setAsset(polledAsset);
-              },
-              () => {
-                clearInterval(intervalRef.current!);
-              },
-            );
+
+      useEffect(() => {
+        const handlePolling = () => {
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+          }
+          intervalRef.current = setInterval(async () => {
             if (asset.upload_status === "COMPLETED") {
               clearInterval(intervalRef.current!);
+            } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
+              await getVideoDetails(
+                asset.id,
+                (response: any) => {
+                  const polledAsset = response.data;
+                  setAsset(polledAsset);
+                },
+                () => {
+                  clearInterval(intervalRef.current!);
+                },
+              );
             }
+          }, 30_000);
+        };
+
+        handlePolling();
+        return () => {
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
           }
-        }, 30_000);
-      };
+        };
+      }, [asset.id, asset.upload_status, setAsset]);
 
       useEffect(() => {
         if (typeof window !== "undefined") {
@@ -117,15 +124,6 @@ const VideoItem = observer(
           preview(img, { captureDraggingState: true });
         }
       }, [preview]);
-
-      useEffect(() => {
-        handlePolling();
-        return () => {
-          if (intervalRef.current) {
-            clearInterval(intervalRef.current);
-          }
-        };
-      }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
         dragRef(node);

@@ -297,7 +297,7 @@ export default function FileUploader({
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
-  }, [uploadedAsset]);
+  }, [onUpload, uploadedAsset]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(

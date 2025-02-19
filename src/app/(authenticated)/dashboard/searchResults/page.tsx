@@ -34,7 +34,7 @@ const SearchResults = observer(() => {
     if (headerDataStore.searchInput.trim() === "") {
       router.push("/dashboard");
     }
-  }, [router, headerDataStore.searchInput]);
+  }, [router]);
 
   const handleSortChange = (sortOrder: SortOrder | undefined) => {
     headerDataStore.setSortOrder(sortOrder);
