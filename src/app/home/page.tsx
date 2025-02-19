@@ -23,7 +23,7 @@ const Home = observer(() => {
       },
       () => {
         redirectToNextScreen();
-      }
+      },
     );
   };
 
@@ -32,7 +32,10 @@ const Home = observer(() => {
   }, [user]);
 
   const redirectToNextScreen = () => {
-    if (user?.organizationMemberships && user.organizationMemberships.length > 0) {
+    if (
+      user?.organizationMemberships &&
+      user.organizationMemberships.length > 0
+    ) {
       router.push("/dashboard");
     } else {
       router.push("/create-organization");

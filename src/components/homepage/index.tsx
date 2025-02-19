@@ -3,9 +3,15 @@ import { usePathname } from "next/navigation";
 import { Sidebar } from "../sidebar";
 import { Header } from "../header";
 import { useState } from "react";
-import { Album } from '@/types/album';
+import { Album } from "@/types/album";
 
-const HomePageLayout = ({ children, folders }: { children: React.ReactNode, folders: Album[] }) => {
+const HomePageLayout = ({
+  children,
+  folders,
+}: {
+  children: React.ReactNode;
+  folders: Album[];
+}) => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const pathname = usePathname();
 

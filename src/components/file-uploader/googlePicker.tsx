@@ -8,7 +8,7 @@ export class GoogleDrivePicker {
   constructor(
     developerKey: string,
     clientId: string,
-    scope: string = "https://www.googleapis.com/auth/drive.file"
+    scope: string = "https://www.googleapis.com/auth/drive.file",
   ) {
     this.developerKey = developerKey;
     this.clientId = clientId;
@@ -25,7 +25,7 @@ export class GoogleDrivePicker {
       gisScript.src = "https://accounts.google.com/gsi/client";
       gisScript.async = true;
       gisScript.defer = true;
-      
+
       // Load the Google APIs script
       const gapiScript = document.createElement("script");
       gapiScript.src = "https://apis.google.com/js/api.js";
@@ -59,7 +59,7 @@ export class GoogleDrivePicker {
             reject(tokenResponse.error);
             return;
           }
-          
+
           this.accessToken = tokenResponse.access_token;
           resolve(this.accessToken);
         },
@@ -69,9 +69,16 @@ export class GoogleDrivePicker {
     });
   }
 
-  public createPicker(onFilePicked: (files: google.picker.DocumentObject[], access_token: string) => void): void {
+  public createPicker(
+    onFilePicked: (
+      files: google.picker.DocumentObject[],
+      access_token: string,
+    ) => void,
+  ): void {
     if (!this.accessToken) {
-      console.error("Access token is not available. Please authenticate first.");
+      console.error(
+        "Access token is not available. Please authenticate first.",
+      );
       return;
     }
 
@@ -81,7 +88,11 @@ export class GoogleDrivePicker {
       .addView(google.picker.ViewId.DOCS_VIDEOS)
       .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
       .setCallback((data) => {
-        if (data.action === google.picker.Action.PICKED && data.docs && this.accessToken) {
+        if (
+          data.action === google.picker.Action.PICKED &&
+          data.docs &&
+          this.accessToken
+        ) {
           onFilePicked(data.docs, this.accessToken);
         } else if (data.action === google.picker.Action.CANCEL) {
           console.log("Picker closed without selecting files.");

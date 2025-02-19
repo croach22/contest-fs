@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { getSearchResults } from '@/app/api/services/search';
-import { SortOrder } from '@/enums/sort-order';
-import { Asset } from '@/types/asset';
+import { getSearchResults } from "@/app/api/services/search";
+import { SortOrder } from "@/enums/sort-order";
+import { Asset } from "@/types/asset";
 import { makeAutoObservable } from "mobx";
 
 class HeaderDataStore {
@@ -39,19 +39,22 @@ class HeaderDataStore {
   };
   setCurrentPage = (page: number) => {
     this.currentPage = page;
-  }
+  };
 
   getQueryType = (): string =>
     this.audioVisualToggle === "Audio" ? "conversation" : "visual";
 
-
-  fetchSearchResults = async (params: { organizationId: string, asset?: Asset, reset?: boolean }) => {
+  fetchSearchResults = async (params: {
+    organizationId: string;
+    asset?: Asset;
+    reset?: boolean;
+  }) => {
     const { organizationId, asset, reset = true } = params;
     if (this.searchInput.trim() === "") return;
     if (reset) {
       this.nextPageToken = undefined;
     }
-    
+
     const queryType = this.getQueryType();
     headerDataStore.setLoading(true);
     try {
@@ -60,22 +63,24 @@ class HeaderDataStore {
         queryType,
         organizationId,
         this.pageSize,
-        asset ? 'clip' : this.clipVideoToggle,
+        asset ? "clip" : this.clipVideoToggle,
         (res) => {
           headerDataStore.nextPageToken = res.pagination.nextPageToken;
           if (reset) {
             headerDataStore.setSearchResults(res);
           } else {
-            const results = asset ? 
-              res.results :
-              res.results.filter((result: any) => !headerDataStore.searchResults.results.some((r: any) => r.externalId === result.externalId));
-            
-              headerDataStore.setSearchResults({
+            const results = asset
+              ? res.results
+              : res.results.filter(
+                  (result: any) =>
+                    !headerDataStore.searchResults.results.some(
+                      (r: any) => r.externalId === result.externalId,
+                    ),
+                );
+
+            headerDataStore.setSearchResults({
               pagination: res.pagination,
-              results: [
-                ...headerDataStore.searchResults.results,
-                ...results,
-              ],
+              results: [...headerDataStore.searchResults.results, ...results],
             });
           }
         },
@@ -91,11 +96,11 @@ class HeaderDataStore {
     }
   };
 
-  loadMore = (params: { organizationId: string, asset?: Asset }) => {
+  loadMore = (params: { organizationId: string; asset?: Asset }) => {
     const { organizationId, asset } = params;
     this.currentPage += 1;
     this.fetchSearchResults({ organizationId, asset, reset: false });
-  }
+  };
 
   get clipsFoundText() {
     const count = this.searchResults?.results?.length || 0;

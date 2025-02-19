@@ -14,6 +14,7 @@ To run this project, you need the following installed on your machine:
 - [npm](https://www.npmjs.com/) or [yarn](https://yarnpkg.com/)
 
 ### Installation
+
 1.  Clone the repository:
 
     ```bash
@@ -39,6 +40,7 @@ To run this project, you need the following installed on your machine:
         `npm run dev`
 
 ### Considerations
+
 - We are migrating the services from src/app/api/services to the new format src/services. This is a work in progress, but if new endpoints need to be added, please respect the folders.service.ts format.
 
 - We are migrating to SSR for the initial load of the pages. If new pages are added, consider using the new service format to fetch the data (migrate the deprecated services if needed).

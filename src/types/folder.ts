@@ -1,4 +1,4 @@
-import { Album } from './album';
+import { Album } from "./album";
 
 export interface Folder {
   id: number;

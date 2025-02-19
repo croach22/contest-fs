@@ -20,10 +20,10 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
-import { usePathname, useRouter } from 'next/navigation';
-import FolderRenameModal from '../action-modal/folder-rename-modal';
-import foldersService from '@/services/folders.service';
-import revalidateCache from '@/app/actions';
+import { usePathname, useRouter } from "next/navigation";
+import FolderRenameModal from "../action-modal/folder-rename-modal";
+import foldersService from "@/services/folders.service";
+import revalidateCache from "@/app/actions";
 
 const FolderItem: React.FC<FolderItemProps> = ({
   folder,
@@ -35,9 +35,8 @@ const FolderItem: React.FC<FolderItemProps> = ({
   handleOnDrop,
   parentFolderId,
 }) => {
-
   const router = useRouter();
-  const pathname = usePathname()
+  const pathname = usePathname();
   const { toast } = useToast();
   const { session } = useSession();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
@@ -71,21 +70,24 @@ const FolderItem: React.FC<FolderItemProps> = ({
         });
         return;
       }
-      foldersService.moveToFolder({
-        organization_id: userOrganizationId,
-        photo_ids: item.videos,
-        album_ids: item.folders,
-        destination_album_id: folder.id,
-      }).then(() => {
-        toast({
-          title: "Success",
-          description: "The file has been successfully moved.",
-        });
-        revalidateCache('/dashboard/' + folder.id);
-        handleOnDrop(item);
-        },
-        () => {},
-      );
+      foldersService
+        .moveToFolder({
+          organization_id: userOrganizationId,
+          photo_ids: item.videos,
+          album_ids: item.folders,
+          destination_album_id: folder.id,
+        })
+        .then(
+          () => {
+            toast({
+              title: "Success",
+              description: "The file has been successfully moved.",
+            });
+            revalidateCache("/dashboard/" + folder.id);
+            handleOnDrop(item);
+          },
+          () => {},
+        );
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
@@ -159,7 +161,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
             Open
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
-            <FolderRenameModal 
+            <FolderRenameModal
               folder={folder}
               setFolder={setFolder}
               parentFolderId={parentFolderId}

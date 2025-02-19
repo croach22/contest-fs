@@ -44,14 +44,13 @@ export const Header: React.FC<HeaderProps> = observer(
     }, [pathname]);
 
     useEffect(() => {
-      
       if (headerDataStore.searchInput.trim()) {
         headerDataStore.fetchSearchResults({
           organizationId: useOrganizationId,
           asset: videoId ? videoDetailsStore.videoDetails : undefined,
         });
       }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
       useOrganizationId,
       headerDataStore.clipVideoToggle,
@@ -162,9 +161,7 @@ export const Header: React.FC<HeaderProps> = observer(
           </Tabs>
           <div className="relative w-full">
             <Input
-              value={
-                headerDataStore.searchInput
-              }
+              value={headerDataStore.searchInput}
               onChange={(e) => {
                 headerDataStore.setSearchInput(e.target.value);
               }}

@@ -21,10 +21,11 @@ export class AuthStore {
   setSession(session: any) {
     runInAction(() => {
       if (session) {
-        const { organizationMemberships, lastActiveOrganizationId } = session?.user ?? {};
+        const { organizationMemberships, lastActiveOrganizationId } =
+          session?.user ?? {};
         this.organizationDetails = getLastActiveOrganizationDetails(
           organizationMemberships,
-          session?.lastActiveOrganizationId ?? lastActiveOrganizationId
+          session?.lastActiveOrganizationId ?? lastActiveOrganizationId,
         );
         this.loaded = true;
       } else {
@@ -38,7 +39,10 @@ export class AuthStore {
    * Called whenever the user signs in or out (similar to your useEffect on isSignedIn).
    * If signed in, get a fresh token and schedule a refresh. If signed out, clear everything.
    */
-  async handleSignInStatus(isSignedIn: boolean, getToken: () => Promise<string | null>) {
+  async handleSignInStatus(
+    isSignedIn: boolean,
+    getToken: () => Promise<string | null>,
+  ) {
     if (isSignedIn) {
       await this.setTokenAndScheduleRefresh(getToken);
     } else {
@@ -56,7 +60,9 @@ export class AuthStore {
    * Helper method to set the token in your apiService and
    * schedule a refresh before the token expires.
    */
-  private async setTokenAndScheduleRefresh(getToken: () => Promise<string | null>) {
+  private async setTokenAndScheduleRefresh(
+    getToken: () => Promise<string | null>,
+  ) {
     const newToken = await getToken();
     if (!newToken) return;
 

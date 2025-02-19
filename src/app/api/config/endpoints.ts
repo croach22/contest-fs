@@ -1,5 +1,5 @@
 import { configStore } from "@/store/ConfigStore";
-const BASE_V2 = configStore.apiV2Server
+const BASE_V2 = configStore.apiV2Server;
 
 export const ENDPOINTS = {
   SEARCH: "search",
@@ -9,7 +9,7 @@ export const ENDPOINTS = {
   PRESIGNED: "presignedurl/video",
   COMPLETE_UPLOAD: "presignedurl/complete-upload",
   CANCEL_UPLOAD: "presignedurl/cancel-upload",
-  CONVERSATION: "conversation",
+  CONVERSATION: "conversations",
 };
 export const API_PATHS = {
   SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,

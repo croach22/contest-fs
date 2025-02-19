@@ -16,7 +16,7 @@ export interface Asset {
     hls?: {
       full: VideoVariant;
       p720: VideoVariant;
-    }
+    };
   };
   exif: any | null;
   capture_time: any | null;

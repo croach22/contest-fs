@@ -10,7 +10,7 @@ import { Folder, FolderMoveIdProps } from "@/types/folder";
 import { useDrop } from "react-dnd";
 import React from "react";
 import { headerDataStore } from "@/store/HeaderDataStore";
-import { useRouter } from 'next/navigation';
+import { useRouter } from "next/navigation";
 
 export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   folder,
@@ -25,8 +25,7 @@ export const FolderAccordion: React.FC<{ folder: Folder; nested: boolean }> = ({
   const [{ isOver, canDrop }, dropRef] = useDrop({
     accept: "fileFolderItem",
     drop: (item: FolderMoveIdProps, monitor) => {
-      if (!monitor.isOver({ shallow: true }))
-        console.log("Not dropped on me");
+      if (!monitor.isOver({ shallow: true })) console.log("Not dropped on me");
     },
     hover: (item, monitor) => {
       if (!monitor.isOver({ shallow: true })) return;
