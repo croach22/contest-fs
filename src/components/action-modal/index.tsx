@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react";
+import { cn } from '@/lib/utils';
 
 interface ActionModalProps {
   triggerText: string;
@@ -18,6 +19,7 @@ interface ActionModalProps {
   creating?: boolean;
   initialFileName?: string;
   isBgColor?: boolean;
+  className?: string;
 }
 
 const ActionModal = ({
@@ -28,6 +30,7 @@ const ActionModal = ({
   isBgColor,
   creating = false,
   initialFileName,
+  className
 }: ActionModalProps) => {
   const [fileName, setFileName] = useState<string>(initialFileName ?? "");
 
@@ -45,7 +48,7 @@ const ActionModal = ({
     <Dialog>
       <DialogTrigger
         asChild
-        className={`hover:bg-[#393939] rounded-md p-2 ${isBgColor ? "bg-[#393939]" : ""}`}
+        className={cn(`hover:bg-[#393939] rounded-md p-2`, isBgColor && "bg-[#393939]", className)}
       >
         <div className="flex items-center cursor-pointer">
           <Icon

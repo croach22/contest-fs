@@ -20,16 +20,16 @@ export type Size = typeof sizes[number];
 
 export default function NewVideoItem({ asset, size, children, onClick }: Readonly<VideoItemProps>) {
 
-  const getWidthAndHeight = () => {
+  const getWidth = () => {
     switch (size) {
       case "small":
-        return "w-44 h-44";
+        return "w-44";
       case "medium":
-        return "w-56 h-56";
+        return "w-56";
       case "large":
-        return "w-64 h-64";
+        return "w-64";
       default:
-        return "w-48 h-48";
+        return "w-48";
     }
   }
 
@@ -49,13 +49,13 @@ export default function NewVideoItem({ asset, size, children, onClick }: Readonl
   
   return (
     <div
-      className={cn(`relative shadow-xl`, getWidthAndHeight())}
+      className={cn(`relative shadow-xl h-fit`, getWidth())}
       onClick={onClick}
     >
       <div
-        className={cn(`relative max-w-full w-full rounded-t-md`, getImageSize())}
+        className={cn(`relative max-w-full w-full rounded-t-md`)}
       >
-        <div className="h-full w-full -z-10">
+        <div className={cn("w-full -z-10", getImageSize())}>
           <Image
             src={
               (asset?.variants?.p1080?.thumbnail_url) ??
@@ -67,18 +67,18 @@ export default function NewVideoItem({ asset, size, children, onClick }: Readonl
             sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
           />
         </div>
-        <div className="p-2 bg-[#363636] rounded-b-md text-white">
-          <h2 className="font-semibold truncate max-w-[80%] text-base">
-            {asset?.display_name ?? asset.filename}
-          </h2>
-          <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
-            <div>{formatDate(asset?.created_time)}</div>
-            <div className="mx-2">•</div>
-            <div>{formatFileSize(asset?.file_size_bytes)}</div>
-          </div>
-        </div>
-        {children}
       </div>
+      <div className="p-2 bg-[#363636] rounded-b-md text-white">
+        <h2 className="font-semibold truncate max-w-[80%] text-base">
+          {asset?.display_name ?? asset.filename}
+        </h2>
+        <div className="flex items-center text-[12px] mt-1 text-[#9B9B9B]">
+          <div>{formatDate(asset?.created_time)}</div>
+          <div className="mx-2">•</div>
+          <div>{formatFileSize(asset?.file_size_bytes)}</div>
+        </div>
+      </div>
+      {children}
     </div>
   );
 }

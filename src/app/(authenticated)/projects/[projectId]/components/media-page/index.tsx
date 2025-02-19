@@ -51,8 +51,10 @@ export default function ProjectMediaPage({ project, setProject, folder, setFolde
   const getUploadStatus = () => {
     const completed = folderUploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED).length;
 
-    if (completed === folderUploads.length && transcodingAssets === 0) {
+    if (completed === folderUploads.length && transcodingAssets === 0 && (folder.photos?.length || project.project_assets?.length)) {
       return 'Indexing assets complete!';
+    } else if (!folder.photos?.length && !project.project_assets?.length) {
+      return 'Upload your media to get started';
     } else {
       return 'Processing your assets'
     }
@@ -60,8 +62,7 @@ export default function ProjectMediaPage({ project, setProject, folder, setFolde
 
   const transcodingAssets = useMemo(() => {
     const folderStatuses = folder.photos?.filter((photo) => photo.upload_status !== FILE_UPLOAD_STATUS.COMPLETED).length ?? 0;    
-    const assetsStatuses = 0;
-    // const assetsStatuses = project.project_assets.filter((asset) => asset.asset && asset.asset.upload_status !== FILE_UPLOAD_STATUS.COMPLETED).length;
+    const assetsStatuses = project.project_assets?.filter((asset) => asset.photos && asset.photos.upload_status !== FILE_UPLOAD_STATUS.COMPLETED).length ?? 0;
     return folderStatuses + assetsStatuses;
   }, [folder.photos, project.project_assets]);
     
@@ -95,10 +96,8 @@ export default function ProjectMediaPage({ project, setProject, folder, setFolde
         { folder.photos?.map((photo) => (
           <VideoItemCheckbox asset={photo} size="medium" key={photo.id} status={photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED ? 'checked' : 'indeterminate'} />
         ))}
-        { project.project_assets.map((asset) => (
-          <div key={asset.id}>
-            asd
-          </div>
+        { project.project_assets?.map((asset) => asset.photos && (
+            <VideoItemCheckbox asset={asset.photos} size="medium" key={asset.id} status={asset.photos.upload_status === FILE_UPLOAD_STATUS.COMPLETED ? 'checked' : 'indeterminate'} />
           ))}
         </div>
 
@@ -125,16 +124,15 @@ export default function ProjectMediaPage({ project, setProject, folder, setFolde
                 ></div>
               </div>
             </div>
-          ) : 
-          <Button
+          ) : (project.project_assets?.length || folder.photos?.length) ? (
+            <Button
             className="border bg-[#38D535] border-none text-white font-bold"
             onClick={() => nextStep && nextStep()}
             type="button"
           >
             Continue
           </Button>
-          }
-
+          ) : null}          
         </div>
       </div>
     </div>

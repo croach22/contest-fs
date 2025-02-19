@@ -5,9 +5,12 @@ import {
   DRAG_TYPE_LIBRARY_ITEM
 } from '../types/dnd-types';
 import { Clip } from '../types/clip';
+import { Project } from '@/types/project';
+import NewVideoItem from '@/components/video-item/video-item';
 
 interface VideoLibraryProps {
-  videos: Asset[];            // The user's main library
+  project: Project;
+  setProject: (project: Project) => void;
   suggestedClips: Clip[]; // The "AI recommended" or "outline recommended" clips
 }
 
@@ -16,21 +19,21 @@ interface VideoLibraryProps {
  * 1) "My Library" - user assets
  * 2) "Suggested Clips" - partial clips with start/end
  */
-const VideoLibrary: FC<VideoLibraryProps> = ({ videos, suggestedClips }) => {
+const VideoLibrary: FC<VideoLibraryProps> = ({ project, suggestedClips }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [tab, setTab] = useState<'library' | 'suggested'>('library');
 
   // Filter main library
-  const filteredVideos = videos.filter((v) =>
-    v.filename.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredVideos = [...project.project_assets?.filter((v) =>
+    v.photos?.filename.toLowerCase().includes(searchTerm.toLowerCase())
+  ).map((v) => v.photos) ?? []].filter((v) => v);
 
   // Render different content based on tab
   const renderContent = () => {
     if (tab === 'library') {
       return (
-        <div className="grid grid-cols-2 gap-2">
-          {filteredVideos.map((video) => (
+        <div className="flex gap-2">
+          {filteredVideos.map((video) => video && (
             <LibraryItem key={video.id} video={video} />
           ))}
         </div>
@@ -122,16 +125,10 @@ const LibraryItem: FC<{
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className="border border-neutral-200 rounded p-2 cursor-pointer hover:bg-gray-50 text-center"
+      className="cursor-pointer"
       style={{ opacity }}
     >
-      <img
-        src={video?.variants?.p1080?.thumbnail_url}
-        alt={video.display_name ?? ''}
-        className="w-full h-auto mb-1"
-      />
-      <div className="text-sm font-medium">{video.display_name}</div>
-      <div className="text-xs text-gray-500">{durationSec.toFixed(1)}s</div>
+      <NewVideoItem asset={video} size='small' />
     </div>
   );
 };
@@ -162,7 +159,7 @@ const SuggestedClipItem: FC<{ clip: Clip }> = ({ clip }) => {
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className="border border-neutral-300 bg-neutral-800 rounded p-2 cursor-pointer"
+      className="cursor-pointer"
       style={{ opacity }}
     >
       <div className="font-semibold">{label}</div>

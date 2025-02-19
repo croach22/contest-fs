@@ -1,14 +1,22 @@
 'use client';
-import React, { useState } from 'react';
-import { NextPage } from 'next';
-import OutlinePanel, { ChatMessage, OutlineSection } from './components/OutlinePanel';
+import React, { useMemo, useState } from 'react';
+import { ChatMessage, OutlineSection } from './components/OutlinePanel';
 import Timeline from './components/Timeline';
 import VideoLibrary from './components/VideoLibrary';
 import { Clip } from './types/clip';
 import PreviewPlayer from './components/PreviewPlayer';
-import { INITIAL_CLIPS, MOCK_VIDEOS } from './test-data';
+import { INITIAL_CLIPS } from './test-data';
+import { Project } from '@/types/project';
+import { Album } from '@/types/album';
+import { Asset } from '@/types/asset';
 
-const EditorPage: NextPage = () => {
+interface RefineryProps {
+  project: Project;
+  setProject: (project: Project) => void;
+  folder: Album;
+  setFolder: (folder: Album) => void;
+}
+export default function RefineryPage({ project, setProject, folder, setFolder }: Readonly<RefineryProps>) {
   // Outline messages
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sections, setSections] = useState<OutlineSection[]>([]);
@@ -18,6 +26,12 @@ const EditorPage: NextPage = () => {
 
   // Timeline clips
   const [clips, setClips] = useState<Clip[]>([]);
+
+  const projectAssets = useMemo(() => {
+    const folderAssets = folder.photos ?? [];
+    const projectAssets = project.project_assets?.map((asset) => asset.photos).filter((v): v is Asset => v !== undefined) ?? [];
+    return [...folderAssets, ...projectAssets];
+  }, [project.project_assets, folder.photos]);
 
   // Handle new outline message from OutlinePanel
  // Each time the user sends text, we add a new message & mock new outline sections
@@ -75,27 +89,27 @@ const EditorPage: NextPage = () => {
 };
 
   return (
-    <div className="grid grid-rows-2 w-full h-screen bg-black text-white  p-2">
-    <div className="grid grid-cols-3">
+    <div className="grid grid-cols-3 max-h-screen w-full bg-neutral-900 text-white p-2">
+    <div className="grid grid-rows-2 col-span-2">
       {/* Left panel: video library */}
       <div className="border-r border-gray-300 overflow-y-auto">
         <VideoLibrary
-          videos={MOCK_VIDEOS}
+          project={project}
+          setProject={setProject}
           suggestedClips={suggestedClips}
         />
       </div>
-      <PreviewPlayer clips={clips} assets={MOCK_VIDEOS} />
-      <OutlinePanel messages={messages} sections={sections} onNewOutline={handleNewOutline} />
+      <Timeline
+        clips={clips}
+        setClips={setClips}
+        assets={projectAssets}
+      />
+      {/* <OutlinePanel messages={messages} sections={sections} onNewOutline={handleNewOutline} /> */}
     </div>
     <div>
-    <Timeline
-      clips={clips}
-      setClips={setClips}
-      assets={MOCK_VIDEOS}
-    />
+      <PreviewPlayer clips={clips} assets={projectAssets} />
     </div>
   </div>
   );
 };
 
-export default EditorPage;

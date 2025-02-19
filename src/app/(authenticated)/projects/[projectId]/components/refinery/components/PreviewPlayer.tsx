@@ -137,7 +137,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({ clips, assets }) => {
   if (!currentClipUrl || currentIndex >= clips.length) {
     return (
       <div className="p-4">
-        <h3 className="text-lg font-semibold mb-2">Preview</h3>
         <p>No timeline or finished playback.</p>
       </div>
     );
@@ -149,8 +148,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({ clips, assets }) => {
   // -- RENDER --
   return (
     <div className="p-4">
-      <h3 className="text-lg font-semibold mb-2">Preview</h3>
-
       {/* 
         Hidden ReactPlayer for HLS 
         We pass playing={playing} so it will pause/play accordingly.

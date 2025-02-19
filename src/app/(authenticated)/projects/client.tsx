@@ -4,12 +4,14 @@ import ProjectGridItem from '@/components/project-item/grid-item';
 import { getLastActiveOrganizationDetails } from '@/lib/utils';
 import { Project } from '@/types/project';
 import { useSession } from '@clerk/nextjs';
+import { useState } from 'react';
 
 interface ProjectsPageProps {
   projects: Project[];
 }
 
-const ProjectsPageClient = ({ projects }: ProjectsPageProps) => {
+const ProjectsPageClient = ({ projects: initialProjects }: ProjectsPageProps) => {
+  const [projects, setProjects] = useState(initialProjects);
   const { session } = useSession();
   const { id: organizationId } = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships,
@@ -28,10 +30,10 @@ const ProjectsPageClient = ({ projects }: ProjectsPageProps) => {
           </h1>
         </div>
         <div className="relative flex w-max items-center gap-2">
-          <ProjectCreateModal organizationId={organizationId} />
+          <ProjectCreateModal organizationId={organizationId} onSubmit={(project) => setProjects([...projects, project])} />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-5">
         {projects.map((project) => (
           <ProjectGridItem key={project.id} project={project} />
         ))}

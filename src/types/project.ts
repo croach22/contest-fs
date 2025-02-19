@@ -6,7 +6,7 @@ export interface Project {
   name: string;
   organization_id: string;
   folder_id: number;
-  project_assets: ProjectAsset[];
+  project_assets?: ProjectAsset[];
   project_clips: ProjectClips[];
   created_time: string;
   updated_time: string;
@@ -15,7 +15,7 @@ export interface Project {
 interface ProjectAsset {
   id: number;
   asset_id: number;
-  asset?: Asset;
+  photos?: Asset;
 }
 
 interface ProjectClips {
