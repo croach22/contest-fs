@@ -1,6 +1,6 @@
 "use client";
 
-import { Links, Sidebar, SidebarBody, SidebarLink } from '@/components/sidebar/expandable-sidebar';
+import { Links, Sidebar, SidebarBody, SidebarLink } from '@/components/sidebar';
 import { Accordion } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
 import { Album } from '@/types/album';

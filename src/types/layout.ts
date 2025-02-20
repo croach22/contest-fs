@@ -8,7 +8,5 @@ export interface SidebarProps {
 }
 
 export interface HeaderProps {
-  isSidebarOpen: boolean;
   isHidden: () => boolean;
-  setIsSidebarOpen: (isOpen: boolean) => void;
 }

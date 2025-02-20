@@ -1,189 +1,244 @@
-import { useEffect } from "react";
-import { Icon } from "@iconify/react";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionContent,
-} from "../ui/accordion";
-import { OrganizationSwitcher, SignOutButton } from "@clerk/nextjs";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
-import ClikLogo from "../clicklogo";
-import { renderFolders } from "../FolderAccordion";
-import { observer } from "mobx-react-lite";
-import { Button } from "../ui/button";
-import { useSession } from "@clerk/nextjs";
-import { getLastActiveOrganizationDetails } from "@/lib/utils";
-import { headerDataStore } from "@/store/HeaderDataStore";
-import { useRouter } from "next/navigation";
-import { SidebarProps } from "@/types/layout";
-import FolderCreateModal from '../action-modal/folder-create-modal';
-import { useStore } from '@/context/StoreContext';
+"use client";
+import { cn } from "@/lib/utils";
+import { LinkProps } from "next/link";
+import React, { useState, createContext, useContext } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
+import { Icon } from '@iconify/react/dist/iconify.js';
+import { useRouter } from 'next/navigation';
 
+export interface Links {
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  icon: React.JSX.Element | React.ReactNode;
+  subLinks?: Links[];
+  active?: boolean;
+}
 
-export const Sidebar: React.FC<SidebarProps> = observer(
-  ({ isSidebarOpen, setIsSidebarOpen, folders: initialFolders }) => {
+interface SidebarContextProps {
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  animate: boolean;
+}
 
-    const { FoldersStore } = useStore();
-    const { folders, setFolders } = FoldersStore;
-    const router = useRouter();
-    const { session } = useSession();
-    const OrganizationDetails = getLastActiveOrganizationDetails(
-      session?.user.organizationMemberships,
-      session?.lastActiveOrganizationId,
-    );
-    const userOrganizationId = OrganizationDetails.id;
-
-    const handleLogoClick = () => {
-      router.push("/dashboard");
-    };
-
-    useEffect(() => {
-      setFolders(initialFolders);
-    }, [initialFolders, setFolders]);
-
-    return (
-      <>
-       <div
-          className={`fixed inset-0 bg-black bg-opacity-50 z-10 ${
-            isSidebarOpen ? "block" : "hidden"
-          } md:hidden`}
-          onClick={() => setIsSidebarOpen(false)}
-        ></div>
-       <div
-          className={`h-screen flex flex-col justify-between p-4 border-r border-[#F9F7F1] border-opacity-30 bg-black max-w-[300px] md:min-w-[228px] absolute md:relative z-20 transform transition-transform duration-300 ${
-            isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-          } md:translate-x-0`}
-        >
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-8">
-            <div
-              className="h-8 w-auto cursor-pointer"
-              onClick={handleLogoClick}
-            >
-              <ClikLogo />
-            </div>
-            <div
-              className="text-white block md:hidden cursor-pointer"
-              onClick={() => setIsSidebarOpen(false)}
-            >
-              <Icon
-                icon="material-symbols:close-rounded"
-                className="text-2xl"
-              />
-            </div>
-          </div>
-          <Accordion
-            type="multiple"
-            className="w-full"
-            defaultValue={["all-content"]}
-          >
-            <AccordionItem value="all-content" className="w-full">
-              <AccordionTrigger
-                className="flex items-center justify-between py-2 px-2 hover:bg-[#393939] rounded-lg"
-                onClick={() => {
-                  router.push("/dashboard");
-                  headerDataStore.setSearchInput("");
-                }}
-              >
-                <div className="flex items-center gap-2.5">
-                  <Icon icon="entypo:images" className="h-5 w-5 text-white" />
-                  <span className="text-white text-sm">
-                    {/* Get folder name */}
-                    {folders[0]?.name || "My Content"}
-                  </span>
-                </div>
-              </AccordionTrigger>
-              {folders[0]?.other_albums &&
-                folders[0]?.other_albums.length > 0 && (
-                  <AccordionContent className="ml-6 mt-2 accordionScrollar">
-                    {renderFolders(folders[0]?.other_albums)}
-                    <FolderCreateModal 
-                      organizationId={userOrganizationId} 
-                      userId={folders[0].user_id}
-                      parentFolderId={folders[0].id}
-                      onCreated={(folder) => {
-                        const newOtherAlbums = folders[0].other_albums.concat(folder);
-                        const newFolders = folders.map((f) => {
-                          if (f.id === folders[0].id) {
-                            return { ...f, other_albums: newOtherAlbums };
-                          }
-                          return f;
-                        });
-                        setFolders(newFolders);
-                      }}
-                    />
-                  </AccordionContent>
-                )}
-            </AccordionItem>
-          </Accordion>
-        </div>
-
-        <div>
-          <div className="flex items-center cursor-pointer rounded-md mb-2 hover:bg-[#393939]">
-            <span className="text-sm text-white">
-              <OrganizationSwitcher
-                hidePersonal={true}
-                appearance={{
-                  elements: {
-                    organizationSwitcherTrigger: "text-white",
-                    organizationSwitcherTriggerIcon: "text-white",
-                  },
-                }}
-                afterSelectOrganizationUrl={"/dashboard"}
-              />
-            </span>
-          </div>
-          <Dialog>
-            <DialogTrigger asChild>
-              <div className="flex items-center cursor-pointer mb-8 ml-2">
-                <Icon
-                  icon="ri:logout-circle-r-line"
-                  className="h-5 w-5 mr-3 text-white"
-                />
-                <span className="text-sm text-white">Logout</span>
-              </div>
-            </DialogTrigger>
-            <DialogContent className="max-w-sm bg-black text-white rounded-lg p-6 shadow-lg">
-              <DialogHeader>
-                <DialogTitle className="text-xl font-semibold mb-4">
-                  Confirm Logout
-                </DialogTitle>
-              </DialogHeader>
-              <p className="text-sm mb-6">Are you sure you want to log out?</p>
-              <div className="flex justify-end gap-2">
-                <DialogClose>
-                  <Button
-                    className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                    variant="ghost"
-                  >
-                    Cancel
-                  </Button>
-                </DialogClose>
-
-                <DialogClose>
-                  <SignOutButton>
-                    <Button
-                      className="bg-white text-black rounded-md py-2 hover:bg-white"
-                      variant="ghost"
-                    >
-                      Logout
-                    </Button>
-                  </SignOutButton>
-                </DialogClose>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-      </>
-    );
-  },
+const SidebarContext = createContext<SidebarContextProps | undefined>(
+  undefined
 );
+
+export const useSidebar = () => {
+  const context = useContext(SidebarContext);
+  if (!context) {
+    throw new Error("useSidebar must be used within a SidebarProvider");
+  }
+  return context;
+};
+
+export const SidebarProvider = ({
+  children,
+  open: openProp,
+  setOpen: setOpenProp,
+  animate = true,
+}: {
+  children: React.ReactNode;
+  open?: boolean;
+  setOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  animate?: boolean;
+}) => {
+  const [openState, setOpenState] = useState(false);
+
+  const open = openProp ?? openState;
+  const setOpen = setOpenProp ?? setOpenState;
+
+  return (
+    <SidebarContext.Provider value={{ open, setOpen, animate: animate }}>
+      {children}
+    </SidebarContext.Provider>
+  );
+};
+
+export const Sidebar = ({
+  children,
+  open,
+  setOpen,
+  animate,
+}: {
+  children: React.ReactNode;
+  open?: boolean;
+  setOpen?: React.Dispatch<React.SetStateAction<boolean>>;
+  animate?: boolean;
+}) => {
+
+  return (
+    <SidebarProvider open={!animate ? open : true} setOpen={setOpen} animate={animate}>
+      {children}
+    </SidebarProvider>
+  );
+};
+
+export const SidebarBody = (props: React.ComponentProps<typeof motion.div> & { showMobile: boolean }) => {
+  return (
+    <>
+      <DesktopSidebar {...props} />
+      <MobileSidebar {...(props as React.ComponentProps<"div"> & { showMobile: boolean })} />
+    </>
+  );
+};
+
+export const DesktopSidebar = ({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<typeof motion.div>) => {
+  const { open, setOpen, animate } = useSidebar();
+  return (
+    <motion.div
+      className={cn(
+        "h-full px-4 py-4 hidden  md:flex md:flex-col bg-neutral-900 w-[300px] flex-shrink-0",
+        className
+      )}
+      animate={animate ? {
+        width: open ? "300px" : "76px",
+      } : {}}
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      {...props}
+    >
+      {children}
+    </motion.div>
+  );
+};
+
+export const MobileSidebar = ({
+  className,
+  children,
+  showMobile,
+  ...props
+}: React.ComponentProps<"div"> & { showMobile: boolean }) => {
+  const { open, setOpen } = useSidebar();
+  return (
+    <div
+      className={cn(
+        "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-900 w-full"
+      , !showMobile && 'h-0 p-0')}
+      {...props}
+    >
+      { showMobile && 
+      <div className="flex justify-end z-20 w-full">
+        <Icon icon="eva:menu-outline"
+          className="text-neutral-200"
+          onClick={() => setOpen(!open)}
+        />
+      </div>
+      }
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ x: "-100%", opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: "-100%", opacity: 0 }}
+            transition={{
+              duration: 0.3,
+              ease: "easeInOut",
+            }}
+            className={cn(
+              "fixed h-full w-full inset-0 bg-neutral-900 p-10 z-[100] flex flex-col justify-between",
+              className
+            )}
+          >
+            <div
+              className="absolute right-10 top-10 z-50 text-neutral-200"
+              onClick={() => setOpen(!open)}
+            >
+              <Icon icon="eva:close-outline" />
+            </div>
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
+export const SidebarLink = ({
+  link,
+  className,
+  ...props
+}: {
+  link: Links;
+  className?: string;
+  props?: LinkProps;
+}) => {
+  const { open, animate } = useSidebar();
+  const router = useRouter();
+
+  // 1) If this link has sublinks, render an Accordion parent
+  if (link.subLinks && link.subLinks.length > 0) {
+    return (
+      <AccordionItem value={link.label} className="w-full">
+        <AccordionTrigger
+          showChevron={animate ? open : true}
+          className={cn(
+            "flex items-center justify-between p-2 hover:bg-[#393939] rounded-lg w-full"
+          )}
+          onClick={() => {
+            if (link.onClick) {
+              link.onClick();
+            } else if (link.href) {
+              router.push(link.href);
+            }
+          }}
+        >
+          <div className="flex items-center gap-2.5 text-white">
+            {link.icon}
+
+            <motion.span
+              animate={{
+                display: animate ? (open ? "inline-block" : "none") : "inline-block",
+                opacity: animate ? (open ? 1 : 0) : 1,
+              }}
+              className="text-sm whitespace-pre"
+            >
+              {link.label}
+            </motion.span>
+          </div>
+        </AccordionTrigger>
+
+        <AccordionContent className="ml-3 mt-2 accordionScrollar">
+          {link.subLinks.map((subLink, idx) => (
+            <SidebarLink key={idx} link={subLink} />
+          ))}
+        </AccordionContent>
+      </AccordionItem>
+    );
+  }
+
+  return (
+    <div
+      onClick={() => {
+        if (link.onClick) {
+          link.onClick();
+        } else if (link.href) {
+          router.push(link.href);
+        }
+      }}
+      className={cn(
+        "flex items-center justify-start gap-2 p-2 hover:bg-[#393939] rounded-lg cursor-pointer",
+        className
+      )}
+      {...props}
+    >
+      {link.icon}
+
+      <motion.span
+        animate={{
+          display: animate ? (open ? "inline-block" : "none") : "inline-block",
+          opacity: animate ? (open ? 1 : 0) : 1,
+        }}
+        className="text-neutral-200 text-sm transition duration-150 whitespace-pre inline-block !p-0 !m-0"
+      >
+        {link.label}
+      </motion.span>
+    </div>
+  );
+};

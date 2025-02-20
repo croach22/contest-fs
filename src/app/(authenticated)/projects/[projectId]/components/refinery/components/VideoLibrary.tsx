@@ -4,14 +4,17 @@ import { Asset } from '@/types/asset';
 import {
   DRAG_TYPE_LIBRARY_ITEM
 } from '../types/dnd-types';
-import { Clip } from '../types/clip';
 import { Project } from '@/types/project';
 import NewVideoItem from '@/components/video-item/video-item';
+import FileUploader from '@/components/file-uploader/fileUploader';
+import { Album } from '@/types/album';
+import { Icon } from '@iconify/react/dist/iconify.js';
 
 interface VideoLibraryProps {
   project: Project;
   setProject: (project: Project) => void;
-  suggestedClips: Clip[]; // The "AI recommended" or "outline recommended" clips
+  folder: Album;
+  setFolder: (folder: Album) => void;
 }
 
 /**
@@ -19,9 +22,8 @@ interface VideoLibraryProps {
  * 1) "My Library" - user assets
  * 2) "Suggested Clips" - partial clips with start/end
  */
-const VideoLibrary: FC<VideoLibraryProps> = ({ project, suggestedClips }) => {
+const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setFolder }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [tab, setTab] = useState<'library' | 'suggested'>('library');
 
   // Filter main library
   const filteredVideos = [...project.project_assets?.filter((v) =>
@@ -30,63 +32,37 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, suggestedClips }) => {
 
   // Render different content based on tab
   const renderContent = () => {
-    if (tab === 'library') {
       return (
         <div className="flex gap-2">
           {filteredVideos.map((video) => video && (
             <LibraryItem key={video.id} video={video} />
           ))}
+          <FileUploader folder={folder} onUpload={() => {}} dialogTrigger={renderFileUploadTrigger} />
         </div>
       );
-    } else {
-      // Render suggested clips
-      if (!suggestedClips || suggestedClips.length === 0) {
-        return <p className="text-sm text-gray-500">No suggested clips yet</p>;
-      }
-      return (
-        <div className="space-y-2">
-          {suggestedClips.map((clip) => (
-            <SuggestedClipItem key={clip.id} clip={clip} />
-          ))}
-        </div>
-      );
-    }
   };
+
+  const renderFileUploadTrigger = (
+    <div className='w-44 h-[174px] cursor-pointer border-2 flex flex-col items-center justify-center gap-2 border-dashed border-neutral-300 rounded p-4 bg-neutral-700'>
+      <Icon icon="icon-park-outline:upload-two" className="text-4xl text-neutral-200" />
+      <p className="text-lg text-neutral-200">
+        Add Media
+      </p>
+    </div>
+  );
 
   return (
     <div className="p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-lg font-semibold">Video Library</h3>
-        <div>
-          <button
-            className={`px-2 py-1 mr-2 rounded ${
-              tab === 'library' ? 'bg-neutral-500 text-white' : 'bg-neutral-200 text-neutral-500'
-            }`}
-            onClick={() => setTab('library')}
-          >
-            My Library
-          </button>
-          <button
-            className={`px-2 py-1 rounded ${
-              tab === 'suggested' ? 'bg-neutral-500 text-white' : 'bg-neutral-200 text-neutral-500'
-            }`}
-            onClick={() => setTab('suggested')}
-          >
-            Suggested
-          </button>
-        </div>
       </div>
-
-      {/* Search bar (only relevant for library) */}
-      {tab === 'library' && (
-        <input
-          type="text"
-          placeholder="What are you looking for?"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full mb-3 p-2 border border-neutral-300 bg-transparent rounded"
-        />
-      )}
+      <input
+        type="text"
+        placeholder="What are you looking for?"
+        value={searchTerm}
+        onChange={(e) => setSearchTerm(e.target.value)}
+        className="w-full mb-3 p-2 border border-neutral-300 bg-transparent rounded"
+      />
 
       {/* Content area */}
       <div className="overflow-y-auto flex-1">{renderContent()}</div>
@@ -129,43 +105,6 @@ const LibraryItem: FC<{
       style={{ opacity }}
     >
       <NewVideoItem asset={video} size='small' />
-    </div>
-  );
-};
-
-/**
- * "Suggested" partial clip item
- * When dragged onto timeline, we only use [startSec, endSec] from that asset
- */
-const SuggestedClipItem: FC<{ clip: Clip }> = ({ clip }) => {
-  const durationSec = clip.end - clip.start;
-  const label = `Clip ${clip.id}`;
-
-  const [{ isDragging }, dragRef] = useDrag({
-    type: DRAG_TYPE_LIBRARY_ITEM,
-    item: {
-      assetId: clip.assetId,
-      startSec: clip.start,
-      endSec: clip.end,
-      durationSec,
-    },
-    collect: (monitor) => ({
-      isDragging: monitor.isDragging(),
-    }),
-  });
-
-  const opacity = isDragging ? 0.5 : 1;
-
-  return (
-    <div
-      ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className="cursor-pointer"
-      style={{ opacity }}
-    >
-      <div className="font-semibold">{label}</div>
-      <div className="text-xs text-gray-500">
-        {clip.start.toFixed(1)}s → {clip.end.toFixed(1)}s
-      </div>
     </div>
   );
 };

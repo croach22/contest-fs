@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import ClikLogo from "../clicklogo";
 import { OrganizationSwitcher, SignOutButton } from "@clerk/nextjs";
-import { SidebarBody, SidebarLink, Sidebar, useSidebar } from '../sidebar/expandable-sidebar';
+import { SidebarBody, SidebarLink, Sidebar, useSidebar } from '.';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { Button } from '../ui/button';
@@ -20,12 +20,14 @@ interface Links {
   subLinks?: Links[];
 }
 
-interface NewHomeLayoutProps {
+interface SidebarLayoutProps {
   children: React.ReactNode;
   folders: Folder[];
+  hidden?: boolean;
+  showMobile?: boolean;
 }
 
-export function NewHomeLayout({ children, folders }: Readonly<NewHomeLayoutProps>) {
+export function SidebarLayout({ children, folders, hidden, showMobile = true }: Readonly<SidebarLayoutProps>) {
   const [open, setOpen] = useState(false);
 
   const mapFoldersToSubLinks = (folders: Folder[]): Links[] => {
@@ -54,7 +56,7 @@ export function NewHomeLayout({ children, folders }: Readonly<NewHomeLayoutProps
       )}
     >
       <Sidebar open={open} setOpen={setOpen}>
-        <SidebarBody className="justify-between gap-10">
+        <SidebarBody showMobile={showMobile} className={cn("justify-between gap-10", hidden && 'hidden')}>
           {/* Top portion */}
           <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
             {open ? <Logo /> : <LogoIcon />}
@@ -73,11 +75,11 @@ export function NewHomeLayout({ children, folders }: Readonly<NewHomeLayoutProps
           {/* Bottom portion (Org switcher, etc.) */}
           <SidebarFooter />
         </SidebarBody>
+        <div className="flex-1 flex flex-col overflow-x-hidden h-full">
+          {children}
+        </div>
       </Sidebar>
 
-      <div className="flex-1 flex flex-col overflow-x-hidden h-full">
-        {children}
-      </div>
     </div>
   );
 }
