@@ -187,8 +187,7 @@ export class ApiService {
   ): Promise<void> {
     const { body, parameters } = options || {};
     const queryString = this.buildQueryString(parameters);
-    const url = `http://localhost:8080/${endpoint}${queryString}`;
-    //    const url = `${this.baseUrl}/${endpoint}${queryString}`
+    const url = `${this.baseUrl}/${endpoint}${queryString}`;
 
     try {
       const response = await fetch(url, {
