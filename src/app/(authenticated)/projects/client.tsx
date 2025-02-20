@@ -1,9 +1,8 @@
 'use client';
 import ProjectCreateModal from '@/components/action-modal/project-create-modal';
 import ProjectGridItem from '@/components/project-item/grid-item';
-import { getLastActiveOrganizationDetails } from '@/lib/utils';
+import { useAuthContext } from '@/context/auth.context';
 import { Project } from '@/types/project';
-import { useSession } from '@clerk/nextjs';
 import { useState } from 'react';
 
 interface ProjectsPageProps {
@@ -12,11 +11,9 @@ interface ProjectsPageProps {
 
 const ProjectsPageClient = ({ projects: initialProjects }: ProjectsPageProps) => {
   const [projects, setProjects] = useState(initialProjects);
-  const { session } = useSession();
-  const { id: organizationId } = getLastActiveOrganizationDetails(
-    session?.user.organizationMemberships,
-    session?.lastActiveOrganizationId,
-  );
+  const { organizationDetails } = useAuthContext();
+  const { id: organizationId } = organizationDetails;
+
   return (
     <main className={`flex flex-col px-8 py-6 h-screen overflow-y-auto w-full bg-black main-content}`}>
       <div className="flex justify-between items-center mb-9">

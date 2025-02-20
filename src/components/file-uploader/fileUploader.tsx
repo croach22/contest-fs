@@ -3,8 +3,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } f
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { useSession } from "@clerk/nextjs";
-import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
+import { formatFileSize } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
@@ -31,6 +30,7 @@ import { Asset } from '@/types/asset';
 import { useStore } from '@/context/StoreContext';
 import { useUploadContext } from '@/context/upload.context';
 import { Album } from '@/types/album';
+import { useAuthContext } from '@/context/auth.context';
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
@@ -58,11 +58,7 @@ const FileUploader = forwardRef<{ uploadFile: (file: File) => Promise<void> }, F
   {
     const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
     const { uploads, addUpload, setUploads } = useUploadContext();
-    const { session } = useSession();
-    const organizationDetails = getLastActiveOrganizationDetails(
-      session?.user.organizationMemberships,
-      session?.lastActiveOrganizationId,
-    );
+    const { organizationDetails } = useAuthContext();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const handleClick = () => {
       fileInputRef?.current?.click();

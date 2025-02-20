@@ -17,14 +17,22 @@ export const AuthContext = createContext<IAuthContext>(
 
 export default function AuthProvider({
   children,
+  initialToken,
 }: Readonly<{
   children: React.ReactNode;
+  initialToken?: string;
 }>) {
   const { session } = useSession();
   const [loaded, setLoaded] = useState(false);
   const [organizationDetails, setOrganizationDetails] = useState<any>(null);
   const { isSignedIn, getToken } = useAuth();
   const beforeExpirationRef = React.useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (initialToken) {
+      apiService.setAuthToken(initialToken);
+    }
+  }, [initialToken]);
 
   useEffect(() => {
     if (session) {

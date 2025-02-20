@@ -5,12 +5,11 @@ import { Icon } from '@iconify/react/dist/iconify.js';
 import { SmallSidebar } from './small-sidebar';
 import { useEffect, useState } from 'react';
 import foldersService from '@/services/folders.service';
-import { getLastActiveOrganizationDetails } from '@/lib/utils';
-import { useSession } from '@clerk/nextjs';
 import { Album } from '@/types/album';
 import Content from './content-dashboard';
 import projectsService from '@/services/projects.service';
 import { Project } from '@/types/project';
+import { useAuthContext } from '@/context/auth.context';
 
 interface ContentSelectionDialogProps {
   project: Project;
@@ -18,22 +17,18 @@ interface ContentSelectionDialogProps {
 }
 
 export default function ContentSelectionDialog({ project, setProject }: Readonly<ContentSelectionDialogProps>) {
-  const { session } = useSession();
-  const organizationDetails = getLastActiveOrganizationDetails(
-    session?.user.organizationMemberships,
-    session?.lastActiveOrganizationId,
-  );
-
+  const { organizationDetails } = useAuthContext();
   const [folders, setFolders] = useState<Album[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<Album>();
   const [selectedAssets, setSelectedAssets] = useState<number[]>(project.project_assets?.map((asset) => asset.photos?.id ?? 0) ?? []);
 
   useEffect(() => {
-    foldersService.getAlbums(organizationDetails.id).then((data) => {
-      setFolders(data);
-      selectFolder(data[0]);
-    });
-  }, [organizationDetails.id]);
+    if (organizationDetails?.id)
+      foldersService.getAlbums(organizationDetails.id).then((data) => {
+        setFolders(data);
+        selectFolder(data[0]);
+      });
+  }, [organizationDetails]);
 
 
   const selectFolder = (folder: Album) => {

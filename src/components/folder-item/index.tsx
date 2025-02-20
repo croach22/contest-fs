@@ -17,13 +17,12 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { useSession } from "@clerk/nextjs";
-import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
 import { usePathname, useRouter } from 'next/navigation';
 import FolderRenameModal from '../action-modal/folder-rename-modal';
 import foldersService from '@/services/folders.service';
 import revalidateCache from '@/app/actions';
+import { useAuthContext } from '@/context/auth.context';
 
 const FolderItem: React.FC<FolderItemProps> = ({
   folder,
@@ -39,14 +38,10 @@ const FolderItem: React.FC<FolderItemProps> = ({
   const router = useRouter();
   const pathname = usePathname()
   const { toast } = useToast();
-  const { session } = useSession();
+  const { organizationDetails } = useAuthContext();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
 
-  const OrganizationDetails = getLastActiveOrganizationDetails(
-    session?.user.organizationMemberships,
-    session?.lastActiveOrganizationId,
-  );
-  const userOrganizationId = OrganizationDetails.id;
+  const userOrganizationId = organizationDetails.id;
 
   const [{ isDragging }, dragRef, preview] = useDrag({
     type: "fileFolderItem",
