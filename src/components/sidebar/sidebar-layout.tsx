@@ -5,7 +5,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import ClikLogo from "../clicklogo";
-import { OrganizationSwitcher, SignOutButton } from "@clerk/nextjs";
+import { OrganizationSwitcher, SignOutButton, useUser } from "@clerk/nextjs";
 import { SidebarBody, SidebarLink, Sidebar, useSidebar } from '.';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
 import { Icon } from '@iconify/react/dist/iconify.js';
@@ -29,6 +29,7 @@ interface SidebarLayoutProps {
 
 export function SidebarLayout({ children, folders, hidden, showMobile = true }: Readonly<SidebarLayoutProps>) {
   const [open, setOpen] = useState(false);
+  const { user } = useUser();
 
   const mapFoldersToSubLinks = (folders: Folder[]): Links[] => {
     return folders.map((folder) => ({
@@ -40,11 +41,11 @@ export function SidebarLayout({ children, folders, hidden, showMobile = true }: 
     }));
   }
   const links: Links[] = [
-    {
+    ...(user?.publicMetadata.projects ? [{
       label: "My Projects",
       href: "/projects",
       icon: <Icon icon="bi:film" className="text-neutral-200 size-5 flex-shrink-0" />,
-    },
+    }] : []),
     ...mapFoldersToSubLinks(folders),
   ];
 
