@@ -1,0 +1,80 @@
+import { ENDPOINTS } from "@/app/api/config/endpoints";
+import apiService from "./api.service";
+
+type Conversation = {
+  id: string;
+  user_id: number;
+  project_id: number;
+  name: string;
+  created_time: string;
+  modified_time: string;
+};
+
+export type ConversationMessage = {
+  id?: string;
+  role: "user" | "assistant";
+  content: string;
+  created_time?: string;
+};
+
+type CreateConversationResponse = {
+  data: Conversation;
+};
+
+type ConversationStreamCallbacks = {
+  onMessage: (content: string) => void;
+  onError: (error: string) => void;
+  onComplete: () => void;
+};
+
+type CreateConversation = {
+  project_id: number;
+  name?: string;
+};
+
+class ConversationService {
+  async createConversation(conversationData: CreateConversation) {
+    const res = await apiService.post<CreateConversationResponse>(
+      ENDPOINTS.CONVERSATION,
+      conversationData,
+    );
+    return res.data?.data;
+  }
+
+  async getConversations(projectId: number) {
+    const res = await apiService.get<Conversation[]>(
+      `${ENDPOINTS.CONVERSATION}?project_id=${projectId}`,
+    );
+    return res.data;
+  }
+
+  async getConversationMessages(conversationId: string) {
+    const res = await apiService.get<ConversationMessage[]>(
+      `${ENDPOINTS.CONVERSATION}/${conversationId}/messages`,
+    );
+    return res.data;
+  }
+
+  /**
+   * Stream chat messages using Server-Sent Events
+   */
+  async streamConversation(
+    conversationId: string,
+    messages: ConversationMessage[],
+    callbacks: ConversationStreamCallbacks,
+  ): Promise<void> {
+    return apiService.streamApi(
+      "POST",
+      `${ENDPOINTS.CONVERSATION}/${conversationId}/stream`,
+      callbacks.onMessage,
+      callbacks.onError,
+      callbacks.onComplete,
+      {
+        body: { messages },
+      },
+    );
+  }
+}
+
+const conversationService = new ConversationService();
+export default conversationService;

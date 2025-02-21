@@ -5,14 +5,12 @@ import { Button } from "@/components/ui/button";
 import ClikLogo from "../../app/assets/images/clik-header.png";
 import { Icon } from "@iconify/react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { observer } from "mobx-react-lite";
 import { headerDataStore } from "@/store/HeaderDataStore";
-import { getSearchResults } from "@/app/api/services/search";
 import { useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
-import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import Image from "next/image";
 import { HeaderProps } from "@/types/layout";
@@ -23,12 +21,11 @@ export const Header: React.FC<HeaderProps> = observer(
     const { videoId } = useParams<{ videoId: string }>();
     const { open, setOpen } = useSidebar();
     const router = useRouter();
-    const [activeTab, setActiveTab] = useState("Visual");
+    const pathname = usePathname();
     const [error, setError] = useState("");
     const { session } = useSession();
 
     const handleToggleChange = (toggleValue: string) => {
-      setActiveTab(toggleValue);
       headerDataStore.setAudioVisualToggle(toggleValue);
     };
 
@@ -38,57 +35,31 @@ export const Header: React.FC<HeaderProps> = observer(
     );
     const useOrganizationId = OrganizationDetails?.id || "";
 
-    const getQueryType = (): string =>
-      activeTab === "Audio" ? "conversation" : "visual";
-
     useEffect(() => {
       if (videoId) videoDetailsStore.fetchVideoDetails(+videoId);
-      if (!videoId && !headerDataStore.searchInput) return;
     }, [videoId]);
 
-    const fetchSearchResults = async () => {
-      if (
-        !headerDataStore.searchInput.trim() &&
-        !videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()
-      )
-        return;
-      const queryType = getQueryType();
-      headerDataStore.setLoading(true);
-      try {
-        await getSearchResults(
-          !videoId
-            ? headerDataStore.searchInput
-            : videoDetailsHeaderDataStore.videoDetailsSearchInputValue,
-          queryType,
-          useOrganizationId,
-          1,
-          25,
-          videoId ? "clip" : headerDataStore.clipVideoToggle,
-          headerDataStore.sortOrder,
-          (res) => {
-            headerDataStore.setSearchResults(res);
-          },
-          () => {},
-          videoId && videoDetailsHeaderDataStore.externalId,
-        );
-      } catch (err) {
-        console.error("Error fetching search results:", err);
-      } finally {
-        headerDataStore.setLoading(false);
-      }
-    };
+    // reset search results when pathname changes
+    useEffect(() => {
+      headerDataStore.setSearchResults([]);
+      headerDataStore.setCurrentPage(1);
+    }, [pathname]);
 
     useEffect(() => {
       if (headerDataStore.searchInput.trim()) {
-        fetchSearchResults();
+        headerDataStore.fetchSearchResults({
+          organizationId: useOrganizationId,
+          asset: videoId ? videoDetailsStore.videoDetails : undefined,
+        });
       }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
       useOrganizationId,
       headerDataStore.clipVideoToggle,
       headerDataStore.audioVisualToggle,
       headerDataStore.sortOrder,
       videoId,
+      videoDetailsStore.videoDetails,
     ]);
 
     const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -97,35 +68,26 @@ export const Header: React.FC<HeaderProps> = observer(
       }
     };
 
-    useEffect(() => {
-      if (videoId) {
-        if (videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()) {
-          fetchSearchResults();
-        }
-      } else {
-        if (headerDataStore.searchInput.trim()) {
-          fetchSearchResults();
-        }
-      }
-      setError("");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [videoId, headerDataStore.audioVisualToggle]);
-
     const handleSearch = () => {
       if (videoId) {
-        if (!videoDetailsHeaderDataStore.videoDetailsSearchInputValue.trim()) {
+        if (!headerDataStore.searchInput.trim()) {
           setError("Please enter a search term for Video Details.");
           return;
         }
         setError("");
-        fetchSearchResults();
+        headerDataStore.fetchSearchResults({
+          organizationId: useOrganizationId,
+          asset: videoDetailsStore.videoDetails,
+        });
       } else {
         if (!headerDataStore.searchInput.trim()) {
           setError("Please enter a search term for Search Results.");
           return;
         }
         setError("");
-        fetchSearchResults();
+        headerDataStore.fetchSearchResults({
+          organizationId: useOrganizationId,
+        });
         router.push(`/dashboard/searchResults`);
       }
     };
@@ -199,19 +161,9 @@ export const Header: React.FC<HeaderProps> = observer(
           </Tabs>
           <div className="relative w-full">
             <Input
-              value={
-                videoId
-                  ? videoDetailsHeaderDataStore.videoDetailsSearchInputValue
-                  : headerDataStore.searchInput
-              }
+              value={headerDataStore.searchInput}
               onChange={(e) => {
-                if (videoId) {
-                  videoDetailsHeaderDataStore.setVideoDetailsSearchInputValue(
-                    e.target.value,
-                  );
-                } else {
-                  headerDataStore.setSearchInput(e.target.value);
-                }
+                headerDataStore.setSearchInput(e.target.value);
               }}
               className={`pr-10 border ${
                 error ? "border-red-500" : "border-[#9B9B9B]"

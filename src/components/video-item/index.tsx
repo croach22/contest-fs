@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
-import React, {useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,12 +25,12 @@ import {
 import { Button } from "../ui/button";
 import { useToast } from "@/hooks/use-toast";
 import SmallLoader from "../loader/smallLoader";
-import { videoDetailsHeaderDataStore } from "@/store/VideoDetailsHeaderDataStore";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 import { downloadVideoStore } from "@/store/DownloadingStore";
 import { observer } from "mobx-react-lite";
-import { getVideoDetails } from '@/app/api/services/photo';
-import FileRenameModal from '../action-modal/file-rename-modal';
+import { getVideoDetails } from "@/app/api/services/photo";
+import FileRenameModal from "../action-modal/file-rename-modal";
+import { headerDataStore } from "@/store/HeaderDataStore";
 
 interface VideoItemProps {
   asset: Asset;
@@ -45,11 +45,20 @@ const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
 const VideoItem = observer(
   // eslint-disable-next-line react/display-name
   React.forwardRef<HTMLDivElement, VideoItemProps>(
-    ({ asset, setAsset, selectedFileIds, handleClick, handleDelete, selectedFolderIds }, ref) => {
+    (
+      {
+        asset,
+        setAsset,
+        selectedFileIds,
+        handleClick,
+        handleDelete,
+        selectedFolderIds,
+      },
+      ref,
+    ) => {
       const [loading, setLoading] = useState(false);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
-      const downloadProgress = downloadVideoStore.getProgress(asset.id);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
@@ -66,36 +75,46 @@ const VideoItem = observer(
         }),
       });
 
-      
       const handleNavigate = () => {
         if (asset.upload_status !== "COMPLETED") return;
         router.push(`/dashboard/videoDetails/${asset.id}`);
         videoDetailsStore.setSelectedVideoData(asset);
-        videoDetailsHeaderDataStore.setExternalId(asset?.twelve_labs_id);
+        headerDataStore.setSearchInput("");
       };
 
       // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
       const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
-      const handlePolling = () => {
-        if (intervalRef.current) {
-          clearInterval(intervalRef.current);
-        }
-        intervalRef.current = setInterval(async () => {
-          if (asset.upload_status === "COMPLETED") {
-            clearInterval(intervalRef.current!);
-          } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
-              await getVideoDetails(asset.id, (response: any) => {
-                const polledAsset = response.data;
-                setAsset(polledAsset);
-                }, () => {
-                  clearInterval(intervalRef.current!);
-              });
-              if (asset.upload_status === "COMPLETED") {
-                clearInterval(intervalRef.current!);
-              }
+
+      useEffect(() => {
+        const handlePolling = () => {
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
           }
-        }, 30_000);
-      };
+          intervalRef.current = setInterval(async () => {
+            if (asset.upload_status === "COMPLETED") {
+              clearInterval(intervalRef.current!);
+            } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
+              await getVideoDetails(
+                asset.id,
+                (response: any) => {
+                  const polledAsset = response.data;
+                  setAsset(polledAsset);
+                },
+                () => {
+                  clearInterval(intervalRef.current!);
+                },
+              );
+            }
+          }, 30_000);
+        };
+
+        handlePolling();
+        return () => {
+          if (intervalRef.current) {
+            clearInterval(intervalRef.current);
+          }
+        };
+      }, [asset.id, asset.upload_status, setAsset]);
 
       useEffect(() => {
         if (typeof window !== "undefined") {
@@ -105,15 +124,6 @@ const VideoItem = observer(
           preview(img, { captureDraggingState: true });
         }
       }, [preview]);
-
-      useEffect(() => {
-          handlePolling();
-          return () => {
-            if (intervalRef.current) {
-              clearInterval(intervalRef.current);
-            }
-          }
-      }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {
         dragRef(node);
@@ -138,51 +148,17 @@ const VideoItem = observer(
 
         try {
           const videoUrl = asset?.variants?.full?.video_url;
-          const response = await fetch(videoUrl);
-
-          if (!response.ok || !response.body) {
-            throw new Error("Failed to fetch the video");
-          }
-
-          const contentLength = response.headers.get("content-length");
-          if (!contentLength) {
-            throw new Error("Content-Length header is missing");
-          }
-
-          const totalSize = parseInt(contentLength, 10);
-          let loaded = 0;
-
-          const reader = response.body.getReader();
-          const chunks: Uint8Array[] = [];
-          while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            if (value) {
-              chunks.push(value);
-              loaded += value.length;
-
-              // Update progress
-              const progress = Math.floor((loaded / totalSize) * 100);
-              downloadVideoStore.setProgress(asset.id, progress);
-            }
-          }
-
-          const blob = new Blob(chunks);
-          const url = window.URL.createObjectURL(blob);
-
           const link = document.createElement("a");
-          link.href = url;
-          link.download = `${asset.filename}.mp4`;
-          document.body.appendChild(link);
+
+          link.style.display = "none";
+          link.href = videoUrl;
+          link.download = asset.display_name ?? asset.filename;
           link.click();
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(link);
 
           toast({
             variant: "default",
-            title: "Download Completed",
-            description: "The video has been downloaded successfully.",
+            title: "Download Started",
+            description: "The video is being downloaded.",
           });
         } catch (error) {
           toast({
@@ -193,7 +169,7 @@ const VideoItem = observer(
           console.error("Error downloading the video:", error);
         } finally {
           setLoading(false);
-           downloadVideoStore.resetDownloadState(asset.id);
+          downloadVideoStore.resetDownloadState(asset.id);
         }
       };
 
@@ -309,8 +285,7 @@ const VideoItem = observer(
             <div className="h-[150px] w-full -z-10">
               <Image
                 src={
-                  (asset?.variants?.p1080?.thumbnail_url) ??
-                  placeholderVideoImage
+                  asset?.variants?.p1080?.thumbnail_url ?? placeholderVideoImage
                 }
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
@@ -321,8 +296,10 @@ const VideoItem = observer(
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">
                   <SmallLoader />
                   <span>
-                    {asset.upload_status === "META_DATA_SAVED" && "Transcoding file..."}
-                    {asset.upload_status === "TRANSCODINGS_SAVED" && "Indexing file..."}
+                    {asset.upload_status === "META_DATA_SAVED" &&
+                      "Transcoding file..."}
+                    {asset.upload_status === "TRANSCODINGS_SAVED" &&
+                      "Indexing file..."}
                     {asset.upload_status === "PENDING" && "Uploading file..."}
                   </span>
                 </div>
@@ -347,11 +324,7 @@ const VideoItem = observer(
               <div className="absolute top-full w-full p-2 bg-gray-800 text-white rounded-md">
                 <div className="flex items-center gap-2">
                   <SmallLoader />
-                  <span>
-                    {downloadProgress !== null
-                      ? `Downloading... ${downloadProgress}%`
-                      : "Downloading..."}
-                  </span>
+                  <span>Downloading...</span>
                 </div>
               </div>
             )}
@@ -360,6 +333,6 @@ const VideoItem = observer(
       );
     },
   ),
-)
+);
 
 export default VideoItem;

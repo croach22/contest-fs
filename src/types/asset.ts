@@ -13,10 +13,10 @@ export interface Asset {
     p480?: VideoVariantWithDuration;
     p720?: VideoVariantWithDuration;
     p1080?: VideoVariantWithDuration;
-    hls: {
-      full: VideoVariantWithDuration;
-      p720: VideoVariantWithDuration;
-    }
+    hls?: {
+      full: VideoVariant;
+      p720: VideoVariant;
+    };
   };
   exif: any | null;
   capture_time: any | null;
@@ -27,6 +27,7 @@ export interface Asset {
   file_size_bytes: number;
   twelve_labs_id: string;
   upload_status: string;
+  transcription?: any;
 }
 
 interface VideoVariant {

@@ -1,1 +1,1 @@
-export type APIMethods = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
+export type APIMethods = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";

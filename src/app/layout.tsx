@@ -4,7 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import { StoreProvider } from "@/context/StoreContext";
 import { dark } from "@clerk/themes";
 import { Toaster } from "@/components/ui/toaster";
-import { Analytics } from '@vercel/analytics/react';
+import { Analytics } from "@vercel/analytics/react";
 
 import DndProviderComponent from "@/components/DndProvider";
 import { ENVIRONMENT, NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
@@ -43,8 +43,14 @@ export default async function RootLayout({
     >
       <html lang="en">
         <head>
-          <meta name="google-signin-client_id" content={NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID} />
-          <meta name="google-signin-scope" content="https://www.googleapis.com/auth/drive.file" />
+          <meta
+            name="google-signin-client_id"
+            content={NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID}
+          />
+          <meta
+            name="google-signin-scope"
+            content="https://www.googleapis.com/auth/drive.file"
+          />
         </head>
         <body
           className={`${inter.className} antialiased`}
@@ -52,15 +58,13 @@ export default async function RootLayout({
           <StoreProvider>
             <AuthProvider initialToken={token ?? undefined}>
               <UploadProvider>
-                <DndProviderComponent>
-                  {children}
-                </DndProviderComponent>
+                <DndProviderComponent>{children}</DndProviderComponent>
               </UploadProvider>
             </AuthProvider>
           </StoreProvider>
           <Toaster />
-          {ENVIRONMENT === 'PRODUCTION' && <Analytics />}
-          </body>
+          {ENVIRONMENT === "PRODUCTION" && <Analytics />}
+        </body>
       </html>
     </ClerkProvider>
   );

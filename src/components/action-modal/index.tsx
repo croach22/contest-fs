@@ -42,7 +42,7 @@ const ActionModal = ({
     }
     handleSubmit(fileName);
     setFileName("");
-  }
+  };
 
   return (
     <Dialog>
@@ -55,9 +55,7 @@ const ActionModal = ({
             icon={creating ? "mdi:plus" : "cil:pencil"}
             className="h-5 w-5 text-white mr-2 !font-extrabold"
           />
-          <span className="text-white text-sm">
-            {triggerText}
-          </span>
+          <span className="text-white text-sm">{triggerText}</span>
         </div>
       </DialogTrigger>
       <DialogContent className="max-w-sm md:max-w-md bg-black text-white rounded-lg p-6 shadow-lg">

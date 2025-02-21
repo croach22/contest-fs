@@ -5,6 +5,7 @@ export function encodeParameters(
   const url = new URL(baseUrl);
 
   Object.entries(params).forEach(([key, value]) => {
+    if (value === "") return;
     url.searchParams.append(key, value);
   });
 

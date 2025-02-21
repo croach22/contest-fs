@@ -1,4 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { getSearchResults } from "@/app/api/services/search";
+import { SortOrder } from "@/enums/sort-order";
+import { Asset } from "@/types/asset";
 import { makeAutoObservable } from "mobx";
 
 class HeaderDataStore {
@@ -7,10 +10,10 @@ class HeaderDataStore {
   searchResults: any = [];
   loading: boolean = false;
   searchInput: string = "";
-  sortOrder: string = "";
+  sortOrder: SortOrder | undefined = undefined;
   currentPage = 1;
-  isLoading = false;
-  hasMore = true;
+  pageSize = 50;
+  nextPageToken: string | undefined;
 
   constructor() {
     makeAutoObservable(this);
@@ -31,9 +34,72 @@ class HeaderDataStore {
   setSearchInput = (searchData: string) => {
     this.searchInput = searchData;
   };
-
-  setsortOrder = (sortData: string) => {
+  setSortOrder = (sortData?: SortOrder) => {
     this.sortOrder = sortData;
+  };
+  setCurrentPage = (page: number) => {
+    this.currentPage = page;
+  };
+
+  getQueryType = (): string =>
+    this.audioVisualToggle === "Audio" ? "conversation" : "visual";
+
+  fetchSearchResults = async (params: {
+    organizationId: string;
+    asset?: Asset;
+    reset?: boolean;
+  }) => {
+    const { organizationId, asset, reset = true } = params;
+    if (this.searchInput.trim() === "") return;
+    if (reset) {
+      this.nextPageToken = undefined;
+    }
+
+    const queryType = this.getQueryType();
+    headerDataStore.setLoading(true);
+    try {
+      await getSearchResults(
+        this.searchInput,
+        queryType,
+        organizationId,
+        this.pageSize,
+        asset ? "clip" : this.clipVideoToggle,
+        (res) => {
+          headerDataStore.nextPageToken = res.pagination.nextPageToken;
+          if (reset) {
+            headerDataStore.setSearchResults(res);
+          } else {
+            const results = asset
+              ? res.results
+              : res.results.filter(
+                  (result: any) =>
+                    !headerDataStore.searchResults.results.some(
+                      (r: any) => r.externalId === result.externalId,
+                    ),
+                );
+
+            headerDataStore.setSearchResults({
+              pagination: res.pagination,
+              results: [...headerDataStore.searchResults.results, ...results],
+            });
+          }
+        },
+        () => {},
+        asset ? asset.twelve_labs_id : undefined,
+        this.nextPageToken,
+        this.sortOrder,
+      );
+    } catch (err) {
+      console.error("Error fetching search results:", err);
+    } finally {
+      headerDataStore.setLoading(false);
+    }
+  };
+
+  loadMore = (params: { organizationId: string; asset?: Asset }) => {
+    const { organizationId, asset } = params;
+    this.currentPage += 1;
+    this.fetchSearchResults({ organizationId, asset, reset: false });
   };
 
   get clipsFoundText() {
