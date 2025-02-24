@@ -36,6 +36,8 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, nextStep }) => {
             projectId: project.id,
             name: "Chat",
           });
+          console.log('Created conversation:', selectedConversation);
+          
         } else {
           selectedConversation = conversations[0];
         }

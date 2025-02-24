@@ -56,7 +56,7 @@ export default function ProjectClient({ project: initialProject, folder: initial
               </div>
               <div className="text-xs items-center text-neutral-500 flex gap-2">
               <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
-                Auto saved on {project.updated_time}
+                Auto saved on {project.modified_time}
               </div>
             </div>
 

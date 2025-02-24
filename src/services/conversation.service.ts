@@ -17,10 +17,6 @@ export type ConversationMessage = {
   created_time?: string;
 };
 
-type CreateConversationResponse = {
-  data: Conversation;
-};
-
 type ConversationStreamCallbacks = {
   onMessage: (content: string) => void;
   onError: (error: string) => void;
@@ -34,11 +30,11 @@ type CreateConversation = {
 
 class ConversationService {
   async createConversation(conversationData: CreateConversation) {
-    const res = await apiService.post<CreateConversationResponse>(
+    const res = await apiService.post<Conversation>(
       ENDPOINTS.CONVERSATION,
       conversationData,
     );
-    return res.data?.data;
+    return res.data;
   }
 
   async getConversations(projectId: number) {

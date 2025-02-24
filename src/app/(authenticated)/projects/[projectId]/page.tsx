@@ -15,6 +15,8 @@ const ProjectPage = async (
 
   const project = await projectsService.getProjectById(Number(properties.params.projectId));
   if (!project) return notFound();
+  console.log(project);
+  
   const folder = await foldersService.getFolderById(project.folder_id);
   if (!folder) return notFound();
   return (

@@ -9,7 +9,7 @@ export interface Project {
   project_assets?: ProjectAsset[];
   project_clips: ProjectClips[];
   created_time: string;
-  updated_time: string;
+  modified_time: string;
 }
 
 interface ProjectAsset {
