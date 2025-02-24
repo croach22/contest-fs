@@ -26,9 +26,9 @@ export default function RefineryPage({ project, setProject, folder, setFolder }:
   }, [project.project_assets, folder.photos]);
 
   return (
-    <div className="grid grid-rows-2 h-full w-full bg-neutral-900 text-white p-2">
+    <div className="grid grid-rows-2 h-full w-full bg-neutral-900 text-white p-2 border-l border-neutral-500">
     <div className="grid grid-cols-2">
-      <div className="border-r border-gray-300 overflow-y-auto">
+      <div className="border-r border-neutral-500 overflow-y-auto">
         <VideoLibrary
           project={project}
           setProject={setProject}

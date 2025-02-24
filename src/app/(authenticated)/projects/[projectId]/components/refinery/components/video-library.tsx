@@ -50,9 +50,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setF
   };
 
   const renderFileUploadTrigger = (
-    <div className='w-44 h-[174px] cursor-pointer border-2 flex flex-col items-center justify-center gap-2 border-dashed border-neutral-300 rounded p-4 bg-neutral-700'>
-      <Icon icon="icon-park-outline:upload-two" className="text-4xl text-neutral-200" />
-      <p className="text-lg text-neutral-200">
+    <div className='w-44 h-[174px] cursor-pointer border-2 flex flex-col items-center justify-center gap-2 border-dashed border-neutral-300 rounded p-4 hover:bg-neutral-700 bg-neutral-800 text-neutral-200 hover:text-neutral-100 transition-all'>
+      <Icon icon="icon-park-outline:upload-two" className="text-4xl" />
+      <p className="text-lg">
         Add Media
       </p>
     </div>
@@ -61,16 +61,17 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setF
   return (
     <div className="p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="text-lg font-semibold">Video Library</h3>
+        <h3 className="font-semibold">
+          Your Media
+        </h3>
+        <input
+          type="text"
+          placeholder="What are you looking for?"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          className="w-1/3 mb-3 p-2 border border-neutral-300 bg-transparent rounded-full"
+        />
       </div>
-      <input
-        type="text"
-        placeholder="What are you looking for?"
-        value={searchTerm}
-        onChange={(e) => setSearchTerm(e.target.value)}
-        className="w-full mb-3 p-2 border border-neutral-300 bg-transparent rounded"
-      />
-
       {/* Content area */}
       <div className="overflow-y-auto flex-1">{renderContent()}</div>
     </div>

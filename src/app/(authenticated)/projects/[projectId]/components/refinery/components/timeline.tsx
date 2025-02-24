@@ -60,7 +60,7 @@ const Timeline: FC<TimelineProps> = ({ clips, setClips, assets }) => {
   drop(dropRef)
 
   return (
-    <div className="h-full flex flex-col bg-neutral-900">
+    <div className="h-full flex flex-col bg-neutral-900 border-t border-neutral-500 p-2">
       {/* Timeline ruler */}
       <div className="h-8 border-b border-neutral-800 flex items-center px-4 text-xs text-neutral-400">
         {Array.from({ length: 12 }).map((_, i) => (
