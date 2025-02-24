@@ -1,9 +1,9 @@
 'use client';
 import React, { useMemo, useState } from 'react';
-import Timeline from './components/Timeline';
-import VideoLibrary from './components/VideoLibrary';
+import Timeline from './components/timeline';
+import VideoLibrary from './components/video-library';
 import { Clip } from './types/clip';
-import PreviewPlayer from './components/PreviewPlayer';
+import PreviewPlayer from './components/preview-player';
 import { Project } from '@/types/project';
 import { Album } from '@/types/album';
 import { Asset } from '@/types/asset';
@@ -26,9 +26,8 @@ export default function RefineryPage({ project, setProject, folder, setFolder }:
   }, [project.project_assets, folder.photos]);
 
   return (
-    <div className="grid grid-cols-3 max-h-screen w-full bg-neutral-900 text-white p-2">
-    <div className="grid grid-rows-2 col-span-2">
-      {/* Left panel: video library */}
+    <div className="grid grid-rows-2 h-full w-full bg-neutral-900 text-white p-2">
+    <div className="grid grid-cols-2">
       <div className="border-r border-gray-300 overflow-y-auto">
         <VideoLibrary
           project={project}
@@ -37,15 +36,14 @@ export default function RefineryPage({ project, setProject, folder, setFolder }:
           setFolder={setFolder}
         />
       </div>
-      <Timeline
-        clips={clips}
-        setClips={setClips}
-        assets={projectAssets}
-      />
-      {/* <OutlinePanel messages={messages} sections={sections} onNewOutline={handleNewOutline} /> */}
-    </div>
-    <div>
       <PreviewPlayer clips={clips} assets={projectAssets} />
+    </div>
+    <Timeline
+      clips={clips}
+      setClips={setClips}
+      assets={projectAssets}
+    />
+    <div>
     </div>
   </div>
   );

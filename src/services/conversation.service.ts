@@ -1,7 +1,7 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
 
-type Conversation = {
+export type Conversation = {
   id: string;
   user_id: number;
   project_id: number;
@@ -28,7 +28,7 @@ type ConversationStreamCallbacks = {
 };
 
 type CreateConversation = {
-  project_id: number;
+  projectId: number;
   name?: string;
 };
 
@@ -43,7 +43,7 @@ class ConversationService {
 
   async getConversations(projectId: number) {
     const res = await apiService.get<Conversation[]>(
-      `${ENDPOINTS.CONVERSATION}?project_id=${projectId}`,
+      `${ENDPOINTS.CONVERSATION}?projectId=${projectId}`,
     );
     return res.data;
   }

@@ -7,53 +7,73 @@ import { useState } from "react";
 import ProjectMediaPage from './media-page';
 import RefineryPage from './refinery/page';
 import Link from 'next/link';
+import { ChatPage } from './chat';
 
-interface ProjectPageProps {
+interface ProjectClientProps {
   project: Project;
   folder: Album;
 }
-export default function ProjectPage({ project: initialProject, folder: initialFolder }: Readonly<ProjectPageProps>) {
+export default function ProjectClient({ project: initialProject, folder: initialFolder }: Readonly<ProjectClientProps>) {
   const { setVisible } = useUploadContext();
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
 
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState<'media' | 'chat' | 'refinery'>('media');
 
   setVisible(false);
     
   return (
     <div className='bg-neutral-900 h-full'>
-      <div className="flex flex-col h-full text-white">
+      <div className="flex flex-col h-full text-white overflow-auto">
         {/* Top Nav / Header */}
-        { step !== 1 && (
+        { step !== 'refinery' && (
           <div className="flex items-center justify-between border-b border-neutral-700 p-6">
             {/* Left side: Breadcrumb + Project Name */}
             <div className="flex items-center gap-8">
               <div className='flex items-center gap-2'>
-              <Link href={'/projects'} className="text-neutral-400 hover:text-neutral-200">
-                My Projects
-              </Link>
-              <Icon icon="bi:chevron-left" className="text-neutral-400" />
-              <span className="font-semibold">
-                {project.name}
-              </span>
+              {step === 'media' && (
+              <>
+                <Link href={'/projects'} className="text-neutral-400 hover:text-neutral-200">
+                  My Projects
+                </Link>
+                <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                <span className="font-semibold">
+                  {project.name}
+                </span>
+              </>
+              )}
+              {step === 'chat' && (
+                <>
+                  <button onClick={() => setStep('media')} className="text-neutral-400 hover:text-neutral-200">
+                    Add Your Media
+                  </button>
+                  <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                  <span className="font-semibold">
+                    Create Your Outline
+                  </span>
+                </>
+              )}
               </div>
               <div className="text-xs items-center text-neutral-500 flex gap-2">
               <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
-                Auto saved on DD/MM/YYYY; HH:MM:SS
+                Auto saved on {project.updated_time}
               </div>
             </div>
 
             {/* Right side: Page Title or Action */}
             <div className="text-2xl font-bold">
-              Add Your Media
+              {step === 'media' && 'Add Your Media'}
+              {step === 'chat' && 'Chat'}
             </div>
           </div>
         )}
-        { step === 0 && (
-          <ProjectMediaPage project={project} folder={folder} setProject={setProject} setFolder={setFolder} nextStep={() => setStep(1)} />
+        { step === 'media' && (
+          <ProjectMediaPage project={project} folder={folder} setProject={setProject} setFolder={setFolder} nextStep={() => setStep('chat')} />
         )}
-        { step === 1 && (
+        { step === 'chat' && (
+          <ChatPage project={project} nextStep={() => setStep('refinery')} />
+        )}
+        { step === 'refinery' && (
           <RefineryPage project={project} setProject={setProject} folder={folder} setFolder={setFolder} />
         )}
       </div>

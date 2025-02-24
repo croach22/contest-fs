@@ -113,6 +113,7 @@ const VideoItem = observer(
               clearInterval(intervalRef.current);
             }
           }
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       }, [asset.upload_status]);
 
       const mergedRef = (node: HTMLDivElement | null) => {

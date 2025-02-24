@@ -30,14 +30,21 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setF
     v.photos?.filename.toLowerCase().includes(searchTerm.toLowerCase())
   ).map((v) => v.photos) ?? []].filter((v) => v);
 
+
+  const onUpload = () => {
+    // Refresh project assets
+    setProject({ ...project });
+    setFolder({ ...folder });
+  }
+
   // Render different content based on tab
   const renderContent = () => {
       return (
-        <div className="flex gap-2">
-          {filteredVideos.map((video) => video && (
-            <LibraryItem key={video.id} video={video} />
+        <div className="flex gap-4 flex-wrap">
+          {filteredVideos.map((video, index) => video && (
+            <LibraryItem key={index} video={video} />
           ))}
-          <FileUploader folder={folder} onUpload={() => {}} dialogTrigger={renderFileUploadTrigger} />
+          <FileUploader folder={folder} onUpload={onUpload} dialogTrigger={renderFileUploadTrigger} />
         </div>
       );
   };
