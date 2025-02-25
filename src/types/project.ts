@@ -10,6 +10,7 @@ export interface Project {
   project_clips: ProjectClips[];
   created_time: string;
   modified_time: string;
+  step: 'media' | 'conversation' | 'refinery';
 }
 
 interface ProjectAsset {

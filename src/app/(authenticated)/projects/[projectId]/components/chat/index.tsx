@@ -132,7 +132,17 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, nextStep }) => {
         {isInitialLoading ? (
           <DotLoader fullHeight />
         ) : (
-          <div className="space-y-4 relative">
+          <div className="space-y-4 relative h-full">
+            {messages.length === 0 && !isInitialLoading && !isLoading && (
+              <div className='text-center text-white flex items-center justify-center flex-col h-full gap-4'>
+                <h2 className='text-2xl font-bold'>
+                  Lets get started!
+                </h2>
+                <p className='w-1/2 text-center'>
+                Please share your video outline, or just explain what you want to create if you don&apos;t have an outline scripted. The more detail you share the better!
+                </p>
+              </div>
+            )}
             {messages.map((message, index) => (
               <div
                 key={index}
@@ -190,7 +200,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, nextStep }) => {
         </form>
       </div>
 
-      {/* Next step button */}
+      {/* TODO: Remove after we have the context tooling */}
       <div className="flex justify-end p-4">
         <Button
           className="border bg-[#38D535] border-none text-white font-bold"

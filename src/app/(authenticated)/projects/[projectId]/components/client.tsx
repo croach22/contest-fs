@@ -5,9 +5,10 @@ import { Project } from '@/types/project';
 import { Icon } from '@iconify/react/dist/iconify.js';
 import { useState } from "react";
 import ProjectMediaPage from './media-page';
-import RefineryPage from './refinery/page';
+import RefineryPage from './refinery/components';
 import Link from 'next/link';
 import { ChatPage } from './chat';
+import projectsService from '@/services/projects.service';
 
 interface ProjectClientProps {
   project: Project;
@@ -18,20 +19,27 @@ export default function ProjectClient({ project: initialProject, folder: initial
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
 
-  const [step, setStep] = useState<'media' | 'chat' | 'refinery'>('media');
-
   setVisible(false);
+
+  const updateStep = async (step: 'media' | 'conversation' | 'refinery') => {
+    const updatedProject = await projectsService.updateProject(project.id, { step });
+    if (!updatedProject) {
+      setProject({...project, step});
+    } else {
+      setProject(updatedProject);
+    }
+  }
     
   return (
     <div className='bg-neutral-900 h-full'>
       <div className="flex flex-col h-full text-white overflow-auto">
         {/* Top Nav / Header */}
-        { step !== 'refinery' && (
+        { project.step !== 'refinery' && (
           <div className="flex items-center justify-between border-b border-neutral-700 p-6">
             {/* Left side: Breadcrumb + Project Name */}
             <div className="flex items-center gap-8">
               <div className='flex items-center gap-2'>
-              {step === 'media' && (
+              {project.step === 'media' && (
               <>
                 <Link href={'/projects'} className="text-neutral-400 hover:text-neutral-200">
                   My Projects
@@ -42,9 +50,9 @@ export default function ProjectClient({ project: initialProject, folder: initial
                 </span>
               </>
               )}
-              {step === 'chat' && (
+              {project.step === 'conversation' && (
                 <>
-                  <button onClick={() => setStep('media')} className="text-neutral-400 hover:text-neutral-200">
+                  <button onClick={() => updateStep('media')} className="text-neutral-400 hover:text-neutral-200">
                     Add Your Media
                   </button>
                   <Icon icon="bi:chevron-left" className="text-neutral-400" />
@@ -62,18 +70,18 @@ export default function ProjectClient({ project: initialProject, folder: initial
 
             {/* Right side: Page Title or Action */}
             <div className="text-2xl font-bold">
-              {step === 'media' && 'Add Your Media'}
-              {step === 'chat' && 'Chat'}
+              {project.step === 'media' && 'Add Your Media'}
+              {project.step === 'conversation' && 'Copilot Chat'}
             </div>
           </div>
         )}
-        { step === 'media' && (
-          <ProjectMediaPage project={project} folder={folder} setProject={setProject} setFolder={setFolder} nextStep={() => setStep('chat')} />
+        { project.step === 'media' && (
+          <ProjectMediaPage project={project} folder={folder} setProject={setProject} setFolder={setFolder} nextStep={() => updateStep('conversation')} />
         )}
-        { step === 'chat' && (
-          <ChatPage project={project} nextStep={() => setStep('refinery')} />
+        { project.step === 'conversation' && (
+          <ChatPage project={project} nextStep={() => updateStep('refinery')} />
         )}
-        { step === 'refinery' && (
+        { project.step === 'refinery' && (
           <RefineryPage project={project} setProject={setProject} folder={folder} setFolder={setFolder} />
         )}
       </div>

@@ -1,19 +1,43 @@
 "use client"
 
-import { type FC, useCallback, useRef } from "react"
+import type React from "react"
+
+import { type FC, useCallback, useRef, useState, useEffect } from "react"
 import { useDrop } from "react-dnd"
 import type { Asset } from "@/types/asset"
-import { Clip } from '../types/clip'
-import { DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP } from '../types/dnd-types'
-import TimelineClip from './timeline-clip'
+import type { Clip } from "../types/clip"
+import { DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types"
+import TimelineClip from "./timeline-clip"
+import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
+import { ZoomIn, ZoomOut } from "lucide-react"
+
+export const MIN_ZOOM = 25
+export const MAX_ZOOM = 400
+export const BASE_PX_PER_SECOND = 50
+const TIMELINE_PADDING = 16 // 4rem padding
 
 interface TimelineProps {
   clips: Clip[]
   setClips: (newClips: Clip[]) => void
   assets: Asset[]
+  currentTime: number
+  duration: number
+  onSeek: (time: number) => void
+  playing: boolean
 }
 
-const Timeline: FC<TimelineProps> = ({ clips, setClips, assets }) => {
+const Timeline: FC<TimelineProps> = ({
+  clips,
+  setClips,
+  assets,
+  currentTime,
+  duration,
+  onSeek,
+  playing,
+}) => {
+  const [zoom, setZoom] = useState(100)
+  const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100
 
   const moveClip = useCallback(
     (dragIndex: number, hoverIndex: number) => {
@@ -34,6 +58,9 @@ const Timeline: FC<TimelineProps> = ({ clips, setClips, assets }) => {
   )
 
   const dropRef = useRef<HTMLDivElement>(null)
+  const timelineRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+
   const [{ isOver }, drop] = useDrop({
     accept: [DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP],
     drop: (item: { assetId: number; durationSec: number }, monitor) => {
@@ -59,32 +86,148 @@ const Timeline: FC<TimelineProps> = ({ clips, setClips, assets }) => {
 
   drop(dropRef)
 
+  // Handle timeline click for seeking
+  const handleTimelineClick = (e: React.MouseEvent) => {
+    if (!timelineRef.current || !containerRef.current) return
+
+    const rect = timelineRef.current.getBoundingClientRect()
+    const scrollLeft = containerRef.current.scrollLeft
+    const clickX = e.clientX - rect.left + scrollLeft - TIMELINE_PADDING
+    const time = clickX / effectivePixelsPerSecond
+    onSeek(Math.max(0, Math.min(duration, time)))
+  }
+
+  // Calculate timeline width based on content
+  const totalDuration = Math.max(
+    duration,
+    clips.reduce((acc, clip) => Math.max(acc, clip.end), 0),
+  )
+
+  const timelineWidth = clips.length === 0 ? '100%' : (totalDuration * effectivePixelsPerSecond + TIMELINE_PADDING * 2) + 'px'
+
+  // Auto-scroll to keep playhead visible
+  useEffect(() => {
+    if (!containerRef.current || !timelineRef.current || !playing) return
+
+    const container = containerRef.current
+
+    const currentPixelPosition = currentTime * effectivePixelsPerSecond + TIMELINE_PADDING
+    const containerWidth = container.clientWidth
+    const scrollPosition = currentPixelPosition - containerWidth / 2
+
+    if (
+      currentPixelPosition > container.scrollLeft + containerWidth * 0.7 ||
+      currentPixelPosition < container.scrollLeft + containerWidth * 0.3
+    ) {
+      container.scrollLeft = Math.max(0, scrollPosition)
+    }
+  }, [currentTime, effectivePixelsPerSecond, playing])
+
   return (
-    <div className="h-full flex flex-col bg-neutral-900 border-t border-neutral-500 p-2">
-      {/* Timeline ruler */}
-      <div className="h-8 border-b border-neutral-800 flex items-center px-4 text-xs text-neutral-400">
-        {Array.from({ length: 12 }).map((_, i) => (
-          <div key={i} className="flex-1 flex items-center">
-            {i === 0 ? "00:00" : `00:${(i * 10).toString().padStart(2, "0")}`}
-          </div>
-        ))}
+    <div className="h-full flex flex-col bg-neutral-900">
+      {/* Toolbar */}
+      <div className="h-10 border-b border-neutral-700 flex items-center px-4">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setZoom(Math.max(MIN_ZOOM, zoom - 25))}
+            disabled={zoom <= MIN_ZOOM}
+          >
+            <ZoomOut className="h-4 w-4" />
+          </Button>
+          <Slider
+            value={[zoom]}
+            min={MIN_ZOOM}
+            max={MAX_ZOOM}
+            step={25}
+            className="w-32"
+            onValueChange={([value]) => setZoom(value)}
+          />
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setZoom(Math.min(MAX_ZOOM, zoom + 25))}
+            disabled={zoom >= MAX_ZOOM}
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <div className="text-xs text-neutral-400 w-12">{zoom}%</div>
+        </div>
       </div>
 
-      {/* Clips area */}
-      <div ref={dropRef} className="flex-1 relative p-4" style={{ minHeight: "100px" }}>
-        {isOver && <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />}
+      {/* Timeline container with horizontal scroll */}
+      <div ref={containerRef} className="flex-1 overflow-x-auto overflow-y-hidden">
+        <div ref={timelineRef} className="h-full relative" style={{ width: timelineWidth }}>
+          {/* Time ruler */}
+          <div className="h-8 border-b border-neutral-700 flex items-end relative">
+            {/* Time markers */}
+            <div className="absolute inset-x-0 bottom-0 flex" style={{ paddingLeft: TIMELINE_PADDING }}>
+              {Array.from({ length: Math.ceil(totalDuration) + 1 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center" style={{ width: `${effectivePixelsPerSecond}px` }}>
+                  <div className="w-px h-3 bg-neutral-600" />
+                  <div className="text-[10px] text-neutral-400 mb-1">
+                    {`${Math.floor(i / 60)}:${(i % 60).toString().padStart(2, "0")}`}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
 
-        <div className="flex flex-row gap-2">
-          {clips.map((clip, index) => (
-            <TimelineClip
-              key={clip.id + index}
-              index={index}
-              clip={clip}
-              moveClip={moveClip}
-              updateClipTimes={updateClipTimes}
-              assets={assets}
+          {/* Progress bar */}
+          <div className="h-1 bg-neutral-800 relative">
+            <div
+              className="absolute h-full bg-blue-500"
+              style={{
+                left: TIMELINE_PADDING,
+                width: `${currentTime * effectivePixelsPerSecond}px`,
+              }}
             />
-          ))}
+          </div>
+
+          {/* Clips area */}
+          <div
+            ref={dropRef}
+            className="flex-1 relative"
+            style={{ padding: TIMELINE_PADDING }}
+            onClick={handleTimelineClick}
+            >
+            
+            {isOver && <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />}
+
+            { clips.length === 0 ? (
+            <div className="flex flex-row gap-2 h-72 items-center">
+              <div className="text-neutral-400 text-center w-full">
+                Drag and drop clips from the library to create your video
+              </div>
+            </div>
+            ) : (
+              <>
+              {/* Playhead */}
+              <div
+                className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
+                style={{ left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px` }}
+              >
+                <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
+              </div>
+
+
+              <div className="flex flex-row gap-2">
+                {clips.map((clip, index) => (
+                  <TimelineClip
+                    key={clip.id + index}
+                    index={index}
+                    clip={clip}
+                    moveClip={moveClip}
+                    updateClipTimes={updateClipTimes}
+                    assets={assets}
+                    pixelsPerSecond={effectivePixelsPerSecond}
+                  />
+                ))}
+              </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </div>

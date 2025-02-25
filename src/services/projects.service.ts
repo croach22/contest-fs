@@ -27,8 +27,8 @@ class ProjectsService {
     return res.data?.data;
   }
   async updateProject(projectId: number, projectData: Partial<Project>) {
-    const res = await apiService.patch<Project>(`${ENDPOINTS.PROJECT}/${projectId}`, projectData);
-    return res.data;
+    const res = await apiService.patch<CreateProjectResponse>(`${ENDPOINTS.PROJECT}/${projectId}`, projectData);
+    return res.data?.data;
   }
 
   async deleteAsset(projectId: number) {

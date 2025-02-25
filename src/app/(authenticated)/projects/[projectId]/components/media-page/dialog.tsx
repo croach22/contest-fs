@@ -41,8 +41,13 @@ export default function ContentSelectionDialog({ project, setProject }: Readonly
   const handleContinue = async () => {
     const currentAssets = project.project_assets;
     if (!currentAssets) return;
-    const newAssets = selectedAssets.filter((asset) => !currentAssets.map((a) => a.id).includes(asset)).map((asset) => ({ id: -1, asset_id: asset }));
-    const data = await projectsService.updateProject(project.id, { project_assets: [...currentAssets, ...newAssets] });
+    const newAssets = selectedAssets.map((assetId) => {
+      const asset = currentAssets.find((a) => a.asset_id === assetId);
+      return asset ? { asset_id: asset.asset_id, id: asset.id } : { asset_id: assetId, id: -1 };
+    });
+    const data = await projectsService.updateProject(project.id, 
+      { project_assets: newAssets }
+    );
     if (data) {
       setSelectedAssets(project.project_assets?.map((asset) => asset.id) ?? []);
       setProject(data);

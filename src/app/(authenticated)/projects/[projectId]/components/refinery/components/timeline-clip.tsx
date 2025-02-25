@@ -2,8 +2,10 @@ import type React from "react"
 import { useRef } from "react"
 import { useDrag, useDrop } from "react-dnd"
 import type { Asset } from "@/types/asset"
-import { Clip } from '../types/clip'
-import { DRAG_TYPE_TIMELINE_CLIP } from '../types/dnd-types'
+import type { Clip } from "../types/clip"
+import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types"
+import { GripVertical } from "lucide-react"
+import Image from 'next/image'
 
 interface TimelineClipProps {
   clip: Clip
@@ -11,11 +13,10 @@ interface TimelineClipProps {
   moveClip: (dragIndex: number, hoverIndex: number) => void
   updateClipTimes: (clipId: string, newStart: number, newEnd: number) => void
   assets: Asset[]
+  pixelsPerSecond: number
 }
 
-const PX_PER_SECOND = 10
-
-const TimelineClip: React.FC<TimelineClipProps> = ({ clip, index, moveClip, updateClipTimes, assets }) => {
+const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, index, moveClip, updateClipTimes, assets }) => {
   const ref = useRef<HTMLDivElement>(null)
 
   const [{ isDragging }, drag] = useDrag({
@@ -44,7 +45,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ clip, index, moveClip, upda
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000
 
   const clipDuration = clip.end - clip.start
-  const widthPx = clipDuration * PX_PER_SECOND
+  const widthPx = clipDuration * pixelsPerSecond
 
   const handleLeftDrag = (e: React.MouseEvent) => {
     e.preventDefault()
@@ -54,7 +55,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ clip, index, moveClip, upda
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const deltaPx = moveEvent.clientX - startX
-      const deltaSec = deltaPx / PX_PER_SECOND
+      const deltaSec = deltaPx / pixelsPerSecond
       let newStart = initialStart + deltaSec
       if (newStart < 0) newStart = 0
       if (newStart > clip.end - 0.1) newStart = clip.end - 0.1
@@ -78,7 +79,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ clip, index, moveClip, upda
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const deltaPx = moveEvent.clientX - startX
-      const deltaSec = deltaPx / PX_PER_SECOND
+      const deltaSec = deltaPx / pixelsPerSecond
       let newEnd = initialEnd + deltaSec
       if (newEnd > totalDurationSec) newEnd = totalDurationSec
       if (newEnd < clip.start + 0.1) newEnd = clip.start + 0.1
@@ -97,26 +98,36 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ clip, index, moveClip, upda
   return (
     <div
       ref={ref}
-      className="relative border border-neutral-700 bg-neutral-800 text-sm rounded-sm"
+      className="group relative flex flex-col h-28 p-2 gap-3 bg-neutral-800 border border-neutral-700 rounded-md overflow-hidden"
       style={{
         width: `${widthPx}px`,
         opacity,
-        cursor: "move",
       }}
     >
-      <div className="p-2">
-        <div className="font-medium text-neutral-200">{asset?.display_name}</div>
-        <div className="text-xs text-neutral-400">
-          {clip.start.toFixed(1)}s - {clip.end.toFixed(1)}s
+      {/* Content */}
+      <div className="relative flex items-center gap-2">
+        <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
+        <div className="text-xs font-medium text-white truncate">
+          {asset?.display_name ?? asset?.filename} ({clip.start.toFixed(1)}s - {clip.end.toFixed(1)}s)
         </div>
       </div>
+      <div className='flex w-full items-center justify-center bg-black'>
+        <Image
+          src={asset?.variants?.p1080?.thumbnail_url ?? ''}
+          alt={asset?.display_name ?? 'Thumbnail'}
+          className='h-full'
+          width={100}
+          height={100}
+        />
+      </div>
 
+      {/* Trim handles */}
       <div
-        className="absolute left-0 top-0 bottom-0 w-1 bg-neutral-600 cursor-col-resize hover:bg-blue-500"
+        className="absolute left-0 top-0 bottom-0 w-1 bg-white/20 cursor-col-resize hover:bg-white/40 group-hover:bg-white/30"
         onMouseDown={handleLeftDrag}
       />
       <div
-        className="absolute right-0 top-0 bottom-0 w-1 bg-neutral-600 cursor-col-resize hover:bg-blue-500"
+        className="absolute right-0 top-0 bottom-0 w-1 bg-white/20 cursor-col-resize hover:bg-white/40 group-hover:bg-white/30"
         onMouseDown={handleRightDrag}
       />
     </div>
@@ -124,4 +135,3 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ clip, index, moveClip, upda
 }
 
 export default TimelineClip
-
