@@ -14,6 +14,7 @@ export type ConversationMessage = {
   id?: string;
   role: "user" | "assistant";
   content: string;
+  outline?: VideoOutline 
   created_time?: string;
 };
 
@@ -26,6 +27,21 @@ type ConversationStreamCallbacks = {
 type CreateConversation = {
   projectId: number;
   name?: string;
+};
+
+export type VideoOutline = {
+  overview: string
+  title: string
+  clips: Array<{
+    id: string;
+    fileId: number;
+    start_time: number;
+    end_time: number;
+    description: string;
+    filename: string;
+    variants: any;
+    fileSizeBytes: number;
+  }>;
 };
 
 class ConversationService {
@@ -47,6 +63,14 @@ class ConversationService {
   async getConversationMessages(conversationId: string) {
     const res = await apiService.get<ConversationMessage[]>(
       `${ENDPOINTS.CONVERSATION}/${conversationId}/messages`,
+    );
+    return res.data;
+  }
+
+  async createConversationMessage(conversationId: string, messages: ConversationMessage[]) {
+    const res = await apiService.post<VideoOutline>(
+      `${ENDPOINTS.CONVERSATION}/${conversationId}/messages`,
+       { messages: messages },
     );
     return res.data;
   }

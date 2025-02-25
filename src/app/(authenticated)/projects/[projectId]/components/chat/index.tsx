@@ -10,6 +10,7 @@ import remarkGfm from "remark-gfm";
 import conversationService, {
   Conversation,
   ConversationMessage,
+  VideoOutline,
 } from "@/services/conversation.service";
 import { Project } from "@/types/project";
 
@@ -82,44 +83,64 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, nextStep }) => {
       setIsLoading(true);
 
       // Stream the next response
-      await conversationService.streamConversation(conversation.id, updatedMessages, {
-        onMessage: (content: string) => {
-          // Append partial tokens to the last assistant message
-          setMessages((prev) => {
-            const newMessages = [...prev];
-            const lastMessage = newMessages[newMessages.length - 1];
+      // await conversationService.streamConversation(conversation.id, updatedMessages, {
+      //   onMessage: (content: string) => {
+      //     // Append partial tokens to the last assistant message
+      //     setMessages((prev) => {
+      //       const newMessages = [...prev];
+      //       const lastMessage = newMessages[newMessages.length - 1];
 
-            if (lastMessage.role === "assistant") {
-              // TODO: Fix this, the messages are being sent duplicated
-              // messages are being sent duplicated, so we need to check if the last part of the message is already there
-              if (lastMessage.content.endsWith(content)) {
-                return newMessages;
-              }
-              console.log("Appending to last message:", content);
-              lastMessage.content += content;
-              // add \n to separate the messages
-              lastMessage.content += "\n";
-            }
+      //       if (lastMessage.role === "assistant") {
+      //         // TODO: Fix this, the messages are being sent duplicated
+      //         // messages are being sent duplicated, so we need to check if the last part of the message is already there
+      //         if (lastMessage.content.endsWith(content)) {
+      //           return newMessages;
+      //         }
+      //         console.log("Appending to last message:", content);
+      //         lastMessage.content += content;
+      //         // add \n to separate the messages
+      //         lastMessage.content += "\n";
+      //       }
 
-            return newMessages;
-          });
-        },
-        onError: (error: unknown) => {
-          console.error("Chat error:", error);
-          // Replace the placeholder with an error message
-          setMessages((prev) => [
-            ...prev.slice(0, -1),
-            {
-              role: "assistant",
-              content: "Sorry, an error occurred. Please try again.",
-            },
-          ]);
-          setIsLoading(false);
-        },
-        onComplete: () => {
-          setIsLoading(false);
-        },
-      });
+      //       return newMessages;
+      //     });
+      //   },
+      //   onError: (error: unknown) => {
+      //     console.error("Chat error:", error);
+      //     // Replace the placeholder with an error message
+      //     setMessages((prev) => [
+      //       ...prev.slice(0, -1),
+      //       {
+      //         role: "assistant",
+      //         content: "Sorry, an error occurred. Please try again.",
+      //       },
+      //     ]);
+      //     setIsLoading(false);
+      //   },
+      //   onComplete: () => {
+      //     setIsLoading(false);
+      //   },
+      // });
+      const response = await conversationService.createConversationMessage(conversation.id, updatedMessages)
+      .then((response: VideoOutline | undefined) => {
+        if (response) {
+          setMessages((prev) => [...prev, { role: "assistant", content: response.overview, outline: response }]);
+        } else {
+          throw new Error("No response from the server");
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("Chat error:", error);
+        setMessages((prev) => [
+          ...prev.slice(0, -1),
+          {
+            role: "assistant",
+            content: "Sorry, an error occurred. Please try again.",
+          },
+        ]);
+      })
+      .finally(() => setIsLoading(false));
+      console.log("Response:", response);
     } catch (error) {
       console.error("Chat error:", error);
       setIsLoading(false);
@@ -165,6 +186,17 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, nextStep }) => {
                     >
                       {message.content}
                     </ReactMarkdown>
+                    
+                    {message.outline && (
+                      <div className="mt-4 border-t border-gray-600 pt-4">
+                        <h3 className="text-lg font-semibold mb-2">Video Outline</h3>
+                        <div className="bg-black/30 p-4 rounded-lg">
+                          <pre className="whitespace-pre-wrap text-sm">
+                            {JSON.stringify(message.outline, null, 2)}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
