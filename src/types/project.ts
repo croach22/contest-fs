@@ -7,7 +7,7 @@ export interface Project {
   organization_id: string;
   folder_id: number;
   project_assets?: ProjectAsset[];
-  project_clips: ProjectClips[];
+  project_clips: ProjectClip[];
   created_time: string;
   modified_time: string;
   step: 'media' | 'conversation' | 'refinery';
@@ -19,10 +19,22 @@ interface ProjectAsset {
   photos?: Asset;
 }
 
-interface ProjectClips {
+export interface ProjectClip {
   id: number;
-  asset: Asset;
-  startTime: number;
-  endTime: number;
-  order: number;
+  asset_id: number;
+  start_time: number;
+  end_time: number;
+  position: number;
+}
+
+export interface UpdateProject {
+  id: number;
+  name: string;
+  organization_id: string;
+  folder_id: number;
+  project_assets: Partial<ProjectAsset>[];
+  project_clips: Partial<ProjectClip>[];
+  created_time: string;
+  modified_time: string;
+  step: 'media' | 'conversation' | 'refinery';
 }

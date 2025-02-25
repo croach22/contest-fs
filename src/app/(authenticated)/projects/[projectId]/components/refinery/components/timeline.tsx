@@ -5,12 +5,12 @@ import type React from "react"
 import { type FC, useCallback, useRef, useState, useEffect } from "react"
 import { useDrop } from "react-dnd"
 import type { Asset } from "@/types/asset"
-import type { Clip } from "../types/clip"
 import { DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types"
 import TimelineClip from "./timeline-clip"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
 import { ZoomIn, ZoomOut } from "lucide-react"
+import { ProjectClip } from '@/types/project'
 
 export const MIN_ZOOM = 25
 export const MAX_ZOOM = 400
@@ -18,8 +18,8 @@ export const BASE_PX_PER_SECOND = 50
 const TIMELINE_PADDING = 16 // 4rem padding
 
 interface TimelineProps {
-  clips: Clip[]
-  setClips: (newClips: Clip[]) => void
+  clips: ProjectClip[]
+  setClips: (newClips: ProjectClip[]) => void
   assets: Asset[]
   currentTime: number
   duration: number
@@ -44,14 +44,15 @@ const Timeline: FC<TimelineProps> = ({
       const updated = [...clips]
       const [removed] = updated.splice(dragIndex, 1)
       updated.splice(hoverIndex, 0, removed)
-      setClips(updated)
+      const reordered = updated.map((clip, index) => ({ ...clip, position: index }))
+      setClips(reordered)
     },
     [clips, setClips],
   )
 
   const updateClipTimes = useCallback(
-    (clipId: string, newStart: number, newEnd: number) => {
-      const updated = clips.map((c) => (c.id === clipId ? { ...c, start: newStart, end: newEnd } : c))
+    (clipId: number, newStart: number, newEnd: number) => {
+      const updated = clips.map((c) => (c.id === clipId ? { ...c, start_time: newStart, end_time: newEnd } : c))
       setClips(updated)
     },
     [clips, setClips],
@@ -66,14 +67,15 @@ const Timeline: FC<TimelineProps> = ({
     drop: (item: { assetId: number; durationSec: number }, monitor) => {
       if (!monitor.didDrop()) {
         if (monitor.getItemType() === DRAG_TYPE_LIBRARY_ITEM) {
-          const newClipId = "clip-" + Math.floor(Math.random() * 1000000)
+          const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1
           const defaultDuration = item.durationSec < 10 ? item.durationSec : 10
 
-          const newClip: Clip = {
+          const newClip: ProjectClip = {
             id: newClipId,
-            assetId: item.assetId,
-            start: 0,
-            end: defaultDuration,
+            asset_id: item.assetId,
+            start_time: 0,
+            end_time: defaultDuration,
+            position: clips.length,
           }
           setClips([...clips, newClip])
         }
@@ -100,7 +102,7 @@ const Timeline: FC<TimelineProps> = ({
   // Calculate timeline width based on content
   const totalDuration = Math.max(
     duration,
-    clips.reduce((acc, clip) => Math.max(acc, clip.end), 0),
+    clips.reduce((acc, clip) => Math.max(acc, clip.end_time), 0),
   )
 
   const timelineWidth = clips.length === 0 ? '100%' : (totalDuration * effectivePixelsPerSecond + TIMELINE_PADDING * 2) + 'px'
@@ -215,7 +217,7 @@ const Timeline: FC<TimelineProps> = ({
               <div className="flex flex-row gap-2">
                 {clips.map((clip, index) => (
                   <TimelineClip
-                    key={clip.id + index}
+                    key={clip.id}
                     index={index}
                     clip={clip}
                     moveClip={moveClip}
