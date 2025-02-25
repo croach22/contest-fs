@@ -189,11 +189,20 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, nextStep }) => {
                     
                     {message.outline && (
                       <div className="mt-4 border-t border-gray-600 pt-4">
-                        <h3 className="text-lg font-semibold mb-2">Video Outline</h3>
-                        <div className="bg-black/30 p-4 rounded-lg">
-                          <pre className="whitespace-pre-wrap text-sm">
-                            {JSON.stringify(message.outline, null, 2)}
-                          </pre>
+                        <h3 className="text-xl font-bold mb-2">{message.outline.title}</h3>
+                        <p className="text-gray-300 mb-4">{message.outline.overview}</p>
+                        
+                        <div className="space-y-4">
+                          {message.outline.clips?.map((clip, index) => (
+                            <div key={index} className="bg-black/30 p-4 rounded-lg">
+                              <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
+                                <span>File: {clip.fileId}</span>
+                                <span>•</span>
+                                <span>{clip.start_time}s - {clip.end_time}s</span>
+                              </div>
+                              <p className="text-white">{clip.description}</p>
+                            </div>
+                          ))}
                         </div>
                       </div>
                     )}
