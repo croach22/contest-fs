@@ -1,6 +1,6 @@
 import { ENDPOINTS } from '@/app/api/config/endpoints';
 import apiService from './api.service';
-import { Project } from '@/types/project';
+import { Project, UpdateProject } from '@/types/project';
 
 type CreateProjectResponse = {
   message: string;
@@ -26,7 +26,7 @@ class ProjectsService {
     const res = await apiService.post<CreateProjectResponse>(ENDPOINTS.PROJECT, projectData);
     return res.data?.data;
   }
-  async updateProject(projectId: number, projectData: Partial<Project>) {
+  async updateProject(projectId: number, projectData: Partial<UpdateProject>) {
     const res = await apiService.patch<CreateProjectResponse>(`${ENDPOINTS.PROJECT}/${projectId}`, projectData);
     return res.data?.data;
   }

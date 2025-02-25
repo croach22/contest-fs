@@ -3,7 +3,7 @@ import { useUploadContext } from '@/context/upload.context';
 import { Album } from '@/types/album';
 import { Project } from '@/types/project';
 import { Icon } from '@iconify/react/dist/iconify.js';
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProjectMediaPage from './media-page';
 import RefineryPage from './refinery/components';
 import Link from 'next/link';
@@ -19,7 +19,9 @@ export default function ProjectClient({ project: initialProject, folder: initial
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
 
-  setVisible(false);
+  useEffect(() => {
+    setVisible(false);
+  }, [setVisible]);
 
   const updateStep = async (step: 'media' | 'conversation' | 'refinery') => {
     const updatedProject = await projectsService.updateProject(project.id, { step });

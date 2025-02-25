@@ -24,10 +24,10 @@ interface SidebarLayoutProps {
   children: React.ReactNode;
   folders: Folder[];
   hidden?: boolean;
-  showMobile?: boolean;
+  mobile?: boolean;
 }
 
-export function SidebarLayout({ children, folders, hidden, showMobile = true }: Readonly<SidebarLayoutProps>) {
+export function SidebarLayout({ children, folders, hidden, mobile = true }: Readonly<SidebarLayoutProps>) {
   const [open, setOpen] = useState(false);
   const { user } = useUser();
 
@@ -57,7 +57,7 @@ export function SidebarLayout({ children, folders, hidden, showMobile = true }: 
       )}
     >
       <Sidebar open={open} setOpen={setOpen}>
-        <SidebarBody showMobile={showMobile} className={cn("justify-between gap-10", hidden && 'hidden')}>
+        <SidebarBody mobile={mobile} className={cn("justify-between gap-10", hidden && 'hidden')}>
           {/* Top portion */}
           <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
             {open ? <Logo /> : <LogoIcon />}

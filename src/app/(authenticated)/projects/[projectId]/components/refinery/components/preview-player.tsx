@@ -7,7 +7,7 @@ import type { Asset } from "@/types/asset"
 import { Button } from "@/components/ui/button"
 import { SkipBack, SkipForward, Play, Pause, Volume2, Volume1, VolumeX } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
-import { Clip } from '../types/clip'
+import { ProjectClip } from '@/types/project'
 
 function getAssetUrl(assetId: number, assets: Asset[]): string {
   const found = assets.find((a) => a.id === assetId)
@@ -15,7 +15,7 @@ function getAssetUrl(assetId: number, assets: Asset[]): string {
 }
 
 interface PreviewPlayerProps {
-  clips: Clip[]
+  clips: ProjectClip[]
   assets: Asset[]
   currentTime: number
   onTimeUpdate: (time: number) => void
@@ -42,15 +42,15 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   const [isLoading, setIsLoading] = useState(false)
   const lastTimeUpdateRef = useRef(0)
 
-  const totalDuration = clips.reduce((acc, clip) => acc + (clip.end - clip.start), 0)
+  const totalDuration = clips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0)
 
   // Get current and next clips
   const currentClip = clips[currentIndex]
   const nextClip = clips[currentIndex + 1]
 
   // Get URLs
-  const currentUrl = currentClip ? getAssetUrl(currentClip.assetId, assets) : null
-  const nextUrl = nextClip ? getAssetUrl(nextClip.assetId, assets) : null
+  const currentUrl = currentClip ? getAssetUrl(currentClip.asset_id, assets) : null
+  const nextUrl = nextClip ? getAssetUrl(nextClip.asset_id, assets) : null
 
   // Handle volume change without triggering time updates
   const handleVolumeChange = useCallback((value: number) => {
@@ -83,7 +83,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     }
 
     video.volume = volume
-    video.currentTime = currentClip.start
+    video.currentTime = currentClip.start_time
 
     // Preload next clip
     if (nextVideoRef.current && nextUrl) {
@@ -117,10 +117,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     let timeInClip = currentTime
 
     for (let i = 0; i < clips.length; i++) {
-      const clipDuration = clips[i].end - clips[i].start
+      const clipDuration = clips[i].end_time - clips[i].start_time
       if (accumulatedTime + clipDuration > currentTime) {
         targetClip = i
-        timeInClip = currentTime - accumulatedTime + clips[i].start
+        timeInClip = currentTime - accumulatedTime + clips[i].start_time
         break
       }
       accumulatedTime += clipDuration
@@ -150,9 +150,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       const video = e.currentTarget
       let globalTime = 0
       for (let i = 0; i < currentIndex; i++) {
-        globalTime += clips[i].end - clips[i].start
+        globalTime += clips[i].end_time - clips[i].start_time
       }
-      globalTime += video.currentTime - currentClip.start
+      globalTime += video.currentTime - currentClip.start_time
       onTimeUpdate(globalTime)
     },
     [clips, currentIndex, currentClip, isLoading, onTimeUpdate],

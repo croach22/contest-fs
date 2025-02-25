@@ -74,7 +74,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setF
           placeholder="What are you looking for?"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-1/3 mb-3 p-2 border border-neutral-300 bg-transparent rounded-full"
+          className="w-1/3 mb-3 p-2 pl-3 border border-neutral-300 bg-transparent rounded-full text-sm"
         />
       </div>
       {/* Content area */}

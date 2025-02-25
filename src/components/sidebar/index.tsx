@@ -76,11 +76,11 @@ export const Sidebar = ({
   );
 };
 
-export const SidebarBody = (props: React.ComponentProps<typeof motion.div> & { showMobile: boolean }) => {
+export const SidebarBody = (props: React.ComponentProps<typeof motion.div> & { mobile: boolean }) => {
   return (
     <>
       <DesktopSidebar {...props} />
-      <MobileSidebar {...(props as React.ComponentProps<"div"> & { showMobile: boolean })} />
+      <MobileSidebar {...(props as React.ComponentProps<"div"> & { mobile: boolean })} />
     </>
   );
 };
@@ -112,18 +112,18 @@ export const DesktopSidebar = ({
 export const MobileSidebar = ({
   className,
   children,
-  showMobile,
+  mobile,
   ...props
-}: React.ComponentProps<"div"> & { showMobile: boolean }) => {
+}: React.ComponentProps<"div"> & { mobile: boolean }) => {
   const { open, setOpen } = useSidebar();
   return (
     <div
       className={cn(
         "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-900 w-full"
-      , !showMobile && 'h-0 p-0')}
+      , !mobile && 'h-0 p-0')}
       {...props}
     >
-      { showMobile && 
+      { mobile && 
       <div className="flex justify-end z-20 w-full">
         <Icon icon="eva:menu-outline"
           className="text-neutral-200"

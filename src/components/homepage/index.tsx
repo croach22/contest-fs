@@ -14,7 +14,7 @@ const HomePageLayout = ({ children, folders }: { children: React.ReactNode, fold
     );
   };
   return (
-    <SidebarLayout folders={folders} hidden={isHidden()} showMobile={false}>
+    <SidebarLayout folders={folders} hidden={isHidden()} mobile={false}>
       <div className={`flex h-screen bg-black`}>
         <div className="flex-1 flex flex-col overflow-hidden">
           <Header isHidden={isHidden} />
