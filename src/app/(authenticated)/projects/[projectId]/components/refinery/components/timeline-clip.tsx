@@ -2,16 +2,16 @@ import type React from "react"
 import { useRef } from "react"
 import { useDrag, useDrop } from "react-dnd"
 import type { Asset } from "@/types/asset"
-import type { Clip } from "../types/clip"
 import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types"
 import { GripVertical } from "lucide-react"
 import Image from 'next/image'
+import { ProjectClip } from '@/types/project'
 
 interface TimelineClipProps {
-  clip: Clip
+  clip: ProjectClip
   index: number
   moveClip: (dragIndex: number, hoverIndex: number) => void
-  updateClipTimes: (clipId: string, newStart: number, newEnd: number) => void
+  updateClipTimes: (clipId: number, newStart: number, newEnd: number) => void
   assets: Asset[]
   pixelsPerSecond: number
 }
@@ -41,25 +41,25 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, inde
 
   const opacity = isDragging ? 0.4 : 1
 
-  const asset = assets.find((a) => a.id === clip.assetId)
+  const asset = assets.find((a) => a.id === clip.asset_id)
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000
 
-  const clipDuration = clip.end - clip.start
+  const clipDuration = clip.end_time - clip.start_time
   const widthPx = clipDuration * pixelsPerSecond
 
   const handleLeftDrag = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
     const startX = e.clientX
-    const initialStart = clip.start
+    const initialStart = clip.start_time
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const deltaPx = moveEvent.clientX - startX
       const deltaSec = deltaPx / pixelsPerSecond
       let newStart = initialStart + deltaSec
       if (newStart < 0) newStart = 0
-      if (newStart > clip.end - 0.1) newStart = clip.end - 0.1
-      updateClipTimes(clip.id, newStart, clip.end)
+      if (newStart > clip.end_time - 0.1) newStart = clip.end_time - 0.1
+      updateClipTimes(clip.id, newStart, clip.end_time)
     }
 
     const onMouseUp = () => {
@@ -75,15 +75,15 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, inde
     e.preventDefault()
     e.stopPropagation()
     const startX = e.clientX
-    const initialEnd = clip.end
+    const initialEnd = clip.end_time
 
     const onMouseMove = (moveEvent: MouseEvent) => {
       const deltaPx = moveEvent.clientX - startX
       const deltaSec = deltaPx / pixelsPerSecond
       let newEnd = initialEnd + deltaSec
       if (newEnd > totalDurationSec) newEnd = totalDurationSec
-      if (newEnd < clip.start + 0.1) newEnd = clip.start + 0.1
-      updateClipTimes(clip.id, clip.start, newEnd)
+      if (newEnd < clip.start_time + 0.1) newEnd = clip.start_time + 0.1
+      updateClipTimes(clip.id, clip.start_time, newEnd)
     }
 
     const onMouseUp = () => {
@@ -108,7 +108,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, inde
       <div className="relative flex items-center gap-2">
         <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
         <div className="text-xs font-medium text-white truncate">
-          {asset?.display_name ?? asset?.filename} ({clip.start.toFixed(1)}s - {clip.end.toFixed(1)}s)
+          {asset?.display_name ?? asset?.filename} ({clip.start_time.toFixed(1)}s - {clip.end_time.toFixed(1)}s)
         </div>
       </div>
       <div className='flex w-full items-center justify-center bg-black'>

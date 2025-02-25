@@ -37,7 +37,7 @@ export function SmallSidebar({ children, folders, selectedFolder, setSelectedFol
       )}
     >
       <Sidebar open={open} setOpen={setOpen} animate={false}>
-        <SidebarBody className="justify-between gap-10 w-[250px]" showMobile={false}>
+        <SidebarBody className="justify-between gap-10 w-[250px]" mobile={false}>
           <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
             <Accordion type="multiple" className="flex flex-col gap-2">
               {links.map((link, idx) => (
