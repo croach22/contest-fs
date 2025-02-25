@@ -157,7 +157,7 @@ const Timeline: FC<TimelineProps> = ({
       </div>
 
       {/* Timeline container with horizontal scroll */}
-      <div ref={containerRef} className="flex-1 overflow-x-auto overflow-y-hidden">
+      <div ref={containerRef} className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]">
         <div ref={timelineRef} className="h-full relative" style={{ width: timelineWidth }}>
           {/* Time ruler */}
           <div className="h-8 border-b border-neutral-700 flex items-end relative">

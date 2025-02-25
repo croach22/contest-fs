@@ -40,7 +40,7 @@ const FolderItem: React.FC<FolderItemProps> = ({
   const { organizationDetails } = useAuthContext();
   const [contextMenuOpen, setContextMenuOpen] = useState(false);
 
-  const userOrganizationId = organizationDetails.id;
+  const userOrganizationId = organizationDetails?.id;
 
   const [{ isDragging }, dragRef, preview] = useDrag({
     type: "fileFolderItem",

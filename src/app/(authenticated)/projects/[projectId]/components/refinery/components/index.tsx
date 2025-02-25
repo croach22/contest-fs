@@ -8,6 +8,7 @@ import type { Clip } from "../types/clip"
 import type { Project } from "@/types/project"
 import type { Album } from "@/types/album"
 import type { Asset } from "@/types/asset"
+import { useUploadContext } from '@/context/upload.context'
 
 interface RefineryProps {
   project: Project
@@ -18,6 +19,9 @@ interface RefineryProps {
 
 export default function RefineryPage({ project, setProject, folder, setFolder }: Readonly<RefineryProps>) {
   // Timeline clips
+
+  const { setVisible } = useUploadContext();
+  setVisible(true);
   const [clips, setClips] = useState<Clip[]>([])
 
   // Playback state
@@ -84,7 +88,12 @@ export default function RefineryPage({ project, setProject, folder, setFolder }:
     <div className="grid grid-rows-2 h-full w-full border-l border-neutral-500 bg-neutral-900">
       <div className="grid grid-cols-2 min-h-0">
         <div className="border-r border-neutral-500 overflow-hidden">
-          <VideoLibrary project={project} setProject={setProject} folder={folder} setFolder={setFolder} />
+          <VideoLibrary
+            project={project}
+            setProject={setProject}
+            folder={folder}
+            setFolder={setFolder}
+          />
         </div>
         <div className="overflow-hidden">
           <PreviewPlayer

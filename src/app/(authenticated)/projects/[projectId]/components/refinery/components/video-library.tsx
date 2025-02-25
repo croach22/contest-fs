@@ -9,6 +9,7 @@ import NewVideoItem from '@/components/video-item/video-item';
 import FileUploader from '@/components/file-uploader/fileUploader';
 import { Album } from '@/types/album';
 import { Icon } from '@iconify/react/dist/iconify.js';
+import foldersService from '@/services/folders.service';
 
 interface VideoLibraryProps {
   project: Project;
@@ -17,22 +18,23 @@ interface VideoLibraryProps {
   setFolder: (folder: Album) => void;
 }
 
-/**
- * A library component with two tabs:
- * 1) "My Library" - user assets
- * 2) "Suggested Clips" - partial clips with start/end
- */
 const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setFolder }) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Filter main library
   const filteredVideos = [...project.project_assets?.filter((v) =>
     v.photos?.filename.toLowerCase().includes(searchTerm.toLowerCase())
-  ).map((v) => v.photos) ?? []].filter((v) => v);
+  ).map((v) => v.photos) ?? [], ...folder.photos?.filter((v) =>
+    v.filename.toLowerCase().includes(searchTerm.toLowerCase())
+  ) ?? []
+  ].filter((v) => v);
 
 
   const onUpload = () => {
-    // Refresh project assets
+    foldersService.getFolderById(folder.id).then((folder) => {
+      if (!folder) return;
+      setFolder(folder);
+    });
     setProject({ ...project });
     setFolder({ ...folder });
   }
