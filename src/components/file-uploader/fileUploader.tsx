@@ -296,7 +296,8 @@ const FileUploader = forwardRef<{ uploadFile: (file: File) => Promise<void> }, F
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
-  }, [onUpload, uploadedAsset]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(

@@ -1,4 +1,4 @@
-import React, { FC, useState } from 'react';
+import React, { FC, useMemo, useState } from 'react';
 import { useDrag } from 'react-dnd';
 import { Asset } from '@/types/asset';
 import {
@@ -22,21 +22,24 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setF
   const [searchTerm, setSearchTerm] = useState('');
 
   // Filter main library
-  const filteredVideos = [...project.project_assets?.filter((v) =>
-    v.photos?.filename.toLowerCase().includes(searchTerm.toLowerCase())
-  ).map((v) => v.photos) ?? [], ...folder.photos?.filter((v) =>
-    v.filename.toLowerCase().includes(searchTerm.toLowerCase())
-  ) ?? []
-  ].filter((v) => v);
+  const filteredVideos = useMemo(() => {
+    return [...project.project_assets?.filter((v) =>
+      v.photos?.filename.toLowerCase().includes(searchTerm.toLowerCase())
+    ).map((v) => v.photos) ?? [], ...folder.photos?.filter((v) =>
+      v.filename.toLowerCase().includes(searchTerm.toLowerCase())
+    ) ?? []
+    ].filter((v) => v);
+  }, [project.project_assets, folder.photos, searchTerm]);
 
 
   const onUpload = () => {
-    foldersService.getFolderById(folder.id).then((folder) => {
-      if (!folder) return;
-      setFolder(folder);
-    });
-    setProject({ ...project });
-    setFolder({ ...folder });
+    setTimeout(() => {
+      foldersService.getFolderById(folder.id).then((folder) => {
+        if (!folder) return;
+        setFolder(folder);
+      });
+      setProject({ ...project });
+    }, 10000); // 10 second timeout to let the file reach the DB
   }
 
   // Render different content based on tab
@@ -75,7 +78,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({ project, setProject, folder, setF
         />
       </div>
       {/* Content area */}
-      <div className="overflow-y-auto flex-1">{renderContent()}</div>
+      <div className="overflow-y-auto flex-1 segments-scrollbar">{renderContent()}</div>
     </div>
   );
 };
