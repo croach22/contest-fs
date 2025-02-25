@@ -1,14 +1,16 @@
 import { configStore } from "@/store/ConfigStore";
-const BASE_V2 = configStore.apiV2Server
+const BASE_V2 = configStore.apiV2Server;
 
 export const ENDPOINTS = {
   SEARCH: "search",
   ALBUM: "albums",
   PHOTO: "photo",
+  PROJECT: "projects",
   USER: "user",
   PRESIGNED: "presignedurl/video",
   COMPLETE_UPLOAD: "presignedurl/complete-upload",
   CANCEL_UPLOAD: "presignedurl/cancel-upload",
+  CONVERSATION: "conversations",
 };
 export const API_PATHS = {
   SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,

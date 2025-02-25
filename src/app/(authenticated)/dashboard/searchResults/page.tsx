@@ -14,11 +14,11 @@ import AudioClipSearchResults from "@/components/AudioClipSearchResults";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import CommonSearchResults from "@/components/commonSearchResults";
 import { useRouter } from "next/navigation";
-import { useSession } from '@clerk/nextjs';
-import { getLastActiveOrganizationDetails } from '@/lib/utils';
-import Loader from '@/components/loader';
-import { Button } from '@/components/ui/button';
-import { SortOrder } from '@/enums/sort-order';
+import { useSession } from "@clerk/nextjs";
+import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import Loader from "@/components/loader";
+import { Button } from "@/components/ui/button";
+import { SortOrder } from "@/enums/sort-order";
 
 const SearchResults = observer(() => {
   const router = useRouter();
@@ -34,7 +34,7 @@ const SearchResults = observer(() => {
     if (headerDataStore.searchInput.trim() === "") {
       router.push("/dashboard");
     }
-  }, [router, headerDataStore.searchInput]);
+  }, [router]);
 
   const handleSortChange = (sortOrder: SortOrder | undefined) => {
     headerDataStore.setSortOrder(sortOrder);
@@ -69,7 +69,9 @@ const SearchResults = observer(() => {
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
                 className={`pl-4 ${
-                  headerDataStore.sortOrder === undefined ? "font-extrabold" : ""
+                  headerDataStore.sortOrder === undefined
+                    ? "font-extrabold"
+                    : ""
                 }`}
                 onClick={() => handleSortChange(undefined)}
               >
@@ -116,8 +118,8 @@ const SearchResults = observer(() => {
         <div className="flex justify-center h-screen mt-6">
           <Loader />
         </div>
-        ) : headerDataStore.audioVisualToggle === "Audio" &&
-      headerDataStore.clipVideoToggle === "clip" ? (
+      ) : headerDataStore.audioVisualToggle === "Audio" &&
+        headerDataStore.clipVideoToggle === "clip" ? (
         <AudioClipSearchResults />
       ) : (
         <CommonSearchResults />
@@ -127,7 +129,9 @@ const SearchResults = observer(() => {
         <div className="flex justify-center mt-6">
           <Button
             className="text-white bg-[#393939] rounded-md px-4 py-2"
-            onClick={() => headerDataStore.loadMore({ organizationId: userOrganizationId })}
+            onClick={() =>
+              headerDataStore.loadMore({ organizationId: userOrganizationId })
+            }
             disabled={headerDataStore.loading}
           >
             {headerDataStore.loading ? "Loading..." : "Load more"}

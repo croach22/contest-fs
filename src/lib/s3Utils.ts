@@ -46,8 +46,12 @@ const buildKey = (file: File, organizationId: string) => {
   return `content-uploads/${organizationId}/${uuid()}_${file.name}`;
 };
 
-
-const buildMetadata = (file: File, sub: string, organizationId: string, albumId: number) => {
+const buildMetadata = (
+  file: File,
+  sub: string,
+  organizationId: string,
+  albumId: number,
+) => {
   return {
     displayable: "true",
     filename: file.name,

@@ -14,10 +14,12 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import Image from "next/image";
 import { HeaderProps } from "@/types/layout";
+import { useSidebar } from '../sidebar';
 
 export const Header: React.FC<HeaderProps> = observer(
-  ({ isHidden, isSidebarOpen, setIsSidebarOpen }) => {
+  ({ isHidden }) => {
     const { videoId } = useParams<{ videoId: string }>();
+    const { open, setOpen } = useSidebar();
     const router = useRouter();
     const pathname = usePathname();
     const [error, setError] = useState("");
@@ -44,14 +46,13 @@ export const Header: React.FC<HeaderProps> = observer(
     }, [pathname]);
 
     useEffect(() => {
-      
       if (headerDataStore.searchInput.trim()) {
         headerDataStore.fetchSearchResults({
           organizationId: useOrganizationId,
           asset: videoId ? videoDetailsStore.videoDetails : undefined,
         });
       }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [
       useOrganizationId,
       headerDataStore.clipVideoToggle,
@@ -111,7 +112,7 @@ export const Header: React.FC<HeaderProps> = observer(
           <div className="flex justify-between items-center">
             <button
               className={`p-2 text-white ${isHidden() ? "hidden" : ""}`}
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+              onClick={() => setOpen(!open)}
             >
               <Icon icon="mynaui:sidebar" className="h-6 w-6" />
             </button>
@@ -141,15 +142,13 @@ export const Header: React.FC<HeaderProps> = observer(
           {isHidden() ? (
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 mr-auto hidden md:block"
+              className="items-center gap-2 mr-auto hidden md:block"
             >
               <div className="w-auto cursor-pointer">
                 <Image src={ClikLogo} alt="clik-logo" />
               </div>
             </Link>
-          ) : (
-            <div></div>
-          )}
+          ) : null}
           <Tabs
             defaultValue="Visual"
             className="text-white bg-[#393939] rounded-full hidden md:block"
@@ -162,9 +161,7 @@ export const Header: React.FC<HeaderProps> = observer(
           </Tabs>
           <div className="relative w-full">
             <Input
-              value={
-                headerDataStore.searchInput
-              }
+              value={headerDataStore.searchInput}
               onChange={(e) => {
                 headerDataStore.setSearchInput(e.target.value);
               }}

@@ -20,7 +20,7 @@ const handleProtectedApiCall = async (
         try {
           const responseBody = await response.json();
           successCallback(responseBody);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars
         } catch (error) {
           const responseText = await clonedResponse.text();
           successCallback(responseText);
@@ -31,7 +31,7 @@ const handleProtectedApiCall = async (
       try {
         const errorMessage = await response.text();
         failureCallback(errorMessage);
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
         const fallbackError = await clonedResponse.text();
         failureCallback(fallbackError);

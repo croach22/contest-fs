@@ -13,7 +13,12 @@ class Uploader {
   public threadsQuantity: number;
   public file: File;
   public uploadedParts: { PartNumber: number; ETag: string }[];
-  public onProgressFn: (progress: { sent: number; percentage: number; total: number, timeLeft: number }) => void;
+  public onProgressFn: (progress: {
+    sent: number;
+    percentage: number;
+    total: number;
+    timeLeft: number;
+  }) => void;
   public onFinishedFn: () => void;
   public onErrorFn: (error: unknown) => void;
   public uploadedSize = 0;
@@ -39,25 +44,36 @@ class Uploader {
   async start(sub: string, organizationId: string, albumId: number) {
     // check chunkSize with the file.size, it cannot have more than 2000 parts
     if (this.file.size / this.chunkSize > 1000) {
-       this.chunkSize = Math.ceil(this.file.size / 2000);
+      this.chunkSize = Math.ceil(this.file.size / 2000);
     }
-  
+
     try {
-      await getPresignedURL(this.file, sub, organizationId, albumId, async (response) => {
-        if (this.aborted) throw new Error("Upload aborted");
-        this.uploadId = response.uploadId;
-        this.key = response.key;
+      await getPresignedURL(
+        this.file,
+        sub,
+        organizationId,
+        albumId,
+        async (response) => {
+          if (this.aborted) throw new Error("Upload aborted");
+          this.uploadId = response.uploadId;
+          this.key = response.key;
 
-        // Store parts and start uploading
-        this.parts = response.urls.map((url, index) => ({
-          PartNumber: index + 1,
-          signedUrl: url.url,
-        }));
+          // Store parts and start uploading
+          this.parts = response.urls.map((url, index) => ({
+            PartNumber: index + 1,
+            signedUrl: url.url,
+          }));
 
-        for (let i = 0; i < Math.min(this.threadsQuantity, this.parts.length); i++) {
-          this.sendNext();
-        }
-      }, this.chunkSize);
+          for (
+            let i = 0;
+            i < Math.min(this.threadsQuantity, this.parts.length);
+            i++
+          ) {
+            this.sendNext();
+          }
+        },
+        this.chunkSize,
+      );
     } catch (error) {
       if (!this.aborted) {
         console.error("Error initializing upload:", error);
@@ -110,7 +126,10 @@ class Uploader {
       });
   }
 
-  private async uploadChunk(part: { PartNumber: number; signedUrl: string }, chunk: Blob) {
+  private async uploadChunk(
+    part: { PartNumber: number; signedUrl: string },
+    chunk: Blob,
+  ) {
     return new Promise<void>((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("PUT", part.signedUrl, true);
@@ -127,7 +146,10 @@ class Uploader {
         if (xhr.status === 200) {
           const eTag = xhr.getResponseHeader("ETag");
           if (eTag) {
-            this.uploadedParts.push({ PartNumber: part.PartNumber, ETag: eTag.replace(/"/g, "") });
+            this.uploadedParts.push({
+              PartNumber: part.PartNumber,
+              ETag: eTag.replace(/"/g, ""),
+            });
             delete this.activeConnections[part.PartNumber];
             resolve();
           } else {
@@ -161,18 +183,20 @@ class Uploader {
     }
   }
 
-  
-  handleProgress(part: string | number, event: { type: string; loaded: number }) {
+  handleProgress(
+    part: string | number,
+    event: { type: string; loaded: number },
+  ) {
     if (this.file) {
       if (
-        event.type === 'progress' ||
-        event.type === 'error' ||
-        event.type === 'abort'
+        event.type === "progress" ||
+        event.type === "error" ||
+        event.type === "abort"
       ) {
         this.progressCache[part] = event.loaded;
       }
 
-      if (event.type === 'uploaded') {
+      if (event.type === "uploaded") {
         this.uploadedSize += this.progressCache[part] || 0;
         delete this.progressCache[part];
       }
@@ -200,7 +224,6 @@ class Uploader {
     }
   }
 
-
   async cancel() {
     if (!this.uploadId || !this.key) {
       throw new Error("Upload ID or key is missing");
@@ -219,7 +242,14 @@ class Uploader {
     }
   }
 
-  onProgress(callback: (progress: { sent: number; percentage: number; total: number, timeLeft: number }) => void) {
+  onProgress(
+    callback: (progress: {
+      sent: number;
+      percentage: number;
+      total: number;
+      timeLeft: number;
+    }) => void,
+  ) {
     this.onProgressFn = callback;
     return this;
   }

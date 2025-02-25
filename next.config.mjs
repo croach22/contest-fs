@@ -6,7 +6,7 @@ const nextConfig = {
       "dhbbcnlws0uqt.cloudfront.net",
       "dhtj1pbc6sebz.cloudfront.net",
       "project-one-thumbnail.s3.us-west-2.amazonaws.com",
-      "img.clerk.com"
+      "img.clerk.com",
     ],
   },
 };

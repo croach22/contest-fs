@@ -1,9 +1,11 @@
-import { SignOutButton } from '@clerk/nextjs';
-import { Button } from '../ui/button';
+import { SignOutButton } from "@clerk/nextjs";
+import { Button } from "../ui/button";
 
-export default function NoAccess({ text = 'You do not have access to this folder' }: Readonly<{ text?: string }>) {
+export default function NoAccess({
+  text = "You do not have access to this folder",
+}: Readonly<{ text?: string }>) {
   return (
-    <div className='flex flex-col gap-2 justify-center items-center h-full text-white'>
+    <div className="flex flex-col gap-2 justify-center items-center h-full text-white">
       {text}
       <SignOutButton>
         <Button
@@ -14,5 +16,5 @@ export default function NoAccess({ text = 'You do not have access to this folder
         </Button>
       </SignOutButton>
     </div>
-  )
+  );
 }

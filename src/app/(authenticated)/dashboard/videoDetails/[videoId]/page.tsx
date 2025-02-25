@@ -10,7 +10,12 @@ import { useParams, useSearchParams, useRouter } from "next/navigation";
 import Loader from "@/components/loader";
 import Image from "next/image";
 import { headerDataStore } from "@/store/HeaderDataStore";
-import { formatDate, formatTime, formatTimeSecond, getLastActiveOrganizationDetails } from "@/lib/utils";
+import {
+  formatDate,
+  formatTime,
+  formatTimeSecond,
+  getLastActiveOrganizationDetails,
+} from "@/lib/utils";
 import placeholderClip from "@/app/assets/images/PlaceHolder-image.svg";
 import ConfidenceTag from "@/components/confidence-tag";
 import { SearchResult } from "@/interfaces/clip";
@@ -20,9 +25,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import VideoClipper from '@/components/video-clipper';
-import { Button } from '@/components/ui/button';
-import { useSession } from '@clerk/nextjs';
+import VideoClipper from "@/components/video-clipper";
+import { Button } from "@/components/ui/button";
+import { useSession } from "@clerk/nextjs";
 
 const VideoDetails = observer(() => {
   const router = useRouter();
@@ -45,7 +50,6 @@ const VideoDetails = observer(() => {
   );
   const userOrganizationId = OrganizationDetails?.id || "";
 
-
   const handleTrimClick = () => {
     setShowTrimOptions(true);
   };
@@ -53,7 +57,7 @@ const VideoDetails = observer(() => {
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(+params.videoId);
     headerDataStore.setSearchResults([]);
-  }, []);
+  }, [params.videoId]);
 
   const videoDetailsData = videoDetailsStore.videoDetails;
   const [hasWindow, setHasWindow] = useState(false);
@@ -75,7 +79,6 @@ const VideoDetails = observer(() => {
       link.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(link);
-
     } catch (error) {
       console.error("Error downloading the video:", error);
     } finally {
@@ -90,7 +93,10 @@ const VideoDetails = observer(() => {
   };
 
   const handleLoadMore = () => {
-    headerDataStore.loadMore({ organizationId: userOrganizationId, asset: videoDetailsStore.videoDetails });
+    headerDataStore.loadMore({
+      organizationId: userOrganizationId,
+      asset: videoDetailsStore.videoDetails,
+    });
   };
 
   /**
@@ -141,10 +147,10 @@ const VideoDetails = observer(() => {
           <div className="flex flex-col lg:flex-row mt-9 gap-9">
             <div className="w-full lg:w-3/5 rounded-lg shadow-lg">
               <div className="relative w-full h-auto">
-                { hasWindow && (
+                {hasWindow && (
                   <ReactPlayer
                     ref={videoRef}
-                    url={videoDetailsData?.variants?.p1080?.video_url ?? ''}
+                    url={videoDetailsData?.variants?.p1080?.video_url ?? ""}
                     controls={true}
                     onProgress={(progress) =>
                       setPlayedSeconds(progress.playedSeconds)
@@ -201,11 +207,13 @@ const VideoDetails = observer(() => {
                     <button
                       className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
                         !videoDetailsData?.variants?.hls?.full?.video_url
-                          ? 'bg-gray-300 cursor-not-allowed opacity-70'
-                          : 'bg-white cursor-pointer'
+                          ? "bg-gray-300 cursor-not-allowed opacity-70"
+                          : "bg-white cursor-pointer"
                       }`}
                       onClick={handleTrimClick}
-                      disabled={!videoDetailsData?.variants?.hls?.full?.video_url}
+                      disabled={
+                        !videoDetailsData?.variants?.hls?.full?.video_url
+                      }
                     >
                       <Icon
                         icon="fluent-mdl2:trim"
@@ -215,16 +223,19 @@ const VideoDetails = observer(() => {
                     </button>
                     <DropdownMenu>
                       <DropdownMenuTrigger disabled={isDownloading} asChild>
-                        <button 
+                        <button
                           className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
-                            isDownloading 
-                              ? 'bg-gray-300 cursor-not-allowed opacity-70'
-                              : 'bg-white cursor-pointer'
+                            isDownloading
+                              ? "bg-gray-300 cursor-not-allowed opacity-70"
+                              : "bg-white cursor-pointer"
                           }`}
                           disabled={isDownloading}
                         >
                           {isDownloading ? (
-                            <Icon icon="eos-icons:loading" className="animate-spin text-2xl" />
+                            <Icon
+                              icon="eos-icons:loading"
+                              className="animate-spin text-2xl"
+                            />
                           ) : (
                             <>
                               <Icon
@@ -237,15 +248,25 @@ const VideoDetails = observer(() => {
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-48 bg-white border border-gray-200">
-                        <DropdownMenuItem 
-                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer border-b border-black" 
-                          onClick={() => videoDetailsData?.variants?.full && downloadVideo(videoDetailsData?.variants?.full.video_url)}
+                        <DropdownMenuItem
+                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer border-b border-black"
+                          onClick={() =>
+                            videoDetailsData?.variants?.full &&
+                            downloadVideo(
+                              videoDetailsData?.variants?.full.video_url,
+                            )
+                          }
                         >
                           Resolution - Full Size
                         </DropdownMenuItem>
-                        <DropdownMenuItem 
-                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer" 
-                          onClick={() => videoDetailsData?.variants?.p1080 && downloadVideo(videoDetailsData?.variants?.p1080.video_url)}
+                        <DropdownMenuItem
+                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer"
+                          onClick={() =>
+                            videoDetailsData?.variants?.p1080 &&
+                            downloadVideo(
+                              videoDetailsData?.variants?.p1080.video_url,
+                            )
+                          }
                         >
                           Resolution - 1080p
                         </DropdownMenuItem>
@@ -253,13 +274,15 @@ const VideoDetails = observer(() => {
                     </DropdownMenu>
                   </div>
                 </div>
-              ) : videoDetailsData?.variants?.hls?.full?.video_url && (
-                <VideoClipper
-                  fileUrl={videoDetailsData?.variants?.hls.full.video_url}
-                  videoRef={videoRef}
-                  playedSeconds={playedSeconds}
-                  closeClipper={() => setShowTrimOptions(false)}
-                />
+              ) : (
+                videoDetailsData?.variants?.hls?.full?.video_url && (
+                  <VideoClipper
+                    fileUrl={videoDetailsData?.variants?.hls.full.video_url}
+                    videoRef={videoRef}
+                    playedSeconds={playedSeconds}
+                    closeClipper={() => setShowTrimOptions(false)}
+                  />
+                )
               )}
               {!showTrimOptions && (
                 <div
@@ -267,7 +290,8 @@ const VideoDetails = observer(() => {
                   ref={transcriptRef}
                 >
                   <p className="text-base font-light text-[#4B4B4B]">
-                    {videoDetailsData && videoDetailsData.transcription?.words.length > 300 ? (
+                    {videoDetailsData &&
+                    videoDetailsData.transcription?.words.length > 300 ? (
                       videoDetailsData.transcription.words
                         .filter(
                           (word: Words) =>
@@ -401,7 +425,8 @@ const VideoDetails = observer(() => {
                   </div>
                 ) : (
                   <>
-                    {headerDataStore.loading && !headerDataStore.nextPageToken ? (
+                    {headerDataStore.loading &&
+                    !headerDataStore.nextPageToken ? (
                       <div className="flex justify-center h-screen mt-6">
                         <Loader />
                       </div>
@@ -411,73 +436,83 @@ const VideoDetails = observer(() => {
                         No data available.
                       </div>
                     ) : (
-                      <div className='flex flex-col gap-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar'>
-                      <ul className="space-y-4">
-                        {headerDataStore?.searchResults?.results.map((item: SearchResult, index: number) => {
-                            return (
-                              <div
-                                className={`gap-2 cursor-pointer p-3 rounded-md ${
-                                  playedSeconds >= item?.start &&
-                                  playedSeconds < item?.end
-                                    ? "bg-[#5E5E5E]"
-                                    : "bg-[#242424]"
-                                }`}
-                                key={index}
-                              >
-                                <div>
-                                  <div className="flex text-white text-xs mb-3">
-                                    <div className="flex gap-2">
-                                      <Icon
-                                        icon={`${
-                                          headerDataStore.audioVisualToggle ===
-                                          "Visual"
-                                            ? "mdi:video-outline"
-                                            : "ph:waveform"
-                                        }`}
+                      <div className="flex flex-col gap-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
+                        <ul className="space-y-4">
+                          {headerDataStore?.searchResults?.results.map(
+                            (item: SearchResult, index: number) => {
+                              return (
+                                <div
+                                  className={`gap-2 cursor-pointer p-3 rounded-md ${
+                                    playedSeconds >= item?.start &&
+                                    playedSeconds < item?.end
+                                      ? "bg-[#5E5E5E]"
+                                      : "bg-[#242424]"
+                                  }`}
+                                  key={index}
+                                >
+                                  <div>
+                                    <div className="flex text-white text-xs mb-3">
+                                      <div className="flex gap-2">
+                                        <Icon
+                                          icon={`${
+                                            headerDataStore.audioVisualToggle ===
+                                            "Visual"
+                                              ? "mdi:video-outline"
+                                              : "ph:waveform"
+                                          }`}
+                                        />
+                                        {headerDataStore.audioVisualToggle}{" "}
+                                        match
+                                      </div>
+                                      <span className="mx-2">•</span>
+                                      <ConfidenceTag
+                                        confidence={item.confidence}
                                       />
-                                      {headerDataStore.audioVisualToggle} match
                                     </div>
-                                    <span className="mx-2">•</span>
-                                    <ConfidenceTag
-                                      confidence={item.confidence}
-                                    />
+                                    <li
+                                      onClick={() =>
+                                        handleDotClick(item?.start)
+                                      }
+                                      className="flex justify-between"
+                                    >
+                                      <div className="flex gap-3 min-w-[104px] min-h-[74px]">
+                                        <Image
+                                          src={
+                                            item?.thumbnailUrl ??
+                                            placeholderClip
+                                          }
+                                          width={100}
+                                          height={100}
+                                          alt={item?.filename || "video_search"}
+                                          className="min-w-[104px] max-h-[74px] !rounded-md object-cover"
+                                        />
+                                        <p className="text-white text-base">
+                                          {item?.text ? `"${item.text}"` : ""}
+                                        </p>
+                                      </div>
+                                      <span className="text-white underline text-base">
+                                        {formatTimeSecond(item?.start)}
+                                      </span>
+                                    </li>
                                   </div>
-                                  <li
-                                    onClick={() => handleDotClick(item?.start)}
-                                    className="flex justify-between"
-                                  >
-                                    <div className="flex gap-3 min-w-[104px] min-h-[74px]">
-                                      <Image
-                                        src={
-                                          item?.thumbnailUrl ?? placeholderClip
-                                        }
-                                        width={100}
-                                        height={100}
-                                        alt={item?.filename || "video_search"}
-                                        className="min-w-[104px] max-h-[74px] !rounded-md object-cover"
-                                      />
-                                      <p className="text-white text-base">
-                                        {item?.text ? `"${item.text}"` : ""}
-                                      </p>
-                                    </div>
-                                    <span className="text-white underline text-base">
-                                      {formatTimeSecond(item?.start)}
-                                    </span>
-                                  </li>
                                 </div>
-                              </div>
-                            );
-                          })}
-                      </ul>
-                      {/* load more */}
-                      { headerDataStore.nextPageToken && (
-                      <Button variant='secondary' className="bg-white text-black rounded-md py-2 hover:bg-white mx-2"
-                        onClick={handleLoadMore}
-                        disabled={headerDataStore.loading}
-                      > 
-                        {headerDataStore.loading ? 'Loading...' : 'Load More'}
-                      </Button>
-                      )}
+                              );
+                            },
+                          )}
+                        </ul>
+                        {/* load more */}
+                        {headerDataStore.nextPageToken && (
+                          <Button
+                            variant="secondary"
+                            className="bg-white text-black rounded-md py-2 hover:bg-white mx-2"
+                            onClick={handleLoadMore}
+                            disabled={headerDataStore.loading}
+                          >
+                            {headerDataStore.loading
+                              ? "Loading..."
+                              : "Load More"}
+                          </Button>
+                        )}
                       </div>
                     )}
                   </>

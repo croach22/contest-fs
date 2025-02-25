@@ -1,5 +1,5 @@
 "use client";
-import React, { useEffect, useRef, useState } from "react";
+import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
@@ -20,18 +20,14 @@ import {
   NEXT_PUBLIC_DROPBOX_APP_KEY,
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
 } from "@/app/api/config/config";
-import {
-  FileData,
-  FileDetails,
-  FileDetailsParams,
-} from "@/types/fileUploder";
+import { FileData, FileDetails, FileDetailsParams } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
-import Uploader from '@/lib/uploader';
-import { Asset } from '@/types/asset';
-import { useStore } from '@/context/StoreContext';
-import { useUploadContext } from '@/context/upload.context';
-import { Album } from '@/types/album';
-import { useToast } from '@/hooks/use-toast';
+import Uploader from "@/lib/uploader";
+import { Asset } from "@/types/asset";
+import { useStore } from "@/context/StoreContext";
+import { useUploadContext } from "@/context/upload.context";
+import { Album } from "@/types/album";
+import { useToast } from "@/hooks/use-toast";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
@@ -54,9 +50,10 @@ const ALLOWED_CONTENT_TYPES = [
 interface FileUploaderProps {
   folder: Album;
   onUpload: (asset: Asset) => void;
+  dialogTrigger?: React.ReactNode;
 }
-export default function FileUploader({ onUpload, folder }: Readonly<FileUploaderProps>) {
-
+const FileUploader = forwardRef<{ uploadFile: (file: File) => Promise<void> }, FileUploaderProps>(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) =>
+  {
   const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
@@ -119,7 +116,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
     fileSource,
     isDir = false,
     thumbnailUrl = "",
-    newUploader
+    newUploader,
   }: FileDetailsParams): FileDetails {
     return {
       id: tempId,
@@ -140,20 +137,20 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       }),
     };
   }
-  
+
   const handleGoogleDriveUpload = async () => {
     const picker = new GoogleDrivePicker(
       NEXT_PUBLIC_DEVELOPER_KEY!,
-      NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!
+      NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID!,
     );
-  
+
     try {
       await picker.loadGoogleApis();
       await picker.authenticate();
-  
+
       picker.createPicker(async (pickedFiles, accessToken) => {
         if (!pickedFiles || pickedFiles.length === 0) return;
-  
+
         for (const googleDriveFileData of pickedFiles) {
           // BEFORE creating the placeholder or downloading, check file size:
           if (
@@ -167,12 +164,12 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
             });
             continue; // Skip to next file
           }
-  
+
           const tempId = uuid();
           const newUploader = new Uploader({
             file: new File([], googleDriveFileData.name ?? "unknown"),
           });
-  
+
           const newFileDetails = createPlaceholderFileDetails({
             tempId,
             fileName: googleDriveFileData.name ?? "unknown",
@@ -181,9 +178,9 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
             fileSource: "Google Drive",
             newUploader,
           });
-  
+
           setUploads((prev) => [...prev, newFileDetails]);
-  
+
           try {
             // Download file from Google Drive
             const fileUrl = `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`;
@@ -198,30 +195,30 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
               (progress) => {
                 setUploads((prevFiles) =>
                   prevFiles.map((f) =>
-                    f.id === tempId ? { ...f, progress } : f
-                  )
+                    f.id === tempId ? { ...f, progress } : f,
+                  ),
                 );
-              }
+              },
             );
-  
+
             await uploadFileAndTrackProgress(
               downloadedFile,
-              "", 
+              "",
               FILE_UPLOAD_STATUS.SCHEDULED,
               "",
-              newFileDetails
+              newFileDetails,
             );
           } catch (error) {
             console.error(
               `Error downloading or uploading file ${googleDriveFileData.name}:`,
-              error
+              error,
             );
             setUploads((prevFiles) =>
               prevFiles.map((f) =>
                 f.id === tempId
                   ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
-                  : f
-              )
+                  : f,
+              ),
             );
           }
         }
@@ -230,7 +227,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       console.error("Error using Google Drive Picker:", error);
     }
   };
-  
+
   const extractThumbnail = (videoFile: File): Promise<string> => {
     return new Promise((resolve, reject) => {
       const videoElement = document.createElement("video");
@@ -268,14 +265,13 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
     errorMessage: string,
     existingFileDetails?: FileDetails,
   ) => {
-
     const asset: Asset = createAsset({
       fileName: file.name,
       fileSizeBytes: file.size,
       fileType: file.type,
       isDir: false,
       thumbnailUrl: thumbnail,
-    })
+    });
 
     const fileDetails: FileDetails = {
       id: uuid(),
@@ -291,11 +287,16 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       asset,
     };
 
-    await addUpload(fileDetails, { onFinished: () => setUploadedAsset(asset) }, existingFileDetails);
+    await addUpload(
+      fileDetails,
+      { onFinished: () => setUploadedAsset(asset) },
+      existingFileDetails,
+    );
   };
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
@@ -361,7 +362,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
 
   const handleDropBoxUpload = async (files: FileData[]) => {
     if (!files || files.length === 0) return;
-  
+
     for (const dropboxFileData of files) {
       const tempId = uuid();
 
@@ -376,11 +377,11 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
         });
         continue; // Skip to next file
       }
-  
+
       const newUploader = new Uploader({
         file: new File([], dropboxFileData.name),
       });
-      
+
       const newFileDetails = createPlaceholderFileDetails({
         tempId,
         fileName: dropboxFileData.name,
@@ -389,99 +390,114 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
         fileSource: "Dropbox",
         isDir: dropboxFileData.isDir,
         thumbnailUrl: dropboxFileData.thumbnailLink,
-        newUploader
+        newUploader,
       });
       setUploads((prev) => [...prev, newFileDetails]);
-  
+
       try {
         const downloadLink = dropboxFileData.link.includes("?dl=1")
           ? dropboxFileData.link
           : dropboxFileData.link.includes("?")
-          ? `${dropboxFileData.link}&dl=1`
-          : `${dropboxFileData.link}?dl=1`;
-       
-    
-          const downloadedFile = await downloadFileAsStream(
-            downloadLink,
-            dropboxFileData.name,
-            {},
-            (progress) => {
-              setUploads((prevFiles) =>
-                prevFiles.map((f) =>
-                  f.id === tempId ? { ...f, progress } : f
-                )
-              );
-            }
-          );
+            ? `${dropboxFileData.link}&dl=1`
+            : `${dropboxFileData.link}?dl=1`;
 
-        await uploadFileAndTrackProgress(downloadedFile, dropboxFileData.thumbnailLink, FILE_UPLOAD_STATUS.SCHEDULED, "", newFileDetails);
-  
+        const downloadedFile = await downloadFileAsStream(
+          downloadLink,
+          dropboxFileData.name,
+          {},
+          (progress) => {
+            setUploads((prevFiles) =>
+              prevFiles.map((f) => (f.id === tempId ? { ...f, progress } : f)),
+            );
+          },
+        );
+
+        await uploadFileAndTrackProgress(
+          downloadedFile,
+          dropboxFileData.thumbnailLink,
+          FILE_UPLOAD_STATUS.SCHEDULED,
+          "",
+          newFileDetails,
+        );
       } catch (error) {
-        console.error(`Error downloading or uploading file ${dropboxFileData.name}:`, error);
-  
+        console.error(
+          `Error downloading or uploading file ${dropboxFileData.name}:`,
+          error,
+        );
+
         setUploads((prevFiles) =>
           prevFiles.map((f) =>
-            f.id === tempId
-              ? { ...f, status: FILE_UPLOAD_STATUS.FAILED }
-              : f
-          )
+            f.id === tempId ? { ...f, status: FILE_UPLOAD_STATUS.FAILED } : f,
+          ),
         );
       }
     }
   };
 
-  const downloadFileAsStream = async(
+  const downloadFileAsStream = async (
     url: string,
     fileName: string,
     fetchOptions: RequestInit = {},
-    onProgress?: (percent: number) => void
-  ): Promise<File>  => {
+    onProgress?: (percent: number) => void,
+  ): Promise<File> => {
     const response = await fetch(url, fetchOptions);
-  
+
     if (!response.ok) {
       throw new Error(`Failed to fetch file: ${response.statusText}`);
     }
     if (!response.body) {
       throw new Error(`No response body from ${url}`);
     }
-  
-    const contentLength = parseInt(response.headers.get("Content-Length") ?? "0", 10);
+
+    const contentLength = parseInt(
+      response.headers.get("Content-Length") ?? "0",
+      10,
+    );
     const reader = response.body.getReader();
-  
+
     let receivedLength = 0;
     const chunks: Uint8Array[] = [];
-  
+
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-  
+
       if (value) {
         chunks.push(value);
         receivedLength += value.length;
-  
+
         if (contentLength && onProgress) {
           const percent = (receivedLength / contentLength) * 100;
           onProgress(percent);
         }
       }
     }
-  
-    const blob = new Blob(chunks, { type: response.headers.get("Content-Type") || "" });
+
+    const blob = new Blob(chunks, {
+      type: response.headers.get("Content-Type") ?? "",
+    });
     return new File([blob], fileName, { type: blob.type });
-  }
+  };
+
+  useImperativeHandle(ref, () => ({
+    uploadFile,
+  }))
+
 
   return (
     <div className="">
       <div className="flex gap-2">
         <Dialog>
-          <DialogTrigger asChild>
-            <Button variant="outline" className="text-white">
-              <Icon icon="icon-park-outline:upload-two" />
-              <span className="hidden md:block">
-                Upload Content
-              </span>
-            </Button>
-          </DialogTrigger>
+            <DialogTrigger asChild>
+              {CustomDialogTrigger || (
+                <Button variant="outline" className="text-white">
+                  <Icon icon="icon-park-outline:upload-two" />
+                  <span className="hidden md:block">
+                    Upload Content
+                  </span>
+                </Button>
+              )}
+            </DialogTrigger>
           <DialogContent className="max-w-sm md:max-w-[351px] text-white space-y-4 bg-black">
             <DialogHeader className="flex-row justify-between items-center">
               <DialogTitle>Upload</DialogTitle>
@@ -522,9 +538,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
                   appKey={NEXT_PUBLIC_DROPBOX_APP_KEY}
                   success={handleDropBoxUpload}
                   linkType="direct"
-                  cancel={() =>
-                    console.log("Picker closed without selection")
-                  }
+                  cancel={() => console.log("Picker closed without selection")}
                   multiselect={true}
                   extensions={[".mp4", ".mov", ".avi"]}
                 >
@@ -548,4 +562,7 @@ export default function FileUploader({ onUpload, folder }: Readonly<FileUploader
       />
     </div>
   );
-}
+});
+
+FileUploader.displayName = "FileUploader";
+export default FileUploader;
