@@ -1,15 +1,15 @@
 "use client"
 
-import { type FC, useRef, useEffect, useState } from "react"
+import { type FC, useRef, useEffect, useState, useCallback } from "react"
 import type { Asset } from "@/types/asset"
 import { Button } from "@/components/ui/button"
 import { Play, Pause, Volume2, Maximize2 } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
-import { ProjectClip } from '@/types/project'
+import type { ProjectClip } from "@/types/project"
 
 function getAssetUrl(assetId: number, assets: Asset[]): string {
   const found = assets.find((a) => a.id === assetId)
-  return found?.variants?.hls?.full?.video_url ?? ""
+  return found?.variants?.full?.video_url ?? ""
 }
 
 interface OutlinePlayerProps {
@@ -21,78 +21,120 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [playing, setPlaying] = useState(false)
   const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
   const [volume, setVolume] = useState(1)
   const [currentClipIndex, setCurrentClipIndex] = useState(0)
+  const [isTransitioning, setIsTransitioning] = useState(false)
 
+  // Calculate total duration and current global time
+  const totalDuration = clips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0)
+
+  // Get current clip and URL
   const currentClip = clips[currentClipIndex]
   const currentUrl = currentClip ? getAssetUrl(currentClip.asset_id, assets) : null
 
+  // Calculate global time and progress
+  const getGlobalTime = useCallback(() => {
+    if (!currentClip || !videoRef.current) return 0
+    let time = 0
+    for (let i = 0; i < currentClipIndex; i++) {
+      time += clips[i].end_time - clips[i].start_time
+    }
+    return time + (videoRef.current.currentTime - currentClip.start_time)
+  }, [clips, currentClipIndex, currentClip])
+
   // Handle play/pause
-  const togglePlay = () => {
-    if (!videoRef.current) return
+  const togglePlay = useCallback(() => {
+    if (!videoRef.current || isTransitioning) return
     if (playing) {
       videoRef.current.pause()
     } else {
-      videoRef.current.play()
+      videoRef.current.play().catch(console.error)
     }
     setPlaying(!playing)
-  }
+  }, [playing, isTransitioning])
 
   // Setup video when clip changes
   useEffect(() => {
     if (!videoRef.current || !currentClip || !currentUrl) return
 
     const video = videoRef.current
-    video.src = currentUrl
+    setIsTransitioning(true)
+
+    const handleCanPlay = () => {
+      setIsTransitioning(false)
+      if (playing) {
+        video.play().catch(console.error)
+      }
+    }
+
+    const handleTimeUpdate = () => {
+      setCurrentTime(getGlobalTime())
+
+      // Check for clip end
+      if (video.currentTime >= currentClip.end_time) {
+        if (currentClipIndex < clips.length - 1) {
+          setCurrentClipIndex((prev) => prev + 1)
+        } else {
+          video.pause()
+          setPlaying(false)
+        }
+      }
+    }
+
+    video.addEventListener("canplay", handleCanPlay)
+    video.addEventListener("timeupdate", handleTimeUpdate)
+
+    // Set up new clip
+    if (video.src !== currentUrl) {
+      video.src = currentUrl
+      video.load()
+    }
     video.currentTime = currentClip.start_time
     video.volume = volume
 
-    const handleTimeUpdate = () => {
-      setCurrentTime(video.currentTime)
-      // Switch to next clip if available
-      if (video.currentTime >= currentClip.end_time && currentClipIndex < clips.length - 1) {
-        setCurrentClipIndex((prev) => prev + 1)
-      }
-    }
-
-    const handleDurationChange = () => {
-      setDuration(video.duration)
-    }
-
-    const handleEnded = () => {
-      if (currentClipIndex < clips.length - 1) {
-        setCurrentClipIndex((prev) => prev + 1)
-      } else {
-        setPlaying(false)
-      }
-    }
-
-    video.addEventListener("timeupdate", handleTimeUpdate)
-    video.addEventListener("durationchange", handleDurationChange)
-    video.addEventListener("ended", handleEnded)
-
     return () => {
+      video.removeEventListener("canplay", handleCanPlay)
       video.removeEventListener("timeupdate", handleTimeUpdate)
-      video.removeEventListener("durationchange", handleDurationChange)
-      video.removeEventListener("ended", handleEnded)
     }
-  }, [currentClip, currentUrl, volume, currentClipIndex, clips.length])
+  }, [currentClip, currentUrl, volume, playing, currentClipIndex, clips.length, getGlobalTime])
 
   // Handle seeking
-  const handleSeek = ([value]: number[]) => {
-    if (!videoRef.current || !currentClip) return
-    const newTime = (value / 100) * (currentClip.end_time - currentClip.start_time) + currentClip.start_time
-    videoRef.current.currentTime = newTime
-  }
+  const handleSeek = useCallback(
+    ([value]: number[]) => {
+      if (!videoRef.current || clips.length === 0) return
+
+      const targetTime = (value / 100) * totalDuration
+      let accumulatedTime = 0
+      let targetClip = 0
+      let timeInClip = 0
+
+      // Find target clip and time
+      for (let i = 0; i < clips.length; i++) {
+        const clipDuration = clips[i].end_time - clips[i].start_time
+        if (accumulatedTime + clipDuration > targetTime) {
+          targetClip = i
+          timeInClip = clips[i].start_time + (targetTime - accumulatedTime)
+          break
+        }
+        accumulatedTime += clipDuration
+      }
+
+      // Update clip and time
+      setCurrentClipIndex(targetClip)
+      if (videoRef.current) {
+        videoRef.current.currentTime = timeInClip
+      }
+    },
+    [clips, totalDuration],
+  )
 
   // Handle volume change
-  const handleVolumeChange = ([value]: number[]) => {
+  const handleVolumeChange = useCallback(([value]: number[]) => {
     if (!videoRef.current) return
     const newVolume = value / 100
     videoRef.current.volume = newVolume
     setVolume(newVolume)
-  }
+  }, [])
 
   if (!currentUrl || clips.length === 0) {
     return (
@@ -102,10 +144,11 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
     )
   }
 
-  const progress = currentClip ? ((currentTime - currentClip.start_time) / (currentClip.end_time - currentClip.start_time)) * 100 : 0
+  // Calculate global progress
+  const progress = (currentTime / totalDuration) * 100
 
   return (
-    <div className="relative aspect-video bg-black group">
+    <div className="relative aspect-video bg-black group h-full">
       <video ref={videoRef} className="w-full h-full" />
 
       {/* Overlay controls */}
@@ -119,7 +162,13 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
 
         {/* Center play button */}
         <div className="absolute inset-0 flex items-center justify-center">
-          <Button variant="ghost" size="icon" className="h-12 w-12 text-white hover:bg-white/20" onClick={togglePlay}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-12 w-12 text-white hover:bg-white/20"
+            onClick={togglePlay}
+            disabled={isTransitioning}
+          >
             {playing ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
           </Button>
         </div>
@@ -146,8 +195,8 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
               {Math.floor(currentTime % 60)
                 .toString()
                 .padStart(2, "0")}{" "}
-              /{Math.floor(duration / 60)}:
-              {Math.floor(duration % 60)
+              /{Math.floor(totalDuration / 60)}:
+              {Math.floor(totalDuration % 60)
                 .toString()
                 .padStart(2, "0")}
             </div>

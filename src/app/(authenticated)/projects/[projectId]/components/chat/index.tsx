@@ -17,6 +17,7 @@ import OutlinePlayer from './outline-player';
 import projectsService from '@/services/projects.service';
 import { Album } from '@/types/album';
 import { Asset } from '@/types/asset';
+import { useAuthContext } from '@/context/auth.context';
 
 interface ChatPageProps {
   nextStep?: () => void;
@@ -33,7 +34,10 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
   const [conversation, setConversation] = useState<Conversation | undefined>();
   const [previewClips, setPreviewClips] = useState<ProjectClip[]>([]);
 
+  const { organizationDetails } = useAuthContext();
+
   useEffect(() => {
+    if (!organizationDetails?.id) return;
     const loadInitialMessages = async () => {
       try {
         // Fetch or create the initial conversation for the project
@@ -44,22 +48,28 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
             projectId: project.id,
             name: "Chat",
           });
-          console.log('Created conversation:', selectedConversation);
-          
         } else {
-          selectedConversation = conversations[0];
+          selectedConversation = conversations[0]; 
+          const messages = await conversationService.getConversationMessages(conversations[0].id);
+          if (messages) {
+            // map assitant messages content to object
+            setMessages(messages.map((message) => {
+              if (message.role === "assistant") {
+                const content = JSON.parse(message.content)
+                return {
+                  ...message,
+                  content: content.overview,
+                  outline: content,
+                }
+              }
+              
+              return message;
+            }));
+          }
         }
 
         if (!selectedConversation) return;
         setConversation(selectedConversation);
-
-        // Load any existing messages for the conversation
-        const initialMessages = await conversationService.getConversationMessages(
-          selectedConversation.id
-        );
-        if (initialMessages) {
-          setMessages(initialMessages);
-        }
       } catch (error) {
         console.error("Error loading messages:", error);
       } finally {
@@ -68,7 +78,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
     };
 
     loadInitialMessages();
-  }, [project.id]);
+  }, [project.id, organizationDetails?.id]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value);
@@ -128,7 +138,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
       //     setIsLoading(false);
       //   },
       // });
-      const response = await conversationService.createConversationMessage(conversation.id, updatedMessages)
+      await conversationService.createConversationMessage(conversation.id, updatedMessages)
       .then((response: VideoOutline | undefined) => {
         if (response) {
           setMessages((prev) => [...prev, { role: "assistant", content: response.overview, outline: response }]);
@@ -147,7 +157,6 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
         ]);
       })
       .finally(() => setIsLoading(false));
-      console.log("Response:", response);
     } catch (error) {
       console.error("Chat error:", error);
       setIsLoading(false);
@@ -187,7 +196,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
   return (
     <div className='grid grid-cols-6 h-full'>
       <div className="flex flex-col h-full bg-neutral-900 col-span-4">
-        <div className="flex-1 space-y-4 p-4 md:p-8 max-h-[calc(100vh-6rem)] overflow-y-auto">
+        <div className="flex-1 space-y-4 p-4 md:p-8 max-h-[calc(100vh-10rem)] overflow-y-auto">
           {isInitialLoading ? (
             <DotLoader fullHeight />
           ) : (
@@ -242,7 +251,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
                               </div>
                             ))}
                           </div>
-                          <div className='flex gap-4 justify-center items-center mt-4'>
+                          <div className='flex gap-4 justify-center items-center my-4'>
                             <Button variant={'outline'} className="text-white font-bold rounded-full" onClick={() => handlePreview(message.outline!)}>
                               Preview Outline
                             </Button>
@@ -287,7 +296,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
           </form>
         </div>
       </div>
-      <div className="bg-neutral-900 col-span-2">
+      <div className="bg-neutral-900 col-span-2 flex w-full h-full">
         <OutlinePlayer clips={previewClips} assets={assets} />
       </div>
     </div>
