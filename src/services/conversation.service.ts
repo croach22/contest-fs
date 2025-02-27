@@ -39,7 +39,7 @@ export type VideoOutline = {
     end_time: number;
     description: string;
     filename: string;
-    variants: any;
+    variants: unknown;
     fileSizeBytes: number;
   }>;
 };
