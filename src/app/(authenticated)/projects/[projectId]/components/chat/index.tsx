@@ -52,7 +52,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
           selectedConversation = conversations[0]; 
           const messages = await conversationService.getConversationMessages(conversations[0].id);
           if (messages) {
-            // map assitant messages content to object
+            // map assistant messages content to object
             setMessages(messages.map((message) => {
               if (message.role === "assistant") {
                 const content = JSON.parse(message.content)
@@ -98,46 +98,6 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
       // Add a placeholder for assistant's message in local state
       setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
       setIsLoading(true);
-
-      // Stream the next response
-      // await conversationService.streamConversation(conversation.id, updatedMessages, {
-      //   onMessage: (content: string) => {
-      //     // Append partial tokens to the last assistant message
-      //     setMessages((prev) => {
-      //       const newMessages = [...prev];
-      //       const lastMessage = newMessages[newMessages.length - 1];
-
-      //       if (lastMessage.role === "assistant") {
-      //         // TODO: Fix this, the messages are being sent duplicated
-      //         // messages are being sent duplicated, so we need to check if the last part of the message is already there
-      //         if (lastMessage.content.endsWith(content)) {
-      //           return newMessages;
-      //         }
-      //         console.log("Appending to last message:", content);
-      //         lastMessage.content += content;
-      //         // add \n to separate the messages
-      //         lastMessage.content += "\n";
-      //       }
-
-      //       return newMessages;
-      //     });
-      //   },
-      //   onError: (error: unknown) => {
-      //     console.error("Chat error:", error);
-      //     // Replace the placeholder with an error message
-      //     setMessages((prev) => [
-      //       ...prev.slice(0, -1),
-      //       {
-      //         role: "assistant",
-      //         content: "Sorry, an error occurred. Please try again.",
-      //       },
-      //     ]);
-      //     setIsLoading(false);
-      //   },
-      //   onComplete: () => {
-      //     setIsLoading(false);
-      //   },
-      // });
       await conversationService.createConversationMessage(conversation.id, updatedMessages)
       .then((response: VideoOutline | undefined) => {
         if (response) {
