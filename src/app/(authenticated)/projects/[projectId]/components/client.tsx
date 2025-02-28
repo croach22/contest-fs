@@ -81,7 +81,7 @@ export default function ProjectClient({ project: initialProject, folder: initial
           <ProjectMediaPage project={project} folder={folder} setProject={setProject} setFolder={setFolder} nextStep={() => updateStep('conversation')} />
         )}
         { project.step === 'conversation' && (
-          <ChatPage project={project} nextStep={() => updateStep('refinery')} />
+          <ChatPage project={project} setProject={setProject} nextStep={() => updateStep('refinery')} folder={folder} />
         )}
         { project.step === 'refinery' && (
           <RefineryPage project={project} setProject={setProject} folder={folder} setFolder={setFolder} />
