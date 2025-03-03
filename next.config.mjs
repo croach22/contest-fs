@@ -7,6 +7,7 @@ const nextConfig = {
       "dhtj1pbc6sebz.cloudfront.net",
       "project-one-thumbnail.s3.us-west-2.amazonaws.com",
       "img.clerk.com",
+      "mixpeek-api.s3.amazonaws.com"
     ],
   },
 };

@@ -29,6 +29,10 @@ export const Header: React.FC<HeaderProps> = observer(
       headerDataStore.setAudioVisualToggle(toggleValue);
     };
 
+    const handleModelProviderChange = (provider: "twelve_labs" | "mixpeek") => {
+      headerDataStore.setModelProvider(provider);
+    };
+
     const OrganizationDetails = getLastActiveOrganizationDetails(
       session?.user.organizationMemberships || [],
       session?.lastActiveOrganizationId || "",
@@ -60,6 +64,7 @@ export const Header: React.FC<HeaderProps> = observer(
       headerDataStore.sortOrder,
       videoId,
       videoDetailsStore.videoDetails,
+      headerDataStore.modelProvider,
     ]);
 
     const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -117,16 +122,28 @@ export const Header: React.FC<HeaderProps> = observer(
               <Icon icon="mynaui:sidebar" className="h-6 w-6" />
             </button>
           </div>
-          <Tabs
-            defaultValue="Visual"
-            className="text-white bg-[#393939] rounded-full"
-            onValueChange={(value) => handleToggleChange(value)}
-          >
-            <TabsList>
-              <TabsTrigger value="Visual">Visual</TabsTrigger>
-              <TabsTrigger value="Audio">Audio</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <div className="flex gap-2">
+            <Tabs
+              defaultValue="Visual"
+              className="text-white bg-[#393939] rounded-full"
+              onValueChange={(value) => handleToggleChange(value)}
+            >
+              <TabsList>
+                <TabsTrigger value="Visual">Visual</TabsTrigger>
+                <TabsTrigger value="Audio">Audio</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Tabs
+              defaultValue="twelve_labs"
+              className="text-white bg-[#393939] rounded-full"
+              onValueChange={(value) => handleModelProviderChange(value as "twelve_labs" | "mixpeek")}
+            >
+              <TabsList>
+                <TabsTrigger value="twelve_labs">TwelveLabs</TabsTrigger>
+                <TabsTrigger value="mixpeek">Mixpeek</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
           <Link href="/user-profile">
             <Icon
               icon="pajamas:profile"
@@ -135,31 +152,43 @@ export const Header: React.FC<HeaderProps> = observer(
           </Link>
         </div>
         <header
-          className={`container flex items-center justify-center mx-auto p-4 gap-3 ${
+          className={`container flex items-center mx-auto p-4 gap-3 ${
             isHidden() ? "md:px-[112px] px-8" : ""
           }`}
         >
           {isHidden() ? (
             <Link
               href="/dashboard"
-              className="items-center gap-2 mr-auto hidden md:block"
+              className="items-center gap-2 hidden md:block"
             >
               <div className="w-auto cursor-pointer">
                 <Image src={ClikLogo} alt="clik-logo" />
               </div>
             </Link>
           ) : null}
-          <Tabs
-            defaultValue="Visual"
-            className="text-white bg-[#393939] rounded-full hidden md:block"
-            onValueChange={(value) => handleToggleChange(value)}
-          >
-            <TabsList>
-              <TabsTrigger value="Visual">Visual</TabsTrigger>
-              <TabsTrigger value="Audio">Audio</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <div className="relative w-full">
+          <div className="hidden md:flex items-center gap-4 flex-1 justify-center max-w-[500px]">
+            <Tabs
+              defaultValue="Visual"
+              className="text-white bg-[#393939] rounded-full"
+              onValueChange={(value) => handleToggleChange(value)}
+            >
+              <TabsList>
+                <TabsTrigger value="Visual">Visual</TabsTrigger>
+                <TabsTrigger value="Audio">Audio</TabsTrigger>
+              </TabsList>
+            </Tabs>
+            <Tabs
+              defaultValue="twelve_labs"
+              className="text-white bg-[#393939] rounded-full"
+              onValueChange={(value) => handleModelProviderChange(value as "twelve_labs" | "mixpeek")}
+            >
+              <TabsList>
+                <TabsTrigger value="twelve_labs">TwelveLabs</TabsTrigger>
+                <TabsTrigger value="mixpeek">Mixpeek</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
+          <div className="relative flex-1 md:flex gap-4">
             <Input
               value={headerDataStore.searchInput}
               onChange={(e) => {
@@ -174,14 +203,14 @@ export const Header: React.FC<HeaderProps> = observer(
             {error && (
               <p className="text-red-500 text-xs absolute -bottom-4">{error}</p>
             )}
+            <Button
+              className="rounded-md bg-white px-[24px] !py-[10px]"
+              size="lg"
+              onClick={handleSearch}
+            >
+              Search
+            </Button>
           </div>
-          <Button
-            className="rounded-md bg-white px-[24px] !py-[10px]"
-            size="lg"
-            onClick={handleSearch}
-          >
-            Search
-          </Button>
           <Link href="/user-profile">
             <Icon
               icon="pajamas:profile"
