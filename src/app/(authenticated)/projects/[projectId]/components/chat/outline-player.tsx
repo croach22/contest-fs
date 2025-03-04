@@ -148,20 +148,20 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
   const progress = (currentTime / totalDuration) * 100
 
   return (
-    <div className="relative aspect-video bg-black group h-full">
-      <video ref={videoRef} className="w-full h-full" />
+    <div className="relative aspect-video w-full bg-black group">
+      <video ref={videoRef} className="absolute inset-0 w-full h-full object-contain" />
 
       {/* Overlay controls */}
-      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-black/50 via-transparent to-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
+      <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-black/50 via-transparent to-black/50 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
         {/* Top controls */}
-        <div className="p-4">
+        <div className="p-4 pointer-events-auto">
           <Button variant="ghost" size="icon" className="text-white hover:bg-white/20">
             <Maximize2 className="h-5 w-5" />
           </Button>
         </div>
 
         {/* Center play button */}
-        <div className="absolute inset-0 flex items-center justify-center">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-auto">
           <Button
             variant="ghost"
             size="icon"
@@ -174,7 +174,7 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         </div>
 
         {/* Bottom controls */}
-        <div className="p-4 space-y-2">
+        <div className="p-4 space-y-2 pointer-events-auto">
           {/* Progress bar */}
           <Slider
             value={[progress]}

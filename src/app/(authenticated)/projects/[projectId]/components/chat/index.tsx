@@ -95,8 +95,6 @@ export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder,
     setInput("");
 
     try {
-      // Add a placeholder for assistant's message in local state
-      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
       setIsLoading(true);
       await conversationService.createConversationMessage(conversation.id, updatedMessages)
       .then((response: VideoOutline | undefined) => {
