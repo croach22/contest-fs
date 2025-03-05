@@ -41,32 +41,41 @@ export default function ProjectClient({ project: initialProject, folder: initial
             {/* Left side: Breadcrumb + Project Name */}
             <div className="flex items-center gap-8">
               <div className='flex items-center gap-2'>
-              {project.step === 'media' && (
-              <>
-                <Link href={'/projects'} className="text-neutral-400 hover:text-neutral-200">
-                  My Projects
-                </Link>
-                <Icon icon="bi:chevron-left" className="text-neutral-400" />
-                <span className="font-semibold">
-                  {project.name}
-                </span>
-              </>
-              )}
-              {project.step === 'conversation' && (
-                <>
-                  <button onClick={() => updateStep('media')} className="text-neutral-400 hover:text-neutral-200">
-                    Add Your Media
-                  </button>
-                  <Icon icon="bi:chevron-left" className="text-neutral-400" />
-                  <span className="font-semibold">
-                    Create Your Outline
-                  </span>
-                </>
-              )}
+                {project.step === 'media' ? (
+                  <>
+                    <Link href={'/projects'} className="text-neutral-400 hover:text-neutral-200">
+                      My Projects
+                    </Link>
+                    <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                    <span className="font-semibold">
+                      {project.name}
+                    </span>
+                  </>
+                ) : project.step === 'conversation' ? (
+                  <>
+                    <button onClick={() => updateStep('media')} className="text-neutral-400 hover:text-neutral-200">
+                      Add Your Media
+                    </button>
+                    <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                    <span className="font-semibold">
+                      Create Your Outline
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <button onClick={() => updateStep('media')} className="text-neutral-400 hover:text-neutral-200">
+                      Add Your Media
+                    </button>
+                    <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                    <span className="font-semibold">
+                      Create Your Outline
+                    </span>
+                  </>
+                )}
               </div>
               <div className="text-xs items-center text-neutral-500 flex gap-2">
-              <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
-                Auto saved on {project.modified_time}
+                <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
+                Auto saved on {new Date(project.modified_time).toLocaleString()}
               </div>
             </div>
 
