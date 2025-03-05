@@ -126,7 +126,7 @@ const Timeline: FC<TimelineProps> = ({
   }, [currentTime, effectivePixelsPerSecond, playing])
 
   return (
-    <div className="h-full flex flex-col bg-neutral-900">
+    <div className="h-full flex flex-col bg-black">
       {/* Toolbar */}
       <div className="h-10 border-b border-neutral-700 flex items-center px-4">
         <div className="flex items-center gap-2">

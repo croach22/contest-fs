@@ -7,6 +7,7 @@ import type { Project } from "@/types/project"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { LayoutGrid, List } from "lucide-react"
+import { useRouter } from "next/navigation"
 
 interface ProjectsPageProps {
   projects: Project[]
@@ -16,6 +17,7 @@ interface ProjectsPageProps {
 const ProjectsPageClient = ({ projects: initialProjects, organizationId }: ProjectsPageProps) => {
   const [projects, setProjects] = useState(initialProjects)
   const [viewMode, setViewMode] = useState<"list" | "grid">("list")
+  const router = useRouter()
 
   return (
     <main className="flex flex-col px-8 py-6 h-screen overflow-y-auto w-full bg-black main-content">
@@ -49,7 +51,11 @@ const ProjectsPageClient = ({ projects: initialProjects, organizationId }: Proje
           </div>
           <ProjectCreateModal
             organizationId={organizationId}
-            onSubmit={(project) => setProjects([...projects, project])}
+            onSubmit={(project) => {
+              setProjects([...projects, project])
+              // Revalidate the projects page with new data
+              router.refresh()
+            }}
           />
         </div>
       </div>
