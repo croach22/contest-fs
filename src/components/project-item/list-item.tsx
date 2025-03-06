@@ -17,16 +17,6 @@ export default function ProjectListItem({ project }: Readonly<ProjectListItemPro
         <div className="col-span-3">
           <h2 className="font-medium text-white text-sm group-hover:text-white/90">{project.name}</h2>
         </div>
-        <div className="col-span-5">
-          {/* TODO: Figure out what to do with the description */}
-          <p className="text-sm text-neutral-300 truncate">
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididu...
-          </p>
-        </div>
-        <div className="col-span-2">
-          {/* TODO: Figure out what to do with length */}
-          <p className="text-sm text-neutral-300">10:12:46</p>
-        </div>
         <div className="col-span-2">
           <p className="text-sm text-neutral-300">{formatDate(project?.created_time)}</p>
         </div>

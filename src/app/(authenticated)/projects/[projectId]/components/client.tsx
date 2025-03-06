@@ -33,15 +33,13 @@ export default function ProjectClient({ project: initialProject, folder: initial
   }
     
   return (
-    <div className='bg-neutral-900 h-full'>
+    <div className='bg-black h-full'>
       <div className="flex flex-col h-full text-white overflow-auto">
         {/* Top Nav / Header */}
-        { project.step !== 'refinery' && (
-          <div className="flex items-center justify-between border-b border-neutral-700 p-6">
-            {/* Left side: Breadcrumb + Project Name */}
-            <div className="flex items-center gap-8">
-              <div className='flex items-center gap-2'>
-              {project.step === 'media' && (
+        <div className="flex items-center justify-between border-b border-neutral-700 p-6">
+          {/* Left side: Breadcrumb + Project Name */}
+          <div className='flex items-center gap-2'>
+            {project.step === 'media' ? (
               <>
                 <Link href={'/projects'} className="text-neutral-400 hover:text-neutral-200">
                   My Projects
@@ -51,32 +49,40 @@ export default function ProjectClient({ project: initialProject, folder: initial
                   {project.name}
                 </span>
               </>
-              )}
-              {project.step === 'conversation' && (
-                <>
-                  <button onClick={() => updateStep('media')} className="text-neutral-400 hover:text-neutral-200">
-                    Add Your Media
-                  </button>
-                  <Icon icon="bi:chevron-left" className="text-neutral-400" />
-                  <span className="font-semibold">
-                    Create Your Outline
-                  </span>
-                </>
-              )}
-              </div>
-              <div className="text-xs items-center text-neutral-500 flex gap-2">
-              <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
-                Auto saved on {project.modified_time}
-              </div>
-            </div>
-
-            {/* Right side: Page Title or Action */}
-            <div className="text-2xl font-bold">
-              {project.step === 'media' && 'Add Your Media'}
-              {project.step === 'conversation' && 'Copilot Chat'}
-            </div>
+            ) : project.step === 'conversation' ? (
+              <>
+                <button onClick={() => updateStep('media')} className="text-neutral-400 hover:text-neutral-200">
+                  Add Your Media
+                </button>
+                <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                <span className="font-semibold">
+                  Create Your Outline
+                </span>
+              </>
+            ) : (
+              <>
+                <button onClick={() => updateStep('conversation')} className="text-neutral-400 hover:text-neutral-200">
+                  Outline
+                </button>
+                <Icon icon="bi:chevron-left" className="text-neutral-400" />
+                <span className="font-semibold">
+                  Refine Your Outline
+                </span>
+                <div className="text-xs items-center text-neutral-500 flex gap-2 ml-8">
+                  <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
+                  Auto saved on {new Date(project.modified_time).toLocaleString()}
+                </div>
+              </>
+            )}
           </div>
-        )}
+
+          {/* Right side: Page Title or Action */}
+          <div className="text-2xl font-bold">
+            {project.step === 'media' && 'Add Your Media'}
+            {project.step === 'conversation' && project.name}
+            {project.step === 'refinery' && project.name}
+          </div>
+        </div>
         { project.step === 'media' && (
           <ProjectMediaPage project={project} folder={folder} setProject={setProject} setFolder={setFolder} nextStep={() => updateStep('conversation')} />
         )}

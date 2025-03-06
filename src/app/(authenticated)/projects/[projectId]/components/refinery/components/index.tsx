@@ -118,7 +118,7 @@ export default function RefineryPage({ project, setProject, folder, setFolder }:
   }, [project.project_clips, currentTime])
 
   return (
-    <div className="grid grid-rows-2 h-full w-full border-l border-neutral-500 bg-neutral-900">
+    <div className="grid grid-rows-2 h-full w-full border-l border-neutral-500 bg-black">
       <div className="grid grid-cols-2 min-h-0">
         <div className="border-r border-neutral-500 overflow-hidden">
           <VideoLibrary
