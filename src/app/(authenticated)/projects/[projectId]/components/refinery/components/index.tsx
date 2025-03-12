@@ -1,121 +1,136 @@
-"use client"
+"use client";
 
-import { useMemo, useState, useCallback, useEffect, useRef } from "react"
-import Timeline from "./timeline"
-import VideoLibrary from "./video-library"
-import PreviewPlayer from "./preview-player"
-import type { Project, ProjectClip } from "@/types/project"
-import type { Album } from "@/types/album"
-import type { Asset } from "@/types/asset"
-import { useUploadContext } from '@/context/upload.context'
-import projectsService from '@/services/projects.service'
+import { useMemo, useState, useCallback, useEffect, useRef } from "react";
+import Timeline from "./timeline";
+import VideoLibrary from "./video-library";
+import PreviewPlayer from "./preview-player";
+import type { Project, ProjectClip } from "@/types/project";
+import type { Album } from "@/types/album";
+import type { Asset } from "@/types/asset";
+import { useUploadContext } from "@/context/upload.context";
+import projectsService from "@/services/projects.service";
 
 interface RefineryProps {
-  project: Project
-  setProject: (project: Project) => void
-  folder: Album
-  setFolder: (folder: Album) => void
+  project: Project;
+  setProject: (project: Project) => void;
+  folder: Album;
+  setFolder: (folder: Album) => void;
 }
 
-export default function RefineryPage({ project, setProject, folder, setFolder }: Readonly<RefineryProps>) {
-  const autosaveTimeout = useRef<NodeJS.Timeout | null>(null)
-  const [currentTime, setCurrentTime] = useState(0)
-  const [playing, setPlaying] = useState(false)
+export default function RefineryPage({
+  project,
+  setProject,
+  folder,
+  setFolder,
+}: Readonly<RefineryProps>) {
+  const autosaveTimeout = useRef<NodeJS.Timeout | null>(null);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [playing, setPlaying] = useState(false);
   const { setVisible } = useUploadContext();
 
   useEffect(() => {
     setVisible(false);
   }, [setVisible]);
 
-
   const projectAssets = useMemo(() => {
-    const folderAssets = folder.photos ?? []
+    const folderAssets = folder.photos ?? [];
     const projectAssets =
-      project.project_assets?.map((asset) => asset.photos).filter((v): v is Asset => v !== undefined) ?? []
-    return [...folderAssets, ...projectAssets]
-  }, [project.project_assets, folder.photos])
+      project.project_assets
+        ?.map((asset) => asset.photos)
+        .filter((v): v is Asset => v !== undefined) ?? [];
+    return [...folderAssets, ...projectAssets];
+  }, [project.project_assets, folder.photos]);
 
   // Calculate total duration
   const totalDuration = useMemo(() => {
-    return project.project_clips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0)
-  }, [project.project_clips])
+    return project.project_clips.reduce(
+      (acc, clip) => acc + (clip.end_time - clip.start_time),
+      0,
+    );
+  }, [project.project_clips]);
 
   // Playback controls
   const handlePlayPause = useCallback(() => {
-    setPlaying((prev) => !prev)
-  }, [])
+    setPlaying((prev) => !prev);
+  }, []);
 
   const handleTimeUpdate = useCallback((time: number) => {
-    setCurrentTime(time)
-  }, [])
+    setCurrentTime(time);
+  }, []);
 
   const handleSeek = useCallback((time: number) => {
-    setCurrentTime(time)
-  }, [])
+    setCurrentTime(time);
+  }, []);
 
   const handleNextClip = useCallback(() => {
-    let accumulatedTime = 0
+    let accumulatedTime = 0;
     for (const element of project.project_clips) {
-      const clipDuration = element.end_time - element.start_time
+      const clipDuration = element.end_time - element.start_time;
       if (accumulatedTime + clipDuration > currentTime) {
-        const nextClipStart = accumulatedTime + clipDuration
+        const nextClipStart = accumulatedTime + clipDuration;
         if (nextClipStart < totalDuration) {
-          setCurrentTime(nextClipStart)
+          setCurrentTime(nextClipStart);
         }
-        break
+        break;
       }
-      accumulatedTime += clipDuration
+      accumulatedTime += clipDuration;
     }
-  }, [project.project_clips, currentTime, totalDuration])
+  }, [project.project_clips, currentTime, totalDuration]);
 
   const setProjectClips = (newClips: ProjectClip[]) => {
     console.log("Setting project clips...", newClips);
-    
-    setProject({ ...project, project_clips: newClips })
-    resetAutosaveTimer(newClips)
-  }
+
+    setProject({ ...project, project_clips: newClips });
+    resetAutosaveTimer(newClips);
+  };
 
   const resetAutosaveTimer = useCallback((clips: ProjectClip[]) => {
     if (autosaveTimeout.current) {
-      clearTimeout(autosaveTimeout.current)
+      clearTimeout(autosaveTimeout.current);
     }
-    autosaveTimeout.current = setTimeout(() => autosave(clips), 10_000)
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    autosaveTimeout.current = setTimeout(() => autosave(clips), 10_000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const autosave = (clips: ProjectClip[]) => {
-    console.log("Autosaving project clips...", clips)
-    projectsService.updateProject(project.id, { project_clips: clips}).then((updatedProject) => {
-      if (updatedProject) {
-        setProject(updatedProject)
-      }
-    });
-  }
-
+    console.log("Autosaving project clips...", clips);
+    projectsService
+      .updateProject(project.id, { project_clips: clips })
+      .then((updatedProject) => {
+        if (updatedProject) {
+          setProject(updatedProject);
+        }
+      });
+  };
 
   useEffect(() => {
     return () => {
       if (autosaveTimeout.current) {
-        clearTimeout(autosaveTimeout.current)
+        clearTimeout(autosaveTimeout.current);
       }
-    }
-  }, [])
+    };
+  }, []);
 
   const handlePreviousClip = useCallback(() => {
-    let accumulatedTime = 0
+    let accumulatedTime = 0;
     for (let i = 0; i < project.project_clips.length; i++) {
-      const clipDuration = project.project_clips[i].end_time - project.project_clips[i].start_time
+      const clipDuration =
+        project.project_clips[i].end_time - project.project_clips[i].start_time;
       if (accumulatedTime + clipDuration > currentTime) {
         if (i > 0) {
-          setCurrentTime(accumulatedTime - (project.project_clips[i - 1].end_time - project.project_clips[i - 1].start_time))
+          setCurrentTime(
+            accumulatedTime -
+              (project.project_clips[i - 1].end_time -
+                project.project_clips[i - 1].start_time),
+          );
         } else {
-          setCurrentTime(0)
+          setCurrentTime(0);
         }
-        break
+        break;
       }
-      accumulatedTime += clipDuration
+      accumulatedTime += clipDuration;
     }
-  }, [project.project_clips, currentTime])
+  }, [project.project_clips, currentTime]);
 
   return (
     <div className="grid grid-rows-2 h-full w-full border-l border-neutral-500 bg-black">
@@ -153,6 +168,5 @@ export default function RefineryPage({ project, setProject, folder, setFolder }:
         />
       </div>
     </div>
-  )
+  );
 }
-

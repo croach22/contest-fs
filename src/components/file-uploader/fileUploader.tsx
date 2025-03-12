@@ -1,5 +1,11 @@
 "use client";
-import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
@@ -52,8 +58,10 @@ interface FileUploaderProps {
   onUpload: (asset: Asset) => void;
   dialogTrigger?: React.ReactNode;
 }
-const FileUploader = forwardRef<{ uploadFile: (file: File) => Promise<void> }, FileUploaderProps>(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) =>
-  {
+const FileUploader = forwardRef<
+  { uploadFile: (file: File) => Promise<void> },
+  FileUploaderProps
+>(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) => {
   const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const { uploads, addUpload, setUploads } = useUploadContext();
   const { session } = useSession();
@@ -296,7 +304,7 @@ const FileUploader = forwardRef<{ uploadFile: (file: File) => Promise<void> }, F
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
@@ -481,23 +489,20 @@ const FileUploader = forwardRef<{ uploadFile: (file: File) => Promise<void> }, F
 
   useImperativeHandle(ref, () => ({
     uploadFile,
-  }))
-
+  }));
 
   return (
     <div className="">
       <div className="flex gap-2">
         <Dialog>
-            <DialogTrigger asChild>
-              {CustomDialogTrigger || (
-                <Button variant="outline" className="text-white">
-                  <Icon icon="icon-park-outline:upload-two" />
-                  <span className="hidden md:block">
-                    Upload Content
-                  </span>
-                </Button>
-              )}
-            </DialogTrigger>
+          <DialogTrigger asChild>
+            {CustomDialogTrigger || (
+              <Button variant="outline" className="text-white">
+                <Icon icon="icon-park-outline:upload-two" />
+                <span className="hidden md:block">Upload Content</span>
+              </Button>
+            )}
+          </DialogTrigger>
           <DialogContent className="max-w-sm md:max-w-[351px] text-white space-y-4 bg-black">
             <DialogHeader className="flex-row justify-between items-center">
               <DialogTitle>Upload</DialogTitle>

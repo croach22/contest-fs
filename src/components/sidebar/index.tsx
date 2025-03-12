@@ -3,9 +3,13 @@ import { cn } from "@/lib/utils";
 import { LinkProps } from "next/link";
 import React, { useState, createContext, useContext } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
-import { Icon } from '@iconify/react/dist/iconify.js';
-import { useRouter } from 'next/navigation';
+import {
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "../ui/accordion";
+import { Icon } from "@iconify/react/dist/iconify.js";
+import { useRouter } from "next/navigation";
 
 export interface Links {
   label: string;
@@ -23,7 +27,7 @@ interface SidebarContextProps {
 }
 
 const SidebarContext = createContext<SidebarContextProps | undefined>(
-  undefined
+  undefined,
 );
 
 export const useSidebar = () => {
@@ -68,19 +72,26 @@ export const Sidebar = ({
   setOpen?: React.Dispatch<React.SetStateAction<boolean>>;
   animate?: boolean;
 }) => {
-
   return (
-    <SidebarProvider open={!animate ? open : true} setOpen={setOpen} animate={animate}>
+    <SidebarProvider
+      open={!animate ? open : true}
+      setOpen={setOpen}
+      animate={animate}
+    >
       {children}
     </SidebarProvider>
   );
 };
 
-export const SidebarBody = (props: React.ComponentProps<typeof motion.div> & { mobile: boolean }) => {
+export const SidebarBody = (
+  props: React.ComponentProps<typeof motion.div> & { mobile: boolean },
+) => {
   return (
     <>
       <DesktopSidebar {...props} />
-      <MobileSidebar {...(props as React.ComponentProps<"div"> & { mobile: boolean })} />
+      <MobileSidebar
+        {...(props as React.ComponentProps<"div"> & { mobile: boolean })}
+      />
     </>
   );
 };
@@ -95,11 +106,15 @@ export const DesktopSidebar = ({
     <motion.div
       className={cn(
         "h-full px-4 py-4 hidden  md:flex md:flex-col bg-neutral-900 w-[300px] flex-shrink-0",
-        className
+        className,
       )}
-      animate={animate ? {
-        width: open ? "300px" : "76px",
-      } : {}}
+      animate={
+        animate
+          ? {
+              width: open ? "300px" : "76px",
+            }
+          : {}
+      }
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       {...props}
@@ -119,18 +134,20 @@ export const MobileSidebar = ({
   return (
     <div
       className={cn(
-        "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-900 w-full"
-      , !mobile && 'h-0 p-0')}
+        "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-900 w-full",
+        !mobile && "h-0 p-0",
+      )}
       {...props}
     >
-      { mobile && 
-      <div className="flex justify-end z-20 w-full">
-        <Icon icon="eva:menu-outline"
-          className="text-neutral-200"
-          onClick={() => setOpen(!open)}
-        />
-      </div>
-      }
+      {mobile && (
+        <div className="flex justify-end z-20 w-full">
+          <Icon
+            icon="eva:menu-outline"
+            className="text-neutral-200"
+            onClick={() => setOpen(!open)}
+          />
+        </div>
+      )}
       <AnimatePresence>
         {open && (
           <motion.div
@@ -143,7 +160,7 @@ export const MobileSidebar = ({
             }}
             className={cn(
               "fixed h-full w-full inset-0 bg-neutral-900 p-10 z-[100] flex flex-col justify-between",
-              className
+              className,
             )}
           >
             <div
@@ -179,7 +196,7 @@ export const SidebarLink = ({
         <AccordionTrigger
           showChevron={animate ? open : true}
           className={cn(
-            "flex items-center justify-between p-2 hover:bg-[#393939] rounded-lg w-full"
+            "flex items-center justify-between p-2 hover:bg-[#393939] rounded-lg w-full",
           )}
           onClick={() => {
             if (link.onClick) {
@@ -194,7 +211,11 @@ export const SidebarLink = ({
 
             <motion.span
               animate={{
-                display: animate ? (open ? "inline-block" : "none") : "inline-block",
+                display: animate
+                  ? open
+                    ? "inline-block"
+                    : "none"
+                  : "inline-block",
                 opacity: animate ? (open ? 1 : 0) : 1,
               }}
               className="text-sm whitespace-pre"
@@ -224,7 +245,7 @@ export const SidebarLink = ({
       }}
       className={cn(
         "flex items-center justify-start gap-2 p-2 hover:bg-[#393939] rounded-lg cursor-pointer",
-        className
+        className,
       )}
       {...props}
     >
