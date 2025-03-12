@@ -226,14 +226,14 @@ export class ApiService {
 
         // Process complete messages from the buffer
         const lines = buffer.split("\n");
-        buffer = lines.pop() ??  ""; // Keep the last incomplete line in the buffer
+        buffer = lines.pop() ?? ""; // Keep the last incomplete line in the buffer
 
         for (const line of lines) {
           if (line.trim() === "") continue;
 
           try {
             console.log("SSE line:", line);
-            
+
             const content = line.replace(/^data: /, "");
             if (content === "[DONE]") {
               onComplete();

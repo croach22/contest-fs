@@ -6,12 +6,19 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 import ClikLogo from "../clicklogo";
 import { OrganizationSwitcher, SignOutButton, useUser } from "@clerk/nextjs";
-import { SidebarBody, SidebarLink, Sidebar, useSidebar } from '.';
-import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
-import { Icon } from '@iconify/react';
-import { Button } from '../ui/button';
-import { Accordion } from '../ui/accordion';
-import { Folder } from '@/types/folder';
+import { SidebarBody, SidebarLink, Sidebar, useSidebar } from ".";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "../ui/dialog";
+import { Icon } from "@iconify/react";
+import { Button } from "../ui/button";
+import { Accordion } from "../ui/accordion";
+import { Folder } from "@/types/folder";
 
 interface Links {
   label: string;
@@ -27,7 +34,12 @@ interface SidebarLayoutProps {
   mobile?: boolean;
 }
 
-export function SidebarLayout({ children, folders, hidden, mobile = true }: Readonly<SidebarLayoutProps>) {
+export function SidebarLayout({
+  children,
+  folders,
+  hidden,
+  mobile = true,
+}: Readonly<SidebarLayoutProps>) {
   const [open, setOpen] = useState(false);
   const { user } = useUser();
 
@@ -35,17 +47,30 @@ export function SidebarLayout({ children, folders, hidden, mobile = true }: Read
     return folders.map((folder) => ({
       label: folder.name,
       href: `/dashboard/${folder.id}`,
-      icon: <Icon icon="ri:folder-3-line"
-        className="text-neutral-200 size-5 flex-shrink-0" />,
+      icon: (
+        <Icon
+          icon="ri:folder-3-line"
+          className="text-neutral-200 size-5 flex-shrink-0"
+        />
+      ),
       subLinks: mapFoldersToSubLinks(folder.other_albums ?? []),
     }));
-  }
+  };
   const links: Links[] = [
-    ...(user?.publicMetadata.projects ? [{
-      label: "My Projects",
-      href: "/projects",
-      icon: <Icon icon="bi:film" className="text-neutral-200 size-5 flex-shrink-0" />,
-    }] : []),
+    ...(user?.publicMetadata.projects
+      ? [
+          {
+            label: "My Projects",
+            href: "/projects",
+            icon: (
+              <Icon
+                icon="bi:film"
+                className="text-neutral-200 size-5 flex-shrink-0"
+              />
+            ),
+          },
+        ]
+      : []),
     ...mapFoldersToSubLinks(folders),
   ];
 
@@ -53,11 +78,14 @@ export function SidebarLayout({ children, folders, hidden, mobile = true }: Read
     <div
       className={cn(
         "flex flex-col md:flex-row items-center bg-neutral-200 w-full flex-1 mx-auto overflow-hidden",
-        "h-screen"
+        "h-screen",
       )}
     >
       <Sidebar open={open} setOpen={setOpen}>
-        <SidebarBody mobile={mobile.toString()} className={cn("justify-between gap-10", hidden && 'hidden')}>
+        <SidebarBody
+          mobile={mobile.toString()}
+          className={cn("justify-between gap-10", hidden && "hidden")}
+        >
           {/* Top portion */}
           <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
             {open ? <Logo /> : <LogoIcon />}
@@ -80,7 +108,6 @@ export function SidebarLayout({ children, folders, hidden, mobile = true }: Read
           {children}
         </div>
       </Sidebar>
-
     </div>
   );
 }
@@ -122,7 +149,12 @@ export const LogoIcon = () => {
 const SidebarFooter = () => {
   const sidebar = useSidebar();
   return (
-    <div className={cn("flex flex-col justify-center gap-4 overflow-hidden items-baseline", sidebar.open ? "max-w-[200px]" : "max-w-[60px]")}>
+    <div
+      className={cn(
+        "flex flex-col justify-center gap-4 overflow-hidden items-baseline",
+        sidebar.open ? "max-w-[200px]" : "max-w-[60px]",
+      )}
+    >
       <OrganizationSwitcher
         hidePersonal={true}
         appearance={{
@@ -182,6 +214,5 @@ const SidebarFooter = () => {
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
+  );
+};
