@@ -4,7 +4,7 @@ import { Links, Sidebar, SidebarBody, SidebarLink } from '@/components/sidebar';
 import { Accordion } from '@/components/ui/accordion';
 import { cn } from '@/lib/utils';
 import { Album } from '@/types/album';
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from '@iconify/react';
 import React, { useState } from "react";
 
 interface SmallSidebarProps {

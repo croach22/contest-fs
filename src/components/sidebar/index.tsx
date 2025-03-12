@@ -4,7 +4,7 @@ import { LinkProps } from "next/link";
 import React, { useState, createContext, useContext } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AccordionContent, AccordionItem, AccordionTrigger } from '../ui/accordion';
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from '@iconify/react';
 import { useRouter } from 'next/navigation';
 
 export interface Links {
@@ -76,7 +76,8 @@ export const Sidebar = ({
   );
 };
 
-export const SidebarBody = (props: React.ComponentProps<typeof motion.div> & { mobile: boolean }) => {
+export const
+  SidebarBody = (props: React.ComponentProps<typeof motion.div> & { mobile: boolean | string}) => {
   return (
     <>
       <DesktopSidebar {...props} />
@@ -116,11 +117,12 @@ export const MobileSidebar = ({
   ...props
 }: React.ComponentProps<"div"> & { mobile: boolean }) => {
   const { open, setOpen } = useSidebar();
+  const isMobile = (mobile.toString() === 'true');
   return (
     <div
       className={cn(
         "h-10 px-4 py-4 flex flex-row md:hidden  items-center justify-between bg-neutral-900 w-full"
-      , !mobile && 'h-0 p-0')}
+      , !isMobile && 'h-0 p-0')}
       {...props}
     >
       { mobile && 

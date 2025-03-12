@@ -8,7 +8,7 @@ import { Project } from '@/types/project';
 import NewVideoItem from '@/components/video-item/video-item';
 import FileUploader from '@/components/file-uploader/fileUploader';
 import { Album } from '@/types/album';
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from '@iconify/react';
 import foldersService from '@/services/folders.service';
 
 interface VideoLibraryProps {

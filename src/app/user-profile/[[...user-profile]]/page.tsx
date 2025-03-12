@@ -1,6 +1,6 @@
 "use client";
 import { UserProfile } from "@clerk/nextjs";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 import { useRouter } from "next/navigation";
 
 const UserProfilePage = () => {

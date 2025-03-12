@@ -1,7 +1,7 @@
 "use client";
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { v4 as uuid } from "uuid";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useSession } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";

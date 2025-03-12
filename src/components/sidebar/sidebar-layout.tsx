@@ -8,7 +8,7 @@ import ClikLogo from "../clicklogo";
 import { OrganizationSwitcher, SignOutButton, useUser } from "@clerk/nextjs";
 import { SidebarBody, SidebarLink, Sidebar, useSidebar } from '.';
 import { Dialog, DialogClose, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '../ui/dialog';
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from '@iconify/react';
 import { Button } from '../ui/button';
 import { Accordion } from '../ui/accordion';
 import { Folder } from '@/types/folder';
@@ -57,7 +57,7 @@ export function SidebarLayout({ children, folders, hidden, mobile = true }: Read
       )}
     >
       <Sidebar open={open} setOpen={setOpen}>
-        <SidebarBody mobile={mobile} className={cn("justify-between gap-10", hidden && 'hidden')}>
+        <SidebarBody mobile={mobile.toString()} className={cn("justify-between gap-10", hidden && 'hidden')}>
           {/* Top portion */}
           <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
             {open ? <Logo /> : <LogoIcon />}

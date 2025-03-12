@@ -5,7 +5,7 @@ import { fetchFile } from "@ffmpeg/util";
 import { formatTimeSecond } from "@/lib/utils";
 import RangeSlider from "react-range-slider-input";
 import "react-range-slider-input/dist/style.css";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 import ReactPlayer from "react-player";
 
 import { parse, stringify } from "hls-parser";
