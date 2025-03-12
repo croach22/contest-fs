@@ -2,7 +2,7 @@
 import { useUploadContext } from '@/context/upload.context';
 import { Album } from '@/types/album';
 import { Project } from '@/types/project';
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from '@iconify/react';
 import { useEffect, useState } from "react";
 import ProjectMediaPage from './media-page';
 import RefineryPage from './refinery/components';
