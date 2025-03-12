@@ -323,7 +323,7 @@ const VideoDetails = observer(() => {
                       className="text-base font-light text-[#4B4B4B]"
                       ref={transcriptRef}
                     >
-                      {videoDetailsData ? (
+                      { videoDetailsData ? (
                         <>
                           {videoDetailsData?.transcription?.words.map(
                             (word: Words, index: number) => {

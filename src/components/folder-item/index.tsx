@@ -18,11 +18,11 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { FolderItemProps, FolderMoveIdProps } from "@/types/folder";
-import { usePathname, useRouter } from "next/navigation";
-import FolderRenameModal from "../action-modal/folder-rename-modal";
-import foldersService from "@/services/folders.service";
-import revalidateCache from "@/app/actions";
-import { useAuthContext } from "@/context/auth.context";
+import { usePathname, useRouter } from 'next/navigation';
+import FolderRenameModal from '../action-modal/folder-rename-modal';
+import foldersService from '@/services/folders.service';
+import revalidateCache from '@/app/actions';
+import { useAuthContext } from '@/context/auth.context';
 
 const FolderItem: React.FC<FolderItemProps> = ({
   folder,

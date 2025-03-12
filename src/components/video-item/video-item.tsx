@@ -7,6 +7,7 @@ import { Asset } from "@/types/asset";
 
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 
+
 interface VideoItemProps {
   asset: Asset;
   size: Size;
@@ -15,14 +16,10 @@ interface VideoItemProps {
 }
 
 export const sizes = ["small", "medium", "large"] as const;
-export type Size = (typeof sizes)[number];
+export type Size = typeof sizes[number];
 
-export default function NewVideoItem({
-  asset,
-  size,
-  children,
-  onClick,
-}: Readonly<VideoItemProps>) {
+export default function NewVideoItem({ asset, size, children, onClick }: Readonly<VideoItemProps>) {
+
   const getWidth = () => {
     switch (size) {
       case "small":
@@ -34,7 +31,7 @@ export default function NewVideoItem({
       default:
         return "w-48";
     }
-  };
+  }
 
   const getImageSize = () => {
     switch (size) {
@@ -47,17 +44,23 @@ export default function NewVideoItem({
       default:
         return "h-48";
     }
-  };
+  }
 
+  
   return (
     <div
       className={cn(`relative shadow-xl h-fit`, getWidth())}
       onClick={onClick}
     >
-      <div className={cn(`relative max-w-full w-full rounded-t-md`)}>
+      <div
+        className={cn(`relative max-w-full w-full rounded-t-md`)}
+      >
         <div className={cn("w-full -z-10", getImageSize())}>
           <Image
-            src={asset?.variants?.p1080?.thumbnail_url ?? placeholderVideoImage}
+            src={
+              (asset?.variants?.p1080?.thumbnail_url) ??
+              placeholderVideoImage
+            }
             alt={asset.display_name ? asset.display_name : asset.filename}
             className="object-cover rounded-t-md"
             fill

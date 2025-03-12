@@ -1,33 +1,30 @@
-"use client";
+"use client"
 
-import type React from "react";
+import type React from "react"
 
-import { type FC, useCallback, useRef, useState, useEffect } from "react";
-import { useDrop } from "react-dnd";
-import type { Asset } from "@/types/asset";
-import {
-  DRAG_TYPE_LIBRARY_ITEM,
-  DRAG_TYPE_TIMELINE_CLIP,
-} from "../types/dnd-types";
-import TimelineClip from "./timeline-clip";
-import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
-import { ZoomIn, ZoomOut } from "lucide-react";
-import { ProjectClip } from "@/types/project";
+import { type FC, useCallback, useRef, useState, useEffect } from "react"
+import { useDrop } from "react-dnd"
+import type { Asset } from "@/types/asset"
+import { DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types"
+import TimelineClip from "./timeline-clip"
+import { Button } from "@/components/ui/button"
+import { Slider } from "@/components/ui/slider"
+import { ZoomIn, ZoomOut } from "lucide-react"
+import { ProjectClip } from '@/types/project'
 
-export const MIN_ZOOM = 25;
-export const MAX_ZOOM = 400;
-export const BASE_PX_PER_SECOND = 50;
-const TIMELINE_PADDING = 16; // 4rem padding
+export const MIN_ZOOM = 25
+export const MAX_ZOOM = 400
+export const BASE_PX_PER_SECOND = 50
+const TIMELINE_PADDING = 16 // 4rem padding
 
 interface TimelineProps {
-  clips: ProjectClip[];
-  setClips: (newClips: ProjectClip[]) => void;
-  assets: Asset[];
-  currentTime: number;
-  duration: number;
-  onSeek: (time: number) => void;
-  playing: boolean;
+  clips: ProjectClip[]
+  setClips: (newClips: ProjectClip[]) => void
+  assets: Asset[]
+  currentTime: number
+  duration: number
+  onSeek: (time: number) => void
+  playing: boolean
 }
 
 const Timeline: FC<TimelineProps> = ({
@@ -39,44 +36,39 @@ const Timeline: FC<TimelineProps> = ({
   onSeek,
   playing,
 }) => {
-  const [zoom, setZoom] = useState(100);
-  const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
+  const [zoom, setZoom] = useState(100)
+  const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100
 
   const moveClip = useCallback(
     (dragIndex: number, hoverIndex: number) => {
-      const updated = [...clips];
-      const [removed] = updated.splice(dragIndex, 1);
-      updated.splice(hoverIndex, 0, removed);
-      const reordered = updated.map((clip, index) => ({
-        ...clip,
-        position: index,
-      }));
-      setClips(reordered);
+      const updated = [...clips]
+      const [removed] = updated.splice(dragIndex, 1)
+      updated.splice(hoverIndex, 0, removed)
+      const reordered = updated.map((clip, index) => ({ ...clip, position: index }))
+      setClips(reordered)
     },
     [clips, setClips],
-  );
+  )
 
   const updateClipTimes = useCallback(
     (clipId: number, newStart: number, newEnd: number) => {
-      const updated = clips.map((c) =>
-        c.id === clipId ? { ...c, start_time: newStart, end_time: newEnd } : c,
-      );
-      setClips(updated);
+      const updated = clips.map((c) => (c.id === clipId ? { ...c, start_time: newStart, end_time: newEnd } : c))
+      setClips(updated)
     },
     [clips, setClips],
-  );
+  )
 
-  const dropRef = useRef<HTMLDivElement>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null)
+  const timelineRef = useRef<HTMLDivElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
 
   const [{ isOver }, drop] = useDrop({
     accept: [DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP],
     drop: (item: { assetId: number; durationSec: number }, monitor) => {
       if (!monitor.didDrop()) {
         if (monitor.getItemType() === DRAG_TYPE_LIBRARY_ITEM) {
-          const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
-          const defaultDuration = item.durationSec < 10 ? item.durationSec : 10;
+          const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1
+          const defaultDuration = item.durationSec < 10 ? item.durationSec : 10
 
           const newClip: ProjectClip = {
             id: newClipId,
@@ -84,58 +76,54 @@ const Timeline: FC<TimelineProps> = ({
             start_time: 0,
             end_time: defaultDuration,
             position: clips.length,
-          };
-          setClips([...clips, newClip]);
+          }
+          setClips([...clips, newClip])
         }
       }
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),
     }),
-  });
+  })
 
-  drop(dropRef);
+  drop(dropRef)
 
   // Handle timeline click for seeking
   const handleTimelineClick = (e: React.MouseEvent) => {
-    if (!timelineRef.current || !containerRef.current) return;
+    if (!timelineRef.current || !containerRef.current) return
 
-    const rect = timelineRef.current.getBoundingClientRect();
-    const scrollLeft = containerRef.current.scrollLeft;
-    const clickX = e.clientX - rect.left + scrollLeft - TIMELINE_PADDING;
-    const time = clickX / effectivePixelsPerSecond;
-    onSeek(Math.max(0, Math.min(duration, time)));
-  };
+    const rect = timelineRef.current.getBoundingClientRect()
+    const scrollLeft = containerRef.current.scrollLeft
+    const clickX = e.clientX - rect.left + scrollLeft - TIMELINE_PADDING
+    const time = clickX / effectivePixelsPerSecond
+    onSeek(Math.max(0, Math.min(duration, time)))
+  }
 
   // Calculate timeline width based on content
   const totalDuration = Math.max(
     duration,
     clips.reduce((acc, clip) => Math.max(acc, clip.end_time), 0),
-  );
+  )
 
-  const timelineWidth =
-    clips.length === 0
-      ? "100%"
-      : totalDuration * effectivePixelsPerSecond + TIMELINE_PADDING * 2 + "px";
+  const timelineWidth = clips.length === 0 ? '100%' : (totalDuration * effectivePixelsPerSecond + TIMELINE_PADDING * 2) + 'px'
 
   // Auto-scroll to keep playhead visible
   useEffect(() => {
-    if (!containerRef.current || !timelineRef.current || !playing) return;
+    if (!containerRef.current || !timelineRef.current || !playing) return
 
-    const container = containerRef.current;
+    const container = containerRef.current
 
-    const currentPixelPosition =
-      currentTime * effectivePixelsPerSecond + TIMELINE_PADDING;
-    const containerWidth = container.clientWidth;
-    const scrollPosition = currentPixelPosition - containerWidth / 2;
+    const currentPixelPosition = currentTime * effectivePixelsPerSecond + TIMELINE_PADDING
+    const containerWidth = container.clientWidth
+    const scrollPosition = currentPixelPosition - containerWidth / 2
 
     if (
       currentPixelPosition > container.scrollLeft + containerWidth * 0.7 ||
       currentPixelPosition < container.scrollLeft + containerWidth * 0.3
     ) {
-      container.scrollLeft = Math.max(0, scrollPosition);
+      container.scrollLeft = Math.max(0, scrollPosition)
     }
-  }, [currentTime, effectivePixelsPerSecond, playing]);
+  }, [currentTime, effectivePixelsPerSecond, playing])
 
   return (
     <div className="h-full flex flex-col bg-black">
@@ -171,36 +159,20 @@ const Timeline: FC<TimelineProps> = ({
       </div>
 
       {/* Timeline container with horizontal scroll */}
-      <div
-        ref={containerRef}
-        className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]"
-      >
-        <div
-          ref={timelineRef}
-          className="h-full relative"
-          style={{ width: timelineWidth }}
-        >
+      <div ref={containerRef} className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]">
+        <div ref={timelineRef} className="h-full relative" style={{ width: timelineWidth }}>
           {/* Time ruler */}
           <div className="h-8 border-b border-neutral-700 flex items-end relative">
             {/* Time markers */}
-            <div
-              className="absolute inset-x-0 bottom-0 flex"
-              style={{ paddingLeft: TIMELINE_PADDING }}
-            >
-              {Array.from({ length: Math.ceil(totalDuration) + 1 }).map(
-                (_, i) => (
-                  <div
-                    key={i}
-                    className="flex flex-col items-center"
-                    style={{ width: `${effectivePixelsPerSecond}px` }}
-                  >
-                    <div className="w-px h-3 bg-neutral-600" />
-                    <div className="text-[10px] text-neutral-400 mb-1">
-                      {`${Math.floor(i / 60)}:${(i % 60).toString().padStart(2, "0")}`}
-                    </div>
+            <div className="absolute inset-x-0 bottom-0 flex" style={{ paddingLeft: TIMELINE_PADDING }}>
+              {Array.from({ length: Math.ceil(totalDuration) + 1 }).map((_, i) => (
+                <div key={i} className="flex flex-col items-center" style={{ width: `${effectivePixelsPerSecond}px` }}>
+                  <div className="w-px h-3 bg-neutral-600" />
+                  <div className="text-[10px] text-neutral-400 mb-1">
+                    {`${Math.floor(i / 60)}:${(i % 60).toString().padStart(2, "0")}`}
                   </div>
-                ),
-              )}
+                </div>
+              ))}
             </div>
           </div>
 
@@ -221,49 +193,48 @@ const Timeline: FC<TimelineProps> = ({
             className="flex-1 relative"
             style={{ padding: TIMELINE_PADDING }}
             onClick={handleTimelineClick}
-          >
-            {isOver && (
-              <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
-            )}
+            >
+            
+            {isOver && <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />}
 
-            {clips.length === 0 ? (
-              <div className="flex flex-row gap-2 h-72 items-center">
-                <div className="text-neutral-400 text-center w-full">
-                  Drag and drop clips from the library to create your video
-                </div>
+            { clips.length === 0 ? (
+            <div className="flex flex-row gap-2 h-72 items-center">
+              <div className="text-neutral-400 text-center w-full">
+                Drag and drop clips from the library to create your video
               </div>
+            </div>
             ) : (
               <>
-                {/* Playhead */}
-                <div
-                  className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
-                  style={{
-                    left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
-                  }}
-                >
-                  <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
-                </div>
+              {/* Playhead */}
+              <div
+                className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
+                style={{ left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px` }}
+              >
+                <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
+              </div>
 
-                <div className="flex flex-row gap-2">
-                  {clips.map((clip, index) => (
-                    <TimelineClip
-                      key={clip.id}
-                      index={index}
-                      clip={clip}
-                      moveClip={moveClip}
-                      updateClipTimes={updateClipTimes}
-                      assets={assets}
-                      pixelsPerSecond={effectivePixelsPerSecond}
-                    />
-                  ))}
-                </div>
+
+              <div className="flex flex-row gap-2">
+                {clips.map((clip, index) => (
+                  <TimelineClip
+                    key={clip.id}
+                    index={index}
+                    clip={clip}
+                    moveClip={moveClip}
+                    updateClipTimes={updateClipTimes}
+                    assets={assets}
+                    pixelsPerSecond={effectivePixelsPerSecond}
+                  />
+                ))}
+              </div>
               </>
             )}
           </div>
         </div>
       </div>
     </div>
-  );
-};
+  )
+}
 
-export default Timeline;
+export default Timeline
+

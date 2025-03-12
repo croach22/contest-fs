@@ -1,22 +1,22 @@
-"use client";
-import FileUploader from "@/components/file-uploader/fileUploader";
-import VideoItemCheckbox from "@/components/video-item/video-item-checkbox";
-import { useUploadContext } from "@/context/upload.context";
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import foldersService from "@/services/folders.service";
-import type { Album } from "@/types/album";
-import type { Project } from "@/types/project";
-import { Icon } from "@iconify/react/dist/iconify.js";
-import { useMemo, useRef, useState, type DragEvent } from "react";
-import ContentSelection from "./dialog";
-import { Button } from "@/components/ui/button";
+"use client"
+import FileUploader from "@/components/file-uploader/fileUploader"
+import VideoItemCheckbox from "@/components/video-item/video-item-checkbox"
+import { useUploadContext } from "@/context/upload.context"
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums"
+import foldersService from "@/services/folders.service"
+import type { Album } from "@/types/album"
+import type { Project } from "@/types/project"
+import { Icon } from "@iconify/react/dist/iconify.js"
+import { useMemo, useRef, useState, type DragEvent } from "react"
+import ContentSelection from "./dialog"
+import { Button } from "@/components/ui/button"
 
 interface ProjectMediaPageProps {
-  project: Project;
-  setProject: (project: Project) => void;
-  folder: Album;
-  setFolder: (folder: Album) => void;
-  nextStep?: () => void;
+  project: Project
+  setProject: (project: Project) => void
+  folder: Album
+  setFolder: (folder: Album) => void
+  nextStep?: () => void
 }
 
 export default function ProjectMediaPage({
@@ -26,99 +26,84 @@ export default function ProjectMediaPage({
   setFolder,
   nextStep,
 }: Readonly<ProjectMediaPageProps>) {
-  const { uploads, setVisible, hiddenUploadIds, setHiddenUploadIds } =
-    useUploadContext();
-  const [isDragging, setIsDragging] = useState(false);
+  const { uploads, setVisible, hiddenUploadIds, setHiddenUploadIds } = useUploadContext()
+  const [isDragging, setIsDragging] = useState(false)
 
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
-  setVisible(false);
+  setVisible(false)
   const onFileUpload = async () => {
-    refreshAlbum();
-  };
+    refreshAlbum()
+  }
 
   const folderUploads = useMemo(() => {
-    return uploads.filter(
-      (upload) =>
-        upload.albumDetails?.id === folder.id &&
-        !hiddenUploadIds.includes(upload.id),
-    );
-  }, [uploads, folder, hiddenUploadIds]);
+    return uploads.filter((upload) => upload.albumDetails?.id === folder.id && !hiddenUploadIds.includes(upload.id))
+  }, [uploads, folder, hiddenUploadIds])
 
   const refreshAlbum = async (timeout = 10_000) => {
-    if (!folder) return;
+    if (!folder) return
     if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
+      clearTimeout(refreshTimeoutRef.current)
     }
 
     refreshTimeoutRef.current = setTimeout(async () => {
       // get completed uploads and mark them as hidden
-      const completedUploads = uploads.filter(
-        (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-      );
-      const hiddenUploads = completedUploads.map((upload) => upload.id);
-      setHiddenUploadIds(hiddenUploads);
-      const updatedFolder = await foldersService.getFolderById(folder.id);
-      if (updatedFolder) setFolder(updatedFolder);
-    }, timeout);
-  };
+      const completedUploads = uploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED)
+      const hiddenUploads = completedUploads.map((upload) => upload.id)
+      setHiddenUploadIds(hiddenUploads)
+      const updatedFolder = await foldersService.getFolderById(folder.id)
+      if (updatedFolder) setFolder(updatedFolder)
+    }, timeout)
+  }
 
   const getUploadStatus = () => {
-    const completed = folderUploads.filter(
-      (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-    ).length;
+    const completed = folderUploads.filter((upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED).length
 
     if (
       completed === folderUploads.length &&
       transcodingAssets === 0 &&
       (folder.photos?.length || project.project_assets?.length)
     ) {
-      return "Indexing assets complete!";
+      return "Indexing assets complete!"
     } else if (!folder.photos?.length && !project.project_assets?.length) {
-      return "Upload your media to get started";
+      return "Upload your media to get started"
     } else {
-      return "Processing your assets";
+      return "Processing your assets"
     }
-  };
+  }
 
   const transcodingAssets = useMemo(() => {
     const folderStatuses =
-      folder.photos?.filter(
-        (photo) => photo.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
-      ).length ?? 0;
+      folder.photos?.filter((photo) => photo.upload_status !== FILE_UPLOAD_STATUS.COMPLETED).length ?? 0
     const assetsStatuses =
       project.project_assets?.filter(
-        (asset) =>
-          asset.photos &&
-          asset.photos.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
-      ).length ?? 0;
-    return folderStatuses + assetsStatuses;
-  }, [folder.photos, project.project_assets]);
+        (asset) => asset.photos && asset.photos.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
+      ).length ?? 0
+    return folderStatuses + assetsStatuses
+  }, [folder.photos, project.project_assets])
 
   const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
+    e.preventDefault()
+    setIsDragging(true)
+  }
 
   const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
+    e.preventDefault()
+    setIsDragging(false)
+  }
 
   const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const files = Array.from(e.dataTransfer.files);
+    e.preventDefault()
+    setIsDragging(false)
+    const files = Array.from(e.dataTransfer.files)
     if (files.length > 0) {
       for (const file of files) {
-        await fileUploaderRef.current?.uploadFile(file);
+        await fileUploaderRef.current?.uploadFile(file)
       }
     }
-  };
+  }
 
-  const fileUploaderRef = useRef<{
-    uploadFile: (file: File) => Promise<void>;
-  } | null>(null);
+  const fileUploaderRef = useRef<{ uploadFile: (file: File) => Promise<void> } | null>(null)
 
   return (
     <div className="grid grid-rows-2 h-full">
@@ -133,18 +118,11 @@ export default function ProjectMediaPage({
           onDrop={handleDrop}
         >
           <div className="text-2xl mb-2">
-            <Icon
-              icon="bi:cloud-upload"
-              className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-16`}
-            />
+            <Icon icon="bi:cloud-upload" className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-16`} />
           </div>
           <p className="text-lg mb-4">Drag and drop files here</p>
           <p className="text-base text-neutral-400 mb-4">- OR -</p>
-          <FileUploader
-            folder={folder}
-            onUpload={onFileUpload}
-            ref={fileUploaderRef}
-          />
+          <FileUploader folder={folder} onUpload={onFileUpload} ref={fileUploaderRef} />
         </div>
 
         {/* Right Card: Search from Library */}
@@ -166,11 +144,7 @@ export default function ProjectMediaPage({
               asset={photo}
               size="medium"
               key={photo.id}
-              status={
-                photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED
-                  ? "checked"
-                  : "indeterminate"
-              }
+              status={photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED ? "checked" : "indeterminate"}
             />
           ))}
           {project.project_assets?.map(
@@ -180,11 +154,7 @@ export default function ProjectMediaPage({
                   asset={asset.photos}
                   size="medium"
                   key={asset.id}
-                  status={
-                    asset.photos.upload_status === FILE_UPLOAD_STATUS.COMPLETED
-                      ? "checked"
-                      : "indeterminate"
-                  }
+                  status={asset.photos.upload_status === FILE_UPLOAD_STATUS.COMPLETED ? "checked" : "indeterminate"}
                 />
               ),
           )}
@@ -194,9 +164,7 @@ export default function ProjectMediaPage({
           <div className="flex gap-2 w-1/3 items-baseline">
             <p className="font-bold">{getUploadStatus()}</p>
             {folderUploads.length > 0 && (
-              <span className="text-neutral-600 text-sm">
-                Please do not close or refresh your window
-              </span>
+              <span className="text-neutral-600 text-sm">Please do not close or refresh your window</span>
             )}
           </div>
           {/* Upload status */}
@@ -223,5 +191,6 @@ export default function ProjectMediaPage({
         </div>
       </div>
     </div>
-  );
+  )
 }
+

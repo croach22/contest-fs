@@ -1,16 +1,10 @@
 "use client";
 import { usePathname } from "next/navigation";
 import { Header } from "../header";
-import { Album } from "@/types/album";
-import { SidebarLayout } from "../sidebar/sidebar-layout";
+import { Album } from '@/types/album';
+import { SidebarLayout } from '../sidebar/sidebar-layout';
 
-const HomePageLayout = ({
-  children,
-  folders,
-}: {
-  children: React.ReactNode;
-  folders: Album[];
-}) => {
+const HomePageLayout = ({ children, folders }: { children: React.ReactNode, folders: Album[] }) => {
   const pathname = usePathname();
 
   const isHidden = () => {

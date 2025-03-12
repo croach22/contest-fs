@@ -11,31 +11,24 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import Loader from "@/components/loader";
-import { Album } from "@/types/album";
-import { useUploadContext } from "@/context/upload.context";
-import Link from "next/link";
-import VideoItemCheckbox from "@/components/video-item/video-item-checkbox";
-import FolderItem from "@/components/folder-item/new-folder-item";
+import { Album } from '@/types/album';
+import { useUploadContext } from '@/context/upload.context';
+import Link from 'next/link';
+import VideoItemCheckbox from '@/components/video-item/video-item-checkbox';
+import FolderItem from '@/components/folder-item/new-folder-item';
 
 interface ContentDashboardProps {
   folder: Album;
   setFolder: (folder: Album) => void;
   selectedAssets: number[];
-  setSelectedAssets: (
-    assets: number[] | ((prev: number[]) => number[]),
-  ) => void;
+  setSelectedAssets: (assets: number[] | ((prev: number[]) => number[])) => void;
 }
 
-export default function ContentDashboard({
-  folder,
-  setFolder,
-  selectedAssets,
-  setSelectedAssets,
-}: Readonly<ContentDashboardProps>) {
+export default function ContentDashboard({ folder, setFolder, selectedAssets, setSelectedAssets }: Readonly<ContentDashboardProps>) {
   const [loading, setLoading] = useState(false);
 
   const { uploads } = useUploadContext();
-
+  
   const [folderFileSelectionState, setFolderFileSelectionState] = useState({
     sortOrder: "newest" as "newest" | "oldest",
   });
@@ -60,7 +53,7 @@ export default function ContentDashboard({
 
   const sortedAssets = useMemo(() => {
     if (!folder) return [];
-    const assets = folder.photos || [];
+    const assets  = folder.photos || [];
     // Add slice because MobX observable array is not a real array
     const fullAssets = assets.slice();
     return fullAssets.sort((a, b) => {
@@ -71,15 +64,15 @@ export default function ContentDashboard({
         ? timeB - timeA
         : timeA - timeB;
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder, folderFileSelectionState.sortOrder, uploads]);
 
   if (!folder) return null;
   return (
     <div className="container mx-auto h-full bg-neutral-950 p-4 pb-12 overflow-y-auto segments-scrollbar">
       <div className="flex justify-between items-center mb-9">
-        <div className="flex gap-4 items-center">
-          {folder.parent_album_id && (
+        <div className='flex gap-4 items-center'>
+          { folder.parent_album_id && (
             <Link href={`/dashboard/${folder.parent_album_id}`}>
               <Icon
                 icon="ri:arrow-left-s-line"
@@ -88,9 +81,7 @@ export default function ContentDashboard({
             </Link>
           )}
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
-            {folder.name.length > 20
-              ? `${folder.name.slice(0, 20)}...`
-              : folder.name}
+            {folder.name.length > 20 ? `${folder.name.slice(0, 20)}...` : folder.name}
             <div className="text-base text-[#868686]">
               {`${folder.photos?.length ?? 0} total ${(folder.photos ?? []).length < 2 ? "item" : "items"}`}
             </div>
@@ -130,14 +121,13 @@ export default function ContentDashboard({
           <div className="flex justify-center items-center col-span-full">
             <Loader />
           </div>
-        ) : (
-          folder.other_albums.map((childFolder) => (
-            <FolderItem
-              key={childFolder.id}
-              folder={childFolder}
-              onClick={() => setFolder(childFolder)}
-            />
-          ))
+        ) : (folder.other_albums.map((childFolder) => (
+              <FolderItem
+                key={childFolder.id}
+                folder={childFolder}
+                onClick={() => setFolder(childFolder)}
+              />
+            ))
         )}
       </div>
 
@@ -146,12 +136,9 @@ export default function ContentDashboard({
           if (asset === null) return;
           return (
             <VideoItemCheckbox
-              asset={asset}
-              size="small"
+              asset={asset} size="small"
               key={asset.id}
-              status={
-                selectedAssets.includes(asset.id) ? "checked" : "unchecked"
-              }
+              status={selectedAssets.includes(asset.id) ? 'checked' : 'unchecked'}
               onClick={() => handleSelectAsset(asset.id)}
             />
           );

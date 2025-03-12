@@ -1,8 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import {
-  getMixpeekSearchResults,
-  getSearchResults,
-} from "@/app/api/services/search";
+import { getMixpeekSearchResults, getSearchResults } from "@/app/api/services/search";
 import { SortOrder } from "@/enums/sort-order";
 import { Asset } from "@/types/asset";
 import { makeAutoObservable } from "mobx";

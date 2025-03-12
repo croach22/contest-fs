@@ -10,8 +10,8 @@ interface LayoutProps {
 }
 
 const Layout: React.FC<LayoutProps> = async ({ children }) => {
-  const { getToken, orgId } = await auth();
-  await apiService.setAuthToken(await getToken({ template: "ClikJWT" }));
+  const { getToken, orgId } = await auth()
+  await apiService.setAuthToken(await getToken({ template: 'ClikJWT' }))
 
   let folders: Album[] = [];
   if (orgId) {

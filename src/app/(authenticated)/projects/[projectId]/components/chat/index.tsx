@@ -13,11 +13,11 @@ import conversationService, {
   VideoOutline,
 } from "@/services/conversation.service";
 import { Project, ProjectClip } from "@/types/project";
-import OutlinePlayer from "./outline-player";
-import projectsService from "@/services/projects.service";
-import { Album } from "@/types/album";
-import { Asset } from "@/types/asset";
-import { useAuthContext } from "@/context/auth.context";
+import OutlinePlayer from './outline-player';
+import projectsService from '@/services/projects.service';
+import { Album } from '@/types/album';
+import { Asset } from '@/types/asset';
+import { useAuthContext } from '@/context/auth.context';
 
 interface ChatPageProps {
   nextStep?: () => void;
@@ -26,12 +26,7 @@ interface ChatPageProps {
   folder: Album;
 }
 
-export const ChatPage: React.FC<ChatPageProps> = ({
-  project,
-  setProject,
-  folder,
-  nextStep,
-}) => {
+export const ChatPage: React.FC<ChatPageProps> = ({ project, setProject, folder, nextStep }) => {
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -46,9 +41,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     const loadInitialMessages = async () => {
       try {
         // Fetch or create the initial conversation for the project
-        const conversations = await conversationService.getConversations(
-          project.id,
-        );
+        const conversations = await conversationService.getConversations(project.id);
         let selectedConversation: Conversation | undefined;
         if (!conversations || conversations.length === 0) {
           selectedConversation = await conversationService.createConversation({
@@ -56,26 +49,22 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             name: "Chat",
           });
         } else {
-          selectedConversation = conversations[0];
-          const messages = await conversationService.getConversationMessages(
-            conversations[0].id,
-          );
+          selectedConversation = conversations[0]; 
+          const messages = await conversationService.getConversationMessages(conversations[0].id);
           if (messages) {
             // map assistant messages content to object
-            setMessages(
-              messages.map((message) => {
-                if (message.role === "assistant") {
-                  const content = JSON.parse(message.content);
-                  return {
-                    ...message,
-                    content: content.overview,
-                    outline: content,
-                  };
+            setMessages(messages.map((message) => {
+              if (message.role === "assistant") {
+                const content = JSON.parse(message.content)
+                return {
+                  ...message,
+                  content: content.overview,
+                  outline: content,
                 }
-
-                return message;
-              }),
-            );
+              }
+              
+              return message;
+            }));
           }
         }
 
@@ -107,33 +96,25 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
     try {
       setIsLoading(true);
-      await conversationService
-        .createConversationMessage(conversation.id, updatedMessages)
-        .then((response: VideoOutline | undefined) => {
-          if (response) {
-            setMessages((prev) => [
-              ...prev,
-              {
-                role: "assistant",
-                content: response.overview,
-                outline: response,
-              },
-            ]);
-          } else {
-            throw new Error("No response from the server");
-          }
-        })
-        .catch((error: unknown) => {
-          console.error("Chat error:", error);
-          setMessages((prev) => [
-            ...prev.slice(0, -1),
-            {
-              role: "assistant",
-              content: "Sorry, an error occurred. Please try again.",
-            },
-          ]);
-        })
-        .finally(() => setIsLoading(false));
+      await conversationService.createConversationMessage(conversation.id, updatedMessages)
+      .then((response: VideoOutline | undefined) => {
+        if (response) {
+          setMessages((prev) => [...prev, { role: "assistant", content: response.overview, outline: response }]);
+        } else {
+          throw new Error("No response from the server");
+        }
+      })
+      .catch((error: unknown) => {
+        console.error("Chat error:", error);
+        setMessages((prev) => [
+          ...prev.slice(0, -1),
+          {
+            role: "assistant",
+            content: "Sorry, an error occurred. Please try again.",
+          },
+        ]);
+      })
+      .finally(() => setIsLoading(false));
     } catch (error) {
       console.error("Chat error:", error);
       setIsLoading(false);
@@ -141,44 +122,37 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   };
 
   const handlePreview = (outline: VideoOutline) => {
-    setPreviewClips(
-      outline.clips.map((clip, index) => ({
-        id: -(index + 1),
-        asset_id: clip.fileId,
-        start_time: clip.start_time,
-        end_time: clip.end_time,
-        position: index,
-      })),
-    );
-  };
+    setPreviewClips(outline.clips.map((clip, index) => ({
+      id: -(index + 1),
+      asset_id: clip.fileId,
+      start_time: clip.start_time,
+      end_time: clip.end_time,
+      position: index,
+    })));
+  }
 
   const handleRefinery = () => {
-    projectsService
-      .updateProject(project.id, { project_clips: previewClips })
-      .then((updatedProject) => {
-        if (!updatedProject) {
-          console.error("Error updating project clips");
-          return;
-        }
-        console.log("Project clips updated:", updatedProject);
-        setProject(updatedProject);
-        if (nextStep) {
-          nextStep();
-        }
-      });
-  };
+    projectsService.updateProject(project.id, { project_clips: previewClips }).then((updatedProject) => {
+      if (!updatedProject) {
+        console.error("Error updating project clips");
+        return;
+      }
+      console.log("Project clips updated:", updatedProject);
+      setProject(updatedProject);
+      if (nextStep) {
+        nextStep();
+      }
+    });
+  }
 
   const assets = useMemo(() => {
     const folderAssets = folder.photos ?? [];
-    const projectAssets =
-      project.project_assets
-        ?.map((asset) => asset.photos)
-        .filter((v): v is Asset => v !== undefined) ?? [];
+    const projectAssets = project.project_assets?.map((asset) => asset.photos).filter((v): v is Asset => v !== undefined) ?? [];
     return [...folderAssets, ...projectAssets];
   }, [project.project_assets, folder.photos]);
 
   return (
-    <div className="grid grid-cols-6 h-full">
+    <div className='grid grid-cols-6 h-full'>
       <div className="flex flex-col h-full bg-neutral-900 col-span-4">
         <div className="flex-1 space-y-4 p-4 md:p-8 max-h-[calc(100vh-10rem)] overflow-y-auto">
           {isInitialLoading ? (
@@ -186,12 +160,12 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           ) : (
             <div className="space-y-4 relative h-full">
               {messages.length === 0 && !isInitialLoading && !isLoading && (
-                <div className="text-center text-white flex items-center justify-center flex-col h-full gap-4">
-                  <h2 className="text-2xl font-bold">Lets get started!</h2>
-                  <p className="w-1/2 text-center">
-                    Please share your video outline, or just explain what you
-                    want to create if you don&apos;t have an outline scripted.
-                    The more detail you share the better!
+                <div className='text-center text-white flex items-center justify-center flex-col h-full gap-4'>
+                  <h2 className='text-2xl font-bold'>
+                    Lets get started!
+                  </h2>
+                  <p className='w-1/2 text-center'>
+                  Please share your video outline, or just explain what you want to create if you don&apos;t have an outline scripted. The more detail you share the better!
                   </p>
                 </div>
               )}
@@ -200,7 +174,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                   key={index}
                   className={cn(
                     "flex w-full",
-                    message.role === "user" ? "justify-end" : "justify-start",
+                    message.role === "user" ? "justify-end" : "justify-start"
                   )}
                 >
                   <div
@@ -208,53 +182,38 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                       "max-w-[80%] overflow-clip rounded-2xl px-4 py-2",
                       message.role === "user"
                         ? "bg-blue-600 text-white rounded-tr-none"
-                        : "bg-[#242424] text-white rounded-tl-none",
+                        : "bg-[#242424] text-white rounded-tl-none"
                     )}
                   >
                     <div className="prose prose-invert break-words">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                      <ReactMarkdown
+                        remarkPlugins={[remarkGfm]}
+                      >
                         {message.content}
                       </ReactMarkdown>
-
+                      
                       {message.outline && (
                         <div className="mt-4 border-t border-gray-600 pt-4">
-                          <h3 className="text-xl font-bold mb-2">
-                            {message.outline.title}
-                          </h3>
-                          <p className="text-gray-300 mb-4">
-                            {message.outline.overview}
-                          </p>
-
+                          <h3 className="text-xl font-bold mb-2">{message.outline.title}</h3>
+                          <p className="text-gray-300 mb-4">{message.outline.overview}</p>
+                          
                           <div className="space-y-4">
                             {message.outline.clips?.map((clip, index) => (
-                              <div
-                                key={index}
-                                className="bg-black/30 p-4 rounded-lg"
-                              >
+                              <div key={index} className="bg-black/30 p-4 rounded-lg">
                                 <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
                                   <span>File: {clip.fileId}</span>
                                   <span>•</span>
-                                  <span>
-                                    {clip.start_time}s - {clip.end_time}s
-                                  </span>
+                                  <span>{clip.start_time}s - {clip.end_time}s</span>
                                 </div>
                                 <p className="text-white">{clip.description}</p>
                               </div>
                             ))}
                           </div>
-                          <div className="flex gap-4 justify-center items-center my-4">
-                            <Button
-                              variant={"outline"}
-                              className="text-white font-bold rounded-full"
-                              onClick={() => handlePreview(message.outline!)}
-                            >
+                          <div className='flex gap-4 justify-center items-center my-4'>
+                            <Button variant={'outline'} className="text-white font-bold rounded-full" onClick={() => handlePreview(message.outline!)}>
                               Preview Outline
                             </Button>
-                            <Button
-                              variant={"outline"}
-                              className="text-white font-bold rounded-full"
-                              onClick={handleRefinery}
-                            >
+                            <Button variant={'outline'} className="text-white font-bold rounded-full" onClick={handleRefinery}>
                               Refine Outline
                             </Button>
                           </div>

@@ -1,4 +1,4 @@
-import { Asset } from "./asset";
+import { Asset } from './asset';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Project {
@@ -10,7 +10,7 @@ export interface Project {
   project_clips: ProjectClip[];
   created_time: string;
   modified_time: string;
-  step: "media" | "conversation" | "refinery";
+  step: 'media' | 'conversation' | 'refinery';
 }
 
 interface ProjectAsset {
@@ -36,5 +36,5 @@ export interface UpdateProject {
   project_clips: Partial<ProjectClip>[];
   created_time: string;
   modified_time: string;
-  step: "media" | "conversation" | "refinery";
+  step: 'media' | 'conversation' | 'refinery';
 }
