@@ -360,6 +360,7 @@ export const useAssetStatusPolling = ({
   }, [setupAssetPolling, processBatch, pollingInterval]);
 
   return {
+    cleanup,
     addAssetToPool,
     removeAssetFromPool,
     clearPool: resetPool,

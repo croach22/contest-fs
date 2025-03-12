@@ -1,22 +1,22 @@
 "use client"
+import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState, type DragEvent, useCallback } from "react"
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums"
 import FileUploader from "@/components/file-uploader/fileUploader"
 import VideoItemCheckbox from "@/components/video-item/video-item-checkbox"
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums"
 import foldersService from "@/services/folders.service"
 import type { Album } from "@/types/album"
 import type { Project } from "@/types/project"
-import { Icon } from "@iconify/react"
-import { Dispatch, SetStateAction, useEffect, useMemo, useRef, useState, type DragEvent, useCallback } from "react"
 import ContentSelection from "./dialog"
+import { Icon } from "@iconify/react"
 import { Button } from "@/components/ui/button"
-import { ProgressBarClik } from "@/components/progress-bar/progressBarClik";
 import { Asset } from "@/types/asset"
-
-import { useUploadContext } from "@/context/upload.context"
-// import { useUploadContextMock as useUploadContext} from "@/mocks/hooks"
-
-import { useAssetStatusPolling } from "@/hooks/useAssetStatusPolling"
+import { ProgressBarClik } from "@/components/progress-bar/progressBarClik";
 import VideoItemGrid from "./VideoItemGrid"
+import { useUploadContext } from "@/context/upload.context"
+import { useAssetStatusPolling } from "@/hooks/useAssetStatusPolling"
+
+// mocks ready for quick debugging
+// import { useUploadContextMock as useUploadContext} from "@/mocks/hooks"
 // import { useAssetStatusPollingMock as useAssetStatusPolling} from "@/mocks/hooks"
 
 const POLLING_OPTIONS = {
@@ -45,8 +45,6 @@ export default function ProjectMediaPage({
     setHiddenUploadIds,
     totalPercentage,
     totalTimeLeft,
-    activeUploads
-
   } = useUploadContext()
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -349,7 +347,7 @@ export default function ProjectMediaPage({
     return assets.sort((a, b) => a!.id - b!.id); // Example sorting by id
   }, [folder.photos, project.project_assets]);
 
-  const handleUpdateAsset = useCallback((updatedAsset) => {
+  const handleUpdateAsset = useCallback((updatedAsset?:Asset) => {
 
     console.info('[ProjectMedia] handleUpdateAsset: Update asset', updatedAsset);
 
@@ -357,7 +355,7 @@ export default function ProjectMediaPage({
 
     if (!folder?.photos) return;
     const updatedPhotos = folder.photos.map((p) =>
-      p.id === updatedAsset.id ? updatedAsset : p,
+      p.id === updatedAsset?.id ? updatedAsset : p,
     );
     setFolder({
       ...folder,
@@ -389,9 +387,9 @@ export default function ProjectMediaPage({
   }, []);
 
 
-  const showOriginal = false;
+  if(loading) console.log('[Project loading]');
 
-  console.debug(`[ProjectMedia] loading: ${loading}]`)
+  const showOriginal = false;
 
   return (
     <div className="grid grid-rows-2 h-full">
