@@ -1,23 +1,65 @@
-"use client"
+"use client";
 
-import ProjectCreateModal from "@/components/action-modal/project-create-modal"
-import ProjectGridItem from "@/components/project-item/grid-item"
-import ProjectListItem from "@/components/project-item/list-item"
-import type { Project } from "@/types/project"
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { LayoutGrid, List } from "lucide-react"
-import { useRouter } from "next/navigation"
+import ProjectCreateModal from "@/components/action-modal/project-create-modal";
+import ProjectGridItem from "@/components/project-item/grid-item";
+import ProjectListItem from "@/components/project-item/list-item";
+import type { Project } from "@/types/project";
+import { useMemo, useState, useCallback } from "react";
+import { Button } from "@/components/ui/button";
+import { LayoutGrid, List } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+  DropdownMenuCheckboxItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
+import type { SortOrder } from "@/enums/sort-order";
 
 interface ProjectsPageProps {
-  projects: Project[]
-  organizationId: string
+  projects: Project[];
+  organizationId: string;
 }
 
-const ProjectsPageClient = ({ projects: initialProjects, organizationId }: ProjectsPageProps) => {
-  const [projects, setProjects] = useState(initialProjects)
-  const [viewMode, setViewMode] = useState<"list" | "grid">("list")
-  const router = useRouter()
+const ProjectsPageClient = ({
+  projects: initialProjects,
+  organizationId,
+}: ProjectsPageProps) => {
+  const [projects, setProjects] = useState(initialProjects);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [sortOrder, setSortOrder] = useState<SortOrder>("new");
+  const router = useRouter();
+
+  const handleSortChange = (order: SortOrder) => {
+    setSortOrder(order);
+  };
+
+  const sortedProjects = useMemo(() => {
+    return [...projects].sort((a, b) => {
+      if (sortOrder === "a-z") {
+        return a.name.localeCompare(b.name);
+      } else if (sortOrder === "z-a") {
+        return b.name.localeCompare(a.name);
+      }
+
+      const timeA = Date.parse(a.created_time);
+      const timeB = Date.parse(b.created_time);
+
+      return sortOrder === "new" ? timeB - timeA : timeA - timeB;
+    });
+  }, [projects, sortOrder]);
+
+  const handleProjectCreated = useCallback(
+    (project: Project) => {
+      router.refresh();
+      setProjects((prevProjects) => [...prevProjects, project]);
+      router.push(`/projects/${project.id}`);
+    },
+    [router],
+  );
 
   return (
     <main className="flex flex-col px-8 py-6 h-screen overflow-y-auto w-full bg-black main-content">
@@ -31,6 +73,44 @@ const ProjectsPageClient = ({ projects: initialProjects, organizationId }: Proje
           </h1>
         </div>
         <div className="flex items-center gap-4">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                className="flex items-center gap-2 bg-neutral-800 text-white border-neutral-700"
+              >
+                Sort By <ChevronDown className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="bg-black text-white border-neutral-700">
+              <DropdownMenuLabel>Sort By</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("new")}
+                checked={sortOrder === "new"}
+              >
+                Newest to Oldest
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("old")}
+                checked={sortOrder === "old"}
+              >
+                Oldest to Newest
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("a-z")}
+                checked={sortOrder === "a-z"}
+              >
+                A-Z
+              </DropdownMenuCheckboxItem>
+              <DropdownMenuCheckboxItem
+                onClick={() => handleSortChange("z-a")}
+                checked={sortOrder === "z-a"}
+              >
+                Z-A
+              </DropdownMenuCheckboxItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <div className="flex items-center gap-1 text-white bg-neutral-700 rounded-full p-1">
             <Button
               variant="ghost"
@@ -51,11 +131,7 @@ const ProjectsPageClient = ({ projects: initialProjects, organizationId }: Proje
           </div>
           <ProjectCreateModal
             organizationId={organizationId}
-            onSubmit={(project) => {
-              setProjects([...projects, project])
-              // Revalidate the projects page with new data
-              router.refresh()
-            }}
+            onSubmit={handleProjectCreated}
           />
         </div>
       </div>
@@ -70,21 +146,20 @@ const ProjectsPageClient = ({ projects: initialProjects, organizationId }: Proje
 
           {/* List Items */}
           <div className="flex flex-col gap-2">
-            {projects.map((project) => (
+            {sortedProjects.map((project) => (
               <ProjectListItem key={project.id} project={project} />
             ))}
           </div>
         </>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-6">
-          {projects.map((project) => (
+          {sortedProjects.map((project) => (
             <ProjectGridItem key={project.id} project={project} />
           ))}
         </div>
       )}
     </main>
-  )
-}
+  );
+};
 
-export default ProjectsPageClient
-
+export default ProjectsPageClient;

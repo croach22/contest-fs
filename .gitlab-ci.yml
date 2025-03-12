@@ -9,7 +9,7 @@ format:
   stage: format
   script:
     - npm ci
-    - npm run format
+    - npm run format:check
   only:
     - merge_requests
 
