@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { FileDetails } from "@/types/fileUploder";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 
 export type PropTypes = {
   allFiles: FileDetails[];

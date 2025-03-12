@@ -5,7 +5,7 @@ import React from "react";
 import { Asset } from "@/types/asset";
 
 import NewVideoItem, { Size } from './video-item';
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from '@iconify/react';
 
 
 interface VideoItemProps {
