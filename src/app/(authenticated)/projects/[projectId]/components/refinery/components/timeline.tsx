@@ -219,7 +219,10 @@ const Timeline: FC<TimelineProps> = ({
           <div
             ref={dropRef}
             className="flex-1 relative"
-            style={{ padding: TIMELINE_PADDING }}
+            style={{ 
+              padding: TIMELINE_PADDING,
+              paddingBottom: TIMELINE_PADDING
+            }}
             onClick={handleTimelineClick}
           >
             {isOver && (
@@ -244,7 +247,7 @@ const Timeline: FC<TimelineProps> = ({
                   <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
                 </div>
 
-                <div className="flex flex-row gap-2">
+                <div className="flex flex-row gap-2" >
                   {clips.map((clip, index) => (
                     <TimelineClip
                       key={clip.id}

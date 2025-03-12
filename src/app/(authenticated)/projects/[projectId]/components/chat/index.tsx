@@ -68,7 +68,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                   const content = JSON.parse(message.content);
                   return {
                     ...message,
-                    content: content.overview,
+                    content: "",
                     outline: content,
                   };
                 }
@@ -115,7 +115,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
               ...prev,
               {
                 role: "assistant",
-                content: response.overview,
+                content: "",
                 outline: response,
               },
             ]);
@@ -148,6 +148,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         start_time: clip.start_time,
         end_time: clip.end_time,
         position: index,
+        clipOverview: clip.clipOverview,
       })),
     );
   };
@@ -212,9 +213,11 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                     )}
                   >
                     <div className="prose prose-invert break-words">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {message.content}
-                      </ReactMarkdown>
+                      {message.content && (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {message.content}
+                        </ReactMarkdown>
+                      )}
 
                       {message.outline && (
                         <div className="mt-4 border-t border-gray-600 pt-4">
@@ -238,7 +241,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                                     {clip.start_time}s - {clip.end_time}s
                                   </span>
                                 </div>
-                                <p className="text-white">{clip.description}</p>
+                                <p className="text-white">{clip.clipOverview}</p>
                               </div>
                             ))}
                           </div>

@@ -9,6 +9,7 @@ import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
 import { useUploadContext } from "@/context/upload.context";
 import projectsService from "@/services/projects.service";
+import { Icon } from "@iconify/react/dist/iconify.js";
 
 interface RefineryProps {
   project: Project;
@@ -27,6 +28,7 @@ export default function RefineryPage({
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const { setVisible } = useUploadContext();
+  const [activeTab, setActiveTab] = useState<'project-media' | 'alternate-takes'>('project-media');
 
   useEffect(() => {
     setVisible(false);
@@ -133,15 +135,58 @@ export default function RefineryPage({
   }, [project.project_clips, currentTime]);
 
   return (
-    <div className="grid grid-rows-2 h-full w-full border-l border-neutral-500 bg-black">
-      <div className="grid grid-cols-2 min-h-0">
-        <div className="border-r border-neutral-500 overflow-hidden">
-          <VideoLibrary
-            project={project}
-            setProject={setProject}
-            folder={folder}
-            setFolder={setFolder}
-          />
+    <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-black overflow-hidden">
+      <div className="flex-grow grid grid-cols-3 min-h-0 overflow-hidden">
+        <div className="col-span-2 flex border-r border-neutral-500 overflow-hidden">
+          {/* Tab Navigation */}
+          <div className="w-48 border-r border-neutral-500 flex flex-col p-3 space-y-2">
+            <button 
+              className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md ${
+                activeTab === 'project-media' 
+                  ? 'bg-neutral-700' 
+                  : 'bg-black hover:bg-neutral-700'
+              }`}
+              onClick={() => setActiveTab('project-media')}
+            >
+              <Icon
+                icon="bi:camera-video"
+                className="text-neutral-200 size-5 flex-shrink-0"
+              />
+              <span className="text-neutral-200 text-sm font-medium">Project Media</span>
+            </button>
+            <button 
+              className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md ${
+                activeTab === 'alternate-takes' 
+                  ? 'bg-neutral-700' 
+                  : 'bg-black hover:bg-neutral-700'
+              }`}
+              onClick={() => setActiveTab('alternate-takes')}
+            >
+              <Icon
+                icon="bi:layers"
+                className="text-neutral-200 size-5 flex-shrink-0"
+              />
+              <span className="text-neutral-200 text-sm font-medium">Alternate Takes</span>
+            </button>
+          </div>
+          
+          {/* Tab Content */}
+          <div className="flex-1 overflow-auto">
+            {activeTab === 'project-media' && (
+              <VideoLibrary
+                project={project}
+                setProject={setProject}
+                folder={folder}
+                setFolder={setFolder}
+              />
+            )}
+            {activeTab === 'alternate-takes' && (
+              <div className="p-4 text-white">
+                <h2 className="text-lg font-medium mb-4">Alternate Takes</h2>
+                <p className="text-neutral-400 text-sm">No alternate takes available for this project.</p>
+              </div>
+            )}
+          </div>
         </div>
         <div className="overflow-hidden">
           <PreviewPlayer
@@ -156,7 +201,7 @@ export default function RefineryPage({
           />
         </div>
       </div>
-      <div className="h-72 border-t border-neutral-500">
+      <div className="border-t border-neutral-500 h-auto">
         <Timeline
           clips={project.project_clips.sort((a, b) => a.position - b.position)}
           setClips={setProjectClips}
