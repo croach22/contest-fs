@@ -7,16 +7,19 @@ import { Toaster } from "@/components/ui/toaster";
 import { Analytics } from "@vercel/analytics/react";
 
 import DndProviderComponent from "@/components/DndProvider";
-import { ENVIRONMENT, NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID } from "./api/config/config";
-import UploadProvider from '@/context/upload.context';
-import AuthProvider from '@/context/auth.context';
-import { Inter } from 'next/font/google'
-import apiService from '@/services/api.service';
-import { auth } from '@clerk/nextjs/server';
+import {
+  ENVIRONMENT,
+  NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
+} from "./api/config/config";
+import UploadProvider from "@/context/upload.context";
+import AuthProvider from "@/context/auth.context";
+import { Inter } from "next/font/google";
+import apiService from "@/services/api.service";
+import { auth } from "@clerk/nextjs/server";
 
 const inter = Inter({
-  subsets: ['latin'],
-  display: 'swap',
+  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -29,10 +32,9 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-
-  const { getToken } = await auth()
-  const token = await getToken({ template: 'ClikJWT' })
-  await apiService.setAuthToken(token)
+  const { getToken } = await auth();
+  const token = await getToken({ template: "ClikJWT" });
+  await apiService.setAuthToken(token);
 
   return (
     <ClerkProvider
@@ -52,9 +54,7 @@ export default async function RootLayout({
             content="https://www.googleapis.com/auth/drive.file"
           />
         </head>
-        <body
-          className={`${inter.className} antialiased`}
-        >
+        <body className={`${inter.className} antialiased`}>
           <StoreProvider>
             <AuthProvider initialToken={token ?? undefined}>
               <UploadProvider>

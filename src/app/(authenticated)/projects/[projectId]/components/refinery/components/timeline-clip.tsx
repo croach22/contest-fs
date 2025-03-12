@@ -1,23 +1,30 @@
-import type React from "react"
-import { useRef } from "react"
-import { useDrag, useDrop } from "react-dnd"
-import type { Asset } from "@/types/asset"
-import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types"
-import { GripVertical } from "lucide-react"
-import Image from 'next/image'
-import { ProjectClip } from '@/types/project'
+import type React from "react";
+import { useRef } from "react";
+import { useDrag, useDrop } from "react-dnd";
+import type { Asset } from "@/types/asset";
+import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
+import { GripVertical } from "lucide-react";
+import Image from "next/image";
+import { ProjectClip } from "@/types/project";
 
 interface TimelineClipProps {
-  clip: ProjectClip
-  index: number
-  moveClip: (dragIndex: number, hoverIndex: number) => void
-  updateClipTimes: (clipId: number, newStart: number, newEnd: number) => void
-  assets: Asset[]
-  pixelsPerSecond: number
+  clip: ProjectClip;
+  index: number;
+  moveClip: (dragIndex: number, hoverIndex: number) => void;
+  updateClipTimes: (clipId: number, newStart: number, newEnd: number) => void;
+  assets: Asset[];
+  pixelsPerSecond: number;
 }
 
-const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, index, moveClip, updateClipTimes, assets }) => {
-  const ref = useRef<HTMLDivElement>(null)
+const TimelineClip: React.FC<TimelineClipProps> = ({
+  pixelsPerSecond,
+  clip,
+  index,
+  moveClip,
+  updateClipTimes,
+  assets,
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
 
   const [{ isDragging }, drag] = useDrag({
     type: DRAG_TYPE_TIMELINE_CLIP,
@@ -25,75 +32,75 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, inde
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
     }),
-  })
+  });
 
   const [, drop] = useDrop({
     accept: DRAG_TYPE_TIMELINE_CLIP,
     hover: (item: { index: number }) => {
       if (item.index !== index) {
-        moveClip(item.index, index)
-        item.index = index
+        moveClip(item.index, index);
+        item.index = index;
       }
     },
-  })
+  });
 
-  drag(drop(ref))
+  drag(drop(ref));
 
-  const opacity = isDragging ? 0.4 : 1
+  const opacity = isDragging ? 0.4 : 1;
 
-  const asset = assets.find((a) => a.id === clip.asset_id)
-  const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000
+  const asset = assets.find((a) => a.id === clip.asset_id);
+  const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
 
-  const clipDuration = clip.end_time - clip.start_time
-  const widthPx = clipDuration * pixelsPerSecond
+  const clipDuration = clip.end_time - clip.start_time;
+  const widthPx = clipDuration * pixelsPerSecond;
 
   const handleLeftDrag = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    const startX = e.clientX
-    const initialStart = clip.start_time
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const initialStart = clip.start_time;
 
     const onMouseMove = (moveEvent: MouseEvent) => {
-      const deltaPx = moveEvent.clientX - startX
-      const deltaSec = deltaPx / pixelsPerSecond
-      let newStart = initialStart + deltaSec
-      if (newStart < 0) newStart = 0
-      if (newStart > clip.end_time - 0.1) newStart = clip.end_time - 0.1
-      updateClipTimes(clip.id, newStart, clip.end_time)
-    }
+      const deltaPx = moveEvent.clientX - startX;
+      const deltaSec = deltaPx / pixelsPerSecond;
+      let newStart = initialStart + deltaSec;
+      if (newStart < 0) newStart = 0;
+      if (newStart > clip.end_time - 0.1) newStart = clip.end_time - 0.1;
+      updateClipTimes(clip.id, newStart, clip.end_time);
+    };
 
     const onMouseUp = () => {
-      document.removeEventListener("mousemove", onMouseMove)
-      document.removeEventListener("mouseup", onMouseUp)
-    }
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
 
-    document.addEventListener("mousemove", onMouseMove)
-    document.addEventListener("mouseup", onMouseUp)
-  }
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  };
 
   const handleRightDrag = (e: React.MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    const startX = e.clientX
-    const initialEnd = clip.end_time
+    e.preventDefault();
+    e.stopPropagation();
+    const startX = e.clientX;
+    const initialEnd = clip.end_time;
 
     const onMouseMove = (moveEvent: MouseEvent) => {
-      const deltaPx = moveEvent.clientX - startX
-      const deltaSec = deltaPx / pixelsPerSecond
-      let newEnd = initialEnd + deltaSec
-      if (newEnd > totalDurationSec) newEnd = totalDurationSec
-      if (newEnd < clip.start_time + 0.1) newEnd = clip.start_time + 0.1
-      updateClipTimes(clip.id, clip.start_time, newEnd)
-    }
+      const deltaPx = moveEvent.clientX - startX;
+      const deltaSec = deltaPx / pixelsPerSecond;
+      let newEnd = initialEnd + deltaSec;
+      if (newEnd > totalDurationSec) newEnd = totalDurationSec;
+      if (newEnd < clip.start_time + 0.1) newEnd = clip.start_time + 0.1;
+      updateClipTimes(clip.id, clip.start_time, newEnd);
+    };
 
     const onMouseUp = () => {
-      document.removeEventListener("mousemove", onMouseMove)
-      document.removeEventListener("mouseup", onMouseUp)
-    }
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
 
-    document.addEventListener("mousemove", onMouseMove)
-    document.addEventListener("mouseup", onMouseUp)
-  }
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  };
 
   return (
     <div
@@ -108,14 +115,15 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, inde
       <div className="relative flex items-center gap-2">
         <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
         <div className="text-xs font-medium text-white truncate">
-          {asset?.display_name ?? asset?.filename} ({clip.start_time.toFixed(1)}s - {clip.end_time.toFixed(1)}s)
+          {asset?.display_name ?? asset?.filename} ({clip.start_time.toFixed(1)}
+          s - {clip.end_time.toFixed(1)}s)
         </div>
       </div>
-      <div className='flex w-full items-center justify-center bg-black'>
+      <div className="flex w-full items-center justify-center bg-black">
         <Image
-          src={asset?.variants?.p1080?.thumbnail_url ?? ''}
-          alt={asset?.display_name ?? 'Thumbnail'}
-          className='h-full'
+          src={asset?.variants?.p1080?.thumbnail_url ?? ""}
+          alt={asset?.display_name ?? "Thumbnail"}
+          className="h-full"
           width={100}
           height={100}
         />
@@ -131,7 +139,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({ pixelsPerSecond, clip, inde
         onMouseDown={handleRightDrag}
       />
     </div>
-  )
-}
+  );
+};
 
-export default TimelineClip
+export default TimelineClip;

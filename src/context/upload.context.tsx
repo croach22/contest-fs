@@ -149,15 +149,15 @@ export default function UploadProvider({
         setVisible,
       }}
     >
-    <>
-      {children}
-      {(uploads.length > 0 && visible) ? (
-        <FileUploadingProgress
-          allFiles={uploads}
-          onCancelUpload={handleCancelClik}
-        />
-      ) : null}
-    </>
+      <>
+        {children}
+        {uploads.length > 0 && visible ? (
+          <FileUploadingProgress
+            allFiles={uploads}
+            onCancelUpload={handleCancelClik}
+          />
+        ) : null}
+      </>
     </UploadContext.Provider>
   );
 }
