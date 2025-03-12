@@ -55,7 +55,7 @@ const ALLOWED_CONTENT_TYPES = [
 
 interface FileUploaderProps {
   folder: Album;
-  onUpload: (asset: Asset) => void;
+  onUpload: (asset?: Asset) => void;
   dialogTrigger?: React.ReactNode;
 }
 const FileUploader = forwardRef<
@@ -297,12 +297,27 @@ const FileUploader = forwardRef<
 
     await addUpload(
       fileDetails,
-      { onFinished: () => setUploadedAsset(asset) },
+      {
+        onFinished: (fileDetails?: FileDetails) => {
+          console.info('FileUploader.uploadFileAndTrackProgress: onFinished',fileDetails)
+          setUploadedAsset(prev => {
+            return asset;
+          })
+        },
+        onError: () => {
+          console.error('FileUploader.uploadFileAndTrackProgress: Error uploading file:',errorMessage)
+          setUploadedAsset(null);
+        },
+        onProgress: (fileDetails?: FileDetails, percentage?: number, timeLeft?: number) => {
+          // console.log('[FileUploader].uploadFileAndTrackProgress: onProgress',{fileDetails, percentage, timeLeft})
+        },
+       },
       existingFileDetails,
     );
   };
 
   useEffect(() => {
+    console.info(`useEffect:uploadedAsset`);
     if (uploadedAsset) onUpload(uploadedAsset);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploadedAsset]);
@@ -489,7 +504,8 @@ const FileUploader = forwardRef<
 
   useImperativeHandle(ref, () => ({
     uploadFile,
-  }));
+  }))
+
 
   return (
     <div className="">

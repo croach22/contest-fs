@@ -24,7 +24,7 @@ interface IUploadContext {
   hiddenUploadIds: string[];
   setHiddenUploadIds: (hiddenUploadIds: string[]) => void;
   visible: boolean;
-  setVisible: (visible: boolean) => void;
+  setVisible:  React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export const UploadContext = createContext<IUploadContext>(
