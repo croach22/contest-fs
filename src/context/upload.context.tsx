@@ -94,17 +94,17 @@ export default function UploadProvider({
     fileDetails.uploader.onProgress(
       ({ percentage, timeLeft }: Partial<OnFinishUploadArgs>) => {
         // fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
-        handleSetUploads((prevUploads: any) => {
-          return prevUploads.map((upload: any) =>
-            upload.id === fileDetails.id
-              ? {
-                  ...upload,
-                  progress: percentage,
-                  timeLeft,
-                  status: FILE_UPLOAD_STATUS.IN_PROGRESS,
-                }
-              : upload,
-          );
+        handleSetUploads((prevUploads: FileDetails[]) => {
+            return prevUploads.map((upload: FileDetails) =>
+              upload.id === fileDetails.id
+                ? {
+                    ...upload,
+                    progress: percentage,
+                    timeLeft,
+                    status: FILE_UPLOAD_STATUS.IN_PROGRESS,
+                  }
+                : upload,
+            ) as FileDetails[];
         });
 
         if (onProgress) onProgress(fileDetails, percentage, timeLeft);
@@ -187,6 +187,7 @@ export default function UploadProvider({
     });
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const setUploadsOnProgress = (
     uploads: FileDetails[],
     fileDetails: FileDetails,
@@ -210,6 +211,7 @@ export default function UploadProvider({
     });
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const setUploadsOnError = (
     previousDetails: FileDetails[],
     fileDetails: FileDetails,
@@ -221,6 +223,7 @@ export default function UploadProvider({
     );
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const setUploadsOnFinish: (previousDetails: FileDetails[], fileDetails: FileDetails) => FileDetails[] = (
     previousDetails: FileDetails[],
     fileDetails: FileDetails,
