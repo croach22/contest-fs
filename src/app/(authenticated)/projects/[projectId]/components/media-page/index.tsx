@@ -390,6 +390,7 @@ export default function ProjectMediaPage({
   if(loading) console.log('[Project loading]');
 
   const showOriginal = false;
+  const debugPanel   = false;
 
   return (
     <div className="grid grid-rows-2 h-full">
@@ -540,15 +541,20 @@ export default function ProjectMediaPage({
             )}
           </div>
 
-          <footer className="flex flex-row pt-4 pb-4 justify-end w-full">
-            <Button
-              className="size-1/6 border bg-red-400 hover:via-red-900 text-white font-bold"
-              onClick={handleVisibilityToggle}
-              type="button"
-            >
-              Toggle Uploads
-            </Button>
-          </footer>
+          {
+            debugPanel
+              ? <footer className="flex flex-row pt-4 pb-4 justify-end w-full">
+                  <Button
+                    className="size-1/6 border bg-red-400 hover:via-red-900 text-white font-bold"
+                    onClick={handleVisibilityToggle}
+                    type="button"
+                  >
+                    Toggle Uploads
+                  </Button>
+                </footer>
+              : null
+          }
+
         </div>
       </div>
   );
