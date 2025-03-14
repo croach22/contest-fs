@@ -22,9 +22,7 @@ import { ProgressBarClik } from "@/components/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
-import { ProjectDebug } from "@/app/(authenticated)/projects/[projectId]/components/media-page/project-debug";
-import { defer, deferAsync } from "@/utils/async-utils";
-import projectsService from "@/services/projects.service";
+import { defer } from "@/utils/async-utils";
 
 const ALBUM_REFRESH_INTERVAL = 10_000;
 const ASSET_REFRESH_INTERVAL = 5_000;
