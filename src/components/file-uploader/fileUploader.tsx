@@ -14,11 +14,11 @@ import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -260,8 +260,7 @@ const FileUploader = forwardRef<
         return;
       }
 
-      const objectURL = URL.createObjectURL(videoFile);
-      videoElement.src = objectURL;
+      videoElement.src = URL.createObjectURL(videoFile);
 
       videoElement.onloadeddata = () => {
         videoElement.currentTime = 2;
@@ -382,7 +381,13 @@ const FileUploader = forwardRef<
     if (uploadState.status === "success" && uploadState.hasAsset) {
       onUpload(uploadState.asset);
     }
-  }, [uploadState.status, uploadState.hasAsset, uploadState.asset, onUpload]);
+  }, [
+    uploadState.status,
+    uploadState.hasAsset,
+    uploadState.asset,
+    onUpload,
+    uploadState,
+  ]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(
@@ -437,9 +442,7 @@ const FileUploader = forwardRef<
     const selectedFiles = event.target.files;
     if (selectedFiles !== null) {
       for (const file of selectedFiles) {
-        if (selectedFiles !== null) {
-          await uploadFile(file);
-        }
+        await uploadFile(file);
       }
     }
     event.target.value = null as unknown as string;

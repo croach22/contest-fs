@@ -22,9 +22,7 @@ import { ProgressBarClik } from "@/components/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
-import { ProjectDebug } from "@/app/(authenticated)/projects/[projectId]/components/media-page/project-debug";
-import { defer, deferAsync } from "@/utils/async-utils";
-import projectsService from "@/services/projects.service";
+import { defer } from "@/utils/async-utils";
 
 const ALBUM_REFRESH_INTERVAL = 10_000;
 const ASSET_REFRESH_INTERVAL = 5_000;
@@ -50,6 +48,7 @@ export default function ProjectMediaPage({
 }: Readonly<ProjectMediaPageProps>) {
   const {
     uploads,
+    visible,
     setVisible,
     hiddenUploadIds,
     setHiddenUploadIds,
@@ -73,10 +72,28 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
+  /**
+   * Contains Current Folder Active Uploads.
+   *
+   * - that are NOT HIDDEN.
+   * - belong to the folder.
+   *
+   * @remarks
+   * The UploadContext `uploads` array could have uploads from other folders.
+   */
+  const folderUploads = useMemo(() => {
+    return uploads.filter(
+      (upload) =>
+        upload.albumDetails?.id === folder.id &&
+        !hiddenUploadIds.includes(upload.id),
+    );
+  }, [uploads, folder.id, hiddenUploadIds]);
+
+  // ---------------------------------------------------------------------------------------------------------------  //
   const handleOnAssetCompleted = useCallback(
     (assetId: number, updatedAsset: Asset) => {
       console.info(
-        `[ProjectMediaPage] onAssetCompleted > UPDATE ASSSET ID:${assetId}`,
+        `[ProjectMediaPage] onAssetCompleted > UPDATE ASSET ID:${assetId}`,
         { updatedAsset },
       );
 
@@ -87,7 +104,7 @@ export default function ProjectMediaPage({
         ),
       }));
     },
-    [folder, setFolder],
+    [setFolder],
   );
 
   const { addAssetToPool, clearPool, completedCount, pooledCount } =
@@ -99,35 +116,6 @@ export default function ProjectMediaPage({
   const prevPooledCountRef = useRef(pooledCount);
 
   /*------------------------------------------------------------------------------------------------------------------*/
-
-  // Update refs when props change
-  useEffect(() => {
-    folderPhotosRef.current = folder?.photos;
-    projectAssetsRef.current = project?.project_assets;
-  }, [folder?.photos, project?.project_assets]);
-
-  useEffect(() => {
-    console.info(`Project ${project!.id!}: UPLOADS CHANGE`, uploads);
-
-    if (folderUploads.length > 0) {
-      console.info(
-        `Folder ${folder!.id!}: Folder Uploads: ${folderUploads.length}`,
-        folderUploads,
-      );
-
-      refreshAlbum(ALBUM_REFRESH_INTERVAL);
-    } else {
-      console.info(`[ProjectMedia] ALL COMPLETE: `, {
-        folderUploads,
-        hiddenUploadIds,
-        uploads,
-        photos: folder?.photos,
-      });
-    }
-  }, [hiddenUploadIds, uploads, folder]);
-
-  /*------------------------------------------------------------------------------------------------------------------*/
-
   // Define refreshFolder with useCallback before using it in the useEffect
   const refreshFolder = useCallback(
     async (timeout = 10_000, reload = true) => {
@@ -158,62 +146,84 @@ export default function ProjectMediaPage({
     [folder, uploads, setHiddenUploadIds, setFolder, isMountedRef],
   );
 
-  const refreshAlbum = async (timeout: number = 10_000) => {
-    console.info(`[ProjectMediaPage] refreshAlbum`, { timeout });
+  const refreshAlbum = useCallback(
+    async (timeout: number = 10_000) => {
+      console.info(`[ProjectMediaPage] refreshAlbum`, { timeout });
 
-    if (!folder) return;
-    if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
-    }
+      if (!folder) return;
+      if (refreshTimeoutRef.current) {
+        clearTimeout(refreshTimeoutRef.current);
+      }
 
-    refreshTimeoutRef.current = setTimeout(() => {
-      console.info(`[ProjectMediaPage] refreshAlbum >>> REFRESH`, { timeout });
-
-      // get completed uploads and mark them as hidden
-
-      foldersService
-        .getFolderById(folder.id)
-        .then((updatedFolder) => {
-          console.info(
-            `Folder ${folder!.id!}: Folder Update. Success`,
-            updatedFolder,
-          );
-
-          const completedUploads = uploads.filter(
-            (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-          );
-          const hiddenUploads = completedUploads.map((upload) => upload.id);
-          setHiddenUploadIds(hiddenUploads);
-
-          if (updatedFolder) setFolder(updatedFolder);
-        })
-        .catch((error) => {
-          console.error(`Folder ${folder!.id!}: Folder Update failed`, error);
-        })
-        .finally(() => {
-          console.info(`Folder ${folder!.id!}: Folder Update.finally`, uploads);
+      refreshTimeoutRef.current = setTimeout(() => {
+        console.info(`[ProjectMediaPage] refreshAlbum >>> REFRESH`, {
+          timeout,
         });
-    }, timeout);
-  };
+
+        // get completed uploads and mark them as hidden
+
+        foldersService
+          .getFolderById(folder.id)
+          .then((updatedFolder) => {
+            console.info(
+              `Folder ${folder!.id!}: Folder Update. Success`,
+              updatedFolder,
+            );
+
+            const completedUploads = uploads.filter(
+              (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
+            );
+            const hiddenUploads = completedUploads.map((upload) => upload.id);
+            setHiddenUploadIds(hiddenUploads);
+
+            if (updatedFolder) setFolder(updatedFolder);
+          })
+          .catch((error) => {
+            console.error(`Folder ${folder!.id!}: Folder Update failed`, error);
+          })
+          .finally(() => {
+            console.info(
+              `Folder ${folder!.id!}: Folder Update.finally`,
+              uploads,
+            );
+            if (refreshTimeoutRef.current)
+              clearInterval(refreshTimeoutRef.current);
+          });
+      }, timeout);
+    },
+    [folder, setFolder, uploads, setHiddenUploadIds],
+  );
 
   /*------------------------------------------------------------------------------------------------------------------*/
 
-  /**
-   * Contains Current Folder Active Uploads.
-   *
-   * - that are NOT HIDDEN.
-   * - belong to the folder.
-   *
-   * @remarks
-   * The UploadContext `uploads` array could have uploads from other folders.
-   */
-  const folderUploads = useMemo(() => {
-    return uploads.filter(
-      (upload) =>
-        upload.albumDetails?.id === folder.id &&
-        !hiddenUploadIds.includes(upload.id),
+  // Update refs when props change
+  useEffect(() => {
+    folderPhotosRef.current = folder?.photos;
+    projectAssetsRef.current = project?.project_assets;
+  }, [folder?.photos, project?.project_assets]);
+
+  useEffect(() => {
+    const localFolderUploads = uploads.filter(
+      (up) => up.albumDetails?.id === folder.id,
     );
-  }, [uploads, folder.id, hiddenUploadIds]);
+
+    if (localFolderUploads.length > 0 && !visible) {
+      setVisible(true);
+    }
+
+    if (folderUploads.length > 0) {
+      console.info(
+        `[ProjectMedia] Folder id=${folder!.id!}  Folder Uploads (${folderUploads.length})`,
+        folderUploads,
+      );
+
+      refreshAlbum(ALBUM_REFRESH_INTERVAL).finally(() =>
+        console.info(`[ProjectMedia] refreshAlbum: completed`),
+      );
+    }
+  }, [folderUploads, uploads, folder, setVisible, refreshAlbum, visible]);
+
+  /*------------------------------------------------------------------------------------------------------------------*/
 
   const isUploading = useMemo(() => pooledCount > 0, [pooledCount]);
   const transcodingAssets = useMemo(() => pooledCount, [pooledCount]);
@@ -223,6 +233,53 @@ export default function ProjectMediaPage({
   );
 
   // ---------------------------------------------------------------------------------------------------------------  //
+
+  const addExistingAssets = useCallback(() => {
+    const folderPhotos = folderPhotosRef.current;
+    const projectAssets = projectAssetsRef.current;
+
+    console.info(`[ProjectMediaPage] addExistingAssets`, {
+      folderPhotos,
+      projectAssets,
+    });
+
+    if (!folderPhotos?.length && !projectAssets?.length) return;
+
+    const processedAssets = new Set();
+    const assetsToAdd: Asset[] = [];
+
+    folderPhotos?.forEach((photo) => {
+      if (
+        photo.upload_status !== "COMPLETED" &&
+        !processedAssets.has(photo.id)
+      ) {
+        processedAssets.add(photo.id);
+        assetsToAdd.push(photo);
+      }
+    });
+
+    projectAssets?.forEach((projectAsset) => {
+      if (
+        projectAsset.photos &&
+        projectAsset.photos.upload_status !== "COMPLETED" &&
+        !processedAssets.has(projectAsset.photos.id)
+      ) {
+        processedAssets.add(projectAsset.photos.id);
+        assetsToAdd.push(projectAsset.photos);
+      }
+    });
+
+    // Add assets in batches to prevent too many state updates
+    if (assetsToAdd.length > 0) {
+      // Use a small timeout to let the component mount fully
+      setTimeout(() => {
+        if (!isMountedRef.current) return;
+        assetsToAdd.forEach((asset) => {
+          addAssetToPool(asset);
+        });
+      }, 100); // Increased timeout to ensure component is fully mounted
+    }
+  }, [addAssetToPool]); // Removed folder and project dependencies
 
   // Main mount effect
   useEffect(() => {
@@ -252,12 +309,13 @@ export default function ProjectMediaPage({
       // clear indexing processing asset pool.
       clearPool();
     };
-  }, []); // Empty dependency array since we're using refs
+  }, [addExistingAssets, clearPool]); // Empty dependency array since we're using refs
 
   // Pooling effect
   useEffect(() => {
     let isActive = true;
 
+    // fixes problem with return void statements.
     const handlePooling = async () => {
       // Guard against invalid states
       if (!folder || !project) {
@@ -316,7 +374,7 @@ export default function ProjectMediaPage({
       }
     };
 
-    handlePooling();
+    handlePooling().finally(() => console.info(`handlePooling finished`));
 
     return () => {
       isActive = false;
@@ -352,53 +410,6 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  const addExistingAssets = useCallback(() => {
-    const folderPhotos = folderPhotosRef.current;
-    const projectAssets = projectAssetsRef.current;
-
-    console.info(`[ProjectMediaPage] addExistingAssets`, {
-      folderPhotos,
-      projectAssets,
-    });
-
-    if (!folderPhotos?.length && !projectAssets?.length) return;
-
-    const processedAssets = new Set();
-    const assetsToAdd: Asset[] = [];
-
-    folderPhotos?.forEach((photo) => {
-      if (
-        photo.upload_status !== "COMPLETED" &&
-        !processedAssets.has(photo.id)
-      ) {
-        processedAssets.add(photo.id);
-        assetsToAdd.push(photo);
-      }
-    });
-
-    projectAssets?.forEach((projectAsset) => {
-      if (
-        projectAsset.photos &&
-        projectAsset.photos.upload_status !== "COMPLETED" &&
-        !processedAssets.has(projectAsset.photos.id)
-      ) {
-        processedAssets.add(projectAsset.photos.id);
-        assetsToAdd.push(projectAsset.photos);
-      }
-    });
-
-    // Add assets in batches to prevent too many state updates
-    if (assetsToAdd.length > 0) {
-      // Use a small timeout to let the component mount fully
-      setTimeout(() => {
-        if (!isMountedRef.current) return;
-        assetsToAdd.forEach((asset) => {
-          addAssetToPool(asset);
-        });
-      }, 100); // Increased timeout to ensure component is fully mounted
-    }
-  }, [addAssetToPool]); // Removed folder and project dependencies
-
   // this is called whenever FileUploader change it's `uploadedAsset` property.
   const handleOnFileUpload = useCallback(
     async (asset?: Asset) => {
@@ -418,7 +429,7 @@ export default function ProjectMediaPage({
 
       if (loading) setLoading(false);
     },
-    [setOutdated],
+    [folder, loading, outdated, refreshAlbum],
   );
 
   /*  Video Item Grid variables and handlers -------------------------------- */
@@ -455,7 +466,7 @@ export default function ProjectMediaPage({
     ] as Asset[];
 
     return assets.sort((a, b) => a!.id - b!.id); // Example sorting by id
-  }, [uploads, folderUploads, folder.photos, project.project_assets]);
+  }, [folderUploads, folder?.photos, project?.project_assets]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
 

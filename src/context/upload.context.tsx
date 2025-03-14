@@ -1,10 +1,10 @@
 "use client";
 import React, {
   createContext,
-  useContext,
-  useState,
-  useMemo,
   useCallback,
+  useContext,
+  useMemo,
+  useState,
 } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useSession, useUser } from "@clerk/nextjs";
@@ -105,17 +105,23 @@ export default function UploadProvider({
   }, [uploads]);
 
   // Memoize state update functions
-  const handleSetUploads = (
-    uploadsOrUpdater:
-      | FileDetails[]
-      | ((prevUploads: FileDetails[]) => FileDetails[]),
-  ) => {
-    setUploads(uploadsOrUpdater);
-  };
+  const handleSetUploads = useCallback(
+    (
+      uploadsOrUpdater:
+        | FileDetails[]
+        | ((prevUploads: FileDetails[]) => FileDetails[]),
+    ) => {
+      setUploads(uploadsOrUpdater);
+    },
+    [],
+  );
 
-  const handleSetHiddenUploadIds = useCallback((ids: string[]) => {
-    setHiddenUploadIds(ids);
-  }, []);
+  const handleSetHiddenUploadIds = useCallback(
+    (ids: string[]) => {
+      setHiddenUploadIds(ids);
+    },
+    [setHiddenUploadIds],
+  );
 
   const handleSetVisible = useCallback(
     (value: React.SetStateAction<boolean>) => {
@@ -291,8 +297,6 @@ export default function UploadProvider({
 }
 
 // Use app hook
-export const useUploadContext = (initialVisible = true): IUploadContext => {
-  const context = useContext(UploadContext);
-
-  return context;
+export const useUploadContext = (): IUploadContext => {
+  return useContext(UploadContext);
 };
