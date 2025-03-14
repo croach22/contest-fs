@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from "react";
+import React, { memo } from "react";
 import VideoItem from "@/components/video-item";
 import { Asset } from "@/types/asset";
 
