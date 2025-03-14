@@ -13,6 +13,13 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress/fileUploadingProgress";
 
+const progressUploadStatuses = [
+  FILE_UPLOAD_STATUS.START,
+  FILE_UPLOAD_STATUS.SCHEDULED,
+  FILE_UPLOAD_STATUS.IN_PROGRESS,
+  FILE_UPLOAD_STATUS.COMPLETED,
+];
+
 interface IUploadContext {
   uploads: FileDetails[];
   setUploads: (
@@ -59,10 +66,18 @@ export default function UploadProvider({
   const [visible, setVisible] = useState<boolean>(true);
   const { user } = useUser();
 
-  // Memoize total percentage and time remaining calculations
+  /**
+   * Total Progress Calculation.
+   *
+   * Allowed status filters activeUploads, the resulting is used for calculation.
+   *
+   * notes:
+   * - Completed allows the upload to contribute with 100%
+   * - Start & Scheduled allows adding 0 to total while increasing the division
+   */
   const totalPercentage = useMemo(() => {
-    const activeUploads = uploads.filter(
-      (upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS,
+    const activeUploads = uploads.filter((upload) =>
+      progressUploadStatuses.includes(upload.status),
     );
     if (activeUploads.length === 0) return 0;
 
@@ -131,14 +146,25 @@ export default function UploadProvider({
           sent,
         }: Partial<OnFinishUploadArgs>) => {
           // fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
+          const nu = uploads.map((upload: FileDetails) => {
+            if (upload === fileDetails) {
+              console.info(`[EQUALS]`);
+            }
+            return upload;
+          });
+
+          fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
+          fileDetails.progress = percentage ?? 0;
+          fileDetails.timeLeft = timeLeft ?? 0;
+
           handleSetUploads((prevUploads: FileDetails[]) => {
             return prevUploads.map((upload: FileDetails) =>
               upload.id === fileDetails.id
                 ? {
                     ...upload,
+                    status: FILE_UPLOAD_STATUS.IN_PROGRESS,
                     progress: percentage,
                     timeLeft,
-                    status: FILE_UPLOAD_STATUS.IN_PROGRESS,
                   }
                 : upload,
             ) as FileDetails[];
