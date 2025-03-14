@@ -25,8 +25,8 @@ import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
 import { defer } from "@/utils/async-utils";
 import { FileDetails } from "@/types/fileUploder";
 
-const ALBUM_REFRESH_INTERVAL = 10_000;
-const ASSET_REFRESH_INTERVAL = 5_000;
+const ALBUM_REFRESH_INTERVAL = 30_000;
+const ASSET_REFRESH_INTERVAL = 30_000;
 
 const POLLING_OPTIONS = {
   pollingInterval: 30_000,
