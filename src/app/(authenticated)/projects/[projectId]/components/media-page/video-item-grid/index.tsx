@@ -18,27 +18,34 @@ interface VideoItemGridProps {
   handleDeletePhoto: (id: number) => void;
 }
 
-const VideoItemList:React.FC<VideoItemGridProps> = ({sortedAssets, handleUpdateAsset, folderFileSelectionState, handleSelectItem, handleDeletePhoto}) => <>
-  {sortedAssets.map((asset, index) => {
-    console.log(`[VideoItemGrid] - ${index}`);
-    if (asset === null) return null;
+const VideoItemList: React.FC<VideoItemGridProps> = ({
+  sortedAssets,
+  handleUpdateAsset,
+  folderFileSelectionState,
+  handleSelectItem,
+  handleDeletePhoto,
+}) => (
+  <>
+    {sortedAssets.map((asset, index) => {
+      console.log(`[VideoItemGrid] - ${index}`);
+      if (asset === null) return null;
 
-
-    return (
-      <VideoItem
-        key={asset?.id}
-        asset={asset}
-        setAsset={handleUpdateAsset}
-        selectedFileIds={folderFileSelectionState.selectedFileIds}
-        handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
-          handleSelectItem(asset.id, index, event, "video")
-        }
-        handleDelete={() => handleDeletePhoto(asset.id)}
-        selectedFolderIds={folderFileSelectionState.selectedFolderIds}
-      />
-    );
-  })}
-</>;
+      return (
+        <VideoItem
+          key={asset?.id}
+          asset={asset}
+          setAsset={handleUpdateAsset}
+          selectedFileIds={folderFileSelectionState.selectedFileIds}
+          handleClick={(event: React.MouseEvent<HTMLButtonElement>) =>
+            handleSelectItem(asset.id, index, event, "video")
+          }
+          handleDelete={() => handleDeletePhoto(asset.id)}
+          selectedFolderIds={folderFileSelectionState.selectedFolderIds}
+        />
+      );
+    })}
+  </>
+);
 
 const VideoItemListMemo = React.memo(VideoItemList);
 
@@ -58,7 +65,6 @@ export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
         folderFileSelectionState={folderFileSelectionState}
         handleSelectItem={handleSelectItem}
         handleDeletePhoto={handleDeletePhoto}
-
       />
     </div>
   );

@@ -140,7 +140,10 @@ export default function ProjectMediaPage({
       const hiddenUploads = completedUploads.map((upload) => upload.id);
       setHiddenUploadIds(hiddenUploads);
 
-      const updatedFolder = await defer(foldersService.getFolderById(folder.id),timeout);
+      const updatedFolder = await defer(
+        foldersService.getFolderById(folder.id),
+        timeout,
+      );
 
       if (!updatedFolder || !isMountedRef.current) {
         throw Error(`Can't fetch folder with id ${folder.id}`);
