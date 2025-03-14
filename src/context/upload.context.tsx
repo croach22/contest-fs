@@ -13,6 +13,13 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress/fileUploadingProgress";
 
+export interface UploaderOnFinishArgs {
+  sent?: number;
+  percentage?: number;
+  total?: number;
+  timeLeft?: number;
+}
+
 const progressUploadStatuses = [
   FILE_UPLOAD_STATUS.START,
   FILE_UPLOAD_STATUS.SCHEDULED,
@@ -98,16 +105,13 @@ export default function UploadProvider({
   }, [uploads]);
 
   // Memoize state update functions
-  const handleSetUploads = useCallback(
-    (
+  const handleSetUploads = (
       uploadsOrUpdater:
         | FileDetails[]
         | ((prevUploads: FileDetails[]) => FileDetails[]),
     ) => {
       setUploads(uploadsOrUpdater);
-    },
-    [],
-  );
+    };
 
   const handleSetHiddenUploadIds = useCallback((ids: string[]) => {
     setHiddenUploadIds(ids);
@@ -144,14 +148,7 @@ export default function UploadProvider({
           timeLeft,
           total,
           sent,
-        }: Partial<OnFinishUploadArgs>) => {
-          // fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
-          const nu = uploads.map((upload: FileDetails) => {
-            if (upload === fileDetails) {
-              console.info(`[EQUALS]`);
-            }
-            return upload;
-          });
+        }: Partial<UploaderOnFinishArgs>) => {
 
           fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
           fileDetails.progress = percentage ?? 0;
@@ -217,10 +214,19 @@ export default function UploadProvider({
           onFinished({ ...fileDetails, status: FILE_UPLOAD_STATUS.COMPLETED });
       });
 
-      handleSetUploads((prevUploads) => [
-        ...prevUploads.filter((file) => file.id !== existingUpload?.id),
-        fileDetails,
-      ]);
+
+      setUploads((prevUploads) => {
+        console.info(`[UploadContext] Adding Upload: fileDetail.is=${fileDetails.id}`);
+        return [
+          ...prevUploads.filter((file) => file.id !== existingUpload?.id),
+          fileDetails,
+        ]
+      })
+
+      // handleSetUploads((prevUploads) => [
+      //   ...prevUploads.filter((file) => file.id !== existingUpload?.id),
+      //   fileDetails,
+      // ]);
 
       await fileDetails.uploader.start(
         user?.id ?? "",
@@ -285,15 +291,9 @@ export default function UploadProvider({
 }
 
 // Use app hook
-export const useUploadContext = (visible = true) => {
+export const useUploadContext = (initialVisible = true): IUploadContext => {
   const context = useContext(UploadContext);
-  context.setVisible(visible);
+  
   return context;
 };
 
-export interface OnFinishUploadArgs {
-  sent?: number;
-  percentage?: number;
-  total?: number;
-  timeLeft?: number;
-}
