@@ -106,12 +106,12 @@ export default function UploadProvider({
 
   // Memoize state update functions
   const handleSetUploads = (
-      uploadsOrUpdater:
-        | FileDetails[]
-        | ((prevUploads: FileDetails[]) => FileDetails[]),
-    ) => {
-      setUploads(uploadsOrUpdater);
-    };
+    uploadsOrUpdater:
+      | FileDetails[]
+      | ((prevUploads: FileDetails[]) => FileDetails[]),
+  ) => {
+    setUploads(uploadsOrUpdater);
+  };
 
   const handleSetHiddenUploadIds = useCallback((ids: string[]) => {
     setHiddenUploadIds(ids);
@@ -149,7 +149,6 @@ export default function UploadProvider({
           total,
           sent,
         }: Partial<UploaderOnFinishArgs>) => {
-
           fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
           fileDetails.progress = percentage ?? 0;
           fileDetails.timeLeft = timeLeft ?? 0;
@@ -214,14 +213,15 @@ export default function UploadProvider({
           onFinished({ ...fileDetails, status: FILE_UPLOAD_STATUS.COMPLETED });
       });
 
-
       setUploads((prevUploads) => {
-        console.info(`[UploadContext] Adding Upload: fileDetail.is=${fileDetails.id}`);
+        console.info(
+          `[UploadContext] Adding Upload: fileDetail.is=${fileDetails.id}`,
+        );
         return [
           ...prevUploads.filter((file) => file.id !== existingUpload?.id),
           fileDetails,
-        ]
-      })
+        ];
+      });
 
       // handleSetUploads((prevUploads) => [
       //   ...prevUploads.filter((file) => file.id !== existingUpload?.id),
@@ -293,7 +293,6 @@ export default function UploadProvider({
 // Use app hook
 export const useUploadContext = (initialVisible = true): IUploadContext => {
   const context = useContext(UploadContext);
-  
+
   return context;
 };
-

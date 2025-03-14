@@ -282,7 +282,7 @@ class Uploader {
    * @remarks `key` values equals to asset's `ingest_key`
    */
   getKey(): string {
-    if(!this.key){
+    if (!this.key) {
       throw Error("Key not found.");
     }
     return this.key;
