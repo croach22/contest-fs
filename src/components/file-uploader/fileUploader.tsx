@@ -299,19 +299,29 @@ const FileUploader = forwardRef<
       fileDetails,
       {
         onFinished: (fileDetails?: FileDetails) => {
-          console.info('FileUploader.uploadFileAndTrackProgress: onFinished',fileDetails)
-          setUploadedAsset(prev => {
+          console.info(
+            "FileUploader.uploadFileAndTrackProgress: onFinished",
+            fileDetails,
+          );
+          setUploadedAsset((prev) => {
             return asset;
-          })
+          });
         },
         onError: () => {
-          console.error('FileUploader.uploadFileAndTrackProgress: Error uploading file:',errorMessage)
+          console.error(
+            "FileUploader.uploadFileAndTrackProgress: Error uploading file:",
+            errorMessage,
+          );
           setUploadedAsset(null);
         },
-        onProgress: (fileDetails?: FileDetails, percentage?: number, timeLeft?: number) => {
+        onProgress: (
+          fileDetails?: FileDetails,
+          percentage?: number,
+          timeLeft?: number,
+        ) => {
           // console.log('[FileUploader].uploadFileAndTrackProgress: onProgress',{fileDetails, percentage, timeLeft})
         },
-       },
+      },
       existingFileDetails,
     );
   };
@@ -504,8 +514,7 @@ const FileUploader = forwardRef<
 
   useImperativeHandle(ref, () => ({
     uploadFile,
-  }))
-
+  }));
 
   return (
     <div className="">

@@ -1,18 +1,24 @@
 import React from "react";
 import VideoItem from "@/components/video-item";
+import { Asset } from "@/types/asset";
 
 interface VideoItemGridProps {
-  sortedAssets: any[];
-  handleUpdateAsset: (asset: any) => void;
+  sortedAssets: Asset[];
+  handleUpdateAsset: (asset: Asset) => void;
   folderFileSelectionState: {
-    selectedFileIds: any[];
-    selectedFolderIds: any[];
+    selectedFileIds: number[];
+    selectedFolderIds: number[];
   };
-  handleSelectItem: (id: any, index: number, event: React.MouseEvent<HTMLButtonElement>, type: string) => void;
+  handleSelectItem: (
+    id: any,
+    index: number,
+    event: React.MouseEvent<HTMLButtonElement>,
+    type: string,
+  ) => void;
   handleDeletePhoto: (id: any) => void;
 }
 
-const VideoItemGrid: React.FC<VideoItemGridProps> = ({
+export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
   sortedAssets,
   handleUpdateAsset,
   folderFileSelectionState,
@@ -41,4 +47,4 @@ const VideoItemGrid: React.FC<VideoItemGridProps> = ({
   );
 };
 
-export default VideoItemGrid; 
+export default VideoItemGrid;

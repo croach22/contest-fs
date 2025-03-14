@@ -1,5 +1,11 @@
 "use client";
-import React, { createContext, useContext, useState, useMemo, useCallback } from "react";
+import React, {
+  createContext,
+  useContext,
+  useState,
+  useMemo,
+  useCallback,
+} from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
@@ -15,7 +21,11 @@ interface IUploadContext {
   addUpload: (
     upload: FileDetails,
     callbacks?: {
-      onProgress?: (fileDetails?: FileDetails, percentage?:number, timeLeft?:number) => void;
+      onProgress?: (
+        fileDetails?: FileDetails,
+        percentage?: number,
+        timeLeft?: number,
+      ) => void;
       onError?: () => void;
       onFinished?: () => void;
     },
@@ -51,50 +61,70 @@ export default function UploadProvider({
 
   // Memoize total percentage and time remaining calculations
   const totalPercentage = useMemo(() => {
-    const activeUploads = uploads.filter(upload => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS);
+    const activeUploads = uploads.filter(
+      (upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS,
+    );
     if (activeUploads.length === 0) return 0;
 
-    const total = activeUploads.reduce((sum, upload) => sum + (upload.progress || 0), 0);
+    const total = activeUploads.reduce(
+      (sum, upload) => sum + (upload.progress || 0),
+      0,
+    );
     return Math.round(total / activeUploads.length);
   }, [uploads]);
 
   const totalTimeLeft = useMemo(() => {
-    const activeUploads = uploads.filter(upload => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS);
+    const activeUploads = uploads.filter(
+      (upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS,
+    );
     if (activeUploads.length === 0) return 0;
 
-    return Math.max(...activeUploads.map(upload => upload.timeLeft || 0));
+    return Math.max(...activeUploads.map((upload) => upload.timeLeft || 0));
   }, [uploads]);
 
   // Memoize state update functions
-  const handleSetUploads = useCallback((
-    uploadsOrUpdater: FileDetails[] | ((prevUploads: FileDetails[]) => FileDetails[])
-  ) => {
-    setUploads(uploadsOrUpdater);
-  }, []);
+  const handleSetUploads = useCallback(
+    (
+      uploadsOrUpdater:
+        | FileDetails[]
+        | ((prevUploads: FileDetails[]) => FileDetails[]),
+    ) => {
+      setUploads(uploadsOrUpdater);
+    },
+    [],
+  );
 
   const handleSetHiddenUploadIds = useCallback((ids: string[]) => {
     setHiddenUploadIds(ids);
   }, []);
 
-  const handleSetVisible = useCallback((value: React.SetStateAction<boolean>) => {
-    setVisible(value);
-  }, []);
-
-  const addUpload = useCallback(async (
-    fileDetails: FileDetails,
-    callbacks?: {
-      onProgress?: (fileDetails?: FileDetails, percentage?: number, timeLeft?: number) => void;
-      onError?: (fileDetails?: FileDetails) => void;
-      onFinished?: (fileDetails?: FileDetails) => void;
+  const handleSetVisible = useCallback(
+    (value: React.SetStateAction<boolean>) => {
+      setVisible(value);
     },
-    existingUpload?: FileDetails,
-  ) => {
-    const { onProgress, onError, onFinished } = callbacks ?? {};
+    [],
+  );
 
-    fileDetails.uploader.onProgress(
-      ({ percentage, timeLeft }: Partial<OnFinishUploadArgs>) => {
-        // fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
-        handleSetUploads((prevUploads: FileDetails[]) => {
+  const addUpload = useCallback(
+    async (
+      fileDetails: FileDetails,
+      callbacks?: {
+        onProgress?: (
+          fileDetails?: FileDetails,
+          percentage?: number,
+          timeLeft?: number,
+        ) => void;
+        onError?: (fileDetails?: FileDetails) => void;
+        onFinished?: (fileDetails?: FileDetails) => void;
+      },
+      existingUpload?: FileDetails,
+    ) => {
+      const { onProgress, onError, onFinished } = callbacks ?? {};
+
+      fileDetails.uploader.onProgress(
+        ({ percentage, timeLeft }: Partial<OnFinishUploadArgs>) => {
+          // fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
+          handleSetUploads((prevUploads: FileDetails[]) => {
             return prevUploads.map((upload: FileDetails) =>
               upload.id === fileDetails.id
                 ? {
@@ -105,75 +135,79 @@ export default function UploadProvider({
                   }
                 : upload,
             ) as FileDetails[];
-        });
+          });
 
-        if (onProgress) onProgress(fileDetails, percentage, timeLeft);
-      },
-    );
-
-    fileDetails.uploader.onError(() => {
-      fileDetails.status = FILE_UPLOAD_STATUS.FAILED;
-      handleSetUploads((prevUploads) =>
-        prevUploads.map((upload) =>
-          upload.id === fileDetails.id
-            ? { ...upload, status: FILE_UPLOAD_STATUS.FAILED }
-            : upload,
-        ),
+          if (onProgress) onProgress(fileDetails, percentage, timeLeft);
+        },
       );
 
-      if (onError) onError(fileDetails);
-    });
+      fileDetails.uploader.onError(() => {
+        fileDetails.status = FILE_UPLOAD_STATUS.FAILED;
+        handleSetUploads((prevUploads) =>
+          prevUploads.map((upload) =>
+            upload.id === fileDetails.id
+              ? { ...upload, status: FILE_UPLOAD_STATUS.FAILED }
+              : upload,
+          ),
+        );
 
-    fileDetails.uploader.onFinished(() => {
-      handleSetUploads((prevUploads) =>
-        prevUploads.map((upload) =>
-          upload.id === fileDetails.id
-            ? { ...upload, status: FILE_UPLOAD_STATUS.COMPLETED }
-            : upload,
-        ),
+        if (onError) onError(fileDetails);
+      });
+
+      fileDetails.uploader.onFinished(() => {
+        handleSetUploads((prevUploads) =>
+          prevUploads.map((upload) =>
+            upload.id === fileDetails.id
+              ? { ...upload, status: FILE_UPLOAD_STATUS.COMPLETED }
+              : upload,
+          ),
+        );
+
+        if (onFinished)
+          onFinished({ ...fileDetails, status: FILE_UPLOAD_STATUS.COMPLETED });
+      });
+
+      handleSetUploads((prevUploads) => [
+        ...prevUploads.filter((file) => file.id !== existingUpload?.id),
+        fileDetails,
+      ]);
+
+      await fileDetails.uploader.start(
+        user?.id ?? "",
+        organizationDetails?.id,
+        fileDetails?.asset?.album_id,
       );
-
-      if (onFinished)
-        onFinished({ ...fileDetails, status: FILE_UPLOAD_STATUS.COMPLETED });
-    });
-
-    handleSetUploads((prevUploads) => [
-      ...prevUploads.filter((file) => file.id !== existingUpload?.id),
-      fileDetails,
-    ]);
-
-    await fileDetails.uploader.start(
-      user?.id ?? "",
-      organizationDetails?.id,
-      fileDetails?.asset?.album_id,
-    );
-  }, [handleSetUploads, organizationDetails?.id, user?.id]);
+    },
+    [handleSetUploads, organizationDetails?.id, user?.id],
+  );
 
   // Memoize context value
-  const contextValue = useMemo(() => ({
-    uploads,
-    setUploads: handleSetUploads,
-    addUpload,
-    hiddenUploadIds,
-    setHiddenUploadIds: handleSetHiddenUploadIds,
-    visible,
-    setVisible: handleSetVisible,
-    totalPercentage,
-    totalTimeLeft,
-  }), [
-    uploads,
-    handleSetUploads,
-    addUpload,
-    hiddenUploadIds,
-    handleSetHiddenUploadIds,
-    visible,
-    handleSetVisible,
-    totalPercentage,
-    totalTimeLeft,
-  ]);
+  const contextValue = useMemo(
+    () => ({
+      uploads,
+      setUploads: handleSetUploads,
+      addUpload,
+      hiddenUploadIds,
+      setHiddenUploadIds: handleSetHiddenUploadIds,
+      visible,
+      setVisible: handleSetVisible,
+      totalPercentage,
+      totalTimeLeft,
+    }),
+    [
+      uploads,
+      handleSetUploads,
+      addUpload,
+      hiddenUploadIds,
+      handleSetHiddenUploadIds,
+      visible,
+      handleSetVisible,
+      totalPercentage,
+      totalTimeLeft,
+    ],
+  );
 
   const handleCancelClik = async (fileDetails: FileDetails) => {
-
     fileDetails.uploader.cancel();
 
     setUploads((uploads) => {
@@ -183,7 +217,7 @@ export default function UploadProvider({
           return file;
         }
         return file;
-      })
+      });
     });
   };
 
@@ -194,20 +228,22 @@ export default function UploadProvider({
     percentage: number,
     timeLeft: number,
   ) => {
-
-    console.info('UploadProvider: setUploadsOnProgress',{previousUploads: uploads, fileDetails, percentage, timeLeft})
+    console.info("UploadProvider: setUploadsOnProgress", {
+      previousUploads: uploads,
+      fileDetails,
+      percentage,
+      timeLeft,
+    });
 
     return uploads.map((detail) => {
-      return (
-        (detail.id === fileDetails.id)
+      return detail.id === fileDetails.id
         ? {
             ...detail,
             progress: percentage,
             status: FILE_UPLOAD_STATUS.IN_PROGRESS,
             timeLeft,
           }
-          : detail
-    );
+        : detail;
     });
   };
 
@@ -224,7 +260,10 @@ export default function UploadProvider({
   };
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const setUploadsOnFinish: (previousDetails: FileDetails[], fileDetails: FileDetails) => FileDetails[] = (
+  const setUploadsOnFinish: (
+    previousDetails: FileDetails[],
+    fileDetails: FileDetails,
+  ) => FileDetails[] = (
     previousDetails: FileDetails[],
     fileDetails: FileDetails,
   ) => {
@@ -237,27 +276,27 @@ export default function UploadProvider({
 
   return (
     <UploadContext.Provider value={contextValue}>
-        {children}
-      {(uploads.length > 0 && visible) ? (
-          <FileUploadingProgress
-            allFiles={uploads}
-            onCancelUpload={handleCancelClik}
-          />
-        ) : null}
+      {children}
+      {uploads.length > 0 && visible ? (
+        <FileUploadingProgress
+          allFiles={uploads}
+          onCancelUpload={handleCancelClik}
+        />
+      ) : null}
     </UploadContext.Provider>
   );
 }
 
 // Use app hook
-export const useUploadContext = (visible=true) => {
+export const useUploadContext = (visible = true) => {
   const context = useContext(UploadContext);
   context.setVisible(visible);
   return context;
 };
 
 export interface OnFinishUploadArgs {
-  sent      ?: number;
+  sent?: number;
   percentage?: number;
-  total     ?: number;
-  timeLeft  ?: number;
+  total?: number;
+  timeLeft?: number;
 }
