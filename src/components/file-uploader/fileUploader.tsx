@@ -58,12 +58,25 @@ interface FileUploaderProps {
   onUpload: (asset?: Asset) => void;
   dialogTrigger?: React.ReactNode;
 }
+
 const FileUploader = forwardRef<
   { uploadFile: (file: File) => Promise<void> },
   FileUploaderProps
 >(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) => {
-  const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const { uploads, addUpload, setUploads } = useUploadContext();
+  const [uploadState, setUploadState] = useState<{
+    asset?: Asset;
+    hasAsset: boolean;
+    status: "idle" | "uploading" | "success" | "error";
+    errorMessage?: string;
+  }>({
+    hasAsset: false,
+    status: "idle",
+  });
+
+  // uploadedAssetList track multiple assets.
+  const [uploadedAssetList, setUploadedAssetList] = useState<Asset[]>([]);
+
   const { session } = useSession();
   const { toast } = useToast();
   const organizationDetails = getLastActiveOrganizationDetails(
@@ -295,36 +308,65 @@ const FileUploader = forwardRef<
       asset,
     };
 
+    const onAddedUploadFinished = (asset: Asset) => {
+      console.info(`[FileUploader] onAddedUploadFinished: ${asset}`, {
+        asset,
+        uploadState,
+        uploadedAssetList,
+      });
+      setUploadState({
+        asset,
+        hasAsset: true,
+        status: "success",
+      });
+      setUploadedAssetList((prev) => [...prev, asset]);
+    };
+
     await addUpload(
       fileDetails,
       {
         onFinished: (fileDetails?: FileDetails) => {
+          // ingest_key hack, pulling the value from the uploader.
+          try {
+            const key = fileDetails?.uploader.getKey();
+            fileDetails!.asset.ingest_key = key!;
+            asset.ingest_key = key!;
+          } catch (e) {
+            console.error(`[FileUploader] Error updating ingest_key: ${e}`);
+          }
+
           console.info(
-            `[FileUploader] Added Asset: onFinished fileDetails.id=${fileDetails?.id}`,
+            `[FileUploader] upload.onFinished: fileDetails.id=${fileDetails?.id}`,
             fileDetails,
           );
-          setUploadedAsset((prev) => {
-            if (prev !== null) {
-              console.debug(
-                `[FileUploader] Added Asset: Asset.ID not null, id=${prev}`,
-              );
-            }
-            return asset;
-          });
+
+          onAddedUploadFinished(fileDetails!.asset!);
         },
-        onError: (error) => {
+        onError: (error: unknown) => {
           console.error(
             "[FileUploader] Added Asset: Error uploading file:",
             error,
           );
-          setUploadedAsset(null);
+          setUploadState({
+            hasAsset: false,
+            status: "error",
+            errorMessage:
+              typeof error === "object" && error !== null && "message" in error
+                ? String(error.message)
+                : "Error uploading file",
+          });
         },
         onProgress: (
           fileDetails?: FileDetails,
           percentage?: number,
           timeLeft?: number,
         ) => {
-          console.log("[FileUploader] Added Asset: onProgress", {
+          setUploadState({
+            status: "uploading",
+            asset: fileDetails?.asset,
+            hasAsset: !!fileDetails?.asset,
+          });
+          console.log("[FileUploader] upload.onProgress:", {
             fileDetails,
             percentage,
             timeLeft,
@@ -336,10 +378,11 @@ const FileUploader = forwardRef<
   };
 
   useEffect(() => {
-    console.info(`useEffect:uploadedAsset`);
-    if (uploadedAsset) onUpload(uploadedAsset);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploadedAsset]);
+    console.info(`useEffect:uploadState`, { uploadState });
+    if (uploadState.status === "success" && uploadState.hasAsset) {
+      onUpload(uploadState.asset);
+    }
+  }, [uploadState.status, uploadState.hasAsset, uploadState.asset, onUpload]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(

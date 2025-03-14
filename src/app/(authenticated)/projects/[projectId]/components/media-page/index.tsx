@@ -1,17 +1,16 @@
 "use client";
 import React, {
   Dispatch,
+  type DragEvent,
   SetStateAction,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type DragEvent,
-  useCallback,
 } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import FileUploader from "@/components/file-uploader/fileUploader";
-import VideoItemCheckbox from "@/components/video-item/video-item-checkbox";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
@@ -19,17 +18,15 @@ import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 import { Asset } from "@/types/asset";
-import { ProgressBarClik } from "@/components/progress-bar/progress-bar-clik";
+import { ProgressBarClik } from "@/components/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
+import { ProjectDebug } from "@/app/(authenticated)/projects/[projectId]/components/media-page/project-debug";
 
-// mocks ready for quick debugging
-// import { useUploadContextMock as useUploadContext} from "@/mocks/hooks"
-// import { useAssetStatusPollingMock as useAssetStatusPolling} from "@/mocks/hooks"
-
+const ALBUM_REFRESH_INTERVAL = 1_000;
 const POLLING_OPTIONS = {
-  pollingInterval: 10_000,
+  pollingInterval: 30_000,
 } as const;
 
 interface ProjectMediaPageProps {
@@ -57,6 +54,10 @@ export default function ProjectMediaPage({
   } = useUploadContext();
 
   const [loading, setLoading] = useState<boolean>(false);
+
+  // instead of refreshing the panel we execute an effect.
+  const [outdated, setOutdated] = useState<boolean>(false);
+
   const [isDragging, setIsDragging] = useState(false);
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const isMountedRef = useRef(true);
@@ -72,8 +73,59 @@ export default function ProjectMediaPage({
     projectAssetsRef.current = project?.project_assets;
   }, [folder?.photos, project?.project_assets]);
 
+  // Define refreshFolder with useCallback before using it in the useEffect
+  const refreshFolder = useCallback(
+    async (timeout = 10_000, reload = true) => {
+      if (!folder) throw new Error("No Folder found");
+
+      // get completed uploads and mark them as hidden
+      const completedUploads = uploads.filter(
+        (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
+      );
+      const hiddenUploads = completedUploads.map((upload) => upload.id);
+      setHiddenUploadIds(hiddenUploads);
+
+      const updatedFolder = await foldersService.getFolderById(folder.id);
+
+      if (!updatedFolder || !isMountedRef.current) {
+        throw Error(`Can't fetch folder with id ${folder.id}`);
+      }
+
+      if (reload) {
+        setFolder(updatedFolder);
+      }
+
+      return updatedFolder;
+    },
+    [folder, uploads, setHiddenUploadIds, setFolder, isMountedRef],
+  );
+
+  useEffect(() => {
+    console.log(`[ProjectMedia] outdated:${outdated} loading:${loading}`);
+
+    // Only proceed if we need to refresh and we're not already loading
+    if (outdated && !loading) {
+      setLoading(true);
+
+      refreshFolder(ALBUM_REFRESH_INTERVAL, false)
+        .then((album) => {
+          setFolder(album);
+        })
+        .catch((reason) => {
+          console.error(reason);
+        })
+        .finally(() => {
+          setOutdated(false);
+          setLoading(false);
+        });
+    }
+  }, [outdated, loading, refreshFolder, setFolder]);
+
   /**
-   *
+   * 1. Gather completed uploads.
+   * 2. Set hidden uploads to their ids.
+   * 3. Fetch folder by id by invoking folder service.
+   * 4.
    */
   const updateFolderAndUploads = useCallback(
     async (folderId: number, asset: Asset) => {
@@ -179,8 +231,6 @@ export default function ProjectMediaPage({
       onAssetCompleted: handleOnAssetCompleted,
     });
 
-  const ALBUM_REFRESH_INTERVAL = 1_000;
-
   const prevPooledCountRef = useRef(pooledCount);
 
   const folderUploads = useMemo(() => {
@@ -190,15 +240,13 @@ export default function ProjectMediaPage({
         !hiddenUploadIds.includes(upload.id),
     );
   }, [uploads, folder.id, hiddenUploadIds]);
+
   const isUploading = useMemo(() => pooledCount > 0, [pooledCount]);
   const transcodingAssets = useMemo(() => pooledCount, [pooledCount]);
   const showProgressBar = useMemo(
     () => folderUploads.length > 0 || transcodingAssets > 0,
     [folderUploads.length, transcodingAssets],
   );
-
-  const error = false;
-  const feedback = "Please do not close or refresh your window";
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
@@ -234,47 +282,54 @@ export default function ProjectMediaPage({
 
   // Pooling effect
   useEffect(() => {
-    console.log(`[ProjectMediaPage] Pooling useEffect`);
+    console.debug(
+      `[ProjectMediaPage] Pooling Effect: folder:${folder.id} project:${project.id}`,
+    );
 
     if (!isMountedRef.current) return;
-    if (!folder || !isMountedRef.current) return;
-    if (!project || !isMountedRef.current) return;
+    if (!folder) return;
+    if (!project) return;
+
     if (prevPooledCountRef.current === pooledCount) return;
 
-    console.debug(
-      `[ProjectMediaPage] Pooling useEffect: executing effect logic`,
-      { completedCount, pooledCount, prevCount: prevPooledCountRef.current },
-    );
+    console.debug(`[ProjectMediaPage] Pooling Effect: executing effect logic`, {
+      completedCount,
+      pooledCount,
+      prevCount: prevPooledCountRef.current,
+    });
 
     const ms = 1000;
     const prevPooledCount = prevPooledCountRef.current;
 
-    if (prevPooledCount != pooledCount) {
+    if (pooledCount === 0 && prevPooledCount === 0) return;
+
+    if (pooledCount !== 0 && prevPooledCount > pooledCount) {
       console.debug(
-        `[ProjectMediaPage] useEffect > Pooling effect > prevPooledCountRef.current > pooledCount`,
-        { prevPooledCountRef: prevPooledCountRef.current, pooledCount },
+        `[ProjectMediaPage] Pooling Effect: different counts prev:${prevPooledCount} < > current:${pooledCount}`,
       );
       prevPooledCountRef.current = pooledCount;
-    }
-
-    if (pooledCount === 0 && prevPooledCount > 0) {
+    } else if (pooledCount === 0 && prevPooledCount > 0) {
       console.debug(
-        `[ProjectMediaPage] Pooling useEffect: refreshing album in ${ms}ms`,
+        `[ProjectMediaPage] Pooling Effect: refreshing album in ms: ${ms}`,
       );
-      refreshAlbum(ms).finally(() => {
-        console.debug(`Pooling: ALL PROCESSING COMPLETED`, {
-          prevPooledCountRef: prevPooledCountRef.current,
-          pooledCount,
+
+      refreshFolder(ms)
+        .then((album) => {
+          console.info(
+            `[ProjectMediaPage] Pooling Effect: refreshed folder ${album.id}`,
+          );
+        })
+        .finally(() => {
+          console.debug(`Pooling: ALL PROCESSING COMPLETED`, {
+            prevPooledCountRef: prevPooledCountRef.current,
+            pooledCount,
+          });
         });
-      });
+      prevPooledCountRef.current = pooledCount;
     }
-  }, [pooledCount, refreshAlbum]);
+  }, [pooledCount, refreshFolder]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
-
-  const handleVisibilityToggle = useCallback(() => {
-    setVisible((prev: boolean) => !prev);
-  }, [setVisible]);
 
   const handleNextStep = useCallback(() => {
     nextStep?.();
@@ -350,13 +405,28 @@ export default function ProjectMediaPage({
     }
   }, [addAssetToPool]); // Removed folder and project dependencies
 
-  const onUpload = async (asset?: Asset) => {
-    console.info("[ProjectMedia] onUpload: set loading and refresh album");
+  // this is called whenever FileUploader change it's `uploadedAsset` property.
+  const handleOnFileUpload = async (asset?: Asset) => {
+    if (!asset) {
+      console.warn(`[ProjectMediaPage] onUpload: ASSET UNDEFINED`);
+      return;
+    }
 
-    setLoading(true);
+    console.info(
+      `[Project] onUpload: called from within FileUploader with asset id=${asset!.id}`,
+    );
     if (!folder) return;
-    await refreshAlbum(ALBUM_REFRESH_INTERVAL, asset);
-    setLoading(false);
+
+    setOutdated(true);
+
+    // setLoading(true);
+    // refreshAlbum(ALBUM_REFRESH_INTERVAL, asset)
+    //   .then((album) => {
+    //     console.info(album)
+    //   })
+    //   .finally(() => {
+    //     setLoading(false);
+    //   })
   };
 
   const uploadStatusMessage = useMemo(() => {
@@ -445,8 +515,8 @@ export default function ProjectMediaPage({
 
   if (loading) console.log("[Project loading]");
 
-  const showOriginal = false;
-  const debugPanel = false;
+  const error = "";
+  const feedback = "Please do not close or refresh your window";
 
   return (
     <>
@@ -476,7 +546,7 @@ export default function ProjectMediaPage({
             <p className="text-base text-neutral-400 mb-4">- OR -</p>
             <FileUploader
               folder={folder}
-              onUpload={onUpload}
+              onUpload={handleOnFileUpload}
               ref={fileUploaderRef}
             />
           </div>
@@ -520,52 +590,6 @@ export default function ProjectMediaPage({
           </div>
         </div>
 
-        {/* Original Video item Grid */}
-        {showOriginal ? (
-          <div className="flex flex-row">
-            <div className="p-8 text-white flex flex-col gap-8">
-              {error && (
-                <div
-                  role="alert"
-                  className="bg-red-500 text-white p-4 rounded-md"
-                >
-                  {error}
-                </div>
-              )}
-              <div className="flex gap-4 flex-wrap">
-                {folder.photos?.map((photo) => (
-                  <VideoItemCheckbox
-                    asset={photo}
-                    size="medium"
-                    key={photo.id}
-                    status={
-                      photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED
-                        ? "checked"
-                        : "indeterminate"
-                    }
-                  />
-                ))}
-                {project.project_assets?.map(
-                  (asset) =>
-                    asset.photos && (
-                      <VideoItemCheckbox
-                        asset={asset.photos}
-                        size="medium"
-                        key={asset.id}
-                        status={
-                          asset.photos.upload_status ===
-                          FILE_UPLOAD_STATUS.COMPLETED
-                            ? "checked"
-                            : "indeterminate"
-                        }
-                      />
-                    ),
-                )}
-              </div>
-            </div>
-          </div>
-        ) : null}
-
         {/* PROGRESS BAR */}
         <div className="flex flex-col w-full">
           <div className="w-full">
@@ -599,18 +623,6 @@ export default function ProjectMediaPage({
             )}
           </div>
         </div>
-
-        {debugPanel ? (
-          <footer className="flex flex-row pt-4 pb-4 justify-end w-full">
-            <Button
-              className="size-1/6 border bg-red-400 hover:via-red-900 text-white font-bold"
-              onClick={handleVisibilityToggle}
-              type="button"
-            >
-              Toggle Uploads
-            </Button>
-          </footer>
-        ) : null}
       </div>
     </>
   );

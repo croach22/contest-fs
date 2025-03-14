@@ -25,9 +25,11 @@ export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
   handleSelectItem,
   handleDeletePhoto,
 }) => {
+  console.log(`[VideoItemGrid] Render`);
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
       {sortedAssets.map((asset, index) => {
+        console.log(`[VideoItemGrid] - ${index}`);
         if (asset === null) return null;
         return (
           <VideoItem

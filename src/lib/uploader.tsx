@@ -238,19 +238,19 @@ class Uploader {
     try {
       await cancelUpload(this.key, this.uploadId);
       console.log("Upload canceled successfully");
-      this.onCancel(this.uploadId);
+      this._onCancel(this.uploadId);
     } catch (error) {
       console.error("Error canceling upload:", error);
       this.onErrorFn(error);
     }
   }
 
-  onCancel(uploadId: string) {
+  _onCancel(uploadId: string) {
     console.log(`[Uploader] Upload canceled successfully id: ${uploadId}`);
     this.onCancelFn(uploadId);
   }
 
-  setOnCancelFn(onCancelFn: (uploadId?: string) => void) {
+  onCancel(onCancelFn: (uploadId?: string) => void) {
     this.onCancelFn = onCancelFn;
     return this;
   }
@@ -275,6 +275,17 @@ class Uploader {
   onFinished(callback: () => void) {
     this.onFinishedFn = callback;
     return this;
+  }
+
+  /**
+   * Access Uploads.key value.
+   * @remarks `key` values equals to asset's `ingest_key`
+   */
+  getKey(): string {
+    if(!this.key){
+      throw Error("Key not found.");
+    }
+    return this.key;
   }
 }
 
