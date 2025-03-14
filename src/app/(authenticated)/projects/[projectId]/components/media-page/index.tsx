@@ -23,6 +23,7 @@ import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
 import { defer } from "@/utils/async-utils";
+import { FileDetails } from "@/types/fileUploder";
 
 const ALBUM_REFRESH_INTERVAL = 10_000;
 const ASSET_REFRESH_INTERVAL = 5_000;
@@ -72,6 +73,10 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
+  const albumUploads: FileDetails[] = uploads.filter(
+    (up) => up.albumDetails?.id === folder.id,
+  );
+
   /**
    * Contains Current Folder Active Uploads.
    *
@@ -81,13 +86,9 @@ export default function ProjectMediaPage({
    * @remarks
    * The UploadContext `uploads` array could have uploads from other folders.
    */
-  const folderUploads = useMemo(() => {
-    return uploads.filter(
-      (upload) =>
-        upload.albumDetails?.id === folder.id &&
-        !hiddenUploadIds.includes(upload.id),
-    );
-  }, [uploads, folder.id, hiddenUploadIds]);
+  const folderUploads = albumUploads.filter(
+    (upload) => !hiddenUploadIds.includes(upload.id),
+  );
 
   // ---------------------------------------------------------------------------------------------------------------  //
   const handleOnAssetCompleted = useCallback(
@@ -207,15 +208,10 @@ export default function ProjectMediaPage({
       (up) => up.albumDetails?.id === folder.id,
     );
 
-    if (localFolderUploads.length > 0 && !visible) {
-      setVisible(true);
-    }
+    setVisible(localFolderUploads.length > 0 && !visible);
 
     if (folderUploads.length > 0) {
-      console.info(
-        `[ProjectMedia] Folder id=${folder!.id!}  Folder Uploads (${folderUploads.length})`,
-        folderUploads,
-      );
+      console.info(`[ProjectMedia] Refreshing`, folderUploads);
 
       refreshAlbum(ALBUM_REFRESH_INTERVAL).finally(() =>
         console.info(`[ProjectMedia] refreshAlbum: completed`),
@@ -283,7 +279,7 @@ export default function ProjectMediaPage({
 
   // Main mount effect
   useEffect(() => {
-    console.debug(`[ProjectMediaPage] Mounted. > addExistingAssets`);
+    console.info(`[ProjectMediaPage] Mounted. > addExistingAssets`);
 
     /** Track {ProjectMediaPage} component mount state across re-renders */
     isMountedRef.current = true;
@@ -523,8 +519,6 @@ export default function ProjectMediaPage({
     folder?.photos?.length,
     project?.project_assets?.length,
   ]);
-
-  if (loading) console.log("[Project loading]");
 
   const error = "";
   const feedback = "Please do not close or refresh your window";
