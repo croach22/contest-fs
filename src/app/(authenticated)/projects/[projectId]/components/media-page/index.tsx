@@ -23,10 +23,12 @@ import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
 import { ProjectDebug } from "@/app/(authenticated)/projects/[projectId]/components/media-page/project-debug";
-import { deferAsync } from "@/utils/async-utils";
+import { defer, deferAsync } from "@/utils/async-utils";
 import projectsService from "@/services/projects.service";
 
-const ALBUM_REFRESH_INTERVAL = 5_000;
+const ALBUM_REFRESH_INTERVAL = 10_000;
+const ASSET_REFRESH_INTERVAL = 5_000;
+
 const POLLING_OPTIONS = {
   pollingInterval: 30_000,
 } as const;
@@ -69,6 +71,35 @@ export default function ProjectMediaPage({
   const folderPhotosRef = useRef(folder?.photos);
   const projectAssetsRef = useRef(project?.project_assets);
 
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const handleOnAssetCompleted = useCallback(
+    (assetId: number, updatedAsset: Asset) => {
+      console.info(
+        `[ProjectMediaPage] onAssetCompleted > UPDATE ASSSET ID:${assetId}`,
+        { updatedAsset },
+      );
+
+      setFolder((prev) => ({
+        ...prev,
+        photos: prev!.photos!.map((photo) =>
+          photo.id === assetId ? updatedAsset : photo,
+        ),
+      }));
+    },
+    [folder, setFolder],
+  );
+
+  const { addAssetToPool, clearPool, completedCount, pooledCount } =
+    useAssetStatusPolling({
+      ...POLLING_OPTIONS,
+      onAssetCompleted: handleOnAssetCompleted,
+    });
+
+  const prevPooledCountRef = useRef(pooledCount);
+
+  /*------------------------------------------------------------------------------------------------------------------*/
+
   // Update refs when props change
   useEffect(() => {
     folderPhotosRef.current = folder?.photos;
@@ -76,56 +107,30 @@ export default function ProjectMediaPage({
   }, [folder?.photos, project?.project_assets]);
 
   useEffect(() => {
-    
     console.info(`Project ${project!.id!}: UPLOADS CHANGE`, uploads);
 
-    if(folderUploads.length > 0) {
-      console.info(`Folder ${folder!.id!}: Folder Uploads: ${folderUploads.length}`, folderUploads);
+    if (folderUploads.length > 0) {
+      console.info(
+        `Folder ${folder!.id!}: Folder Uploads: ${folderUploads.length}`,
+        folderUploads,
+      );
 
       refreshAlbum(ALBUM_REFRESH_INTERVAL);
+    } else {
+      console.info(`[ProjectMedia] ALL COMPLETE: `, {
+        folderUploads,
+        hiddenUploadIds,
+        uploads,
+        photos: folder?.photos,
+      });
     }
-    else {
-      console.info(`[ProjectMedia] ALL COMPLETE: `, {folderUploads,hiddenUploadIds,uploads,photos:folder?.photos});
-    }
+  }, [hiddenUploadIds, uploads, folder]);
 
-    // if (project) {
-    //   projectsService
-    //     .getProjectById(Number(project.id))
-    //     .then((uproject) => {
-    //       console.info(
-    //         `Project ${project!.id!}: Project Update success`,
-    //         uproject,
-    //       );
-    //     })
-    //     .catch((error) => {
-    //       console.error(
-    //         `Project ${project!.id!}: Project Update failed`,
-    //         error,
-    //       );
-    //     })
-    //     .finally(() => {
-    //       console.info(`Project ${project!.id!}: ProUpdate.finally`, uploads);
-    //     });
-    // }
-
-    // if(folder) {
-    //   foldersService.getFolderById(Number(folder.id))
-    //     .then((ufolder) => {
-    //       console.info(`Folder ${folder!.id!}: Folder Update success`, ufolder);
-    //     })
-    //     .catch((error) => {
-    //       console.error(`Folder ${folder!.id!}: Folder Update failed`, error);
-    //     })
-    //     .finally(() => {
-    //       console.info(`Folder ${folder!.id!}: Folder Update.finally`, uploads);
-    //     });
-    // }
-  }, [hiddenUploadIds,uploads,folder]);
+  /*------------------------------------------------------------------------------------------------------------------*/
 
   // Define refreshFolder with useCallback before using it in the useEffect
   const refreshFolder = useCallback(
     async (timeout = 10_000, reload = true) => {
-      
       if (!folder) throw new Error("No Folder found");
 
       // get completed uploads and mark them as hidden
@@ -135,10 +140,9 @@ export default function ProjectMediaPage({
       const hiddenUploads = completedUploads.map((upload) => upload.id);
       setHiddenUploadIds(hiddenUploads);
 
-      const updatedFolder = await foldersService.getFolderById(folder.id);
+      const updatedFolder = await defer(foldersService.getFolderById(folder.id),timeout);
 
-      if (!updatedFolder || !isMountedRef.current)
-      {
+      if (!updatedFolder || !isMountedRef.current) {
         throw Error(`Can't fetch folder with id ${folder.id}`);
       }
 
@@ -151,118 +155,7 @@ export default function ProjectMediaPage({
     [folder, uploads, setHiddenUploadIds, setFolder, isMountedRef],
   );
 
-  useEffect(() => {
-    console.log(`[ProjectMedia] outdated:${outdated} loading:${loading}`);
-
-    // Only proceed if we need to refresh and we're not already loading
-    if (outdated && !loading) {
-
-      // if(!loading) setLoading(true);
-
-    //   refreshFolder(ALBUM_REFRESH_INTERVAL, false)
-    //     .then((album) => {
-    //       console.log(`[ProjectMedia] Updating album:${album.id} with photos:${album.photos?.length}`);
-    //       setFolder(album);
-    //     })
-    //     .catch((reason) => {
-    //       console.error(reason);
-    //     })
-    //     .finally(() => {
-    //       if(outdated) setOutdated(false);
-    //       if(loading) setLoading(false);
-    //     });
-    }
-  }, [outdated, loading, refreshFolder, setFolder]);
-
-  /**
-   * 1. Gather completed uploads.
-   * 2. Set hidden uploads to their ids.
-   * 3. Fetch folder by id by invoking folder service.
-   * 4.
-   */
-  const updateFolderAndUploads = useCallback(
-    async (folderId: number, asset: Asset) => {
-      console.info(
-        `[ProjectMediaPage] updateFolderAndUploads > load photo ids.`,
-        { asset, folderId, isMountedRef: isMountedRef.current },
-      );
-
-      if (!folderId || !isMountedRef.current) return;
-
-      try {
-        const completedUploads = uploads.filter(
-          (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-        );
-        const hiddenUploads = completedUploads.map((upload) => upload.id);
-        setHiddenUploadIds(hiddenUploads);
-
-        // const updatedFolder = await foldersService.getFolderById(folderId);
-
-        
-        //   console.log(
-        //     `[ProjectMediaPage] updateFolderAndUploads > SET FOLDER`,
-        //     { updatedFolder })
-        
-
-        //   setFolder((prev) => {
-        //     return {
-        //       ...prev,
-        //       photos: updatedFolder.photos,
-        //     };
-        //   });
-          
-        // }
-
-      } catch (error) {
-        console.error("Error updating folder and uploads:", error);
-      }
-    },
-    [uploads, setHiddenUploadIds, setFolder],
-  );
-
-  /*------------------------------------------------------------------------------------------------------------------*/
-
-  const refreshAlbum2 = useCallback(
-    async (timeout = 10_000, asset?: Asset) => {
-      console.info(`[ProjectMediaPage] REFRESH ALBUM`, { timeout, asset });
-
-      // check if Project folder is mounted
-      if (!folder || !isMountedRef.current) return;
-
-      if (refreshTimeoutRef.current !== null) {
-        console.debug(
-          `[ProjectMediaPage] refreshAlbum > previous refresh in progress... (skipping)`,
-        );
-        return;
-        // clearTimeout(refreshTimeoutRef.current);
-      }
-
-      const currentFolderId = folder.id;
-
-
-      refreshTimeoutRef.current = setTimeout(
-        async (asset?: Asset) => {
-          try {
-            console.debug(
-              `[ProjectMediaPage] refreshAlbum > reset timeout and invoke updateFolderAndUploads`,
-            );
-
-            if (isMountedRef.current) {
-              await updateFolderAndUploads(currentFolderId, asset!);
-            }
-          } catch (error) {
-            console.error("Failed to refresh album:", error);
-          }
-        },
-        timeout,
-        asset,
-      );
-    },
-    [folder, updateFolderAndUploads],
-  );
-
   const refreshAlbum = async (timeout: number = 10_000) => {
-
     console.info(`[ProjectMediaPage] refreshAlbum`, { timeout });
 
     if (!folder) return;
@@ -271,16 +164,17 @@ export default function ProjectMediaPage({
     }
 
     refreshTimeoutRef.current = setTimeout(() => {
-
       console.info(`[ProjectMediaPage] refreshAlbum >>> REFRESH`, { timeout });
 
       // get completed uploads and mark them as hidden
-      
+
       foldersService
         .getFolderById(folder.id)
-        .then(updatedFolder =>{
-          
-          console.info(`Folder ${folder!.id!}: Folder Update. Success`, updatedFolder);
+        .then((updatedFolder) => {
+          console.info(
+            `Folder ${folder!.id!}: Folder Update. Success`,
+            updatedFolder,
+          );
 
           const completedUploads = uploads.filter(
             (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
@@ -296,40 +190,20 @@ export default function ProjectMediaPage({
         .finally(() => {
           console.info(`Folder ${folder!.id!}: Folder Update.finally`, uploads);
         });
-      
-
-      ;
-
     }, timeout);
   };
 
-  const handleOnAssetCompleted = useCallback(
-    (assetId: number, updatedAsset: Asset) => {
-      console.info(
-        `[ProjectMediaPage] onAssetCompleted > UPDATE ASSSET ID:${assetId}`,
-        { updatedAsset },
-      );
+  /*------------------------------------------------------------------------------------------------------------------*/
 
-      setFolder((prev) => ({
-        ...prev,
-        photos: prev!.photos!.map((photo) =>
-          photo.id === assetId ? updatedAsset : photo,
-        ),
-      }));
-
-      // refreshAlbum(1000, updatedAsset); // Refresh quickly when asset completes
-    },
-    [refreshAlbum],
-  );
-
-  const { addAssetToPool, clearPool, completedCount, pooledCount } =
-    useAssetStatusPolling({
-      ...POLLING_OPTIONS,
-      onAssetCompleted: handleOnAssetCompleted,
-    });
-
-  const prevPooledCountRef = useRef(pooledCount);
-
+  /**
+   * Contains Current Folder Active Uploads.
+   *
+   * - that are NOT HIDDEN.
+   * - belong to the folder.
+   *
+   * @remarks
+   * The UploadContext `uploads` array could have uploads from other folders.
+   */
   const folderUploads = useMemo(() => {
     return uploads.filter(
       (upload) =>
@@ -384,22 +258,28 @@ export default function ProjectMediaPage({
     const handlePooling = async () => {
       // Guard against invalid states
       if (!folder || !project) {
-        console.debug('[ProjectMediaPage] Pooling Effect: Missing folder or project', { 
-          hasFolderId: !!folder?.id, 
-          hasProjectId: !!project?.id 
-        });
+        console.debug(
+          "[ProjectMediaPage] Pooling Effect: Missing folder or project",
+          {
+            hasFolderId: !!folder?.id,
+            hasProjectId: !!project?.id,
+          },
+        );
         return;
       }
 
       if (prevPooledCountRef.current === pooledCount) return;
 
-      console.debug(`[ProjectMediaPage] Pooling Effect: executing effect logic`, {
-        completedCount,
-        pooledCount,
-        prevCount: prevPooledCountRef.current,
-      });
+      console.debug(
+        `[ProjectMediaPage] Pooling Effect: executing effect logic`,
+        {
+          completedCount,
+          pooledCount,
+          prevCount: prevPooledCountRef.current,
+        },
+      );
 
-      const ms = 1000;
+      const ms = ASSET_REFRESH_INTERVAL;
       const prevPooledCount = prevPooledCountRef.current;
 
       if (pooledCount === 0 && prevPooledCount === 0) return;
@@ -417,7 +297,7 @@ export default function ProjectMediaPage({
         );
 
         try {
-          const album = await refreshFolder(ms);
+          const album = await refreshFolder(ms, false);
           if (isActive) {
             console.info(
               `[ProjectMediaPage] Pooling Effect: refreshed folder ${album.id}`,
@@ -425,7 +305,10 @@ export default function ProjectMediaPage({
             prevPooledCountRef.current = pooledCount;
           }
         } catch (error) {
-          console.error('[ProjectMediaPage] Pooling Effect: refresh failed', error);
+          console.error(
+            "[ProjectMediaPage] Pooling Effect: refresh failed",
+            error,
+          );
         }
       }
     };
@@ -514,24 +397,91 @@ export default function ProjectMediaPage({
   }, [addAssetToPool]); // Removed folder and project dependencies
 
   // this is called whenever FileUploader change it's `uploadedAsset` property.
-  const handleOnFileUpload = useCallback( async (asset?: Asset) => {
-    if (!asset) {
-      console.warn(`[ProjectMediaPage] onUpload: ASSET UNDEFINED`);
-      return;
+  const handleOnFileUpload = useCallback(
+    async (asset?: Asset) => {
+      if (!asset) {
+        console.warn(`[ProjectMediaPage] onUpload: ASSET UNDEFINED`);
+        return;
+      }
+
+      console.info(
+        `[Project] onUpload: called from within FileUploader with asset id=${asset!.id}`,
+      );
+      if (!folder) return;
+
+      if (!outdated) setOutdated(true);
+
+      await refreshAlbum(ALBUM_REFRESH_INTERVAL);
+
+      if (loading) setLoading(false);
+    },
+    [setOutdated],
+  );
+
+  /*  Video Item Grid variables and handlers -------------------------------- */
+
+  const handleUpdateAsset = useCallback(
+    (updatedAsset?: Asset) => {
+      console.info(
+        "[ProjectMedia] handleUpdateAsset: Update asset",
+        updatedAsset,
+      );
+
+      // Implement the logic to update the asset
+
+      if (!folder?.photos) return;
+      const updatedPhotos = folder.photos.map((p) =>
+        p.id === updatedAsset?.id ? updatedAsset : p,
+      );
+      setFolder({
+        ...folder,
+        photos: updatedPhotos,
+      });
+    },
+    [folder, setFolder],
+  );
+
+  /**
+   * Asset Array for UI List.
+   */
+  const sortedAssets = useMemo(() => {
+    const assets = [
+      ...(folder?.photos || []),
+      ...(project?.project_assets || []).map((asset) => asset.photos),
+      ...folderUploads.map((v) => v.asset),
+    ] as Asset[];
+
+    return assets.sort((a, b) => a!.id - b!.id); // Example sorting by id
+  }, [uploads, folderUploads, folder.photos, project.project_assets]);
+
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const folderFileSelectionState: React.MutableRefObject<{
+    selectedFileIds: number[];
+    selectedFolderIds: number[];
+  }> = useRef({
+    selectedFileIds: [],
+    selectedFolderIds: [],
+  });
+
+  const handleSelectItem = useCallback((assetId: number) => {
+    if (folderFileSelectionState.current.selectedFileIds.includes(assetId)) {
+      folderFileSelectionState.current.selectedFileIds =
+        folderFileSelectionState.current.selectedFileIds.filter(
+          (id) => id !== assetId,
+        );
+    } else {
+      folderFileSelectionState.current.selectedFileIds.push(assetId);
     }
+    console.log("Selected items:", folderFileSelectionState.current);
+  }, []);
 
-    console.info(
-      `[Project] onUpload: called from within FileUploader with asset id=${asset!.id}`,
-    );
-    if (!folder) return;
+  const handleDeletePhoto = useCallback((photoId: number) => {
+    console.log("[Not Implemented] Delete photo with id:", photoId);
+    // Implement the logic to delete the photo
+  }, []);
 
-    if(!outdated) setOutdated(true);
-
-    await refreshAlbum(ALBUM_REFRESH_INTERVAL);
-
-    if(loading) setLoading(false);
-
-  },[setOutdated]);
+  // ---------------------------------------------------------------------------------------------------------------  //
 
   const uploadStatusMessage = useMemo(() => {
     const completed = folderUploads.filter(
@@ -559,65 +509,6 @@ export default function ProjectMediaPage({
     folder?.photos?.length,
     project?.project_assets?.length,
   ]);
-
-  /*  Video Item Grid variables and handlers -------------------------------- */
-
-  const handleUpdateAsset = useCallback(
-    (updatedAsset?: Asset) => {
-      console.info(
-        "[ProjectMedia] handleUpdateAsset: Update asset",
-        updatedAsset,
-      );
-
-      // Implement the logic to update the asset
-
-      if (!folder?.photos) return;
-      const updatedPhotos = folder.photos.map((p) =>
-        p.id === updatedAsset?.id ? updatedAsset : p,
-      );
-      setFolder({
-        ...folder,
-        photos: updatedPhotos,
-      });
-    },
-    [folder, setFolder],
-  );
-
-  const sortedAssets = useMemo(() => {
-    const assets = [
-      ...(folder?.photos || []),
-      ...(project?.project_assets || []).map((asset) => asset.photos),
-      ...folderUploads.map(v=>v.asset)      
-    ] as Asset[];
-
-    return assets.sort((a, b) => a!.id - b!.id); // Example sorting by id
-
-  }, [uploads,folderUploads, folder.photos, project.project_assets]);
-
-  const folderFileSelectionState: React.MutableRefObject<{
-    selectedFileIds: number[];
-    selectedFolderIds: number[];
-  }> = useRef({
-    selectedFileIds: [],
-    selectedFolderIds: [],
-  });
-
-  const handleSelectItem = useCallback((assetId: number) => {
-    if (folderFileSelectionState.current.selectedFileIds.includes(assetId)) {
-      folderFileSelectionState.current.selectedFileIds =
-        folderFileSelectionState.current.selectedFileIds.filter(
-          (id) => id !== assetId,
-        );
-    } else {
-      folderFileSelectionState.current.selectedFileIds.push(assetId);
-    }
-    console.log("Selected items:", folderFileSelectionState.current);
-  }, []);
-
-  const handleDeletePhoto = useCallback((photoId: number) => {
-    console.log("[Not Implemented] Delete photo with id:", photoId);
-    // Implement the logic to delete the photo
-  }, []);
 
   if (loading) console.log("[Project loading]");
 
