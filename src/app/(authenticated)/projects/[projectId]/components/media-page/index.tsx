@@ -19,7 +19,7 @@ import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 import { Asset } from "@/types/asset";
-import { ProgressBarClik } from "@/components/progress-bar-clik";
+import { ProgressBarClik } from "@/components/progress-bar/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { useAssetStatusPolling } from "@/hooks/use-asset-status-polling";
