@@ -26,7 +26,7 @@ interface ChatPageProps {
   folder: Album;
 }
 
-export const ChatPage: React.FC<ChatPageProps> = ({
+  export const ChatPage: React.FC<ChatPageProps> = ({
   project,
   setProject,
   folder,
