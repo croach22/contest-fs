@@ -17,15 +17,10 @@ import type { Project } from "@/types/project";
 import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
-import {
-  Asset,
-  ASSET_PROCESSING_STATUSES,
-  ASSET_UPLOAD_STATUS,
-} from "@/types/asset";
+import { Asset, ASSET_UPLOAD_STATUS } from "@/types/asset";
 import { ProgressBarClik } from "@/components/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
-import { defer } from "@/utils/async-utils";
 import { FileDetails } from "@/types/fileUploder";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
@@ -57,16 +52,17 @@ export default function ProjectMediaPage({
   } = useUploadContext();
 
   const [loading, setLoading] = useState<boolean>(false);
-
   // instead of refreshing the panel we execute an effect.
   const [outdated, setOutdated] = useState<boolean>(false);
 
   const [isDragging, setIsDragging] = useState(false);
+
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isMountedRef = useRef(true);
+
   const fileUploaderRef = useRef<{
     uploadFile: (file: File) => Promise<void>;
   } | null>(null);
+
   const folderPhotosRef = useRef(folder?.photos);
   const projectAssetsRef = useRef(project?.project_assets);
 
@@ -96,41 +92,14 @@ export default function ProjectMediaPage({
   const indexingUploads = folderUploads.filter(
     (fd) =>
       fd.status === FILE_UPLOAD_STATUS.COMPLETED &&
-      !noneIndexingStatus.includes(fd.asset.upload_status as ASSET_UPLOAD_STATUS),
+      !noneIndexingStatus.includes(
+        fd.asset.upload_status as ASSET_UPLOAD_STATUS,
+      ),
   );
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
   /*------------------------------------------------------------------------------------------------------------------*/
-  // Define refreshFolder with useCallback before using it in the useEffect
-  const refreshFolder = useCallback(
-    async (timeout = 10_000, reload = true) => {
-      if (!folder) throw new Error("No Folder found");
-
-      // get completed uploads and mark them as hidden
-      const completedUploads = uploads.filter(
-        (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-      );
-      const hiddenUploads = completedUploads.map((upload) => upload.id);
-      setHiddenUploadIds(hiddenUploads);
-
-      const updatedFolder = await defer(
-        foldersService.getFolderById(folder.id),
-        timeout,
-      );
-
-      if (!updatedFolder || !isMountedRef.current) {
-        throw Error(`Can't fetch folder with id ${folder.id}`);
-      }
-
-      if (reload) {
-        setFolder(updatedFolder);
-      }
-
-      return updatedFolder;
-    },
-    [folder, uploads, setHiddenUploadIds, setFolder, isMountedRef],
-  );
 
   const refreshAlbum = useCallback(
     async (timeout: number = 10_000) => {
@@ -223,7 +192,7 @@ export default function ProjectMediaPage({
     );
 
     return folderStatuses + assetsStatuses + curr.length;
-  }, [folder.photos, project.project_assets]);
+  }, [folder.photos, folderUploads, project.project_assets]);
 
   const isUploading = folderUploads.length > 0;
 
@@ -283,6 +252,7 @@ export default function ProjectMediaPage({
     [folder, loading, outdated, refreshAlbum],
   );
 
+  // ---------------------------------------------------------------------------------------------------------------  //
   /*  Video Item Grid variables and handlers -------------------------------- */
 
   const handleUpdateAsset = useCallback(
@@ -457,7 +427,9 @@ export default function ProjectMediaPage({
               <>
                 <ProgressBarClik
                   {...{
-                    title: uploadStatusMessage + ` indexing:${indexingUploads.length}`,
+                    title:
+                      uploadStatusMessage +
+                      ` indexing:${indexingUploads.length}`,
                     feedback: feedback,
                     progress: showProgressBar ? totalPercentage : 100,
                     estimatedTime: `${totalTimeLeft} remaining`,

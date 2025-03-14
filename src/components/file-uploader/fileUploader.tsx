@@ -315,25 +315,24 @@ const FileUploader = forwardRef<
       });
 
       setUploads((prev) => {
-
-        const list = prev.map(
-          (upload) => {
-            const item = upload.id === fileDetails.id
-                ? {
+        const list = prev.map((upload) => {
+          const item =
+            upload.id === fileDetails.id
+              ? {
                   ...fileDetails,
                   progress: 100,
                   status: FILE_UPLOAD_STATUS.COMPLETED,
                   asset: {
                     ...asset,
-                    upload_status : ASSET_UPLOAD_STATUS.FILE_SAVED
+                    upload_status: ASSET_UPLOAD_STATUS.FILE_SAVED,
                   },
                 }
-                : upload;
+              : upload;
 
           return item;
         });
         return list;
-      })
+      });
 
       setUploadState({
         asset,
@@ -351,11 +350,10 @@ const FileUploader = forwardRef<
           try {
             const key = fileDetails?.uploader.getKey();
             fileDetails!.asset.ingest_key = key!;
-            fileDetails!.asset.upload_status = ASSET_UPLOAD_STATUS.FILE_SAVED
+            fileDetails!.asset.upload_status = ASSET_UPLOAD_STATUS.FILE_SAVED;
 
             asset.ingest_key = key!;
-            asset.upload_status = fileDetails!.asset.upload_status
-
+            asset.upload_status = fileDetails!.asset.upload_status;
           } catch (e) {
             console.error(`[FileUploader] Error updating ingest_key: ${e}`);
           }
