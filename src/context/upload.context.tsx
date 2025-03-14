@@ -26,8 +26,8 @@ interface IUploadContext {
         percentage?: number,
         timeLeft?: number,
       ) => void;
-      onError?: () => void;
-      onFinished?: () => void;
+      onError?: (error?: unknown) => void;
+      onFinished?: (fileDetails?: FileDetails) => void;
     },
     existingUpload?: FileDetails,
   ) => Promise<void>;
@@ -113,6 +113,8 @@ export default function UploadProvider({
           fileDetails?: FileDetails,
           percentage?: number,
           timeLeft?: number,
+          total?: number,
+          sent?: number,
         ) => void;
         onError?: (fileDetails?: FileDetails) => void;
         onFinished?: (fileDetails?: FileDetails) => void;
@@ -122,7 +124,12 @@ export default function UploadProvider({
       const { onProgress, onError, onFinished } = callbacks ?? {};
 
       fileDetails.uploader.onProgress(
-        ({ percentage, timeLeft }: Partial<OnFinishUploadArgs>) => {
+        ({
+          percentage,
+          timeLeft,
+          total,
+          sent,
+        }: Partial<OnFinishUploadArgs>) => {
           // fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
           handleSetUploads((prevUploads: FileDetails[]) => {
             return prevUploads.map((upload: FileDetails) =>
@@ -137,16 +144,21 @@ export default function UploadProvider({
             ) as FileDetails[];
           });
 
-          if (onProgress) onProgress(fileDetails, percentage, timeLeft);
+          if (onProgress)
+            onProgress(fileDetails, percentage, timeLeft, total, sent);
         },
       );
 
-      fileDetails.uploader.onError(() => {
+      fileDetails.uploader.onError((error?: unknown) => {
         fileDetails.status = FILE_UPLOAD_STATUS.FAILED;
         handleSetUploads((prevUploads) =>
           prevUploads.map((upload) =>
             upload.id === fileDetails.id
-              ? { ...upload, status: FILE_UPLOAD_STATUS.FAILED }
+              ? {
+                  ...upload,
+                  status: FILE_UPLOAD_STATUS.FAILED,
+                  errorMessage: `${error}`,
+                }
               : upload,
           ),
         );
@@ -154,14 +166,26 @@ export default function UploadProvider({
         if (onError) onError(fileDetails);
       });
 
-      fileDetails.uploader.onFinished(() => {
-        handleSetUploads((prevUploads) =>
-          prevUploads.map((upload) =>
-            upload.id === fileDetails.id
-              ? { ...upload, status: FILE_UPLOAD_STATUS.COMPLETED }
-              : upload,
-          ),
+      /* Uploader onFinished is invoked after file is uploaded to the server, before cloud and indexing */
+      const up = fileDetails.uploader.onFinished(() => {
+        console.info(
+          `[Upload Context] uploader.onFinished: uploaded file id=${fileDetails.id}]`,
+          { up },
         );
+
+        // up and the matching fileDetails.uploader for target id, should be the same.
+        handleSetUploads((prevUploads) => {
+          return prevUploads.map((upload) =>
+            upload.id === fileDetails.id
+              ? {
+                  ...upload,
+                  progress: 100,
+                  timeLeft: 0,
+                  status: FILE_UPLOAD_STATUS.COMPLETED,
+                }
+              : upload,
+          );
+        });
 
         if (onFinished)
           onFinished({ ...fileDetails, status: FILE_UPLOAD_STATUS.COMPLETED });
@@ -208,7 +232,7 @@ export default function UploadProvider({
   );
 
   const handleCancelClik = async (fileDetails: FileDetails) => {
-    fileDetails.uploader.cancel();
+    await fileDetails.uploader.cancel();
 
     setUploads((uploads) => {
       return uploads.map((file: FileDetails) => {
@@ -219,59 +243,6 @@ export default function UploadProvider({
         return file;
       });
     });
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const setUploadsOnProgress = (
-    uploads: FileDetails[],
-    fileDetails: FileDetails,
-    percentage: number,
-    timeLeft: number,
-  ) => {
-    console.info("UploadProvider: setUploadsOnProgress", {
-      previousUploads: uploads,
-      fileDetails,
-      percentage,
-      timeLeft,
-    });
-
-    return uploads.map((detail) => {
-      return detail.id === fileDetails.id
-        ? {
-            ...detail,
-            progress: percentage,
-            status: FILE_UPLOAD_STATUS.IN_PROGRESS,
-            timeLeft,
-          }
-        : detail;
-    });
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const setUploadsOnError = (
-    previousDetails: FileDetails[],
-    fileDetails: FileDetails,
-  ) => {
-    return previousDetails.map((previousDetails) =>
-      previousDetails.id === fileDetails.id
-        ? { ...previousDetails, status: FILE_UPLOAD_STATUS.FAILED }
-        : previousDetails,
-    );
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const setUploadsOnFinish: (
-    previousDetails: FileDetails[],
-    fileDetails: FileDetails,
-  ) => FileDetails[] = (
-    previousDetails: FileDetails[],
-    fileDetails: FileDetails,
-  ) => {
-    return previousDetails.map((detail) =>
-      detail.id === fileDetails.id
-        ? { ...detail, status: FILE_UPLOAD_STATUS.COMPLETED }
-        : detail,
-    );
   };
 
   return (

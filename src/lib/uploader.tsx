@@ -21,6 +21,7 @@ class Uploader {
   }) => void;
   public onFinishedFn: () => void;
   public onErrorFn: (error: unknown) => void;
+  public onCancelFn: (uploadId?: string) => void;
   public uploadedSize = 0;
   public progressCache: Record<string | number, number> = {};
   private uploadId: string | null = null;
@@ -39,6 +40,7 @@ class Uploader {
     this.onProgressFn = () => {};
     this.onFinishedFn = () => {};
     this.onErrorFn = () => {};
+    this.onCancelFn = () => {};
   }
 
   async start(sub: string, organizationId: string, albumId: number) {
@@ -236,10 +238,21 @@ class Uploader {
     try {
       await cancelUpload(this.key, this.uploadId);
       console.log("Upload canceled successfully");
+      this.onCancel(this.uploadId);
     } catch (error) {
       console.error("Error canceling upload:", error);
       this.onErrorFn(error);
     }
+  }
+
+  onCancel(uploadId: string) {
+    console.log(`[Uploader] Upload canceled successfully id: ${uploadId}`);
+    this.onCancelFn(uploadId);
+  }
+
+  setOnCancelFn(onCancelFn: (uploadId?: string) => void) {
+    this.onCancelFn = onCancelFn;
+    return this;
   }
 
   onProgress(
