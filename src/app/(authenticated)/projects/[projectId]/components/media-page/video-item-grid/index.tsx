@@ -18,7 +18,7 @@ interface VideoItemGridProps {
   handleDeletePhoto: (id: number) => void;
 }
 
-const VideoItemMemo = memo(VideoItem)
+const VideoItemMemo = memo(VideoItem);
 
 const VideoItemList: React.FC<VideoItemGridProps> = ({
   sortedAssets,
@@ -51,8 +51,6 @@ const VideoItemList: React.FC<VideoItemGridProps> = ({
   );
 };
 
-
-
 export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
   sortedAssets,
   handleUpdateAsset,
@@ -61,8 +59,6 @@ export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
   handleDeletePhoto,
 }) => {
   console.log(`[VideoItemGrid] Render: ${sortedAssets.length}`);
-
-
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
