@@ -148,14 +148,22 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         start_time: clip.start_time,
         end_time: clip.end_time,
         position: index,
-        clipOverview: clip.clipOverview,
+        overview: clip.overview,
       })),
     );
   };
 
-  const handleRefinery = () => {
+  const handleRefinery = (outline: VideoOutline) => {
+    const clips = outline.clips.map((clip, index) => ({
+      id: -(index + 1),
+      asset_id: clip.fileId,
+      start_time: clip.start_time,
+      end_time: clip.end_time,
+      position: index,
+      overview: clip.overview,
+    })) 
     projectsService
-      .updateProject(project.id, { project_clips: previewClips })
+      .updateProjectPartial(project.id, { project_clips: clips })
       .then((updatedProject) => {
         if (!updatedProject) {
           console.error("Error updating project clips");
@@ -241,7 +249,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                                     {clip.start_time}s - {clip.end_time}s
                                   </span>
                                 </div>
-                                <p className="text-white">{clip.clipOverview}</p>
+                                <p className="text-white">{clip.overview}</p>
                               </div>
                             ))}
                           </div>
@@ -256,7 +264,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                             <Button
                               variant={"outline"}
                               className="text-white font-bold rounded-full"
-                              onClick={handleRefinery}
+                              onClick={handleRefinery(message.outline!)}
                             >
                               Refine Outline
                             </Button>

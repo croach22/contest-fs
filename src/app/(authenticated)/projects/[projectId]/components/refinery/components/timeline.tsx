@@ -28,6 +28,7 @@ interface TimelineProps {
   duration: number;
   onSeek: (time: number) => void;
   playing: boolean;
+  setSelectedClip: (clip: ProjectClip | null) => void;
 }
 
 const Timeline: FC<TimelineProps> = ({
@@ -38,8 +39,10 @@ const Timeline: FC<TimelineProps> = ({
   duration,
   onSeek,
   playing,
+  setSelectedClip,
 }) => {
   const [zoom, setZoom] = useState(100);
+  const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<number | null>(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
 
   const moveClip = useCallback(
@@ -65,6 +68,35 @@ const Timeline: FC<TimelineProps> = ({
     },
     [clips, setClips],
   );
+
+  const deleteClip = useCallback(
+    (clipId: number) => {
+      const updatedClips = clips.filter((c) => c.id !== clipId);
+      // Reindex positions after deletion
+      const reindexed = updatedClips.map((clip, index) => ({
+        ...clip,
+        position: index,
+      }));
+      setClips(reindexed);
+      setTimelineSelectedClipId(null);
+    },
+    [clips, setClips]
+  );
+
+  const handleClipClick = (clip: ProjectClip) => {
+    setSelectedClip(clip);
+    setTimelineSelectedClipId(clip.id);
+  }
+
+  const handleTimelineClick = (e: React.MouseEvent) => {
+    if (!timelineRef.current || !containerRef.current) return;
+
+    const rect = timelineRef.current.getBoundingClientRect();
+    const scrollLeft = containerRef.current.scrollLeft;
+    const clickX = e.clientX - rect.left + scrollLeft - TIMELINE_PADDING;
+    const time = clickX / effectivePixelsPerSecond;
+    onSeek(Math.max(0, Math.min(duration, time)));
+  };
 
   const dropRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
@@ -96,17 +128,6 @@ const Timeline: FC<TimelineProps> = ({
 
   drop(dropRef);
 
-  // Handle timeline click for seeking
-  const handleTimelineClick = (e: React.MouseEvent) => {
-    if (!timelineRef.current || !containerRef.current) return;
-
-    const rect = timelineRef.current.getBoundingClientRect();
-    const scrollLeft = containerRef.current.scrollLeft;
-    const clickX = e.clientX - rect.left + scrollLeft - TIMELINE_PADDING;
-    const time = clickX / effectivePixelsPerSecond;
-    onSeek(Math.max(0, Math.min(duration, time)));
-  };
-
   // Calculate timeline width based on content
   const totalDuration = Math.max(
     duration,
@@ -136,6 +157,34 @@ const Timeline: FC<TimelineProps> = ({
       container.scrollLeft = Math.max(0, scrollPosition);
     }
   }, [currentTime, effectivePixelsPerSecond, playing]);
+
+  // Handle keyboard events for deletion
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Delete or Backspace key
+      if ((e.key === "Delete" || e.key === "Backspace") && timelineSelectedClipId !== null) {
+        // Prevent deletion when typing in input fields
+        if (
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        ) {
+          return;
+        }
+        deleteClip(timelineSelectedClipId);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [timelineSelectedClipId, deleteClip]);
+
+  const formatTime = (seconds: number): string => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+  };
 
   return (
     <div className="h-full flex flex-col bg-black">
@@ -179,6 +228,7 @@ const Timeline: FC<TimelineProps> = ({
           ref={timelineRef}
           className="h-full relative"
           style={{ width: timelineWidth }}
+          onClick={handleTimelineClick}
         >
           {/* Time ruler */}
           <div className="h-8 border-b border-neutral-700 flex items-end relative">
@@ -223,7 +273,6 @@ const Timeline: FC<TimelineProps> = ({
               padding: TIMELINE_PADDING,
               paddingBottom: TIMELINE_PADDING
             }}
-            onClick={handleTimelineClick}
           >
             {isOver && (
               <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
@@ -248,17 +297,30 @@ const Timeline: FC<TimelineProps> = ({
                 </div>
 
                 <div className="flex flex-row gap-2" >
-                  {clips.map((clip, index) => (
-                    <TimelineClip
-                      key={clip.id}
-                      index={index}
-                      clip={clip}
-                      moveClip={moveClip}
-                      updateClipTimes={updateClipTimes}
-                      assets={assets}
-                      pixelsPerSecond={effectivePixelsPerSecond}
-                    />
-                  ))}
+                  {clips.map((clip, index) => {
+                    const previousClipsDuration = clips
+                      .slice(0, index)
+                      .reduce((total, prevClip) => total + (prevClip.end_time - prevClip.start_time), 0);
+                    
+                    const relativeStartTime = previousClipsDuration;
+                    const relativeEndTime = relativeStartTime + (clip.end_time - clip.start_time);
+                    
+                    return (
+                      <TimelineClip
+                        key={clip.id}
+                        index={index}
+                        clip={clip}
+                        moveClip={moveClip}
+                        updateClipTimes={updateClipTimes}
+                        assets={assets}
+                        pixelsPerSecond={effectivePixelsPerSecond}
+                        isSelected={clip.id === timelineSelectedClipId}
+                        onSelect={handleClipClick}
+                        onDelete={deleteClip}
+                        title={`Chapter ${index + 1} (${formatTime(relativeStartTime)}-${formatTime(relativeEndTime)})`}
+                      />
+                    );
+                  })}
                 </div>
               </>
             )}

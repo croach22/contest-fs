@@ -3,26 +3,34 @@ import { useRef } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
 import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
-import { GripVertical } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { ProjectClip } from "@/types/project";
 
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
+  title: string;
   moveClip: (dragIndex: number, hoverIndex: number) => void;
   updateClipTimes: (clipId: number, newStart: number, newEnd: number) => void;
   assets: Asset[];
   pixelsPerSecond: number;
+  isSelected: boolean;
+  onSelect: (clip: ProjectClip) => void;
+  onDelete: (clipId: number) => void;
 }
 
 const TimelineClip: React.FC<TimelineClipProps> = ({
   pixelsPerSecond,
   clip,
   index,
+  title,
   moveClip,
   updateClipTimes,
   assets,
+  isSelected,
+  onSelect,
+  onDelete,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -102,21 +110,43 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
     document.addEventListener("mouseup", onMouseUp);
   };
 
+  const handleClipClick = () => {
+    onSelect(clip);
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete(clip.id);
+  };
+
   return (
     <div
       ref={ref}
-      className="group relative flex flex-col h-28 p-2 gap-3 bg-neutral-800 border border-neutral-700 rounded-md overflow-hidden"
+      className={`group relative flex flex-col h-28 p-2 gap-3 border rounded-md overflow-hidden ${
+        isSelected ? "bg-neutral-600 border-white" : "border-neutral-700 bg-neutral-800"
+      }`}
       style={{
         width: `${widthPx}px`,
         opacity,
       }}
+      onClick={handleClipClick}
     >
+      {/* Delete button - only visible when selected */}
+      {isSelected && (
+        <button
+          className="absolute top-1.5 right-2 p-1 bg-white hover:bg-red-600 rounded-full z-10 transition-colors"
+          onClick={handleDeleteClick}
+          aria-label="Delete clip"
+        >
+          <Trash2 className="w-3.5 h-3.5 text-red-500" />
+        </button>
+      )}
+
       {/* Content */}
       <div className="relative flex items-center gap-2">
         <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
         <div className="text-xs font-medium text-white truncate">
-          {asset?.display_name ?? asset?.filename} ({clip.start_time.toFixed(1)}
-          s - {clip.end_time.toFixed(1)}s)
+          {title}
         </div>
       </div>
       <div className="flex w-full items-center justify-center bg-black">

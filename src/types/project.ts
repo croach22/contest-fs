@@ -25,7 +25,7 @@ export interface ProjectClip {
   start_time: number;
   end_time: number;
   position: number;
-  clipOverview?: string;
+  overview?: string;
 }
 
 export interface UpdateProject {

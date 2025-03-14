@@ -33,13 +33,22 @@ class ProjectsService {
     );
     return res.data?.data;
   }
-  async updateProject(projectId: number, projectData: Partial<UpdateProject>) {
+
+  async updateProjectPartial(projectId: number, projectData: Partial<UpdateProject>) {
     const res = await apiService.patch<CreateProjectResponse>(
       `${ENDPOINTS.PROJECT}/${projectId}`,
       projectData,
     );
     return res.data?.data;
   }
+
+  async updateProject(projectId: number, projectData: UpdateProject) {
+    const res = await apiService.put<CreateProjectResponse>(
+      `${ENDPOINTS.PROJECT}/${projectId}`,
+      projectData,
+    );
+    return res.data?.data;
+  } 
 
   async deleteAsset(projectId: number) {
     const res = await apiService.delete(`${ENDPOINTS.PROJECT}/${projectId}`);
