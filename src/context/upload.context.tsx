@@ -12,6 +12,7 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress/fileUploadingProgress";
+import { ASSET_UPLOAD_STATUS } from "@/types/asset";
 
 export interface UploaderOnFinishArgs {
   sent?: number;
@@ -209,6 +210,11 @@ export default function UploadProvider({
                   ...upload,
                   progress: 100,
                   timeLeft: 0,
+                  asset: {
+                    ...fileDetails.asset,
+                    upload_status: ASSET_UPLOAD_STATUS.FILE_SAVED,
+                    ingest_key: fileDetails.uploader.getKey(),
+                  },
                   status: FILE_UPLOAD_STATUS.COMPLETED,
                 }
               : upload,

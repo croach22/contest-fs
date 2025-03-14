@@ -29,7 +29,7 @@ import {
 import { FileData, FileDetails, FileDetailsParams } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from "@/lib/uploader";
-import { Asset } from "@/types/asset";
+import { Asset, ASSET_UPLOAD_STATUS } from "@/types/asset";
 import { useStore } from "@/context/StoreContext";
 import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
@@ -313,6 +313,28 @@ const FileUploader = forwardRef<
         uploadState,
         uploadedAssetList,
       });
+
+      setUploads((prev) => {
+
+        const list = prev.map(
+          (upload) => {
+            const item = upload.id === fileDetails.id
+                ? {
+                  ...fileDetails,
+                  progress: 100,
+                  status: FILE_UPLOAD_STATUS.COMPLETED,
+                  asset: {
+                    ...asset,
+                    upload_status : ASSET_UPLOAD_STATUS.FILE_SAVED
+                  },
+                }
+                : upload;
+
+          return item;
+        });
+        return list;
+      })
+
       setUploadState({
         asset,
         hasAsset: true,
@@ -329,7 +351,11 @@ const FileUploader = forwardRef<
           try {
             const key = fileDetails?.uploader.getKey();
             fileDetails!.asset.ingest_key = key!;
+            fileDetails!.asset.upload_status = ASSET_UPLOAD_STATUS.FILE_SAVED
+
             asset.ingest_key = key!;
+            asset.upload_status = fileDetails!.asset.upload_status
+
           } catch (e) {
             console.error(`[FileUploader] Error updating ingest_key: ${e}`);
           }
