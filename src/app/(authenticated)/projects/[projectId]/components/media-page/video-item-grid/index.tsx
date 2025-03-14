@@ -10,12 +10,12 @@ interface VideoItemGridProps {
     selectedFolderIds: number[];
   };
   handleSelectItem: (
-    id: any,
+    id: number,
     index: number,
     event: React.MouseEvent<HTMLButtonElement>,
     type: string,
   ) => void;
-  handleDeletePhoto: (id: any) => void;
+  handleDeletePhoto: (id: number) => void;
 }
 
 export const VideoItemGrid: React.FC<VideoItemGridProps> = ({

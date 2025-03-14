@@ -300,17 +300,22 @@ const FileUploader = forwardRef<
       {
         onFinished: (fileDetails?: FileDetails) => {
           console.info(
-            "FileUploader.uploadFileAndTrackProgress: onFinished",
+            `[FileUploader] Added Asset: onFinished fileDetails.id=${fileDetails?.id}`,
             fileDetails,
           );
           setUploadedAsset((prev) => {
+            if (prev !== null) {
+              console.debug(
+                `[FileUploader] Added Asset: Asset.ID not null, id=${prev}`,
+              );
+            }
             return asset;
           });
         },
-        onError: () => {
+        onError: (error) => {
           console.error(
-            "FileUploader.uploadFileAndTrackProgress: Error uploading file:",
-            errorMessage,
+            "[FileUploader] Added Asset: Error uploading file:",
+            error,
           );
           setUploadedAsset(null);
         },
@@ -319,7 +324,11 @@ const FileUploader = forwardRef<
           percentage?: number,
           timeLeft?: number,
         ) => {
-          // console.log('[FileUploader].uploadFileAndTrackProgress: onProgress',{fileDetails, percentage, timeLeft})
+          console.log("[FileUploader] Added Asset: onProgress", {
+            fileDetails,
+            percentage,
+            timeLeft,
+          });
         },
       },
       existingFileDetails,
