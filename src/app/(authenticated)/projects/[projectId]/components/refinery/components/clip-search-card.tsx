@@ -2,13 +2,16 @@ import React from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react/dist/iconify.js";
+import { Confidence } from "@/enums/confidence";
+import ConfidenceTag from "@/components/confidence-tag";
+import { formatTimeSecond } from "@/lib/utils";
 
 interface ClipSearchCardProps {
   title: string;
   thumbnail: string;
-  duration: number;
-  relevanceScore: number;
-  onSelect: () => void;
+  startTime: number;
+  endTime: number;
+  confidence: Confidence;
 }
 
 const placeholderClip = "/default-thumbnail.jpg";
@@ -16,13 +19,13 @@ const placeholderClip = "/default-thumbnail.jpg";
 export default function ClipSearchCard({
   title,
   thumbnail,
-  duration,
-  relevanceScore,
-  onSelect
+  startTime,
+  endTime,
+  confidence,
 }: Readonly<ClipSearchCardProps>) {
   return (
     <div className="bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700">
-      <div className="relative w-full h-32">
+      <div className="relative w-full h-[280px]"> {/* Fixed height for smaller card */}
         <Image
           src={thumbnail}
           alt={title}
@@ -34,32 +37,18 @@ export default function ClipSearchCard({
             target.src = placeholderClip;
           }}
         />
-        <div className="absolute bottom-2 right-2 bg-black/70 text-white text-xs px-2 py-1 rounded">
-          {Math.floor(duration / 60)}:{(duration % 60).toString().padStart(2, '0')}
-        </div>
-        <div className="absolute top-2 right-2 bg-green-600/90 text-white text-xs px-2 py-1 rounded-full">
-          {Math.round(relevanceScore * 100)}%
-        </div>
-      </div>
-      <div className="p-3">
-        <h3 className="text-white font-medium text-sm line-clamp-1">{title}</h3>
-        <div className="flex justify-between items-center mt-2">
-          <Button 
-            variant="outline" 
-            size="sm" 
-            className="text-xs bg-neutral-700 hover:bg-neutral-600 border-neutral-600 text-white"
-            onClick={onSelect}
-          >
-            <Icon icon="heroicons:plus-small" className="mr-1 h-4 w-4" />
-            Add to Timeline
-          </Button>
-          <Button 
-            variant="ghost" 
-            size="sm" 
-            className="text-xs text-neutral-400 hover:text-white hover:bg-neutral-700"
-          >
-            <Icon icon="heroicons:play" className="h-4 w-4" />
-          </Button>
+        <div className="absolute bottom-0 left-0 right-0 bg-black/50 p-2">
+          <div className="flex justify-between items-center">
+            <div>
+              <h3 className="text-white font-medium text-sm line-clamp-1">{title}</h3>
+              <div className="text-white text-xs">
+                {`${formatTimeSecond(startTime)} : ${formatTimeSecond(endTime)}`}
+              </div>
+            </div>
+            <ConfidenceTag
+              confidence={confidence}
+            />
+          </div>
         </div>
       </div>
     </div>

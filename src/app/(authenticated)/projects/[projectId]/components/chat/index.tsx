@@ -264,7 +264,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                             <Button
                               variant={"outline"}
                               className="text-white font-bold rounded-full"
-                              onClick={handleRefinery(message.outline!)}
+                              onClick={() => handleRefinery(message.outline!)}
                             >
                               Refine Outline
                             </Button>

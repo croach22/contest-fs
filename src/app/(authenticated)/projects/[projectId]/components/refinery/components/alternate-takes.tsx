@@ -25,13 +25,12 @@ interface AlternateTake {
   id: string;
   title: string;
   thumbnail: string;
-  duration: number;
-  relevanceScore: number;
-  assetId: number | string;
+  startTime: number;
+  endTime: number;
+  confidence: Confidence;
 }
 
-interface AlternateTakesProps {
-  project: Project;
+interface AlternateTakesProps { project: Project;
   chapter: ProjectClip | null;
   onAddToTimeline?: (take: AlternateTake) => void;
 }
@@ -72,13 +71,13 @@ export default function AlternateTakes({
               organizationDetails.id,
               PAGE_SIZE)
               .then((response: ClipSearchResponse | undefined) => {
-                const takes: AlternateTake[] = response?.data.results.map((item, index) => ({
+                const takes: AlternateTake[] = response?.results.map((item, index) => ({
                   id: `take-${index}-${item.fileId}`,
                   title: item.filename,
                   thumbnail: item.thumbnailUrl,
-                  duration: (item.end - item.start),
-                  relevanceScore: item.score,
-                  assetId: item.fileId,
+                  startTime: item.start,
+                  endTime: item.end,
+                  confidence: item.confidence,
                 })) ?? [];
                 
                 setAlternateTakes(takes);
@@ -106,13 +105,13 @@ export default function AlternateTakes({
             )
             .then((response: MixpeekClipSearchResponse | undefined) => {
               // Transform the search results into AlternateTake format
-              const takes: AlternateTake[] = response?.data.results.map((item, index) => ({
+              const takes: AlternateTake[] = response?.results.map((item, index) => ({
                 id: `take-${index}-${item.fileId}`,
                 title: item.filename,
                 thumbnail: item.thumbnailUrl,
-                duration: (item.end - item.start),
-                relevanceScore: item.score,
-                assetId: item.fileId,
+                startTime: item.start,
+                endTime: item.end,
+                confidence: item.confidence,
               })) ?? [];
               
               setAlternateTakes(takes);
@@ -197,9 +196,9 @@ export default function AlternateTakes({
                 key={take.id}
                 title={take.title}
                 thumbnail={take.thumbnail}
-                duration={take.duration}
-                relevanceScore={take.relevanceScore}
-                onSelect={() => handleAddToTimeline(take)}
+                startTime={take.startTime}
+                endTime={take.endTime}
+                confidence={take.confidence}
               />
             ))}
           </div>
@@ -209,18 +208,6 @@ export default function AlternateTakes({
             <p className="text-sm mt-2">Try changing the search provider or selecting a different chapter</p>
           </div>
         )}
-      </div>
-      
-      {/* Footer with Actions */}
-      <div className="p-4 border-t border-neutral-700">
-        <Button 
-          variant="default" 
-          className="w-full bg-blue-600 hover:bg-blue-700 text-white"
-          disabled={alternateTakes.length === 0}
-        >
-          <Icon icon="heroicons:sparkles" className="mr-2 h-4 w-4" />
-          Generate More Alternatives
-        </Button>
       </div>
     </div>
   );

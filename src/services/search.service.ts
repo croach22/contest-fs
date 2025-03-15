@@ -75,12 +75,9 @@ export interface VideoResult {
 
 // Define response types
 export interface ClipSearchResponse {
-  message: string;
-  data: {
-    results: ClipResult[];
-    pagination: PaginationInfo;
-  };
-}
+  results: ClipResult[];
+  pagination: PaginationInfo;
+};
 
 export interface VideoSearchResponse {
   message: string;
@@ -91,11 +88,8 @@ export interface VideoSearchResponse {
 }
 
 export interface MixpeekClipSearchResponse {
-  message: string;
-  data: {
-    results: MixpeekClipResult[];
-    pagination: MixpeekPaginationInfo;
-  };
+  results: MixpeekClipResult[];
+  pagination: MixpeekPaginationInfo;
 }
 
 export type QueryType = 'conversation' | 'transcript' | 'visual';
@@ -120,9 +114,15 @@ class SearchService {
       queryType,
       organizationId,
       pageSize: String(pageSize),
-      pageToken: pageToken ?? "",
-      filter: filter ?? "",
     };
+
+    if (pageToken) {
+      params.pageToken = pageToken;
+    }
+
+    if (filter) {
+      params.filter = filter;
+    }
 
     if (externalId) {
       params.externalId = externalId;
