@@ -3,13 +3,16 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import type { Project, ProjectClip } from "@/types/project";
-import searchService, { ClipSearchResponse, MixpeekClipSearchResponse } from "@/services/search.service";
+import searchService, {
+  ClipSearchResponse,
+  MixpeekClipSearchResponse,
+} from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
@@ -24,7 +27,8 @@ interface AlternateTake {
   confidence: Confidence;
 }
 
-interface AlternateTakesProps { project: Project;
+interface AlternateTakesProps {
+  project: Project;
   chapter: ProjectClip | null;
   onAddToTimeline?: (take: AlternateTake) => void;
 }
@@ -32,47 +36,51 @@ interface AlternateTakesProps { project: Project;
 // Define search provider type
 type SearchProvider = "twelvelabs" | "mixpeek";
 
-const PAGE_SIZE = 25
+const PAGE_SIZE = 25;
 
-export default function AlternateTakes({ 
-  project, 
+export default function AlternateTakes({
+  project,
   chapter,
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchProvider, setSearchProvider] = useState<SearchProvider>("twelvelabs");
+  const [searchProvider, setSearchProvider] =
+    useState<SearchProvider>("twelvelabs");
   const { organizationDetails } = useAuthContext();
 
   useEffect(() => {
     const fetchAlternateTakes = async () => {
       if (chapter && organizationDetails?.id) {
         setIsLoading(true);
-        
+
         const query = chapter.overview;
         if (!query) {
           setAlternateTakes([]);
           setIsLoading(false);
           return;
         }
-        
+
         if (searchProvider === "twelvelabs") {
           try {
-            await searchService.getClipSearchResults(
-              query,
-              "visual",
-              organizationDetails.id,
-              PAGE_SIZE)
+            await searchService
+              .getClipSearchResults(
+                query,
+                "visual",
+                organizationDetails.id,
+                PAGE_SIZE,
+              )
               .then((response: ClipSearchResponse | undefined) => {
-                const takes: AlternateTake[] = response?.results.map((item, index) => ({
-                  id: `take-${index}-${item.fileId}`,
-                  assetId: item.fileId,
-                  title: item.filename,
-                  thumbnail: item.thumbnailUrl,
-                  startTime: item.start,
-                  endTime: item.end,
-                  confidence: item.confidence,
-                })) ?? [];
-                
+                const takes: AlternateTake[] =
+                  response?.results.map((item, index) => ({
+                    id: `take-${index}-${item.fileId}`,
+                    assetId: item.fileId,
+                    title: item.filename,
+                    thumbnail: item.thumbnailUrl,
+                    startTime: item.start,
+                    endTime: item.end,
+                    confidence: item.confidence,
+                  })) ?? [];
+
                 setAlternateTakes(takes);
                 setIsLoading(false);
               })
@@ -90,33 +98,35 @@ export default function AlternateTakes({
         } else {
           // Use Mixpeek search
           try {
-            await searchService.getMixpeekClipSearchResults(
-              query,
-              "visual",
-              organizationDetails.id,
-              PAGE_SIZE,
-            )
-            .then((response: MixpeekClipSearchResponse | undefined) => {
-              // Transform the search results into AlternateTake format
-              const takes: AlternateTake[] = response?.results.map((item, index) => ({
-                id: `take-${index}-${item.fileId}`,
-                assetId: item.fileId,
-                title: item.filename,
-                thumbnail: item.thumbnailUrl,
-                startTime: item.start,
-                endTime: item.end,
-                confidence: item.confidence,
-              })) ?? [];
-              
-              setAlternateTakes(takes);
-              setIsLoading(false);
-            })
-            .catch((error) => {
-              // Handle failure
-              console.error("Error fetching alternate takes:", error);
-              setAlternateTakes([]);
-              setIsLoading(false);
-            });
+            await searchService
+              .getMixpeekClipSearchResults(
+                query,
+                "visual",
+                organizationDetails.id,
+                PAGE_SIZE,
+              )
+              .then((response: MixpeekClipSearchResponse | undefined) => {
+                // Transform the search results into AlternateTake format
+                const takes: AlternateTake[] =
+                  response?.results.map((item, index) => ({
+                    id: `take-${index}-${item.fileId}`,
+                    assetId: item.fileId,
+                    title: item.filename,
+                    thumbnail: item.thumbnailUrl,
+                    startTime: item.start,
+                    endTime: item.end,
+                    confidence: item.confidence,
+                  })) ?? [];
+
+                setAlternateTakes(takes);
+                setIsLoading(false);
+              })
+              .catch((error) => {
+                // Handle failure
+                console.error("Error fetching alternate takes:", error);
+                setAlternateTakes([]);
+                setIsLoading(false);
+              });
           } catch (error) {
             console.error("Error in Mixpeek search request:", error);
             setAlternateTakes([]);
@@ -142,9 +152,11 @@ export default function AlternateTakes({
       <div className="p-4 border-b border-neutral-700">
         <div className="flex items-center justify-between gap-2 mb-1">
           <h2 className="text-lg font-medium text-white">
-            Chapter {project.project_clips.findIndex(clip => clip.id === chapter.id) + 1}
+            Chapter{" "}
+            {project.project_clips.findIndex((clip) => clip.id === chapter.id) +
+              1}
           </h2>
-          
+
           {/* Search Provider Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-2 px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white text-sm">
@@ -152,13 +164,13 @@ export default function AlternateTakes({
               <Icon icon="heroicons:chevron-down" className="ml-1" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="bg-neutral-800 border-neutral-700">
-              <DropdownMenuItem 
+              <DropdownMenuItem
                 className="text-white hover:!bg-neutral-700"
                 onClick={() => setSearchProvider("twelvelabs")}
               >
                 TwelveLabs
               </DropdownMenuItem>
-              <DropdownMenuItem 
+              <DropdownMenuItem
                 className="text-white hover:!bg-neutral-700"
                 onClick={() => setSearchProvider("mixpeek")}
               >
@@ -168,7 +180,9 @@ export default function AlternateTakes({
           </DropdownMenu>
         </div>
         <p className="text-sm text-neutral-400">
-          <span className="text-white">{chapter.overview || `Chapter ${chapter.asset_id}`}</span>
+          <span className="text-white">
+            {chapter.overview || `Chapter ${chapter.asset_id}`}
+          </span>
         </p>
       </div>
 
@@ -196,7 +210,9 @@ export default function AlternateTakes({
         ) : (
           <div className="text-center text-neutral-400 py-8">
             <p>No alternate takes found</p>
-            <p className="text-sm mt-2">Try changing the search provider or selecting a different chapter</p>
+            <p className="text-sm mt-2">
+              Try changing the search provider or selecting a different chapter
+            </p>
           </div>
         )}
       </div>

@@ -35,10 +35,10 @@ class ProjectsService {
   }
 
   /*
-  * Updates the project with the given projectData. 
-  * Note, this only does a partial update with the available projectData.
-  * Returns the updated project
-  */
+   * Updates the project with the given projectData.
+   * Note, this only does a partial update with the available projectData.
+   * Returns the updated project
+   */
   async updateProject(projectId: number, projectData: Partial<UpdateProject>) {
     const res = await apiService.patch<CreateProjectResponse>(
       `${ENDPOINTS.PROJECT}/${projectId}`,
@@ -57,9 +57,12 @@ class ProjectsService {
   }
 
   async deleteProjectClips(projectId: number, clipIdsToDelete: number[]) {
-    const res = await apiService.post(`${ENDPOINTS.PROJECT}/${projectId}/clips/delete`, {
-      clip_ids: clipIdsToDelete,
-    });
+    const res = await apiService.post(
+      `${ENDPOINTS.PROJECT}/${projectId}/clips/delete`,
+      {
+        clip_ids: clipIdsToDelete,
+      },
+    );
     return res.data;
   }
 }

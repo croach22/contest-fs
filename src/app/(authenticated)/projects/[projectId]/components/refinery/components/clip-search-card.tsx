@@ -41,9 +41,9 @@ export default function ClipSearchCard({
   });
 
   const opacity = isDragging ? 0.5 : 1;
-  
+
   return (
-    <div 
+    <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
       className="bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700"
       style={{ opacity }}
@@ -63,17 +63,17 @@ export default function ClipSearchCard({
         <div className="absolute bottom-0 left-0 right-0 bg-black/50 px-2 py-4">
           <div className="flex justify-between items-center">
             <div className="space-y-1">
-              <h3 className="text-white font-medium text-xs line-clamp-1">{title.length > 12 ? `${title.slice(0, 10)}...` : title}</h3>
+              <h3 className="text-white font-medium text-xs line-clamp-1">
+                {title.length > 12 ? `${title.slice(0, 10)}...` : title}
+              </h3>
               <div className="text-white text-xs">
                 {`${formatTimeSecond(startTime)} : ${formatTimeSecond(endTime)}`}
               </div>
             </div>
-            <ConfidenceTag
-              confidence={confidence}
-            />
+            <ConfidenceTag confidence={confidence} />
           </div>
         </div>
       </div>
     </div>
   );
-} 
+}

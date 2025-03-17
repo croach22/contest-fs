@@ -161,7 +161,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
       end_time: clip.end_time,
       position: index,
       overview: clip.overview,
-    })) 
+    }));
     projectsService
       .updateProject(project.id, { project_clips: clips })
       .then((updatedProject) => {

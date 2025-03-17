@@ -101,7 +101,7 @@ const LibraryItem: FC<{
 }> = ({ video }) => {
   const durationMs = video?.variants?.p1080?.duration_in_ms ?? 0;
   const durationSec = durationMs / 1000;
-      
+
   // Create a DRAG SOURCE
   const [{ isDragging }, dragRef] = useDrag({
     type: DRAG_TYPE_LIBRARY_ITEM,

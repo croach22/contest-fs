@@ -26,4 +26,7 @@ export interface TimelineClipDragObject extends BaseDragItem {
   index: number;
 }
 
-export type TimelineDragObject = LibraryItemDragObject | ClipSearchCardDragObject | TimelineClipDragObject;
+export type TimelineDragObject =
+  | LibraryItemDragObject
+  | ClipSearchCardDragObject
+  | TimelineClipDragObject;

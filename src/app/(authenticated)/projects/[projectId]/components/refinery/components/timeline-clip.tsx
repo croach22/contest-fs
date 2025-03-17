@@ -123,7 +123,9 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
     <div
       ref={ref}
       className={`group relative flex flex-col h-28 p-2 gap-3 border rounded-md overflow-hidden ${
-        isSelected ? "bg-neutral-600 border-white" : "border-neutral-700 bg-neutral-800"
+        isSelected
+          ? "bg-neutral-600 border-white"
+          : "border-neutral-700 bg-neutral-800"
       }`}
       style={{
         width: `${widthPx}px`,
@@ -145,9 +147,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
       {/* Content */}
       <div className="relative flex items-center gap-2">
         <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
-        <div className="text-xs font-medium text-white truncate">
-          {title}
-        </div>
+        <div className="text-xs font-medium text-white truncate">{title}</div>
       </div>
       <div className="flex w-full items-center justify-center bg-black">
         <Image

@@ -77,7 +77,7 @@ export interface VideoResult {
 export interface ClipSearchResponse {
   results: ClipResult[];
   pagination: PaginationInfo;
-};
+}
 
 export interface VideoSearchResponse {
   message: string;
@@ -92,9 +92,9 @@ export interface MixpeekClipSearchResponse {
   pagination: MixpeekPaginationInfo;
 }
 
-export type QueryType = 'conversation' | 'transcript' | 'visual';
-export type FilterType = 'old' | 'new' | 'a-z' | 'z-a' | '';
-export type ConfidenceType = 'low' | 'medium' | 'high';
+export type QueryType = "conversation" | "transcript" | "visual";
+export type FilterType = "old" | "new" | "a-z" | "z-a" | "";
+export type ConfidenceType = "low" | "medium" | "high";
 
 class SearchService {
   /**
@@ -130,7 +130,7 @@ class SearchService {
 
     const endpoint = `${ENDPOINTS.SEARCH}/clip`;
     const response = await apiService.get<ClipSearchResponse>(endpoint, params);
-    
+
     return response.data;
   }
 
@@ -160,8 +160,11 @@ class SearchService {
     }
 
     const endpoint = `${ENDPOINTS.SEARCH}/video`;
-    const response = await apiService.get<VideoSearchResponse>(endpoint, params);
-    
+    const response = await apiService.get<VideoSearchResponse>(
+      endpoint,
+      params,
+    );
+
     return response.data;
   }
 
@@ -170,7 +173,7 @@ class SearchService {
    */
   async getMixpeekClipSearchResults(
     query: string,
-    queryType: 'conversation' | 'visual',
+    queryType: "conversation" | "visual",
     organizationId: string,
     pageSize: number,
     fileId?: number,
@@ -193,8 +196,11 @@ class SearchService {
     }
 
     const endpoint = `${ENDPOINTS.SEARCH}/mixpeek/clip`;
-    const response = await apiService.get<MixpeekClipSearchResponse>(endpoint, params);
-    
+    const response = await apiService.get<MixpeekClipSearchResponse>(
+      endpoint,
+      params,
+    );
+
     return response.data;
   }
 }

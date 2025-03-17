@@ -37,8 +37,6 @@ interface TimelineProps {
   setSelectedClip: (clip: ProjectClip | null) => void;
 }
 
-
-
 const Timeline: FC<TimelineProps> = ({
   project,
   clips,
@@ -51,7 +49,9 @@ const Timeline: FC<TimelineProps> = ({
   setSelectedClip,
 }) => {
   const [zoom, setZoom] = useState(100);
-  const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<number | null>(null);
+  const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
+    number | null
+  >(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
 
   const moveClip = useCallback(
@@ -90,13 +90,13 @@ const Timeline: FC<TimelineProps> = ({
       setClips(reindexed);
       setTimelineSelectedClipId(null);
     },
-    [project, clips, setClips]
+    [project, clips, setClips],
   );
 
   const handleClipClick = (clip: ProjectClip) => {
     setSelectedClip(clip);
     setTimelineSelectedClipId(clip.id);
-  }
+  };
 
   const handleTimelineClick = (e: React.MouseEvent) => {
     if (!timelineRef.current || !containerRef.current) return;
@@ -113,16 +113,21 @@ const Timeline: FC<TimelineProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [{ isOver }, drop] = useDrop({
-    accept: [DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_CLIP_SEARCH_CARD, DRAG_TYPE_TIMELINE_CLIP],
+    accept: [
+      DRAG_TYPE_LIBRARY_ITEM,
+      DRAG_TYPE_CLIP_SEARCH_CARD,
+      DRAG_TYPE_TIMELINE_CLIP,
+    ],
     drop: (item: TimelineDragObject, monitor) => {
       if (!monitor.didDrop()) {
         const itemType = monitor.getItemType() as string;
-        
+
         switch (itemType) {
           case DRAG_TYPE_LIBRARY_ITEM: {
             const libraryItem = item as LibraryItemDragObject;
             const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
-            const defaultDuration = libraryItem.durationSec < 10 ? libraryItem.durationSec : 10;
+            const defaultDuration =
+              libraryItem.durationSec < 10 ? libraryItem.durationSec : 10;
 
             const newClip: ProjectClip = {
               id: newClipId,
@@ -134,7 +139,7 @@ const Timeline: FC<TimelineProps> = ({
             setClips([...clips, newClip]);
             break;
           }
-          
+
           case DRAG_TYPE_CLIP_SEARCH_CARD: {
             const searchClip = item as ClipSearchCardDragObject;
             const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
@@ -194,7 +199,10 @@ const Timeline: FC<TimelineProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Delete or Backspace key
-      if ((e.key === "Delete" || e.key === "Backspace") && timelineSelectedClipId !== null) {
+      if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        timelineSelectedClipId !== null
+      ) {
         // Prevent deletion when typing in input fields
         if (
           e.target instanceof HTMLInputElement ||
@@ -215,7 +223,7 @@ const Timeline: FC<TimelineProps> = ({
   const formatTime = (seconds: number): string => {
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = Math.floor(seconds % 60);
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
   };
 
   return (
@@ -301,9 +309,9 @@ const Timeline: FC<TimelineProps> = ({
           <div
             ref={dropRef}
             className="flex-1 relative"
-            style={{ 
+            style={{
               padding: TIMELINE_PADDING,
-              paddingBottom: TIMELINE_PADDING
+              paddingBottom: TIMELINE_PADDING,
             }}
           >
             {isOver && (
@@ -328,15 +336,20 @@ const Timeline: FC<TimelineProps> = ({
                   <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
                 </div>
 
-                <div className="flex flex-row gap-2" >
+                <div className="flex flex-row gap-2">
                   {clips.map((clip, index) => {
                     const previousClipsDuration = clips
                       .slice(0, index)
-                      .reduce((total, prevClip) => total + (prevClip.end_time - prevClip.start_time), 0);
-                    
+                      .reduce(
+                        (total, prevClip) =>
+                          total + (prevClip.end_time - prevClip.start_time),
+                        0,
+                      );
+
                     const relativeStartTime = previousClipsDuration;
-                    const relativeEndTime = relativeStartTime + (clip.end_time - clip.start_time);
-                    
+                    const relativeEndTime =
+                      relativeStartTime + (clip.end_time - clip.start_time);
+
                     return (
                       <TimelineClip
                         key={clip.id}
