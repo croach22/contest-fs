@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
 
