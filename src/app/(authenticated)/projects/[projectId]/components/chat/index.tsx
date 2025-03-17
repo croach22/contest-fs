@@ -68,7 +68,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                   const content = JSON.parse(message.content);
                   return {
                     ...message,
-                    content: content.overview,
+                    content: "",
                     outline: content,
                   };
                 }
@@ -115,7 +115,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
               ...prev,
               {
                 role: "assistant",
-                content: response.overview,
+                content: "",
                 outline: response,
               },
             ]);
@@ -148,13 +148,22 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         start_time: clip.start_time,
         end_time: clip.end_time,
         position: index,
+        overview: clip.overview,
       })),
     );
   };
 
-  const handleRefinery = () => {
+  const handleRefinery = (outline: VideoOutline) => {
+    const clips = outline.clips.map((clip, index) => ({
+      id: -(index + 1),
+      asset_id: clip.fileId,
+      start_time: clip.start_time,
+      end_time: clip.end_time,
+      position: index,
+      overview: clip.overview,
+    }));
     projectsService
-      .updateProject(project.id, { project_clips: previewClips })
+      .updateProject(project.id, { project_clips: clips })
       .then((updatedProject) => {
         if (!updatedProject) {
           console.error("Error updating project clips");
@@ -179,7 +188,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
   return (
     <div className="grid grid-cols-6 h-full">
-      <div className="flex flex-col h-full bg-neutral-900 col-span-4">
+      <div className="flex flex-col h-full bg-black col-span-4">
         <div className="flex-1 space-y-4 p-4 md:p-8 max-h-[calc(100vh-10rem)] overflow-y-auto">
           {isInitialLoading ? (
             <DotLoader fullHeight />
@@ -212,9 +221,11 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                     )}
                   >
                     <div className="prose prose-invert break-words">
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {message.content}
-                      </ReactMarkdown>
+                      {message.content && (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {message.content}
+                        </ReactMarkdown>
+                      )}
 
                       {message.outline && (
                         <div className="mt-4 border-t border-gray-600 pt-4">
@@ -238,7 +249,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                                     {clip.start_time}s - {clip.end_time}s
                                   </span>
                                 </div>
-                                <p className="text-white">{clip.description}</p>
+                                <p className="text-white">{clip.overview}</p>
                               </div>
                             ))}
                           </div>
@@ -253,7 +264,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                             <Button
                               variant={"outline"}
                               className="text-white font-bold rounded-full"
-                              onClick={handleRefinery}
+                              onClick={() => handleRefinery(message.outline!)}
                             >
                               Refine Outline
                             </Button>

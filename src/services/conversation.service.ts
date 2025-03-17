@@ -37,6 +37,7 @@ export type VideoOutline = {
     fileId: number;
     start_time: number;
     end_time: number;
+    overview: string;
     description: string;
     filename: string;
     variants: unknown;

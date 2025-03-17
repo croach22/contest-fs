@@ -6,14 +6,19 @@ import { type FC, useCallback, useRef, useState, useEffect } from "react";
 import { useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
 import {
+  ClipSearchCardDragObject,
+  DRAG_TYPE_CLIP_SEARCH_CARD,
   DRAG_TYPE_LIBRARY_ITEM,
   DRAG_TYPE_TIMELINE_CLIP,
+  LibraryItemDragObject,
+  TimelineDragObject,
 } from "../types/dnd-types";
 import TimelineClip from "./timeline-clip";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
-import { ProjectClip } from "@/types/project";
+import { Project, ProjectClip } from "@/types/project";
+import projectsService from "@/services/projects.service";
 
 export const MIN_ZOOM = 25;
 export const MAX_ZOOM = 400;
@@ -21,6 +26,7 @@ export const BASE_PX_PER_SECOND = 50;
 const TIMELINE_PADDING = 16; // 4rem padding
 
 interface TimelineProps {
+  project: Project;
   clips: ProjectClip[];
   setClips: (newClips: ProjectClip[]) => void;
   assets: Asset[];
@@ -28,9 +34,11 @@ interface TimelineProps {
   duration: number;
   onSeek: (time: number) => void;
   playing: boolean;
+  setSelectedClip: (clip: ProjectClip | null) => void;
 }
 
 const Timeline: FC<TimelineProps> = ({
+  project,
   clips,
   setClips,
   assets,
@@ -38,8 +46,12 @@ const Timeline: FC<TimelineProps> = ({
   duration,
   onSeek,
   playing,
+  setSelectedClip,
 }) => {
   const [zoom, setZoom] = useState(100);
+  const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
+    number | null
+  >(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
 
   const moveClip = useCallback(
@@ -66,37 +78,26 @@ const Timeline: FC<TimelineProps> = ({
     [clips, setClips],
   );
 
-  const dropRef = useRef<HTMLDivElement>(null);
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const [{ isOver }, drop] = useDrop({
-    accept: [DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP],
-    drop: (item: { assetId: number; durationSec: number }, monitor) => {
-      if (!monitor.didDrop()) {
-        if (monitor.getItemType() === DRAG_TYPE_LIBRARY_ITEM) {
-          const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
-          const defaultDuration = item.durationSec < 10 ? item.durationSec : 10;
-
-          const newClip: ProjectClip = {
-            id: newClipId,
-            asset_id: item.assetId,
-            start_time: 0,
-            end_time: defaultDuration,
-            position: clips.length,
-          };
-          setClips([...clips, newClip]);
-        }
-      }
+  const deleteClip = useCallback(
+    async (clipId: number) => {
+      const updatedClips = clips.filter((c) => c.id !== clipId);
+      // Reindex positions after deletion
+      const reindexed = updatedClips.map((clip, index) => ({
+        ...clip,
+        position: index,
+      }));
+      await projectsService.deleteProjectClips(project.id, [clipId]);
+      setClips(reindexed);
+      setTimelineSelectedClipId(null);
     },
-    collect: (monitor) => ({
-      isOver: monitor.isOver(),
-    }),
-  });
+    [project, clips, setClips],
+  );
 
-  drop(dropRef);
+  const handleClipClick = (clip: ProjectClip) => {
+    setSelectedClip(clip);
+    setTimelineSelectedClipId(clip.id);
+  };
 
-  // Handle timeline click for seeking
   const handleTimelineClick = (e: React.MouseEvent) => {
     if (!timelineRef.current || !containerRef.current) return;
 
@@ -106,6 +107,63 @@ const Timeline: FC<TimelineProps> = ({
     const time = clickX / effectivePixelsPerSecond;
     onSeek(Math.max(0, Math.min(duration, time)));
   };
+
+  const dropRef = useRef<HTMLDivElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const [{ isOver }, drop] = useDrop({
+    accept: [
+      DRAG_TYPE_LIBRARY_ITEM,
+      DRAG_TYPE_CLIP_SEARCH_CARD,
+      DRAG_TYPE_TIMELINE_CLIP,
+    ],
+    drop: (item: TimelineDragObject, monitor) => {
+      if (!monitor.didDrop()) {
+        const itemType = monitor.getItemType() as string;
+
+        switch (itemType) {
+          case DRAG_TYPE_LIBRARY_ITEM: {
+            const libraryItem = item as LibraryItemDragObject;
+            const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
+            const defaultDuration =
+              libraryItem.durationSec < 10 ? libraryItem.durationSec : 10;
+
+            const newClip: ProjectClip = {
+              id: newClipId,
+              asset_id: libraryItem.assetId,
+              start_time: 0,
+              end_time: defaultDuration,
+              position: clips.length,
+            };
+            setClips([...clips, newClip]);
+            break;
+          }
+
+          case DRAG_TYPE_CLIP_SEARCH_CARD: {
+            const searchClip = item as ClipSearchCardDragObject;
+            const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
+
+            const newClip: ProjectClip = {
+              id: newClipId,
+              asset_id: searchClip.assetId,
+              start_time: searchClip.startTime,
+              end_time: searchClip.endTime,
+              position: clips.length,
+              overview: searchClip.overview,
+            };
+            setClips([...clips, newClip]);
+            break;
+          }
+        }
+      }
+    },
+    collect: (monitor) => ({
+      isOver: monitor.isOver(),
+    }),
+  });
+
+  drop(dropRef);
 
   // Calculate timeline width based on content
   const totalDuration = Math.max(
@@ -136,6 +194,37 @@ const Timeline: FC<TimelineProps> = ({
       container.scrollLeft = Math.max(0, scrollPosition);
     }
   }, [currentTime, effectivePixelsPerSecond, playing]);
+
+  // Handle keyboard events for deletion
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Delete or Backspace key
+      if (
+        (e.key === "Delete" || e.key === "Backspace") &&
+        timelineSelectedClipId !== null
+      ) {
+        // Prevent deletion when typing in input fields
+        if (
+          e.target instanceof HTMLInputElement ||
+          e.target instanceof HTMLTextAreaElement
+        ) {
+          return;
+        }
+        deleteClip(timelineSelectedClipId);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [timelineSelectedClipId, deleteClip]);
+
+  const formatTime = (seconds: number): string => {
+    const minutes = Math.floor(seconds / 60);
+    const remainingSeconds = Math.floor(seconds % 60);
+    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
+  };
 
   return (
     <div className="h-full flex flex-col bg-black">
@@ -179,6 +268,7 @@ const Timeline: FC<TimelineProps> = ({
           ref={timelineRef}
           className="h-full relative"
           style={{ width: timelineWidth }}
+          onClick={handleTimelineClick}
         >
           {/* Time ruler */}
           <div className="h-8 border-b border-neutral-700 flex items-end relative">
@@ -219,8 +309,10 @@ const Timeline: FC<TimelineProps> = ({
           <div
             ref={dropRef}
             className="flex-1 relative"
-            style={{ padding: TIMELINE_PADDING }}
-            onClick={handleTimelineClick}
+            style={{
+              padding: TIMELINE_PADDING,
+              paddingBottom: TIMELINE_PADDING,
+            }}
           >
             {isOver && (
               <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
@@ -245,17 +337,35 @@ const Timeline: FC<TimelineProps> = ({
                 </div>
 
                 <div className="flex flex-row gap-2">
-                  {clips.map((clip, index) => (
-                    <TimelineClip
-                      key={clip.id}
-                      index={index}
-                      clip={clip}
-                      moveClip={moveClip}
-                      updateClipTimes={updateClipTimes}
-                      assets={assets}
-                      pixelsPerSecond={effectivePixelsPerSecond}
-                    />
-                  ))}
+                  {clips.map((clip, index) => {
+                    const previousClipsDuration = clips
+                      .slice(0, index)
+                      .reduce(
+                        (total, prevClip) =>
+                          total + (prevClip.end_time - prevClip.start_time),
+                        0,
+                      );
+
+                    const relativeStartTime = previousClipsDuration;
+                    const relativeEndTime =
+                      relativeStartTime + (clip.end_time - clip.start_time);
+
+                    return (
+                      <TimelineClip
+                        key={clip.id}
+                        index={index}
+                        clip={clip}
+                        moveClip={moveClip}
+                        updateClipTimes={updateClipTimes}
+                        assets={assets}
+                        pixelsPerSecond={effectivePixelsPerSecond}
+                        isSelected={clip.id === timelineSelectedClipId}
+                        onSelect={handleClipClick}
+                        onDelete={deleteClip}
+                        title={`Chapter ${index + 1} (${formatTime(relativeStartTime)}-${formatTime(relativeEndTime)})`}
+                      />
+                    );
+                  })}
                 </div>
               </>
             )}

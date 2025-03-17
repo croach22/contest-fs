@@ -2,8 +2,8 @@
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import Timeline from "./timeline";
-import VideoLibrary from "./video-library";
 import PreviewPlayer from "./preview-player";
+import ActionPanel from "./action-panel";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
@@ -26,6 +26,7 @@ export default function RefineryPage({
   const autosaveTimeout = useRef<NodeJS.Timeout | null>(null);
   const [currentTime, setCurrentTime] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [selectedClip, setSelectedClip] = useState<ProjectClip | null>(null);
   const { setVisible } = useUploadContext();
 
   useEffect(() => {
@@ -133,17 +134,18 @@ export default function RefineryPage({
   }, [project.project_clips, currentTime]);
 
   return (
-    <div className="grid grid-rows-2 h-full w-full border-l border-neutral-500 bg-black">
-      <div className="grid grid-cols-2 min-h-0">
-        <div className="border-r border-neutral-500 overflow-hidden">
-          <VideoLibrary
+    <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-black overflow-hidden">
+      <div className="flex-grow flex min-h-0 overflow-hidden">
+        <div className="flex-1 border-r border-neutral-500 overflow-hidden">
+          <ActionPanel
             project={project}
             setProject={setProject}
             folder={folder}
             setFolder={setFolder}
+            selectedClip={selectedClip}
           />
         </div>
-        <div className="overflow-hidden">
+        <div className="w-1/3 overflow-hidden">
           <PreviewPlayer
             clips={project.project_clips}
             assets={projectAssets}
@@ -156,8 +158,9 @@ export default function RefineryPage({
           />
         </div>
       </div>
-      <div className="h-72 border-t border-neutral-500">
+      <div className="border-t border-neutral-500 h-auto">
         <Timeline
+          project={project}
           clips={project.project_clips.sort((a, b) => a.position - b.position)}
           setClips={setProjectClips}
           assets={projectAssets}
@@ -165,6 +168,7 @@ export default function RefineryPage({
           duration={totalDuration}
           onSeek={handleSeek}
           playing={playing}
+          setSelectedClip={setSelectedClip}
         />
       </div>
     </div>

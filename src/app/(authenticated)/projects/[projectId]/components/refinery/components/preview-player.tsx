@@ -208,6 +208,22 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             <Button
               variant="ghost"
               size="icon"
+              onClick={() => handleVolumeChange(volume === 0 ? 100 : 0)}
+            >
+              <VolumeIcon className="h-4 w-4" />
+            </Button>
+            <Slider
+              value={[volume * 100]}
+              max={100}
+              className="w-24 [&_[role=slider]]:bg-white [&_[role=slider]]:border-white [&_[role=track]]:bg-neutral-600 [&_[role=range]]:bg-white"
+              onValueChange={([value]) => handleVolumeChange(value)}
+            />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={onPreviousClip}
               disabled={currentIndex === 0}
             >
@@ -235,22 +251,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             >
               <SkipForward className="h-4 w-4" />
             </Button>
-
-            <div className="flex items-center gap-2 ml-4">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => handleVolumeChange(volume === 0 ? 100 : 0)}
-              >
-                <VolumeIcon className="h-4 w-4" />
-              </Button>
-              <Slider
-                value={[volume * 100]}
-                max={100}
-                className="w-24 [&_[role=slider]]:bg-white [&_[role=slider]]:border-white [&_[role=track]]:bg-neutral-600 [&_[role=range]]:bg-white"
-                onValueChange={([value]) => handleVolumeChange(value)}
-              />
-            </div>
           </div>
 
           <div className="text-sm text-neutral-400">

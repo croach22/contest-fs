@@ -41,7 +41,7 @@ export default function ProjectClient({
     <div className="bg-black h-full">
       <div className="flex flex-col h-full text-white overflow-auto">
         {/* Top Nav / Header */}
-        <div className="flex items-center justify-between border-b border-neutral-700 p-6">
+        <div className="flex items-center justify-between border-b border-neutral-700 p-3">
           {/* Left side: Breadcrumb + Project Name */}
           <div className="flex items-center gap-2">
             {project.step === "media" ? (
@@ -86,7 +86,7 @@ export default function ProjectClient({
           </div>
 
           {/* Right side: Page Title or Action */}
-          <div className="text-2xl font-bold">
+          <div className="font-semibold">
             {project.step === "media" && "Add Your Media"}
             {project.step === "conversation" && project.name}
             {project.step === "refinery" && project.name}
