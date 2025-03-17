@@ -193,7 +193,7 @@ export default function AlternateTakes({
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
           </div>
         ) : alternateTakes.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-4">
             {alternateTakes.map((take) => (
               <ClipSearchCard
                 key={take.id}
