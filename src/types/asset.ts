@@ -56,16 +56,3 @@ export interface Words {
 export interface highlightType {
   start: number;
 }
-
-export enum ASSET_UPLOAD_STATUS {
-  PENDING = "PENDING",
-  FILE_SAVED = "FILE_SAVED",
-  META_DATA_SAVED = "META_DATA_SAVED",
-  TRANSCODINGS_SAVED = "TRANSCODINGS_SAVED",
-  COMPLETED = "COMPLETED",
-}
-
-export const ASSET_PROCESSING_STATUSES = [
-  "META_DATA_SAVED",
-  "TRANSCODINGS_SAVED",
-];

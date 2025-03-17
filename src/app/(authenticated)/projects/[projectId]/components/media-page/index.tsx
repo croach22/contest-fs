@@ -9,7 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import {ASSET_UPLOAD_STATUS, FILE_UPLOAD_STATUS} from "@/interfaces/common-enums";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
@@ -17,7 +17,7 @@ import type { Project } from "@/types/project";
 import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
-import { Asset, ASSET_UPLOAD_STATUS } from "@/types/asset";
+import { Asset } from "@/types/asset";
 import { ProgressBarClik } from "@/components/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
