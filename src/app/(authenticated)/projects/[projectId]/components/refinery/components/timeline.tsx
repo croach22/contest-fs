@@ -6,14 +6,19 @@ import { type FC, useCallback, useRef, useState, useEffect } from "react";
 import { useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
 import {
+  ClipSearchCardDragObject,
+  DRAG_TYPE_CLIP_SEARCH_CARD,
   DRAG_TYPE_LIBRARY_ITEM,
   DRAG_TYPE_TIMELINE_CLIP,
+  LibraryItemDragObject,
+  TimelineDragObject,
 } from "../types/dnd-types";
 import TimelineClip from "./timeline-clip";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
-import { ProjectClip } from "@/types/project";
+import { Project, ProjectClip } from "@/types/project";
+import projectsService from "@/services/projects.service";
 
 export const MIN_ZOOM = 25;
 export const MAX_ZOOM = 400;
@@ -21,6 +26,7 @@ export const BASE_PX_PER_SECOND = 50;
 const TIMELINE_PADDING = 16; // 4rem padding
 
 interface TimelineProps {
+  project: Project;
   clips: ProjectClip[];
   setClips: (newClips: ProjectClip[]) => void;
   assets: Asset[];
@@ -31,7 +37,10 @@ interface TimelineProps {
   setSelectedClip: (clip: ProjectClip | null) => void;
 }
 
+
+
 const Timeline: FC<TimelineProps> = ({
+  project,
   clips,
   setClips,
   assets,
@@ -70,17 +79,18 @@ const Timeline: FC<TimelineProps> = ({
   );
 
   const deleteClip = useCallback(
-    (clipId: number) => {
+    async (clipId: number) => {
       const updatedClips = clips.filter((c) => c.id !== clipId);
       // Reindex positions after deletion
       const reindexed = updatedClips.map((clip, index) => ({
         ...clip,
         position: index,
       }));
+      await projectsService.deleteProjectClips(project.id, [clipId]);
       setClips(reindexed);
       setTimelineSelectedClipId(null);
     },
-    [clips, setClips]
+    [project, clips, setClips]
   );
 
   const handleClipClick = (clip: ProjectClip) => {
@@ -103,21 +113,43 @@ const Timeline: FC<TimelineProps> = ({
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [{ isOver }, drop] = useDrop({
-    accept: [DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_TIMELINE_CLIP],
-    drop: (item: { assetId: number; durationSec: number }, monitor) => {
+    accept: [DRAG_TYPE_LIBRARY_ITEM, DRAG_TYPE_CLIP_SEARCH_CARD, DRAG_TYPE_TIMELINE_CLIP],
+    drop: (item: TimelineDragObject, monitor) => {
       if (!monitor.didDrop()) {
-        if (monitor.getItemType() === DRAG_TYPE_LIBRARY_ITEM) {
-          const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
-          const defaultDuration = item.durationSec < 10 ? item.durationSec : 10;
+        const itemType = monitor.getItemType() as string;
+        
+        switch (itemType) {
+          case DRAG_TYPE_LIBRARY_ITEM: {
+            const libraryItem = item as LibraryItemDragObject;
+            const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
+            const defaultDuration = libraryItem.durationSec < 10 ? libraryItem.durationSec : 10;
 
-          const newClip: ProjectClip = {
-            id: newClipId,
-            asset_id: item.assetId,
-            start_time: 0,
-            end_time: defaultDuration,
-            position: clips.length,
-          };
-          setClips([...clips, newClip]);
+            const newClip: ProjectClip = {
+              id: newClipId,
+              asset_id: libraryItem.assetId,
+              start_time: 0,
+              end_time: defaultDuration,
+              position: clips.length,
+            };
+            setClips([...clips, newClip]);
+            break;
+          }
+          
+          case DRAG_TYPE_CLIP_SEARCH_CARD: {
+            const searchClip = item as ClipSearchCardDragObject;
+            const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
+
+            const newClip: ProjectClip = {
+              id: newClipId,
+              asset_id: searchClip.assetId,
+              start_time: searchClip.startTime,
+              end_time: searchClip.endTime,
+              position: clips.length,
+              overview: searchClip.overview,
+            };
+            setClips([...clips, newClip]);
+            break;
+          }
         }
       }
     },

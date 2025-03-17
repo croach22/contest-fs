@@ -160,6 +160,7 @@ export default function RefineryPage({
       </div>
       <div className="border-t border-neutral-500 h-auto">
         <Timeline
+          project={project}
           clips={project.project_clips.sort((a, b) => a.position - b.position)}
           setClips={setProjectClips}
           assets={projectAssets}

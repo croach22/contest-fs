@@ -11,18 +11,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
 import ClipSearchCard from "./clip-search-card";
-
-interface Chapter {
-  id: string;
-  title: string;
-  description: string;
-  timestamp: number;
-}
+import { Confidence } from "@/enums/confidence";
 
 interface AlternateTake {
   id: string;
+  assetId: number;
   title: string;
   thumbnail: string;
   startTime: number;
@@ -39,12 +33,10 @@ interface AlternateTakesProps { project: Project;
 type SearchProvider = "twelvelabs" | "mixpeek";
 
 const PAGE_SIZE = 25
-const placeholderClip = "/default-thumbnail.jpg";
 
 export default function AlternateTakes({ 
   project, 
   chapter,
-  onAddToTimeline
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -73,6 +65,7 @@ export default function AlternateTakes({
               .then((response: ClipSearchResponse | undefined) => {
                 const takes: AlternateTake[] = response?.results.map((item, index) => ({
                   id: `take-${index}-${item.fileId}`,
+                  assetId: item.fileId,
                   title: item.filename,
                   thumbnail: item.thumbnailUrl,
                   startTime: item.start,
@@ -107,6 +100,7 @@ export default function AlternateTakes({
               // Transform the search results into AlternateTake format
               const takes: AlternateTake[] = response?.results.map((item, index) => ({
                 id: `take-${index}-${item.fileId}`,
+                assetId: item.fileId,
                 title: item.filename,
                 thumbnail: item.thumbnailUrl,
                 startTime: item.start,
@@ -135,26 +129,21 @@ export default function AlternateTakes({
     fetchAlternateTakes();
   }, [chapter, organizationDetails, searchProvider]);
 
-  const handleAddToTimeline = (take: AlternateTake) => {
-    if (onAddToTimeline) {
-      onAddToTimeline(take);
-    }
-  };
-
   if (!chapter) {
     return (
-      <div className="flex items-center justify-center h-full bg-neutral-900 text-neutral-400">
+      <div className="flex items-center justify-center h-full bg-black text-neutral-400">
         <p>No chapter selected</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-neutral-900">
-      {/* Header with Chapter Info */}
+    <div className="flex flex-col h-full overflow-hidden bg-black">
       <div className="p-4 border-b border-neutral-700">
         <div className="flex items-center justify-between gap-2 mb-1">
-          <h2 className="text-lg font-medium text-white">Alternative Takes</h2>
+          <h2 className="text-lg font-medium text-white">
+            Chapter {project.project_clips.findIndex(clip => clip.id === chapter.id) + 1}
+          </h2>
           
           {/* Search Provider Dropdown */}
           <DropdownMenu>
@@ -179,7 +168,7 @@ export default function AlternateTakes({
           </DropdownMenu>
         </div>
         <p className="text-sm text-neutral-400">
-          Based on: <span className="text-white">{chapter.overview || `Chapter ${chapter.asset_id}`}</span>
+          <span className="text-white">{chapter.overview || `Chapter ${chapter.asset_id}`}</span>
         </p>
       </div>
 
@@ -190,15 +179,17 @@ export default function AlternateTakes({
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
           </div>
         ) : alternateTakes.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {alternateTakes.map((take) => (
               <ClipSearchCard
                 key={take.id}
+                assetId={take.assetId}
                 title={take.title}
                 thumbnail={take.thumbnail}
                 startTime={take.startTime}
                 endTime={take.endTime}
                 confidence={take.confidence}
+                overview={chapter.overview || ""}
               />
             ))}
           </div>

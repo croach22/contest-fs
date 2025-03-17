@@ -8,6 +8,7 @@ export interface Project {
   folder_id: number;
   project_assets?: ProjectAsset[];
   project_clips: ProjectClip[];
+  clip_ids_to_delete?: number[];
   created_time: string;
   modified_time: string;
   step: "media" | "conversation" | "refinery";
