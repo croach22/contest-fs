@@ -1,21 +1,44 @@
 "use client";
+import React, {
+  Dispatch,
+  type DragEvent,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import {
+  ASSET_UPLOAD_STATUS,
+  FILE_UPLOAD_STATUS,
+} from "@/interfaces/common-enums";
 import FileUploader from "@/components/file-uploader/fileUploader";
-import VideoItemCheckbox from "@/components/video-item/video-item-checkbox";
-import { useUploadContext } from "@/context/upload.context";
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
-import { Icon } from "@iconify/react";
-import { useMemo, useRef, useState, type DragEvent } from "react";
 import ContentSelection from "./dialog";
+import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
+import { Asset } from "@/types/asset";
+import { ProgressBarClik } from "@/components/progress-bar-clik";
+import VideoItemGrid from "./video-item-grid";
+import { useUploadContext } from "@/context/upload.context";
+import { FileDetails } from "@/types/fileUploder";
+
+const ALBUM_REFRESH_INTERVAL = 30_000;
+
+const INDEXING_STATUSES = [
+  ASSET_UPLOAD_STATUS.FILE_SAVED,
+  ASSET_UPLOAD_STATUS.META_DATA_SAVED,
+  ASSET_UPLOAD_STATUS.TRANSCODINGS_SAVED,
+];
 
 interface ProjectMediaPageProps {
   project: Project;
-  setProject: (project: Project) => void;
+  setProject: Dispatch<SetStateAction<Project>>;
   folder: Album;
-  setFolder: (folder: Album) => void;
+  setFolder: Dispatch<SetStateAction<Album>>;
   nextStep?: () => void;
 }
 
@@ -26,60 +49,100 @@ export default function ProjectMediaPage({
   setFolder,
   nextStep,
 }: Readonly<ProjectMediaPageProps>) {
-  const { uploads, setVisible, hiddenUploadIds, setHiddenUploadIds } =
-    useUploadContext();
+  const {
+    uploads,
+    visible,
+    setVisible,
+    hiddenUploadIds,
+    setHiddenUploadIds,
+    totalPercentage,
+    totalTimeLeft,
+  } = useUploadContext();
+
+  const [loading, setLoading] = useState<boolean>(false);
+
   const [isDragging, setIsDragging] = useState(false);
+
+  const [error, setError] = useState<string>("");
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  setVisible(false);
-  const onFileUpload = async () => {
-    refreshAlbum();
-  };
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const albumUploads: FileDetails[] = useMemo(() => {
+    return uploads.filter((up) => up.albumDetails?.id === folder.id);
+  }, [folder.id, uploads]);
 
   const folderUploads = useMemo(() => {
-    return uploads.filter(
-      (upload) =>
-        upload.albumDetails?.id === folder.id &&
-        !hiddenUploadIds.includes(upload.id),
+    return albumUploads.filter(
+      (upload) => !hiddenUploadIds.includes(upload.id),
     );
-  }, [uploads, folder, hiddenUploadIds]);
+  }, [hiddenUploadIds, albumUploads]);
 
-  const refreshAlbum = async (timeout = 10_000) => {
-    if (!folder) return;
-    if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
+  const indexingUploads = useMemo(() => {
+    return folderUploads.filter(
+      (uploadFileDetail) =>
+        uploadFileDetail.status === FILE_UPLOAD_STATUS.COMPLETED &&
+        INDEXING_STATUSES.includes(
+          uploadFileDetail.asset.upload_status as ASSET_UPLOAD_STATUS,
+        ),
+    );
+  }, [folderUploads]);
+
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const refreshAlbum = useCallback(
+    async (timeout: number = ALBUM_REFRESH_INTERVAL) => {
+      // keep the latest timeout definition.
+
+      if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
+      if (!folder) return;
+
+      refreshTimeoutRef.current = setTimeout(() => {
+        foldersService
+          .getFolderById(folder.id)
+          .then((updatedFolder) => {
+            // update hiddenUploadsIds with the folder update information.
+            const completedUploads = uploads.filter(
+              (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
+            );
+            const hiddenUploads = completedUploads.map((upload) => upload.id);
+            setHiddenUploadIds(hiddenUploads);
+
+            if (updatedFolder) setFolder(updatedFolder);
+          })
+          .catch((error) => {
+            console.warn(error);
+            setError(`Fail to refresh album id=${folder!.id!}: ${error}`);
+          })
+          .finally(() => {
+            setLoading(false);
+            if (refreshTimeoutRef.current)
+              clearInterval(refreshTimeoutRef.current);
+          });
+      }, timeout);
+    },
+    [folder, setFolder, uploads, setHiddenUploadIds],
+  );
+
+  /*------------------------------------------------------------------------------------------------------------------*/
+
+  useEffect(() => {
+    const localFolderUploads = uploads.filter(
+      (up) => up.albumDetails?.id === folder.id,
+    );
+
+    if (!visible) {
+      setVisible(localFolderUploads.length > 0);
     }
 
-    refreshTimeoutRef.current = setTimeout(async () => {
-      // get completed uploads and mark them as hidden
-      const completedUploads = uploads.filter(
-        (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-      );
-      const hiddenUploads = completedUploads.map((upload) => upload.id);
-      setHiddenUploadIds(hiddenUploads);
-      const updatedFolder = await foldersService.getFolderById(folder.id);
-      if (updatedFolder) setFolder(updatedFolder);
-    }, timeout);
-  };
-
-  const getUploadStatus = () => {
-    const completed = folderUploads.filter(
-      (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-    ).length;
-
-    if (
-      completed === folderUploads.length &&
-      transcodingAssets === 0 &&
-      (folder.photos?.length || project.project_assets?.length)
-    ) {
-      return "Indexing assets complete!";
-    } else if (!folder.photos?.length && !project.project_assets?.length) {
-      return "Upload your media to get started";
-    } else {
-      return "Processing your assets";
+    setLoading(false);
+    if (folderUploads.length > 0) {
+      refreshAlbum(ALBUM_REFRESH_INTERVAL);
     }
-  };
+  }, [folderUploads, uploads, folder, setVisible, refreshAlbum, visible]);
+
+  /*------------------------------------------------------------------------------------------------------------------*/
 
   const transcodingAssets = useMemo(() => {
     const folderStatuses =
@@ -92,20 +155,34 @@ export default function ProjectMediaPage({
           asset.photos &&
           asset.photos.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
       ).length ?? 0;
-    return folderStatuses + assetsStatuses;
-  }, [folder.photos, project.project_assets]);
 
-  const handleDragOver = (e: DragEvent<HTMLDivElement>) => {
+    const curr = folderUploads.filter(
+      (fid) => fid.asset.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
+    );
+
+    return folderStatuses + assetsStatuses + curr.length;
+  }, [folder.photos, folderUploads, project.project_assets]);
+
+  const isUploading = folderUploads.length > 0;
+
+  const showProgressBar = useMemo(
+    () => folderUploads.length > 0 || transcodingAssets > 0,
+    [folderUploads.length, transcodingAssets],
+  );
+
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(true);
-  };
+  }, []);
 
-  const handleDragLeave = (e: DragEvent<HTMLDivElement>) => {
+  const handleDragLeave = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
-  };
+  }, []);
 
-  const handleDrop = async (e: DragEvent<HTMLDivElement>) => {
+  const handleDrop = useCallback(async (e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(false);
     const files = Array.from(e.dataTransfer.files);
@@ -114,114 +191,223 @@ export default function ProjectMediaPage({
         await fileUploaderRef.current?.uploadFile(file);
       }
     }
-  };
+  }, []);
 
   const fileUploaderRef = useRef<{
     uploadFile: (file: File) => Promise<void>;
   } | null>(null);
 
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  // this is called whenever FileUploader change it's `uploadedAsset` property.
+  const handleOnFileUpload = useCallback(
+    async (asset?: Asset) => {
+      if (!asset) return;
+      if (!folder) return;
+      await refreshAlbum(ALBUM_REFRESH_INTERVAL);
+    },
+    [folder, refreshAlbum],
+  );
+
+  const handleNextStep = useCallback(() => {
+    nextStep?.();
+  }, [nextStep]);
+
+  // ---------------------------------------------------------------------------------------------------------------  //
+  /*  Video Item Grid variables and handlers -------------------------------- */
+
+  const handleUpdateAsset = useCallback(
+    (updatedAsset?: Asset) => {
+      if (!folder?.photos) return;
+      const updatedPhotos = folder.photos.map((p) =>
+        p.id === updatedAsset?.id ? updatedAsset : p,
+      );
+      setFolder({
+        ...folder,
+        photos: updatedPhotos,
+      });
+    },
+    [folder, setFolder],
+  );
+
+  const sortedAssets = useMemo(() => {
+    const assets = [
+      ...(folder?.photos || []),
+      ...(project?.project_assets || []).map(
+        (projectAsset) => projectAsset.photos,
+      ),
+      ...folderUploads.map((v) => v.asset),
+    ] as Asset[];
+
+    // Example sorting by id
+    return assets.sort((a, b) => a!.id - b!.id);
+  }, [folderUploads, folder?.photos, project?.project_assets]);
+
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const folderFileSelectionState: React.MutableRefObject<{
+    selectedFileIds: number[];
+    selectedFolderIds: number[];
+  }> = useRef({
+    selectedFileIds: [],
+    selectedFolderIds: [],
+  });
+
+  const handleSelectItem = useCallback((assetId: number) => {
+    if (folderFileSelectionState.current.selectedFileIds.includes(assetId)) {
+      folderFileSelectionState.current.selectedFileIds =
+        folderFileSelectionState.current.selectedFileIds.filter(
+          (id) => id !== assetId,
+        );
+    } else {
+      folderFileSelectionState.current.selectedFileIds.push(assetId);
+    }
+  }, []);
+
+  const handleDeletePhoto = useCallback((photoId: number) => {
+    console.log("[Not Implemented] Delete photo with id:", photoId);
+  }, []);
+
+  // ---------------------------------------------------------------------------------------------------------------  //
+
+  const uploadStatusMessage = useMemo(() => {
+    const completed = folderUploads.filter(
+      (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
+    ).length;
+    const allCompleted = completed === folderUploads.length;
+    const noTranscodingLeft = transcodingAssets === 0;
+    const someItemsPresent =
+      folder?.photos?.length || project?.project_assets?.length;
+    const isTranscoding = transcodingAssets > 0;
+    const isEmpty = !folder?.photos?.length && !project?.project_assets?.length;
+
+    if (allCompleted && noTranscodingLeft && someItemsPresent) {
+      return "Indexing assets complete!";
+    } else if (isEmpty) {
+      return "Upload your media to get started";
+    } else if (isTranscoding) {
+      return "Processing your assets";
+    } else {
+      return "Editing your project assets";
+    }
+  }, [
+    folderUploads,
+    transcodingAssets,
+    folder?.photos?.length,
+    project?.project_assets?.length,
+  ]);
+
+  const feedback = "Please do not close or refresh your window";
+
   return (
-    <div className="grid grid-rows-2 h-full">
-      <div className="flex flex-1 flex-col md:flex-row p-4 gap-8">
-        {/* Left Card: Drag & Drop */}
-        <div
-          className={`flex-1 flex flex-col items-center justify-center 
+    <>
+      <div className="grid grid-rows-2 h-full">
+        <div className="flex flex-1 flex-col md:flex-row p-4 gap-8">
+          {/* Left Card: Drag & Drop */}
+          <div
+            role="region"
+            aria-label="File upload area"
+            className={`flex-1 flex flex-col items-center justify-center 
                       border-2 border-dashed ${isDragging ? "border-green-500" : "border-neutral-500"} 
-                      rounded-md p-6 transition-colors duration-300`}
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
-        >
-          <div className="text-2xl mb-2">
-            <Icon
-              icon="bi:cloud-upload"
-              className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-16`}
+                      rounded-md p-6 transition-colors duration-300
+                      ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <div className="text-2xl mb-2">
+              <Icon
+                icon="bi:cloud-upload"
+                className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-16`}
+                aria-hidden="true"
+              />
+            </div>
+            <p className="text-lg mb-4">
+              {isUploading ? "Uploading files..." : "Drag and drop files here"}
+            </p>
+            <p className="text-base text-neutral-400 mb-4">- OR -</p>
+            <FileUploader
+              folder={folder}
+              onUpload={handleOnFileUpload}
+              ref={fileUploaderRef}
             />
           </div>
-          <p className="text-lg mb-4">Drag and drop files here</p>
-          <p className="text-base text-neutral-400 mb-4">- OR -</p>
-          <FileUploader
-            folder={folder}
-            onUpload={onFileUpload}
-            ref={fileUploaderRef}
-          />
-        </div>
 
-        {/* Right Card: Search from Library */}
-        <div
-          className="flex-1 flex flex-col items-center justify-center 
+          <div
+            role="region"
+            aria-label="Library search area"
+            className="flex-1 flex flex-col items-center justify-center
                         bg-neutral-800 rounded-md p-6 gap-4 border border-neutral-300"
-        >
-          <div className="text-2xl mb-2">
-            <Icon icon="bi:search" className="text-neutral-300 size-16" />
+          >
+            <div className="text-2xl mb-2">
+              <Icon
+                icon="bi:search"
+                className="text-neutral-300 size-16"
+                aria-hidden="true"
+              />
+            </div>
+            <p className="text-lg mb-4">Search from Library</p>
+            <ContentSelection project={project} setProject={setProject} />
           </div>
-          <p className="text-lg mb-4">Search from Library</p>
-          <ContentSelection project={project} setProject={setProject} />
-        </div>
-      </div>
-      <div className="p-8 text-white flex flex-col gap-8">
-        <div className="flex gap-4 flex-wrap">
-          {folder.photos?.map((photo) => (
-            <VideoItemCheckbox
-              asset={photo}
-              size="medium"
-              key={photo.id}
-              status={
-                photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED
-                  ? "checked"
-                  : "indeterminate"
-              }
-            />
-          ))}
-          {project.project_assets?.map(
-            (asset) =>
-              asset.photos && (
-                <VideoItemCheckbox
-                  asset={asset.photos}
-                  size="medium"
-                  key={asset.id}
-                  status={
-                    asset.photos.upload_status === FILE_UPLOAD_STATUS.COMPLETED
-                      ? "checked"
-                      : "indeterminate"
-                  }
-                />
-              ),
-          )}
         </div>
 
-        <div className="flex justify-between">
-          <div className="flex gap-2 w-1/3 items-baseline">
-            <p className="font-bold">{getUploadStatus()}</p>
-            {folderUploads.length > 0 && (
-              <span className="text-neutral-600 text-sm">
-                Please do not close or refresh your window
-              </span>
+        {/*nu video*/}
+        <div className="flex flex-row">
+          <div className="p-8 text-white flex flex-col gap-8">
+            {error && (
+              <div
+                role="alert"
+                className="bg-red-500 text-white p-4 rounded-md"
+              >
+                {error}
+              </div>
+            )}
+            <VideoItemGrid
+              sortedAssets={sortedAssets}
+              handleUpdateAsset={handleUpdateAsset}
+              handleDeletePhoto={handleDeletePhoto}
+              folderFileSelectionState={folderFileSelectionState.current}
+              handleSelectItem={handleSelectItem}
+            />
+          </div>
+        </div>
+
+        {/* PROGRESS BAR */}
+        <div className="flex flex-col w-full">
+          <div className="w-full">
+            {showProgressBar ? (
+              <>
+                <ProgressBarClik
+                  {...{
+                    title:
+                      uploadStatusMessage +
+                      ` indexing:${indexingUploads.length}`,
+                    feedback: feedback,
+                    progress: showProgressBar ? totalPercentage : 100,
+                    estimatedTime: `${totalTimeLeft} remaining`,
+                  }}
+                />
+              </>
+            ) : !project.project_assets?.length || !folder.photos?.length ? (
+              <div className="flex flex-row justify-end place-content-end w-full">
+                <div className="flex flex-col items-center  w-1/12">
+                  <Button
+                    className="border bg-[#38D535] border-none text-white font-bold"
+                    onClick={handleNextStep}
+                    type="button"
+                  >
+                    Continue
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex flex-col justify-end w-full">
+                <div className="w-full">{loading}</div>
+              </div>
             )}
           </div>
-          {/* Upload status */}
-          {folderUploads.length > 0 || transcodingAssets > 0 ? (
-            <div className="flex items-center gap-2 w-full">
-              <div className="w-full bg-neutral-700 rounded-full h-2.5">
-                <div
-                  className="bg-green-600 h-2.5 rounded-full"
-                  style={{
-                    width: `${((transcodingAssets + folderUploads.length) / (folderUploads.length + (folder.photos?.length ?? 0) || 0)) * 100}%`,
-                  }}
-                ></div>
-              </div>
-            </div>
-          ) : project.project_assets?.length || folder.photos?.length ? (
-            <Button
-              className="border bg-[#38D535] border-none text-white font-bold"
-              onClick={() => nextStep && nextStep()}
-              type="button"
-            >
-              Continue
-            </Button>
-          ) : null}
         </div>
       </div>
-    </div>
+    </>
   );
 }

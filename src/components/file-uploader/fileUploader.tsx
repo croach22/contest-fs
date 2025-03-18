@@ -14,11 +14,11 @@ import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-  DialogClose,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -55,15 +55,17 @@ const ALLOWED_CONTENT_TYPES = [
 
 interface FileUploaderProps {
   folder: Album;
-  onUpload: (asset: Asset) => void;
+  onUpload: (asset?: Asset) => void;
   dialogTrigger?: React.ReactNode;
 }
+
 const FileUploader = forwardRef<
   { uploadFile: (file: File) => Promise<void> },
   FileUploaderProps
 >(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) => {
-  const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const { uploads, addUpload, setUploads } = useUploadContext();
+  const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
+
   const { session } = useSession();
   const { toast } = useToast();
   const organizationDetails = getLastActiveOrganizationDetails(
@@ -247,8 +249,7 @@ const FileUploader = forwardRef<
         return;
       }
 
-      const objectURL = URL.createObjectURL(videoFile);
-      videoElement.src = objectURL;
+      videoElement.src = URL.createObjectURL(videoFile);
 
       videoElement.onloadeddata = () => {
         videoElement.currentTime = 2;
@@ -295,17 +296,29 @@ const FileUploader = forwardRef<
       asset,
     };
 
+    const onAddedUploadFinished = (addedAsset: Asset) => {
+      setUploadedAsset(() => ({ ...addedAsset }));
+    };
+
     await addUpload(
       fileDetails,
-      { onFinished: () => setUploadedAsset(asset) },
+      {
+        /**
+         * Invoked by fileDetail's `Upload.onFinshined` callback at UploadProvider.
+         * @remarks `finishedFileDetail.asset` is already updated to FILE_SAVED and ingest_key
+         * @param finishedFileDetail Finished file details from upload provider.
+         */
+        onFinished: (finishedFileDetail?: FileDetails) => {
+          onAddedUploadFinished(finishedFileDetail!.asset!);
+        },
+      },
       existingFileDetails,
     );
   };
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploadedAsset]);
+  }, [uploadedAsset, onUpload]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(
@@ -360,9 +373,7 @@ const FileUploader = forwardRef<
     const selectedFiles = event.target.files;
     if (selectedFiles !== null) {
       for (const file of selectedFiles) {
-        if (selectedFiles !== null) {
-          await uploadFile(file);
-        }
+        await uploadFile(file);
       }
     }
     event.target.value = null as unknown as string;

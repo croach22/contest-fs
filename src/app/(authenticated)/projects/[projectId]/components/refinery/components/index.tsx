@@ -79,8 +79,6 @@ export default function RefineryPage({
   }, [project.project_clips, currentTime, totalDuration]);
 
   const setProjectClips = (newClips: ProjectClip[]) => {
-    console.log("Setting project clips...", newClips);
-
     setProject({ ...project, project_clips: newClips });
     resetAutosaveTimer(newClips);
   };
@@ -94,7 +92,6 @@ export default function RefineryPage({
   }, []);
 
   const autosave = (clips: ProjectClip[]) => {
-    console.log("Autosaving project clips...", clips);
     projectsService
       .updateProject(project.id, { project_clips: clips })
       .then((updatedProject) => {

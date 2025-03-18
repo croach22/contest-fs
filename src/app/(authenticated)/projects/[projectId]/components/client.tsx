@@ -3,7 +3,7 @@ import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery/components";
 import Link from "next/link";
@@ -26,16 +26,20 @@ export default function ProjectClient({
     setVisible(false);
   }, [setVisible]);
 
-  const updateStep = async (step: "media" | "conversation" | "refinery") => {
-    const updatedProject = await projectsService.updateProject(project.id, {
-      step,
-    });
-    if (!updatedProject) {
-      setProject({ ...project, step });
-    } else {
-      setProject(updatedProject);
-    }
-  };
+  const updateStep = useCallback(
+    async (step: "media" | "conversation" | "refinery") => {
+      try {
+        const updatedProject = await projectsService.updateProject(project.id, {
+          step,
+        });
+        setProject(updatedProject || { ...project, step });
+      } catch (error) {
+        console.error("Failed to update project step:", error);
+        // Optionally add error handling UI feedback here
+      }
+    },
+    [project],
+  );
 
   return (
     <div className="bg-black h-full">

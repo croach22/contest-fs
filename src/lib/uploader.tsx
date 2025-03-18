@@ -21,6 +21,7 @@ class Uploader {
   }) => void;
   public onFinishedFn: () => void;
   public onErrorFn: (error: unknown) => void;
+  public onCancelFn: (uploadId?: string) => void;
   public uploadedSize = 0;
   public progressCache: Record<string | number, number> = {};
   private uploadId: string | null = null;
@@ -39,6 +40,7 @@ class Uploader {
     this.onProgressFn = () => {};
     this.onFinishedFn = () => {};
     this.onErrorFn = () => {};
+    this.onCancelFn = () => {};
   }
 
   async start(sub: string, organizationId: string, albumId: number) {
@@ -236,10 +238,16 @@ class Uploader {
     try {
       await cancelUpload(this.key, this.uploadId);
       console.log("Upload canceled successfully");
+      this.onCancelFn(this.uploadId);
     } catch (error) {
       console.error("Error canceling upload:", error);
       this.onErrorFn(error);
     }
+  }
+
+  onCancel(onCancelFn: (uploadId?: string) => void) {
+    this.onCancelFn = onCancelFn;
+    return this;
   }
 
   onProgress(
@@ -262,6 +270,17 @@ class Uploader {
   onFinished(callback: () => void) {
     this.onFinishedFn = callback;
     return this;
+  }
+
+  /**
+   * Access Uploads.key value.
+   * @remarks `key` values equals to asset's `ingest_key`
+   */
+  getKey(): string {
+    if (!this.key) {
+      throw Error("Key not found.");
+    }
+    return this.key;
   }
 }
 

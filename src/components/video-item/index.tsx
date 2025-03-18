@@ -296,6 +296,7 @@ const VideoItem = observer(
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">
                   <SmallLoader />
                   <span>
+                    {asset.upload_status === "FILE_SAVED" && "Preparing..."}
                     {asset.upload_status === "META_DATA_SAVED" &&
                       "Transcoding file..."}
                     {asset.upload_status === "TRANSCODINGS_SAVED" &&

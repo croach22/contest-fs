@@ -5,8 +5,8 @@ import handleProtectedApiCall from "../config/handleProtectedApiCall";
 export const getVideoDetails = async (
   videoId: number,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  successCallback: any,
-  failureCallback: () => void,
+  successCallback: (response: any) => void,
+  failureCallback: (errorMessage?: string) => void,
 ) => {
   const url = `${API_PATHS.PHOTO}/${videoId}`;
   await handleProtectedApiCall(

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Icon } from "@iconify/react";
 import { SmallSidebar } from "./small-sidebar";
-import { useEffect, useState } from "react";
+import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import foldersService from "@/services/folders.service";
 import { Album } from "@/types/album";
 import Content from "./content-dashboard";
@@ -19,7 +19,7 @@ import { useAuthContext } from "@/context/auth.context";
 
 interface ContentSelectionDialogProps {
   project: Project;
-  setProject: (project: Project) => void;
+  setProject: Dispatch<SetStateAction<Project>>;
 }
 
 export default function ContentSelectionDialog({
