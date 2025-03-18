@@ -6,13 +6,15 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import {
+  ASSET_UPLOAD_STATUS,
+  FILE_UPLOAD_STATUS,
+} from "@/interfaces/common-enums";
 import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress/fileUploadingProgress";
-import { ASSET_UPLOAD_STATUS } from "@/types/asset";
 
 export interface UploaderOnFinishArgs {
   sent?: number;

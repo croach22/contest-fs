@@ -8,7 +8,10 @@ import React, {
 } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react";
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import {
+  ASSET_UPLOAD_STATUS,
+  FILE_UPLOAD_STATUS,
+} from "@/interfaces/common-enums";
 import { useSession } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
@@ -29,7 +32,7 @@ import {
 import { FileData, FileDetails, FileDetailsParams } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from "@/lib/uploader";
-import { Asset, ASSET_UPLOAD_STATUS } from "@/types/asset";
+import { Asset } from "@/types/asset";
 import { useStore } from "@/context/StoreContext";
 import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
