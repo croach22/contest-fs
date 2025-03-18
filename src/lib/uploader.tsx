@@ -78,7 +78,6 @@ class Uploader {
       );
     } catch (error) {
       if (!this.aborted) {
-        console.error("Error initializing upload:", error);
         this.onErrorFn(error);
       }
     }
@@ -116,13 +115,11 @@ class Uploader {
         // Retry logic with exponential backoff
         if (retry <= 6) {
           const backoff = 2 ** retry * 100;
-          console.warn(`Retrying part ${part.PartNumber} in ${backoff}ms...`);
           setTimeout(() => {
             this.parts.unshift(part); // Re-add part to the queue
             this.sendNext(retry + 1);
           }, backoff);
         } else {
-          console.error(`Part ${part.PartNumber} failed after retries.`);
           this.onErrorFn(error);
         }
       });
@@ -179,7 +176,6 @@ class Uploader {
         await completeUpload(this.key, this.uploadId, this.uploadedParts);
         this.onFinishedFn();
       } catch (error) {
-        console.error("Error completing upload:", error);
         this.onErrorFn(error);
       }
     }
@@ -237,16 +233,13 @@ class Uploader {
 
     try {
       await cancelUpload(this.key, this.uploadId);
-      console.log("Upload canceled successfully");
       this._onCancel(this.uploadId);
     } catch (error) {
-      console.error("Error canceling upload:", error);
       this.onErrorFn(error);
     }
   }
 
   _onCancel(uploadId: string) {
-    console.log(`[Uploader] Upload canceled successfully id: ${uploadId}`);
     this.onCancelFn(uploadId);
   }
 
