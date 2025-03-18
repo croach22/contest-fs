@@ -1,10 +1,30 @@
 /**
- * This is the type for the progress bar component.
- * @typedef {Object} ProgressBarProps
- * @property {string} title - The STAGE of the upload process.
- * @property {string} feedback - Alert or notify user with a message.
- * @property {number} progress - The progress of the progress bar.
- * @property {string} estimatedTime - The estimated time of the progress bar.
+ * @fileOverview
+ * Progress Bar Component that provides visual feedback for media upload and indexing processes.<br><br><hr>
+ * ---
+ *
+ * ### Documentation:
+ * > [/docs/components/progress-bar-clik.md](/docs/components/progress-bar-clik.md) *
+ * ---
+ *
+ * ### Related Issues:
+ * > [CLK-508](https://clik-dev.atlassian.net/browse/CLK-508): Media Upload Experience Enhancement
+ * ---
+ *
+ * @internal
+ * - Implement two-phase progress (upload + indexing)
+ * - Implement indexing stage helper function
+ *  1. Guess estimated time indexing time for all uploaded files
+ *  2. Implement a interval like feature to provide fake partial
+ *     updates to the UI.
+ */
+
+/**
+ * @interface
+ * @property title - The STAGE of the upload process.
+ * @property feedback - Alert or notify user with a message.
+ * @property progress - The progress of the progress bar.
+ * @property estimatedTime - The estimated time of the progress bar.
  */
 export interface ProgressBarProps {
   title?: string;
