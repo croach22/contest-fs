@@ -41,10 +41,7 @@ export default function ProjectClient({
     [project],
   );
 
-  const goConversationStep = useCallback(
-    () => updateStep("conversation"),
-    [updateStep],
-  );
+  const goConversationStep = useCallback(() => updateStep("conversation"),[updateStep])
 
   return (
     <div className="bg-black h-full">
