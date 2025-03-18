@@ -81,10 +81,10 @@ export default function ProjectMediaPage({
 
   const indexingUploads = useMemo(() => {
     return folderUploads.filter(
-      (fd) =>
-        fd.status === FILE_UPLOAD_STATUS.COMPLETED &&
+      (uploadFileDetail) =>
+        uploadFileDetail.status === FILE_UPLOAD_STATUS.COMPLETED &&
         !noneIndexingStatus.includes(
-          fd.asset.upload_status as ASSET_UPLOAD_STATUS,
+          uploadFileDetail.asset.upload_status as ASSET_UPLOAD_STATUS,
         ),
     );
   }, [folderUploads]);
