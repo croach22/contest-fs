@@ -65,15 +65,6 @@ const FileUploader = forwardRef<
 >(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) => {
   const { uploads, addUpload, setUploads } = useUploadContext();
   const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
-  const [uploadState, setUploadState] = useState<{
-    asset?: Asset;
-    hasAsset: boolean;
-    status: "idle" | "uploading" | "success" | "error";
-    errorMessage?: string;
-  }>({
-    hasAsset: false,
-    status: "idle",
-  });
 
   const { session } = useSession();
   const { toast } = useToast();
@@ -305,38 +296,8 @@ const FileUploader = forwardRef<
       asset,
     };
 
-    /**
-     * Upload Context will invoke this callback after file.status=COMPLETE.
-     * The updated `uploadedAsset` trigger the effect that is responsible
-     * for calling the `onUpdated` callback.
-     * onUpdated is provided by a consumer like `ProjectMediaPage` and allow
-     * refreshing the folder/album.
-     * The refreshed album will continue with the process.
-     * @param {Asset} addedAsset The asset with `FILE_SAVED` and ingest_key.
-     */
     const onAddedUploadFinished = (addedAsset: Asset) => {
-      console.info(`[FileUploader] onAddedUploadFinished: ${addedAsset}`, {
-        addedAsset,
-        uploadState,
-      });
-
-      // uploads already updated in Upload Provider
-
-      setUploadedAsset((prev) => {
-        if (prev === null) {
-          return { ...addedAsset };
-        }
-        return prev;
-      });
-      setUploadState((prev) => {
-        return prev.status !== "success" && prev.status !== "error"
-          ? {
-              asset: addedAsset,
-              hasAsset: true,
-              status: "success",
-            }
-          : prev;
-      });
+      setUploadedAsset(() => ({ ...addedAsset }));
     };
 
     await addUpload(
@@ -348,41 +309,7 @@ const FileUploader = forwardRef<
          * @param finishedFileDetail Finished file details from upload provider.
          */
         onFinished: (finishedFileDetail?: FileDetails) => {
-          console.info(
-            `[FileUploader] fileDetail.onFinished: fileDetails.id=${finishedFileDetail?.id}`,
-            finishedFileDetail,
-          );
           onAddedUploadFinished(finishedFileDetail!.asset!);
-        },
-        onError: (error: unknown) => {
-          console.error(
-            "[FileUploader] Added Asset: Error uploading file:",
-            error,
-          );
-          setUploadState({
-            hasAsset: false,
-            status: "error",
-            errorMessage:
-              typeof error === "object" && error !== null && "message" in error
-                ? String(error.message)
-                : "Error uploading file",
-          });
-        },
-        onProgress: (
-          fileDetails?: FileDetails,
-          percentage?: number,
-          timeLeft?: number,
-        ) => {
-          setUploadState({
-            status: "uploading",
-            asset: fileDetails?.asset,
-            hasAsset: !!fileDetails?.asset,
-          });
-          console.log("[FileUploader] upload.onProgress:", {
-            fileDetails,
-            percentage,
-            timeLeft,
-          });
         },
       },
       existingFileDetails,
@@ -390,24 +317,8 @@ const FileUploader = forwardRef<
   };
 
   useEffect(() => {
-    console.info(`[FileUploader] useEffect:uploadState`, { uploadState });
-    if (uploadState.status === "success" && uploadState.hasAsset) {
-      // onUpload(uploadState.asset);
-    }
-  }, [
-    uploadState.status,
-    uploadState.hasAsset,
-    uploadState.asset,
-    uploadState,
-    onUpload,
-  ]);
-
-  useEffect(() => {
-    console.info(`[FileUploader] useEffect: uploaded asset change`, {
-      uploadedAsset,
-    });
     if (uploadedAsset) onUpload(uploadedAsset);
-  }, [uploadedAsset]);
+  }, [uploadedAsset, onUpload]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(

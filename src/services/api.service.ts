@@ -232,8 +232,6 @@ export class ApiService {
           if (line.trim() === "") continue;
 
           try {
-            console.log("SSE line:", line);
-
             const content = line.replace(/^data: /, "");
             if (content === "[DONE]") {
               onComplete();
