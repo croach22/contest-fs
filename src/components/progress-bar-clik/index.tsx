@@ -67,7 +67,7 @@ export const ProgressBarClik: React.FC<ProgressBarProps> = ({
             aria-valuenow={normalizedProgress}
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-label="Progress bar"
+            aria-label="ProgressBar"
           >
             <svg
               width={708}
