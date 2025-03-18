@@ -238,16 +238,11 @@ class Uploader {
     try {
       await cancelUpload(this.key, this.uploadId);
       console.log("Upload canceled successfully");
-      this._onCancel(this.uploadId);
+      this.onCancelFn(this.uploadId);
     } catch (error) {
       console.error("Error canceling upload:", error);
       this.onErrorFn(error);
     }
-  }
-
-  _onCancel(uploadId: string) {
-    console.log(`[Uploader] Upload canceled successfully id: ${uploadId}`);
-    this.onCancelFn(uploadId);
   }
 
   onCancel(onCancelFn: (uploadId?: string) => void) {

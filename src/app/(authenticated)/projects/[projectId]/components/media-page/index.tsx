@@ -27,11 +27,11 @@ import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
-// const ASSET_REFRESH_INTERVAL = 30_000;
 
-const noneIndexingStatus = [
-  ASSET_UPLOAD_STATUS.PENDING,
-  ASSET_UPLOAD_STATUS.COMPLETED,
+const INDEXING_STATUSES = [
+  ASSET_UPLOAD_STATUS.FILE_SAVED,
+  ASSET_UPLOAD_STATUS.META_DATA_SAVED,
+  ASSET_UPLOAD_STATUS.TRANSCODINGS_SAVED,
 ];
 
 interface ProjectMediaPageProps {
@@ -83,7 +83,7 @@ export default function ProjectMediaPage({
     return folderUploads.filter(
       (uploadFileDetail) =>
         uploadFileDetail.status === FILE_UPLOAD_STATUS.COMPLETED &&
-        !noneIndexingStatus.includes(
+        INDEXING_STATUSES.includes(
           uploadFileDetail.asset.upload_status as ASSET_UPLOAD_STATUS,
         ),
     );
@@ -269,7 +269,6 @@ export default function ProjectMediaPage({
     } else {
       folderFileSelectionState.current.selectedFileIds.push(assetId);
     }
-    console.log("Selected items:", folderFileSelectionState.current);
   }, []);
 
   const handleDeletePhoto = useCallback((photoId: number) => {
