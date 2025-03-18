@@ -86,6 +86,8 @@ const VideoItem = observer(
       const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
 
       useEffect(() => {
+        console.info(`[VideoItem] effect`);
+
         const handlePolling = () => {
           if (intervalRef.current) {
             clearInterval(intervalRef.current);

@@ -29,6 +29,11 @@ import { FileDetails } from "@/types/fileUploder";
 const ALBUM_REFRESH_INTERVAL = 30_000;
 // const ASSET_REFRESH_INTERVAL = 30_000;
 
+const noneIndexingStatus = [
+  ASSET_UPLOAD_STATUS.PENDING,
+  ASSET_UPLOAD_STATUS.COMPLETED,
+];
+
 interface ProjectMediaPageProps {
   project: Project;
   setProject: Dispatch<SetStateAction<Project>>;
@@ -55,79 +60,49 @@ export default function ProjectMediaPage({
   } = useUploadContext();
 
   const [loading, setLoading] = useState<boolean>(false);
-  // instead of refreshing the panel we execute an effect.
-  const [outdated, setOutdated] = useState<boolean>(false);
 
   const [isDragging, setIsDragging] = useState(false);
 
+  const [error, setError] = useState<string>("");
+
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const fileUploaderRef = useRef<{
-    uploadFile: (file: File) => Promise<void>;
-  } | null>(null);
-
-  const folderPhotosRef = useRef(folder?.photos);
-  const projectAssetsRef = useRef(project?.project_assets);
-
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  const albumUploads: FileDetails[] = uploads.filter(
-    (up) => up.albumDetails?.id === folder.id,
-  );
+  const albumUploads: FileDetails[] = useMemo(() => {
+    return uploads.filter((up) => up.albumDetails?.id === folder.id);
+  }, [folder.id, uploads]);
 
-  /**
-   * Contains Current Folder Active Uploads.
-   *
-   * - that are NOT HIDDEN.
-   * - belong to the folder.
-   *
-   * @remarks
-   * The UploadContext `uploads` array could have uploads from other folders.
-   */
-  const folderUploads = albumUploads.filter(
-    (upload) => !hiddenUploadIds.includes(upload.id),
-  );
+  const folderUploads = useMemo(() => {
+    return albumUploads.filter(
+      (upload) => !hiddenUploadIds.includes(upload.id),
+    );
+  }, [hiddenUploadIds, albumUploads]);
 
-  const noneIndexingStatus = [
-    ASSET_UPLOAD_STATUS.PENDING,
-    ASSET_UPLOAD_STATUS.COMPLETED,
-  ];
-  const indexingUploads = folderUploads.filter(
-    (fd) =>
-      fd.status === FILE_UPLOAD_STATUS.COMPLETED &&
-      !noneIndexingStatus.includes(
-        fd.asset.upload_status as ASSET_UPLOAD_STATUS,
-      ),
-  );
+  const indexingUploads = useMemo(() => {
+    return folderUploads.filter(
+      (fd) =>
+        fd.status === FILE_UPLOAD_STATUS.COMPLETED &&
+        !noneIndexingStatus.includes(
+          fd.asset.upload_status as ASSET_UPLOAD_STATUS,
+        ),
+    );
+  }, [folderUploads]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
-
-  /*------------------------------------------------------------------------------------------------------------------*/
 
   const refreshAlbum = useCallback(
-    async (timeout: number = 10_000) => {
-      console.info(`[ProjectMediaPage] refreshAlbum`, { timeout });
+    async (timeout: number = ALBUM_REFRESH_INTERVAL) => {
+      // keep the latest timeout definition.
 
+      if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
       if (!folder) return;
-      if (refreshTimeoutRef.current) {
-        clearTimeout(refreshTimeoutRef.current);
-      }
 
       refreshTimeoutRef.current = setTimeout(() => {
-        console.info(`[ProjectMediaPage] refreshAlbum >>> REFRESH`, {
-          timeout,
-        });
-
-        // get completed uploads and mark them as hidden
-
         foldersService
           .getFolderById(folder.id)
           .then((updatedFolder) => {
-            console.info(
-              `Folder ${folder!.id!}: Folder Update. Success`,
-              updatedFolder,
-            );
-
+            // update hiddenUploadsIds with the folder update information.
             const completedUploads = uploads.filter(
               (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
             );
@@ -137,13 +112,11 @@ export default function ProjectMediaPage({
             if (updatedFolder) setFolder(updatedFolder);
           })
           .catch((error) => {
-            console.error(`Folder ${folder!.id!}: Folder Update failed`, error);
+            console.warn(error);
+            setError(`Fail to refresh album id=${folder!.id!}: ${error}`);
           })
           .finally(() => {
-            console.info(
-              `Folder ${folder!.id!}: Folder Update.finally`,
-              uploads,
-            );
+            setLoading(false);
             if (refreshTimeoutRef.current)
               clearInterval(refreshTimeoutRef.current);
           });
@@ -154,25 +127,18 @@ export default function ProjectMediaPage({
 
   /*------------------------------------------------------------------------------------------------------------------*/
 
-  // Update refs when props change
-  useEffect(() => {
-    folderPhotosRef.current = folder?.photos;
-    projectAssetsRef.current = project?.project_assets;
-  }, [folder?.photos, project?.project_assets]);
-
   useEffect(() => {
     const localFolderUploads = uploads.filter(
       (up) => up.albumDetails?.id === folder.id,
     );
 
-    setVisible(localFolderUploads.length > 0);
+    if (!visible) {
+      setVisible(localFolderUploads.length > 0);
+    }
 
+    setLoading(false);
     if (folderUploads.length > 0) {
-      console.info(`[ProjectMedia] Refreshing`, folderUploads);
-
-      refreshAlbum(ALBUM_REFRESH_INTERVAL).finally(() =>
-        console.info(`[ProjectMedia] refreshAlbum: completed`),
-      );
+      refreshAlbum(ALBUM_REFRESH_INTERVAL);
     }
   }, [folderUploads, uploads, folder, setVisible, refreshAlbum, visible]);
 
@@ -206,10 +172,6 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  const handleNextStep = useCallback(() => {
-    nextStep?.();
-  }, [nextStep]);
-
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     setIsDragging(true);
@@ -231,29 +193,25 @@ export default function ProjectMediaPage({
     }
   }, []);
 
+  const fileUploaderRef = useRef<{
+    uploadFile: (file: File) => Promise<void>;
+  } | null>(null);
+
   // ---------------------------------------------------------------------------------------------------------------  //
 
   // this is called whenever FileUploader change it's `uploadedAsset` property.
   const handleOnFileUpload = useCallback(
     async (asset?: Asset) => {
-      if (!asset) {
-        console.warn(`[ProjectMediaPage] onUpload: ASSET UNDEFINED`);
-        return;
-      }
-
-      console.info(
-        `[Project] onUpload: called from within FileUploader with asset id=${asset!.id}`,
-      );
+      if (!asset) return;
       if (!folder) return;
-
-      if (!outdated) setOutdated(true);
-
       await refreshAlbum(ALBUM_REFRESH_INTERVAL);
-
-      if (loading) setLoading(false);
     },
-    [folder, loading, outdated, refreshAlbum],
+    [folder, refreshAlbum],
   );
+
+  const handleNextStep = useCallback(() => {
+    nextStep?.();
+  }, [nextStep]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
   /*  Video Item Grid variables and handlers -------------------------------- */
@@ -279,17 +237,17 @@ export default function ProjectMediaPage({
     [folder, setFolder],
   );
 
-  /**
-   * Asset Array for UI List.
-   */
   const sortedAssets = useMemo(() => {
     const assets = [
       ...(folder?.photos || []),
-      ...(project?.project_assets || []).map((asset) => asset.photos),
+      ...(project?.project_assets || []).map(
+        (projectAsset) => projectAsset.photos,
+      ),
       ...folderUploads.map((v) => v.asset),
     ] as Asset[];
 
-    return assets.sort((a, b) => a!.id - b!.id); // Example sorting by id
+    // Example sorting by id
+    return assets.sort((a, b) => a!.id - b!.id);
   }, [folderUploads, folder?.photos, project?.project_assets]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
@@ -348,13 +306,13 @@ export default function ProjectMediaPage({
     project?.project_assets?.length,
   ]);
 
-  const error = "";
   const feedback = "Please do not close or refresh your window";
 
   return (
     <>
       <div className="grid grid-rows-2 h-full">
         <div className="flex flex-1 flex-col md:flex-row p-4 gap-8">
+          {/* Left Card: Drag & Drop */}
           <div
             role="region"
             aria-label="File upload area"
@@ -453,7 +411,7 @@ export default function ProjectMediaPage({
               </div>
             ) : (
               <div className="flex flex-col justify-end w-full">
-                <div className="w-full"></div>
+                <div className="w-full">{loading}</div>
               </div>
             )}
           </div>

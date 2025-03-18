@@ -8,10 +8,7 @@ import React, {
 } from "react";
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react";
-import {
-  ASSET_UPLOAD_STATUS,
-  FILE_UPLOAD_STATUS,
-} from "@/interfaces/common-enums";
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useSession } from "@clerk/nextjs";
 import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
@@ -67,6 +64,7 @@ const FileUploader = forwardRef<
   FileUploaderProps
 >(({ folder, onUpload, dialogTrigger: CustomDialogTrigger }, ref) => {
   const { uploads, addUpload, setUploads } = useUploadContext();
+  const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
   const [uploadState, setUploadState] = useState<{
     asset?: Asset;
     hasAsset: boolean;
@@ -76,9 +74,6 @@ const FileUploader = forwardRef<
     hasAsset: false,
     status: "idle",
   });
-
-  // uploadedAssetList track multiple assets.
-  const [uploadedAssetList, setUploadedAssetList] = useState<Asset[]>([]);
 
   const { session } = useSession();
   const { toast } = useToast();
@@ -310,63 +305,54 @@ const FileUploader = forwardRef<
       asset,
     };
 
-    const onAddedUploadFinished = (asset: Asset) => {
-      console.info(`[FileUploader] onAddedUploadFinished: ${asset}`, {
-        asset,
+    /**
+     * Upload Context will invoke this callback after file.status=COMPLETE.
+     * The updated `uploadedAsset` trigger the effect that is responsible
+     * for calling the `onUpdated` callback.
+     * onUpdated is provided by a consumer like `ProjectMediaPage` and allow
+     * refreshing the folder/album.
+     * The refreshed album will continue with the process.
+     * @param {Asset} addedAsset The asset with `FILE_SAVED` and ingest_key.
+     */
+    const onAddedUploadFinished = (addedAsset: Asset) => {
+      console.info(`[FileUploader] onAddedUploadFinished: ${addedAsset}`, {
+        addedAsset,
         uploadState,
-        uploadedAssetList,
       });
 
-      setUploads((prev) => {
-        const list = prev.map((upload) => {
-          const item =
-            upload.id === fileDetails.id
-              ? {
-                  ...fileDetails,
-                  progress: 100,
-                  status: FILE_UPLOAD_STATUS.COMPLETED,
-                  asset: {
-                    ...asset,
-                    upload_status: ASSET_UPLOAD_STATUS.FILE_SAVED,
-                  },
-                }
-              : upload;
+      // uploads already updated in Upload Provider
 
-          return item;
-        });
-        return list;
+      setUploadedAsset((prev) => {
+        if (prev === null) {
+          return { ...addedAsset };
+        }
+        return prev;
       });
-
-      setUploadState({
-        asset,
-        hasAsset: true,
-        status: "success",
+      setUploadState((prev) => {
+        return prev.status !== "success" && prev.status !== "error"
+          ? {
+              asset: addedAsset,
+              hasAsset: true,
+              status: "success",
+            }
+          : prev;
       });
-      setUploadedAssetList((prev) => [...prev, asset]);
     };
 
     await addUpload(
       fileDetails,
       {
-        onFinished: (fileDetails?: FileDetails) => {
-          // ingest_key hack, pulling the value from the uploader.
-          try {
-            const key = fileDetails?.uploader.getKey();
-            fileDetails!.asset.ingest_key = key!;
-            fileDetails!.asset.upload_status = ASSET_UPLOAD_STATUS.FILE_SAVED;
-
-            asset.ingest_key = key!;
-            asset.upload_status = fileDetails!.asset.upload_status;
-          } catch (e) {
-            console.error(`[FileUploader] Error updating ingest_key: ${e}`);
-          }
-
+        /**
+         * Invoked by fileDetail's `Upload.onFinshined` callback at UploadProvider.
+         * @remarks `finishedFileDetail.asset` is already updated to FILE_SAVED and ingest_key
+         * @param finishedFileDetail Finished file details from upload provider.
+         */
+        onFinished: (finishedFileDetail?: FileDetails) => {
           console.info(
-            `[FileUploader] upload.onFinished: fileDetails.id=${fileDetails?.id}`,
-            fileDetails,
+            `[FileUploader] fileDetail.onFinished: fileDetails.id=${finishedFileDetail?.id}`,
+            finishedFileDetail,
           );
-
-          onAddedUploadFinished(fileDetails!.asset!);
+          onAddedUploadFinished(finishedFileDetail!.asset!);
         },
         onError: (error: unknown) => {
           console.error(
@@ -404,17 +390,24 @@ const FileUploader = forwardRef<
   };
 
   useEffect(() => {
-    console.info(`useEffect:uploadState`, { uploadState });
+    console.info(`[FileUploader] useEffect:uploadState`, { uploadState });
     if (uploadState.status === "success" && uploadState.hasAsset) {
-      onUpload(uploadState.asset);
+      // onUpload(uploadState.asset);
     }
   }, [
     uploadState.status,
     uploadState.hasAsset,
     uploadState.asset,
-    onUpload,
     uploadState,
+    onUpload,
   ]);
+
+  useEffect(() => {
+    console.info(`[FileUploader] useEffect: uploaded asset change`, {
+      uploadedAsset,
+    });
+    if (uploadedAsset) onUpload(uploadedAsset);
+  }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(

@@ -27,7 +27,6 @@ const VideoItemList: React.FC<VideoItemGridProps> = ({
   handleSelectItem,
   handleDeletePhoto,
 }) => {
-  console.info(`[ProjectMedia] VideoItemList Memo`, sortedAssets);
   return (
     <>
       {sortedAssets.map((asset, index) => {
@@ -58,8 +57,6 @@ export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
   handleSelectItem,
   handleDeletePhoto,
 }) => {
-  console.log(`[VideoItemGrid] Render: ${sortedAssets.length}`);
-
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 gap-y-5">
       <VideoItemList

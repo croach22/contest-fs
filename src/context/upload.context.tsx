@@ -158,10 +158,6 @@ export default function UploadProvider({
           total,
           sent,
         }: Partial<UploaderOnFinishArgs>) => {
-          fileDetails.status = FILE_UPLOAD_STATUS.IN_PROGRESS;
-          fileDetails.progress = percentage ?? 0;
-          fileDetails.timeLeft = timeLeft ?? 0;
-
           handleSetUploads((prevUploads: FileDetails[]) => {
             return prevUploads.map((upload: FileDetails) =>
               upload.id === fileDetails.id
@@ -181,7 +177,6 @@ export default function UploadProvider({
       );
 
       fileDetails.uploader.onError((error?: unknown) => {
-        fileDetails.status = FILE_UPLOAD_STATUS.FAILED;
         handleSetUploads((prevUploads) =>
           prevUploads.map((upload) =>
             upload.id === fileDetails.id
@@ -193,54 +188,43 @@ export default function UploadProvider({
               : upload,
           ),
         );
-
         if (onError) onError(fileDetails);
       });
 
       /* Uploader onFinished is invoked after file is uploaded to the server, before cloud and indexing */
-      const up = fileDetails.uploader.onFinished(() => {
-        console.info(
-          `[Upload Context] uploader.onFinished: uploaded file id=${fileDetails.id}]`,
-          { up },
-        );
+      fileDetails.uploader.onFinished(() => {
+        const currentFileDetail =
+          uploads.find((v) => v.id === fileDetails.id) ?? fileDetails;
+        const completedFileDetail = {
+          ...currentFileDetail,
+          status: FILE_UPLOAD_STATUS.COMPLETED,
+          progress: 100,
+          timeLeft: 0,
+          asset: {
+            ...currentFileDetail.asset,
+            upload_status: ASSET_UPLOAD_STATUS.FILE_SAVED,
+            ingest_key: fileDetails.uploader.getKey(),
+          },
+        };
 
         // up and the matching fileDetails.uploader for target id, should be the same.
         handleSetUploads((prevUploads) => {
-          return prevUploads.map((upload) =>
-            upload.id === fileDetails.id
-              ? {
-                  ...upload,
-                  progress: 100,
-                  timeLeft: 0,
-                  asset: {
-                    ...fileDetails.asset,
-                    upload_status: ASSET_UPLOAD_STATUS.FILE_SAVED,
-                    ingest_key: fileDetails.uploader.getKey(),
-                  },
-                  status: FILE_UPLOAD_STATUS.COMPLETED,
-                }
-              : upload,
+          return prevUploads.map((uploadFileDetail) =>
+            uploadFileDetail.id === fileDetails.id
+              ? completedFileDetail
+              : uploadFileDetail,
           );
         });
 
-        if (onFinished)
-          onFinished({ ...fileDetails, status: FILE_UPLOAD_STATUS.COMPLETED });
+        if (onFinished) onFinished(completedFileDetail);
       });
 
       setUploads((prevUploads) => {
-        console.info(
-          `[UploadContext] Adding Upload: fileDetail.is=${fileDetails.id}`,
-        );
         return [
           ...prevUploads.filter((file) => file.id !== existingUpload?.id),
           fileDetails,
         ];
       });
-
-      // handleSetUploads((prevUploads) => [
-      //   ...prevUploads.filter((file) => file.id !== existingUpload?.id),
-      //   fileDetails,
-      // ]);
 
       await fileDetails.uploader.start(
         user?.id ?? "",
@@ -248,7 +232,7 @@ export default function UploadProvider({
         fileDetails?.asset?.album_id,
       );
     },
-    [handleSetUploads, organizationDetails?.id, user?.id],
+    [uploads, handleSetUploads, organizationDetails?.id, user?.id],
   );
 
   // Memoize context value
