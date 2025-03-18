@@ -9,7 +9,10 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {ASSET_UPLOAD_STATUS, FILE_UPLOAD_STATUS} from "@/interfaces/common-enums";
+import {
+  ASSET_UPLOAD_STATUS,
+  FILE_UPLOAD_STATUS,
+} from "@/interfaces/common-enums";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
@@ -203,10 +206,9 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  const handleNextStep = useCallback(
-      () => { nextStep?.(); },
-      [nextStep]
-  );
+  const handleNextStep = useCallback(() => {
+    nextStep?.();
+  }, [nextStep]);
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -258,8 +260,10 @@ export default function ProjectMediaPage({
 
   const handleUpdateAsset = useCallback(
     (updatedAsset?: Asset) => {
-
-      console.info("[ProjectMedia] handleUpdateAsset: Update asset", updatedAsset);
+      console.info(
+        "[ProjectMedia] handleUpdateAsset: Update asset",
+        updatedAsset,
+      );
 
       // Implement the logic to update the asset
 
@@ -272,7 +276,7 @@ export default function ProjectMediaPage({
         photos: updatedPhotos,
       });
     },
-    [folder, setFolder]
+    [folder, setFolder],
   );
 
   /**
