@@ -218,13 +218,6 @@ export default function ProjectMediaPage({
 
   const handleUpdateAsset = useCallback(
     (updatedAsset?: Asset) => {
-      console.info(
-        "[ProjectMedia] handleUpdateAsset: Update asset",
-        updatedAsset,
-      );
-
-      // Implement the logic to update the asset
-
       if (!folder?.photos) return;
       const updatedPhotos = folder.photos.map((p) =>
         p.id === updatedAsset?.id ? updatedAsset : p,
@@ -269,12 +262,10 @@ export default function ProjectMediaPage({
     } else {
       folderFileSelectionState.current.selectedFileIds.push(assetId);
     }
-    console.log("Selected items:", folderFileSelectionState.current);
   }, []);
 
   const handleDeletePhoto = useCallback((photoId: number) => {
     console.log("[Not Implemented] Delete photo with id:", photoId);
-    // Implement the logic to delete the photo
   }, []);
 
   // ---------------------------------------------------------------------------------------------------------------  //

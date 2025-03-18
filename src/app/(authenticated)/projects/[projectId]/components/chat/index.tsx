@@ -160,7 +160,6 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           console.error("Error updating project clips");
           return;
         }
-        console.log("Project clips updated:", updatedProject);
         setProject(updatedProject);
         if (nextStep) {
           nextStep();
