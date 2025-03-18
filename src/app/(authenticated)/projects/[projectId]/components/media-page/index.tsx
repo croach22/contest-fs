@@ -203,9 +203,10 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  const handleNextStep = useCallback(() => {
-    nextStep?.();
-  }, [nextStep]);
+  const handleNextStep = useCallback(
+      () => { nextStep?.(); },
+      [nextStep]
+  );
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -257,10 +258,8 @@ export default function ProjectMediaPage({
 
   const handleUpdateAsset = useCallback(
     (updatedAsset?: Asset) => {
-      console.info(
-        "[ProjectMedia] handleUpdateAsset: Update asset",
-        updatedAsset,
-      );
+
+      console.info("[ProjectMedia] handleUpdateAsset: Update asset", updatedAsset);
 
       // Implement the logic to update the asset
 
@@ -273,7 +272,7 @@ export default function ProjectMediaPage({
         photos: updatedPhotos,
       });
     },
-    [folder, setFolder],
+    [folder, setFolder]
   );
 
   /**

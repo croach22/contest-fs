@@ -3,7 +3,7 @@ import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useEffect, useState } from "react";
+import {useCallback, useEffect, useState} from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery/components";
 import Link from "next/link";
@@ -36,6 +36,8 @@ export default function ProjectClient({
       setProject(updatedProject);
     }
   };
+
+  const goConversationStep = useCallback(() => updateStep("conversation"),[])
 
   return (
     <div className="bg-black h-full">
@@ -98,7 +100,7 @@ export default function ProjectClient({
             folder={folder}
             setProject={setProject}
             setFolder={setFolder}
-            nextStep={() => updateStep("conversation")}
+            nextStep={goConversationStep}
           />
         )}
         {project.step === "conversation" && (
