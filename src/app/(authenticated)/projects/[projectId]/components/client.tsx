@@ -41,8 +41,6 @@ export default function ProjectClient({
     [project],
   );
 
-  const goConversationStep = useCallback(() => updateStep("conversation"),[updateStep])
-
   return (
     <div className="bg-black h-full">
       <div className="flex flex-col h-full text-white overflow-auto">
@@ -104,7 +102,7 @@ export default function ProjectClient({
             folder={folder}
             setProject={setProject}
             setFolder={setFolder}
-            nextStep={goConversationStep}
+            nextStep={() => updateStep("conversation")}
           />
         )}
         {project.step === "conversation" && (
