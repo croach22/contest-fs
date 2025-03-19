@@ -19,7 +19,7 @@ import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { Project, ProjectClip } from "@/types/project";
 import projectsService from "@/services/projects.service";
-
+import { formatTimeSecond } from "@/lib/utils";
 export const MIN_ZOOM = 25;
 export const MAX_ZOOM = 400;
 export const BASE_PX_PER_SECOND = 50;
@@ -220,12 +220,6 @@ const Timeline: FC<TimelineProps> = ({
     };
   }, [timelineSelectedClipId, deleteClip]);
 
-  const formatTime = (seconds: number): string => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = Math.floor(seconds % 60);
-    return `${minutes}:${remainingSeconds.toString().padStart(2, "0")}`;
-  };
-
   return (
     <div className="h-full flex flex-col bg-black">
       {/* Toolbar */}
@@ -362,7 +356,7 @@ const Timeline: FC<TimelineProps> = ({
                         isSelected={clip.id === timelineSelectedClipId}
                         onSelect={handleClipClick}
                         onDelete={deleteClip}
-                        title={`Chapter ${index + 1} (${formatTime(relativeStartTime)}-${formatTime(relativeEndTime)})`}
+                        title={`Chapter ${index + 1} (${formatTimeSecond(relativeStartTime)}-${formatTimeSecond(relativeEndTime)})`}
                       />
                     );
                   })}

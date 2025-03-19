@@ -18,6 +18,7 @@ import projectsService from "@/services/projects.service";
 import { Album } from "@/types/album";
 import { Asset } from "@/types/asset";
 import { useAuthContext } from "@/context/auth.context";
+import EditableOutline from "./editable-outline";
 
 interface ChatPageProps {
   nextStep?: () => void;
@@ -91,15 +92,14 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     loadInitialMessages();
   }, [project.id, organizationDetails?.id]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInput(e.target.value);
+  const handleInputChange = (val: string) => {
+    setInput(val);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading || !conversation) return;
 
-    // Add user message to local state
     const userMessage: ConversationMessage = { role: "user", content: input };
     const updatedMessages = [...messages, userMessage];
     setMessages(updatedMessages);
@@ -228,30 +228,18 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
                       {message.outline && (
                         <div className="mt-4 border-t border-gray-600 pt-4">
-                          <h3 className="text-xl font-bold mb-2">
-                            {message.outline.title}
-                          </h3>
-                          <p className="text-gray-300 mb-4">
-                            {message.outline.overview}
-                          </p>
-
-                          <div className="space-y-4">
-                            {message.outline.clips?.map((clip, index) => (
-                              <div
-                                key={index}
-                                className="bg-black/30 p-4 rounded-lg"
-                              >
-                                <div className="flex items-center gap-2 text-sm text-gray-400 mb-2">
-                                  <span>File: {clip.fileId}</span>
-                                  <span>•</span>
-                                  <span>
-                                    {clip.start_time}s - {clip.end_time}s
-                                  </span>
-                                </div>
-                                <p className="text-white">{clip.overview}</p>
-                              </div>
-                            ))}
-                          </div>
+                          <EditableOutline 
+                            outline={message.outline} 
+                            onUpdate={(updatedOutline) => {
+                              setMessages(prevMessages => 
+                                prevMessages.map((msg, idx) => 
+                                  idx === index && msg.role === 'assistant' 
+                                    ? { ...msg, outline: updatedOutline } 
+                                    : msg
+                                )
+                              );
+                            }}
+                          />
                           <div className="flex gap-4 justify-center items-center my-4">
                             <Button
                               variant={"outline"}
@@ -275,7 +263,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                 </div>
               ))}
               {isLoading && (
-                <div className="flex w-full justify-start">
+                <div className="flex w-full justify-start my-2">
                   <DotLoader dotClassName="h-2 w-2" />
                 </div>
               )}
@@ -283,25 +271,27 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           )}
         </div>
 
-        {/* Input form */}
         <div className="border-t border-[#393939] p-4">
           <form
             onSubmit={handleSubmit}
-            className="flex items-center justify-between gap-2"
+            className="flex flex-col gap-2"
           >
-            <Input
+            <textarea
               value={input}
-              onChange={handleInputChange}
+              onChange={(e) => handleInputChange(e.target.value)}
               placeholder="Type your message..."
-              className="flex-1 bg-[#242424] border-[#393939] text-white placeholder:text-gray-400"
+              className="w-full bg-[#242424] border border-[#393939] text-white placeholder:text-gray-400 rounded-md p-2 resize-y min-h-[80px]"
+              rows={3}
             />
-            <Button
-              type="submit"
-              disabled={isLoading || !conversation}
-              className="bg-white text-black hover:bg-gray-200"
-            >
-              Send
-            </Button>
+            <div className="flex justify-end">
+              <Button
+                type="submit"
+                disabled={isLoading || !conversation}
+                className="bg-white text-black hover:bg-gray-200"
+              >
+                Send
+              </Button>
+            </div>
           </form>
         </div>
       </div>
@@ -311,3 +301,5 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     </div>
   );
 };
+
+
