@@ -29,20 +29,22 @@ type CreateConversation = {
   name?: string;
 };
 
+export type VideoOutlineClip = {
+  id: string;
+  fileId: number;
+  start_time: number;
+  end_time: number;
+  overview: string;
+  description: string;
+  filename: string;
+  variants: unknown;
+  fileSizeBytes: number;
+};
+
 export type VideoOutline = {
   overview: string;
   title: string;
-  clips: Array<{
-    id: string;
-    fileId: number;
-    start_time: number;
-    end_time: number;
-    overview: string;
-    description: string;
-    filename: string;
-    variants: unknown;
-    fileSizeBytes: number;
-  }>;
+  clips: Array<VideoOutlineClip>;
 };
 
 class ConversationService {
