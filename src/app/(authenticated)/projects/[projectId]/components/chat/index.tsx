@@ -2,7 +2,6 @@
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { DotLoader } from "@/components/loader/dotLoader";
 import React, { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
@@ -163,7 +162,11 @@ export const ChatPage: React.FC<ChatPageProps> = ({
       overview: clip.overview,
     }));
     projectsService
-      .updateProject(project.id, { project_clips: clips })
+      .replaceProject(project.id, {
+        ...project,
+        project_clips: clips,
+        project_assets: project.project_assets || [],
+      })
       .then((updatedProject) => {
         if (!updatedProject) {
           console.error("Error updating project clips");
@@ -228,15 +231,15 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
                       {message.outline && (
                         <div className="mt-4 border-t border-gray-600 pt-4">
-                          <EditableOutline 
-                            outline={message.outline} 
+                          <EditableOutline
+                            outline={message.outline}
                             onUpdate={(updatedOutline) => {
-                              setMessages(prevMessages => 
-                                prevMessages.map((msg, idx) => 
-                                  idx === index && msg.role === 'assistant' 
-                                    ? { ...msg, outline: updatedOutline } 
-                                    : msg
-                                )
+                              setMessages((prevMessages) =>
+                                prevMessages.map((msg, idx) =>
+                                  idx === index && msg.role === "assistant"
+                                    ? { ...msg, outline: updatedOutline }
+                                    : msg,
+                                ),
                               );
                             }}
                           />
@@ -253,7 +256,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                               className="text-white font-bold rounded-full"
                               onClick={() => handleRefinery(message.outline!)}
                             >
-                              Refine Outline
+                              Edit Timeline
                             </Button>
                           </div>
                         </div>
@@ -272,10 +275,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         </div>
 
         <div className="border-t border-[#393939] p-4">
-          <form
-            onSubmit={handleSubmit}
-            className="flex flex-col gap-2"
-          >
+          <form onSubmit={handleSubmit} className="flex flex-col gap-2">
             <textarea
               value={input}
               onChange={(e) => handleInputChange(e.target.value)}
@@ -301,5 +301,3 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     </div>
   );
 };
-
-
