@@ -309,7 +309,6 @@ const FileUploader = forwardRef<
          * @param finishedFileDetail Finished file details from upload provider.
          */
         onFinished: (finishedFileDetail?: FileDetails) => {
-          console.log("onFinished", finishedFileDetail);
           onAddedUploadFinished(finishedFileDetail!.asset!);
         },
       },
