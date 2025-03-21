@@ -160,7 +160,7 @@ export default function AlternateTakes({
           {/* Search Provider Dropdown */}
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center gap-2 px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white text-sm">
-              {searchProvider === "twelvelabs" ? "TwelveLabs" : "Mixpeek"}
+              {searchProvider === "twelvelabs" ? "Longer" : "Shorter"}
               <Icon icon="heroicons:chevron-down" className="ml-1" />
             </DropdownMenuTrigger>
             <DropdownMenuContent className="bg-neutral-800 border-neutral-700">
@@ -168,13 +168,13 @@ export default function AlternateTakes({
                 className="text-white hover:!bg-neutral-700"
                 onClick={() => setSearchProvider("twelvelabs")}
               >
-                TwelveLabs
+                Longer
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-white hover:!bg-neutral-700"
                 onClick={() => setSearchProvider("mixpeek")}
               >
-                Mixpeek
+                Shorter
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
