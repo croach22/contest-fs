@@ -8,7 +8,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Icon } from "@iconify/react";
-import { SmallSidebar } from "./small-sidebar";
 import { Dispatch, SetStateAction, useEffect, useState } from "react";
 import foldersService from "@/services/folders.service";
 import { Album } from "@/types/album";
@@ -76,20 +75,14 @@ export default function ContentSelectionDialog({
       </DialogTrigger>
       <DialogContent className="flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
         <DialogTitle hidden>Select Content</DialogTitle>
-        <SmallSidebar
-          folders={folders}
-          selectedFolder={selectedFolder}
-          setSelectedFolder={selectFolder}
-        >
-          <div className="flex flex-col h-full">
-            <Content
-              folder={selectedFolder ?? folders[0]}
-              setFolder={selectFolder}
-              selectedAssets={selectedAssets}
-              setSelectedAssets={setSelectedAssets}
-            />
-          </div>
-        </SmallSidebar>
+        <div className="flex flex-col h-full">
+          <Content
+            folder={selectedFolder ?? folders[0]}
+            setFolder={selectFolder}
+            selectedAssets={selectedAssets}
+            setSelectedAssets={setSelectedAssets}
+          />
+        </div>
         <div className="p-4 bg-neutral-900 w-full h-16 flex justify-between items-center rounded-b-md">
           <div className="text-white text-sm font-medium underline">
             {selectedAssets.length} items selected

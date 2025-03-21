@@ -28,10 +28,6 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
     headerDataStore.setAudioVisualToggle(toggleValue);
   };
 
-  const handleModelProviderChange = (provider: "twelve_labs" | "mixpeek") => {
-    headerDataStore.setModelProvider(provider);
-  };
-
   const OrganizationDetails = getLastActiveOrganizationDetails(
     session?.user.organizationMemberships || [],
     session?.lastActiveOrganizationId || "",
@@ -132,18 +128,6 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
               <TabsTrigger value="Audio">Audio</TabsTrigger>
             </TabsList>
           </Tabs>
-          <Tabs
-            defaultValue="twelve_labs"
-            className="text-white bg-[#393939] rounded-full"
-            onValueChange={(value) =>
-              handleModelProviderChange(value as "twelve_labs" | "mixpeek")
-            }
-          >
-            <TabsList>
-              <TabsTrigger value="twelve_labs">TwelveLabs</TabsTrigger>
-              <TabsTrigger value="mixpeek">Mixpeek</TabsTrigger>
-            </TabsList>
-          </Tabs>
         </div>
         <Link href="/user-profile">
           <Icon
@@ -176,18 +160,6 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
             <TabsList>
               <TabsTrigger value="Visual">Visual</TabsTrigger>
               <TabsTrigger value="Audio">Audio</TabsTrigger>
-            </TabsList>
-          </Tabs>
-          <Tabs
-            defaultValue="twelve_labs"
-            className="text-white bg-[#393939] rounded-full"
-            onValueChange={(value) =>
-              handleModelProviderChange(value as "twelve_labs" | "mixpeek")
-            }
-          >
-            <TabsList>
-              <TabsTrigger value="twelve_labs">TwelveLabs</TabsTrigger>
-              <TabsTrigger value="mixpeek">Mixpeek</TabsTrigger>
             </TabsList>
           </Tabs>
         </div>

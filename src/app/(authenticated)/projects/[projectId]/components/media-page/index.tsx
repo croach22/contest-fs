@@ -9,10 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import {
-  ASSET_UPLOAD_STATUS,
-  FILE_UPLOAD_STATUS,
-} from "@/interfaces/common-enums";
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
@@ -21,18 +18,12 @@ import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
 import { Asset } from "@/types/asset";
-import { ProgressBarClik } from "@/components/progress-bar-clik";
 import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
+import projectsService from "@/services/projects.service";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
-
-const INDEXING_STATUSES = [
-  ASSET_UPLOAD_STATUS.FILE_SAVED,
-  ASSET_UPLOAD_STATUS.META_DATA_SAVED,
-  ASSET_UPLOAD_STATUS.TRANSCODINGS_SAVED,
-];
 
 interface ProjectMediaPageProps {
   project: Project;
@@ -49,17 +40,8 @@ export default function ProjectMediaPage({
   setFolder,
   nextStep,
 }: Readonly<ProjectMediaPageProps>) {
-  const {
-    uploads,
-    visible,
-    setVisible,
-    hiddenUploadIds,
-    setHiddenUploadIds,
-    totalPercentage,
-    totalTimeLeft,
-  } = useUploadContext();
-
-  const [loading, setLoading] = useState<boolean>(false);
+  const { uploads, visible, setVisible, hiddenUploadIds, setHiddenUploadIds } =
+    useUploadContext();
 
   const [isDragging, setIsDragging] = useState(false);
 
@@ -79,16 +61,6 @@ export default function ProjectMediaPage({
     );
   }, [hiddenUploadIds, albumUploads]);
 
-  const indexingUploads = useMemo(() => {
-    return folderUploads.filter(
-      (uploadFileDetail) =>
-        uploadFileDetail.status === FILE_UPLOAD_STATUS.COMPLETED &&
-        INDEXING_STATUSES.includes(
-          uploadFileDetail.asset.upload_status as ASSET_UPLOAD_STATUS,
-        ),
-    );
-  }, [folderUploads]);
-
   // ---------------------------------------------------------------------------------------------------------------  //
 
   const refreshAlbum = useCallback(
@@ -101,7 +73,7 @@ export default function ProjectMediaPage({
       refreshTimeoutRef.current = setTimeout(() => {
         foldersService
           .getFolderById(folder.id)
-          .then((updatedFolder) => {
+          .then(async (updatedFolder) => {
             // update hiddenUploadsIds with the folder update information.
             const completedUploads = uploads.filter(
               (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
@@ -109,20 +81,58 @@ export default function ProjectMediaPage({
             const hiddenUploads = completedUploads.map((upload) => upload.id);
             setHiddenUploadIds(hiddenUploads);
 
-            if (updatedFolder) setFolder(updatedFolder);
+            if (updatedFolder) {
+              setFolder(updatedFolder);
+              const completedPhotos =
+                updatedFolder.photos?.filter(
+                  (photo) =>
+                    photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
+                ) || [];
+              const newPhotos = completedPhotos.filter(
+                (photo) =>
+                  !project.project_assets?.some(
+                    (asset) => asset.asset_id === photo.id,
+                  ),
+              );
+              if (newPhotos.length > 0) {
+                const newAssets = newPhotos.map((photo) => ({
+                  asset_id: photo.id,
+                  id: -1,
+                }));
+                projectsService
+                  .updateProject(project.id, {
+                    project_assets: newAssets,
+                  })
+                  .then((updatedProject) => {
+                    if (updatedProject) {
+                      setProject(updatedProject);
+                    }
+                  })
+                  .catch((err: Error) => {
+                    console.warn("Failed to update project with assets:", err);
+                  });
+              }
+            }
           })
           .catch((error) => {
             console.warn(error);
             setError(`Fail to refresh album id=${folder!.id!}: ${error}`);
           })
           .finally(() => {
-            setLoading(false);
             if (refreshTimeoutRef.current)
               clearInterval(refreshTimeoutRef.current);
           });
       }, timeout);
     },
-    [folder, setFolder, uploads, setHiddenUploadIds],
+    [
+      folder,
+      uploads,
+      setHiddenUploadIds,
+      setFolder,
+      project.project_assets,
+      project.id,
+      setProject,
+    ],
   );
 
   /*------------------------------------------------------------------------------------------------------------------*/
@@ -136,7 +146,6 @@ export default function ProjectMediaPage({
       setVisible(localFolderUploads.length > 0);
     }
 
-    setLoading(false);
     if (folderUploads.length > 0) {
       refreshAlbum(ALBUM_REFRESH_INTERVAL);
     }
@@ -144,11 +153,7 @@ export default function ProjectMediaPage({
 
   /*------------------------------------------------------------------------------------------------------------------*/
 
-  const transcodingAssets = useMemo(() => {
-    const folderStatuses =
-      folder.photos?.filter(
-        (photo) => photo.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
-      ).length ?? 0;
+  const numAssetsInProgress = useMemo(() => {
     const assetsStatuses =
       project.project_assets?.filter(
         (asset) =>
@@ -160,14 +165,14 @@ export default function ProjectMediaPage({
       (fid) => fid.asset.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
     );
 
-    return folderStatuses + assetsStatuses + curr.length;
-  }, [folder.photos, folderUploads, project.project_assets]);
+    return assetsStatuses + curr.length;
+  }, [folderUploads, project.project_assets]);
 
   const isUploading = folderUploads.length > 0;
 
-  const showProgressBar = useMemo(
-    () => folderUploads.length > 0 || transcodingAssets > 0,
-    [folderUploads.length, transcodingAssets],
+  const isUploadInProgress = useMemo(
+    () => numAssetsInProgress > 0,
+    [numAssetsInProgress],
   );
 
   // ---------------------------------------------------------------------------------------------------------------  //
@@ -199,8 +204,7 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  // this is called whenever FileUploader change it's `uploadedAsset` property.
-  const handleOnFileUpload = useCallback(
+  const handleOnFileUploadFinished = useCallback(
     async (asset?: Asset) => {
       if (!asset) return;
       if (!folder) return;
@@ -232,7 +236,6 @@ export default function ProjectMediaPage({
 
   const sortedAssets = useMemo(() => {
     const assets = [
-      ...(folder?.photos || []),
       ...(project?.project_assets || []).map(
         (projectAsset) => projectAsset.photos,
       ),
@@ -241,7 +244,7 @@ export default function ProjectMediaPage({
 
     // Example sorting by id
     return assets.sort((a, b) => a!.id - b!.id);
-  }, [folderUploads, folder?.photos, project?.project_assets]);
+  }, [folderUploads, project?.project_assets]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
@@ -270,46 +273,23 @@ export default function ProjectMediaPage({
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
-  const uploadStatusMessage = useMemo(() => {
-    const completed = folderUploads.filter(
-      (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-    ).length;
-    const allCompleted = completed === folderUploads.length;
-    const noTranscodingLeft = transcodingAssets === 0;
-    const someItemsPresent =
-      folder?.photos?.length || project?.project_assets?.length;
-    const isTranscoding = transcodingAssets > 0;
-    const isEmpty = !folder?.photos?.length && !project?.project_assets?.length;
-
-    if (allCompleted && noTranscodingLeft && someItemsPresent) {
-      return "Indexing assets complete!";
-    } else if (isEmpty) {
-      return "Upload your media to get started";
-    } else if (isTranscoding) {
-      return "Processing your assets";
-    } else {
-      return "Editing your project assets";
-    }
-  }, [
-    folderUploads,
-    transcodingAssets,
-    folder?.photos?.length,
-    project?.project_assets?.length,
-  ]);
-
-  const feedback = "Please do not close or refresh your window";
+  const isEmpty = useMemo(() => {
+    return (
+      project?.project_assets == null || project.project_assets.length === 0
+    );
+  }, [project?.project_assets]);
 
   return (
     <>
-      <div className="grid grid-rows-2 h-full">
-        <div className="flex flex-1 flex-col md:flex-row p-4 gap-8">
+      <div className="flex flex-col h-full">
+        <div className="flex flex-col md:flex-row p-4 gap-4 md:gap-8">
           {/* Left Card: Drag & Drop */}
           <div
             role="region"
             aria-label="File upload area"
-            className={`flex-1 flex flex-col items-center justify-center 
+            className={`w-full md:flex-1 flex flex-col items-center justify-center 
                       border-2 border-dashed ${isDragging ? "border-green-500" : "border-neutral-500"} 
-                      rounded-md p-6 transition-colors duration-300
+                      rounded-md p-4 md:p-6 transition-colors duration-300 mb-4 md:mb-0
                       ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -318,7 +298,7 @@ export default function ProjectMediaPage({
             <div className="text-2xl mb-2">
               <Icon
                 icon="bi:cloud-upload"
-                className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-16`}
+                className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-12 md:size-16`}
                 aria-hidden="true"
               />
             </div>
@@ -328,7 +308,7 @@ export default function ProjectMediaPage({
             <p className="text-base text-neutral-400 mb-4">- OR -</p>
             <FileUploader
               folder={folder}
-              onUpload={handleOnFileUpload}
+              onUpload={handleOnFileUploadFinished}
               ref={fileUploaderRef}
             />
           </div>
@@ -336,13 +316,13 @@ export default function ProjectMediaPage({
           <div
             role="region"
             aria-label="Library search area"
-            className="flex-1 flex flex-col items-center justify-center
-                        bg-neutral-800 rounded-md p-6 gap-4 border border-neutral-300"
+            className="w-full md:flex-1 flex flex-col items-center justify-center
+                        bg-neutral-800 rounded-md p-4 md:p-6 gap-4 border border-neutral-300"
           >
             <div className="text-2xl mb-2">
               <Icon
                 icon="bi:search"
-                className="text-neutral-300 size-16"
+                className="text-neutral-300 size-12 md:size-16"
                 aria-hidden="true"
               />
             </div>
@@ -351,58 +331,49 @@ export default function ProjectMediaPage({
           </div>
         </div>
 
-        {/*nu video*/}
-        <div className="flex flex-row">
-          <div className="p-8 text-white flex flex-col gap-8">
-            {error && (
-              <div
-                role="alert"
-                className="bg-red-500 text-white p-4 rounded-md"
-              >
-                {error}
-              </div>
-            )}
-            <VideoItemGrid
-              sortedAssets={sortedAssets}
-              handleUpdateAsset={handleUpdateAsset}
-              handleDeletePhoto={handleDeletePhoto}
-              folderFileSelectionState={folderFileSelectionState.current}
-              handleSelectItem={handleSelectItem}
-            />
-          </div>
+        {/* Video Grid Section */}
+        <div className="flex-1 overflow-y-auto p-4 md:p-8 text-white">
+          {error && (
+            <div
+              role="alert"
+              className="bg-red-500 text-white p-4 rounded-md mb-4"
+            >
+              {error}
+            </div>
+          )}
+          <VideoItemGrid
+            sortedAssets={sortedAssets}
+            handleUpdateAsset={handleUpdateAsset}
+            handleDeletePhoto={handleDeletePhoto}
+            folderFileSelectionState={folderFileSelectionState.current}
+            handleSelectItem={handleSelectItem}
+          />
         </div>
 
         {/* PROGRESS BAR */}
-        <div className="flex flex-col w-full">
+        <div className="p-4 mt-auto">
           <div className="w-full">
-            {showProgressBar ? (
+            {isUploadInProgress ? (
               <>
-                <ProgressBarClik
-                  {...{
-                    title:
-                      uploadStatusMessage +
-                      ` indexing:${indexingUploads.length}`,
-                    feedback: feedback,
-                    progress: showProgressBar ? totalPercentage : 100,
-                    estimatedTime: `${totalTimeLeft} remaining`,
-                  }}
-                />
+                <div className="text-center text-white text-lg text-bold">
+                  Upload in progress...
+                </div>
               </>
-            ) : !project.project_assets?.length || !folder.photos?.length ? (
-              <div className="flex flex-row justify-end place-content-end w-full">
-                <div className="flex flex-col items-center  w-1/12">
+            ) : isEmpty ? (
+              <div className="text-center">
+                Upload or select media to get started
+              </div>
+            ) : (
+              <div className="flex justify-center w-full">
+                <div className="w-full md:w-auto">
                   <Button
-                    className="border bg-[#38D535] border-none text-white font-bold"
+                    className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
                     onClick={handleNextStep}
                     type="button"
                   >
                     Continue
                   </Button>
                 </div>
-              </div>
-            ) : (
-              <div className="flex flex-col justify-end w-full">
-                <div className="w-full">{loading}</div>
               </div>
             )}
           </div>

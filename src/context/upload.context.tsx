@@ -193,6 +193,7 @@ export default function UploadProvider({
 
       /* Uploader onFinished is invoked after file is uploaded to the server, before cloud and indexing */
       fileDetails.uploader.onFinished(() => {
+        console.log("onFinished", fileDetails);
         const currentFileDetail =
           uploads.find((v) => v.id === fileDetails.id) ?? fileDetails;
         const completedFileDetail = {
