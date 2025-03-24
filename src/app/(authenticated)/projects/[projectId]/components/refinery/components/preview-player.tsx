@@ -59,6 +59,12 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   const currentClip = clips[currentIndex];
   const nextClip = clips[currentIndex + 1];
 
+  useEffect(() => {
+    if (!clips[currentIndex] && clips.length > 0) {
+      setCurrentIndex(0);
+    }
+  }, [clips, currentIndex]);
+
   // Get URLs
   const currentUrl = currentClip
     ? getAssetUrl(currentClip.asset_id, assets)
@@ -138,6 +144,12 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       }
       accumulatedTime += clipDuration;
     }
+    
+    if (accumulatedTime === totalDuration) {
+      // Playback has finished
+      onTimeUpdate(totalDuration);
+      return;
+    }
 
     // Switch clip if needed
     if (targetClip !== currentIndex) {
@@ -149,7 +161,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
         videoRef.current.currentTime = timeInClip;
       }
     }
-  }, [currentTime, clips, currentIndex, currentClip, isLoading]);
+  }, [currentTime, clips, currentIndex, currentClip, isLoading, totalDuration, onTimeUpdate]);
 
   // Handle time updates with throttling
   const handleTimeUpdate = useCallback(

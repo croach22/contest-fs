@@ -280,7 +280,6 @@ export default function ProjectMediaPage({
   }, [project?.project_assets]);
 
   return (
-    <>
       <div className="flex flex-col h-full">
         <div className="flex flex-col md:flex-row p-4 gap-4 md:gap-8">
           {/* Left Card: Drag & Drop */}
@@ -379,6 +378,5 @@ export default function ProjectMediaPage({
           </div>
         </div>
       </div>
-    </>
   );
 }
