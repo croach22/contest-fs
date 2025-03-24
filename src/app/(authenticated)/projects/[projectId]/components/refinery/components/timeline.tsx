@@ -89,8 +89,13 @@ const Timeline: FC<TimelineProps> = ({
       await projectsService.deleteProjectClips(project.id, [clipId]);
       setClips(reindexed);
       setTimelineSelectedClipId(null);
+      // if current clip is deleted, stop playing
+      if (timelineSelectedClipId === clipId) {
+        setSelectedClip(null);
+        onSeek(0);
+      }
     },
-    [project, clips, setClips],
+    [project, clips, setClips, timelineSelectedClipId, setSelectedClip, onSeek],
   );
 
   const handleClipClick = (clip: ProjectClip) => {
@@ -102,8 +107,7 @@ const Timeline: FC<TimelineProps> = ({
     if (!timelineRef.current || !containerRef.current) return;
 
     const rect = timelineRef.current.getBoundingClientRect();
-    const scrollLeft = containerRef.current.scrollLeft;
-    const clickX = e.clientX - rect.left + scrollLeft - TIMELINE_PADDING;
+    const clickX = e.clientX - rect.left - TIMELINE_PADDING;
     const time = clickX / effectivePixelsPerSecond;
     onSeek(Math.max(0, Math.min(duration, time)));
   };
@@ -256,7 +260,7 @@ const Timeline: FC<TimelineProps> = ({
       {/* Timeline container with horizontal scroll */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]"
+        className="flex-1 overflow-x-auto overflow-y-hidden max-w-full"
       >
         <div
           ref={timelineRef}
@@ -276,7 +280,10 @@ const Timeline: FC<TimelineProps> = ({
                   <div
                     key={i}
                     className="flex flex-col items-center"
-                    style={{ width: `${effectivePixelsPerSecond}px` }}
+                    style={{
+                      width: `${effectivePixelsPerSecond}px`,
+                      minWidth: `${effectivePixelsPerSecond}px`,
+                    }}
                   >
                     <div className="w-px h-3 bg-neutral-600" />
                     <div className="text-[10px] text-neutral-400 mb-1">
