@@ -108,7 +108,7 @@ const Timeline: FC<TimelineProps> = ({
 
     const rect = timelineRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left - TIMELINE_PADDING;
-    const time = clickX / (effectivePixelsPerSecond);
+    const time = clickX / effectivePixelsPerSecond;
     onSeek(Math.max(0, Math.min(duration, time)));
   };
 
@@ -280,7 +280,10 @@ const Timeline: FC<TimelineProps> = ({
                   <div
                     key={i}
                     className="flex flex-col items-center"
-                    style={{ width: `${effectivePixelsPerSecond}px`, minWidth: `${effectivePixelsPerSecond}px` }}
+                    style={{
+                      width: `${effectivePixelsPerSecond}px`,
+                      minWidth: `${effectivePixelsPerSecond}px`,
+                    }}
                   >
                     <div className="w-px h-3 bg-neutral-600" />
                     <div className="text-[10px] text-neutral-400 mb-1">

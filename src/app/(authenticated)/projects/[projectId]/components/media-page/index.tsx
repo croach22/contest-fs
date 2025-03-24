@@ -280,103 +280,103 @@ export default function ProjectMediaPage({
   }, [project?.project_assets]);
 
   return (
-      <div className="flex flex-col h-full">
-        <div className="flex flex-col md:flex-row p-4 gap-4 md:gap-8">
-          {/* Left Card: Drag & Drop */}
-          <div
-            role="region"
-            aria-label="File upload area"
-            className={`w-full md:flex-1 flex flex-col items-center justify-center 
+    <div className="flex flex-col h-full">
+      <div className="flex flex-col md:flex-row p-4 gap-4 md:gap-8">
+        {/* Left Card: Drag & Drop */}
+        <div
+          role="region"
+          aria-label="File upload area"
+          className={`w-full md:flex-1 flex flex-col items-center justify-center 
                       border-2 border-dashed ${isDragging ? "border-green-500" : "border-neutral-500"} 
                       rounded-md p-4 md:p-6 transition-colors duration-300 mb-4 md:mb-0
                       ${isUploading ? "opacity-50 cursor-not-allowed" : ""}`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-            onDrop={handleDrop}
-          >
-            <div className="text-2xl mb-2">
-              <Icon
-                icon="bi:cloud-upload"
-                className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-12 md:size-16`}
-                aria-hidden="true"
-              />
-            </div>
-            <p className="text-lg mb-4">
-              {isUploading ? "Uploading files..." : "Drag and drop files here"}
-            </p>
-            <p className="text-base text-neutral-400 mb-4">- OR -</p>
-            <FileUploader
-              folder={folder}
-              onUpload={handleOnFileUploadFinished}
-              ref={fileUploaderRef}
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+        >
+          <div className="text-2xl mb-2">
+            <Icon
+              icon="bi:cloud-upload"
+              className={`${isDragging ? "text-green-300" : "text-neutral-300"} size-12 md:size-16`}
+              aria-hidden="true"
             />
           </div>
-
-          <div
-            role="region"
-            aria-label="Library search area"
-            className="w-full md:flex-1 flex flex-col items-center justify-center
-                        bg-neutral-800 rounded-md p-4 md:p-6 gap-4 border border-neutral-300"
-          >
-            <div className="text-2xl mb-2">
-              <Icon
-                icon="bi:search"
-                className="text-neutral-300 size-12 md:size-16"
-                aria-hidden="true"
-              />
-            </div>
-            <p className="text-lg mb-4">Search from Library</p>
-            <ContentSelection project={project} setProject={setProject} />
-          </div>
-        </div>
-
-        {/* Video Grid Section */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-8 text-white">
-          {error && (
-            <div
-              role="alert"
-              className="bg-red-500 text-white p-4 rounded-md mb-4"
-            >
-              {error}
-            </div>
-          )}
-          <VideoItemGrid
-            sortedAssets={sortedAssets}
-            handleUpdateAsset={handleUpdateAsset}
-            handleDeletePhoto={handleDeletePhoto}
-            folderFileSelectionState={folderFileSelectionState.current}
-            handleSelectItem={handleSelectItem}
+          <p className="text-lg mb-4">
+            {isUploading ? "Uploading files..." : "Drag and drop files here"}
+          </p>
+          <p className="text-base text-neutral-400 mb-4">- OR -</p>
+          <FileUploader
+            folder={folder}
+            onUpload={handleOnFileUploadFinished}
+            ref={fileUploaderRef}
           />
         </div>
 
-        {/* PROGRESS BAR */}
-        <div className="p-4 mt-auto">
-          <div className="w-full">
-            {isUploadInProgress ? (
-              <>
-                <div className="text-center text-white text-lg text-bold">
-                  Upload in progress...
-                </div>
-              </>
-            ) : isEmpty ? (
-              <div className="text-center">
-                Upload or select media to get started
-              </div>
-            ) : (
-              <div className="flex justify-center w-full">
-                <div className="w-full md:w-auto">
-                  <Button
-                    className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
-                    onClick={handleNextStep}
-                    type="button"
-                  >
-                    Continue
-                  </Button>
-                </div>
-              </div>
-            )}
+        <div
+          role="region"
+          aria-label="Library search area"
+          className="w-full md:flex-1 flex flex-col items-center justify-center
+                        bg-neutral-800 rounded-md p-4 md:p-6 gap-4 border border-neutral-300"
+        >
+          <div className="text-2xl mb-2">
+            <Icon
+              icon="bi:search"
+              className="text-neutral-300 size-12 md:size-16"
+              aria-hidden="true"
+            />
           </div>
+          <p className="text-lg mb-4">Search from Library</p>
+          <ContentSelection project={project} setProject={setProject} />
         </div>
       </div>
+
+      {/* Video Grid Section */}
+      <div className="flex-1 overflow-y-auto p-4 md:p-8 text-white">
+        {error && (
+          <div
+            role="alert"
+            className="bg-red-500 text-white p-4 rounded-md mb-4"
+          >
+            {error}
+          </div>
+        )}
+        <VideoItemGrid
+          sortedAssets={sortedAssets}
+          handleUpdateAsset={handleUpdateAsset}
+          handleDeletePhoto={handleDeletePhoto}
+          folderFileSelectionState={folderFileSelectionState.current}
+          handleSelectItem={handleSelectItem}
+        />
+      </div>
+
+      {/* PROGRESS BAR */}
+      <div className="p-4 mt-auto">
+        <div className="w-full">
+          {isUploadInProgress ? (
+            <>
+              <div className="text-center text-white text-lg text-bold">
+                Upload in progress...
+              </div>
+            </>
+          ) : isEmpty ? (
+            <div className="text-center">
+              Upload or select media to get started
+            </div>
+          ) : (
+            <div className="flex justify-center w-full">
+              <div className="w-full md:w-auto">
+                <Button
+                  className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
+                  onClick={handleNextStep}
+                  type="button"
+                >
+                  Continue
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
