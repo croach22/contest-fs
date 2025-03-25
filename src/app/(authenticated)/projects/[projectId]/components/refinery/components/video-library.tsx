@@ -2,18 +2,23 @@ import React, { FC, useMemo, useState } from "react";
 import { useDrag } from "react-dnd";
 import { Asset } from "@/types/asset";
 import { DRAG_TYPE_LIBRARY_ITEM } from "../types/dnd-types";
-import { Project } from "@/types/project";
+import { Project, ProjectClip } from "@/types/project";
 import NewVideoItem from "@/components/video-item/video-item";
 import FileUploader from "@/components/file-uploader/fileUploader";
+import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
+import { cn } from "./utility";
 
 interface VideoLibraryProps {
   project: Project;
   setProject: (project: Project) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
+  selectedClip: ProjectClip | null;
+  onClipSelection: (clip: ProjectClip | null) => void;
+  setPlaybackState: (state: PlaybackState) => void;
 }
 
 const VideoLibrary: FC<VideoLibraryProps> = ({
@@ -21,6 +26,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   setProject,
   folder,
   setFolder,
+  selectedClip,
+  onClipSelection,
+  setPlaybackState,
 }) => {
   const [searchTerm, setSearchTerm] = useState("");
 
@@ -53,7 +61,16 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     return (
       <div className="flex gap-4 flex-wrap">
         {filteredVideos.map(
-          (video, index) => video && <LibraryItem key={index} video={video} />,
+          (video, index) =>
+            video && (
+              <LibraryItem
+                key={index}
+                video={video}
+                selectedClip={selectedClip}
+                onClipSelection={onClipSelection}
+                setPlaybackState={setPlaybackState}
+              />
+            ),
         )}
         <FileUploader
           folder={folder}
@@ -98,7 +115,10 @@ export default VideoLibrary;
  */
 const LibraryItem: FC<{
   video: Asset;
-}> = ({ video }) => {
+  selectedClip: ProjectClip | null;
+  onClipSelection: (clip: ProjectClip | null) => void;
+  setPlaybackState: (playing: PlaybackState) => void;
+}> = ({ video, selectedClip, onClipSelection, setPlaybackState }) => {
   const durationMs = video?.variants?.p1080?.duration_in_ms ?? 0;
   const durationSec = durationMs / 1000;
 
@@ -119,11 +139,32 @@ const LibraryItem: FC<{
 
   const opacity = isDragging ? 0.5 : 1;
 
+  const handleClick = () => {
+    const selectedClip: ProjectClip = {
+      id: video.id,
+      asset_id: video.id,
+      start_time: 0,
+      end_time: durationSec,
+      position: 0,
+    };
+    setPlaybackState({
+      source: PlaybackSource.PREVIEW,
+      isPlaying: true,
+    });
+    onClipSelection(selectedClip);
+  };
+
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className="cursor-pointer"
+      className={cn(
+        "cursor-pointer",
+        selectedClip && selectedClip.asset_id === video.id
+          ? "outline outline-4 outline-yellow-500 rounded-lg m-1"
+          : "",
+      )}
       style={{ opacity }}
+      onClick={handleClick}
     >
       <NewVideoItem asset={video} size="small" />
     </div>

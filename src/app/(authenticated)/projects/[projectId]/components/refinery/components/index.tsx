@@ -4,6 +4,7 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import Timeline from "./timeline";
 import PreviewPlayer from "./preview-player";
 import ActionPanel from "./action-panel";
+import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
@@ -24,8 +25,13 @@ export default function RefineryPage({
   setFolder,
 }: Readonly<RefineryProps>) {
   const autosaveTimeout = useRef<NodeJS.Timeout | null>(null);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0);
+  const [currentTimelineTime, setCurrentTimelineTime] = useState(0);
+  const [playbackState, setPlaybackState] = useState<PlaybackState>({
+    source: PlaybackSource.TIMELINE,
+    isPlaying: false,
+  });
+
   const [selectedClip, setSelectedClip] = useState<ProjectClip | null>(null);
   const { setVisible } = useUploadContext();
 
@@ -50,33 +56,61 @@ export default function RefineryPage({
     );
   }, [project.project_clips]);
 
+  const handleClipSelection = useCallback(
+    (clip: ProjectClip | null) => {
+      setSelectedClip(clip);
+      if (playbackState.source === PlaybackSource.PREVIEW) {
+        setCurrentPlaybackTime(0);
+      } else {
+        setCurrentPlaybackTime(currentTimelineTime);
+      }
+    },
+    [currentTimelineTime, playbackState.source],
+  );
+
   // Playback controls
   const handlePlayPause = useCallback(() => {
-    setPlaying((prev) => !prev);
+    setPlaybackState((prevState) => ({
+      source: prevState.source,
+      isPlaying: !prevState.isPlaying,
+    }));
   }, []);
 
-  const handleTimeUpdate = useCallback((time: number) => {
-    setCurrentTime(time);
-  }, []);
+  const handleTimeUpdate = useCallback(
+    (time: number) => {
+      setCurrentPlaybackTime(time);
+      if (playbackState.source === PlaybackSource.TIMELINE) {
+        setCurrentTimelineTime(time);
+      }
+    },
+    [playbackState.source],
+  );
 
-  const handleSeek = useCallback((time: number) => {
-    setCurrentTime(time);
-  }, []);
+  const handleSeek = useCallback(
+    (time: number) => {
+      setCurrentPlaybackTime(time);
+      if (playbackState.source === PlaybackSource.TIMELINE) {
+        setCurrentTimelineTime(time);
+      }
+    },
+    [playbackState],
+  );
 
   const handleNextClip = useCallback(() => {
     let accumulatedTime = 0;
     for (const element of project.project_clips) {
       const clipDuration = element.end_time - element.start_time;
-      if (accumulatedTime + clipDuration > currentTime) {
+      if (accumulatedTime + clipDuration > currentTimelineTime) {
         const nextClipStart = accumulatedTime + clipDuration;
         if (nextClipStart < totalDuration) {
-          setCurrentTime(nextClipStart);
+          setCurrentPlaybackTime(nextClipStart);
+          setCurrentTimelineTime(nextClipStart);
         }
         break;
       }
       accumulatedTime += clipDuration;
     }
-  }, [project.project_clips, currentTime, totalDuration]);
+  }, [project.project_clips, currentTimelineTime, totalDuration]);
 
   const setProjectClips = (newClips: ProjectClip[]) => {
     setProject({ ...project, project_clips: newClips });
@@ -114,21 +148,23 @@ export default function RefineryPage({
     for (let i = 0; i < project.project_clips.length; i++) {
       const clipDuration =
         project.project_clips[i].end_time - project.project_clips[i].start_time;
-      if (accumulatedTime + clipDuration > currentTime) {
+      if (accumulatedTime + clipDuration > currentTimelineTime) {
         if (i > 0) {
-          setCurrentTime(
+          const updatedTime =
             accumulatedTime -
-              (project.project_clips[i - 1].end_time -
-                project.project_clips[i - 1].start_time),
-          );
+            (project.project_clips[i - 1].end_time -
+              project.project_clips[i - 1].start_time);
+          setCurrentPlaybackTime(updatedTime);
+          setCurrentTimelineTime(updatedTime);
         } else {
-          setCurrentTime(0);
+          setCurrentPlaybackTime(0);
+          setCurrentTimelineTime(0);
         }
         break;
       }
       accumulatedTime += clipDuration;
     }
-  }, [project.project_clips, currentTime]);
+  }, [project.project_clips, currentTimelineTime]);
 
   return (
     <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-black overflow-hidden">
@@ -140,18 +176,21 @@ export default function RefineryPage({
             folder={folder}
             setFolder={setFolder}
             selectedClip={selectedClip}
+            onClipSelection={handleClipSelection}
+            setPlaybackState={setPlaybackState}
           />
         </div>
         <div className="w-1/3 overflow-hidden">
           <PreviewPlayer
             clips={project.project_clips}
             assets={projectAssets}
-            currentTime={currentTime}
+            currentTime={currentPlaybackTime}
             onTimeUpdate={handleTimeUpdate}
-            playing={playing}
+            playbackState={playbackState}
             onPlayPause={handlePlayPause}
             onNextClip={handleNextClip}
             onPreviousClip={handlePreviousClip}
+            selectedClip={selectedClip}
           />
         </div>
       </div>
@@ -161,11 +200,12 @@ export default function RefineryPage({
           clips={project.project_clips.sort((a, b) => a.position - b.position)}
           setClips={setProjectClips}
           assets={projectAssets}
-          currentTime={currentTime}
+          currentTime={currentTimelineTime}
           duration={totalDuration}
           onSeek={handleSeek}
-          playing={playing}
-          setSelectedClip={setSelectedClip}
+          playbackState={playbackState}
+          onClipSelection={handleClipSelection}
+          setPlaybackState={setPlaybackState}
         />
       </div>
     </div>
