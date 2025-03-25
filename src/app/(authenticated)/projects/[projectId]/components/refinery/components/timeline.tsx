@@ -17,6 +17,7 @@ import TimelineClip from "./timeline-clip";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
+import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Project, ProjectClip } from "@/types/project";
 import projectsService from "@/services/projects.service";
 import { formatTimeSecond } from "@/lib/utils";
@@ -33,8 +34,9 @@ interface TimelineProps {
   currentTime: number;
   duration: number;
   onSeek: (time: number) => void;
-  playing: boolean;
-  setSelectedClip: (clip: ProjectClip | null) => void;
+  playbackState: PlaybackState;
+  onClipSelection: (clip: ProjectClip | null) => void;
+  setPlaybackState: (playbackState: PlaybackState) => void;
 }
 
 const Timeline: FC<TimelineProps> = ({
@@ -45,8 +47,9 @@ const Timeline: FC<TimelineProps> = ({
   currentTime,
   duration,
   onSeek,
-  playing,
-  setSelectedClip,
+  playbackState,
+  onClipSelection,
+  setPlaybackState,
 }) => {
   const [zoom, setZoom] = useState(100);
   const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
@@ -91,16 +94,17 @@ const Timeline: FC<TimelineProps> = ({
       setTimelineSelectedClipId(null);
       // if current clip is deleted, stop playing
       if (timelineSelectedClipId === clipId) {
-        setSelectedClip(null);
+        onClipSelection(null);
         onSeek(0);
       }
     },
-    [project, clips, setClips, timelineSelectedClipId, setSelectedClip, onSeek],
+    [project, clips, setClips, timelineSelectedClipId, onClipSelection, onSeek],
   );
 
   const handleClipClick = (clip: ProjectClip) => {
-    setSelectedClip(clip);
     setTimelineSelectedClipId(clip.id);
+    setPlaybackState({ source: PlaybackSource.TIMELINE, isPlaying: true });
+    onClipSelection(clip);
   };
 
   const handleTimelineClick = (e: React.MouseEvent) => {
@@ -182,7 +186,13 @@ const Timeline: FC<TimelineProps> = ({
 
   // Auto-scroll to keep playhead visible
   useEffect(() => {
-    if (!containerRef.current || !timelineRef.current || !playing) return;
+    if (
+      !containerRef.current ||
+      !timelineRef.current ||
+      playbackState.source === PlaybackSource.PREVIEW ||
+      !playbackState.isPlaying
+    )
+      return;
 
     const container = containerRef.current;
 
@@ -197,7 +207,7 @@ const Timeline: FC<TimelineProps> = ({
     ) {
       container.scrollLeft = Math.max(0, scrollPosition);
     }
-  }, [currentTime, effectivePixelsPerSecond, playing]);
+  }, [currentTime, effectivePixelsPerSecond, playbackState]);
 
   // Handle keyboard events for deletion
   useEffect(() => {

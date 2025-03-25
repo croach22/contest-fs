@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import VideoLibrary from "./video-library";
+import { PlaybackState } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import AlternateTakes from "./alternate-takes";
@@ -13,6 +14,8 @@ interface ActionPanelProps {
   folder: Album;
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
+  onClipSelection: (clip: ProjectClip | null) => void;
+  setPlaybackState: (playbackState: PlaybackState) => void;
 }
 
 export default function ActionPanel({
@@ -21,6 +24,8 @@ export default function ActionPanel({
   folder,
   setFolder,
   selectedClip,
+  onClipSelection,
+  setPlaybackState,
 }: Readonly<ActionPanelProps>) {
   const [activeTab, setActiveTab] = useState<Tab>("project-media");
 
@@ -70,6 +75,9 @@ export default function ActionPanel({
             setProject={setProject}
             folder={folder}
             setFolder={setFolder}
+            selectedClip={selectedClip}
+            onClipSelection={onClipSelection}
+            setPlaybackState={setPlaybackState}
           />
         )}
         {activeTab === "alternate-takes" && (

@@ -3,6 +3,7 @@
 import type React from "react";
 
 import { type FC, useRef, useEffect, useState, useCallback } from "react";
+import { PlaybackSource, PlaybackState } from "@/enums/playback";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,10 +28,11 @@ interface PreviewPlayerProps {
   assets: Asset[];
   currentTime: number;
   onTimeUpdate: (time: number) => void;
-  playing: boolean;
+  playbackState: PlaybackState;
   onPlayPause: () => void;
   onNextClip: () => void;
   onPreviousClip: () => void;
+  selectedClip: ProjectClip | null;
 }
 
 const PreviewPlayer: FC<PreviewPlayerProps> = ({
@@ -38,10 +40,11 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   assets,
   currentTime,
   onTimeUpdate,
-  playing,
+  playbackState,
   onPlayPause,
   onNextClip,
   onPreviousClip,
+  selectedClip,
 }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const nextVideoRef = useRef<HTMLVideoElement>(null);
@@ -50,13 +53,17 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const lastTimeUpdateRef = useRef(0);
 
-  const totalDuration = clips.reduce(
-    (acc, clip) => acc + (clip.end_time - clip.start_time),
-    0,
-  );
+  const totalDuration =
+    playbackState.source === PlaybackSource.PREVIEW && selectedClip
+      ? selectedClip.end_time
+      : clips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0);
 
   // Get current and next clips
-  const currentClip = clips[currentIndex];
+  const currentClip =
+    selectedClip && playbackState.source === PlaybackSource.PREVIEW
+      ? selectedClip
+      : clips[currentIndex];
+
   const nextClip = clips[currentIndex + 1];
 
   useEffect(() => {
@@ -88,7 +95,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
     const handleCanPlay = () => {
       setIsLoading(false);
-      if (playing) {
+      if (playbackState.isPlaying) {
         video.play().catch(console.warn);
       }
     };
@@ -113,18 +120,18 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     return () => {
       video.removeEventListener("canplay", handleCanPlay);
     };
-  }, [currentClip, currentUrl, nextUrl, volume, playing]);
+  }, [currentClip, currentUrl, nextUrl, volume, playbackState]);
 
   // Handle play/pause
   useEffect(() => {
     if (!videoRef.current || isLoading) return;
 
-    if (playing) {
+    if (playbackState.isPlaying) {
       videoRef.current.play().catch(console.warn);
     } else {
       videoRef.current.pause();
     }
-  }, [playing, isLoading]);
+  }, [playbackState, isLoading]);
 
   // Update video time when currentTime prop changes
   useEffect(() => {
@@ -191,7 +198,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     [clips, currentIndex, currentClip, isLoading, onTimeUpdate],
   );
 
-  if (!currentUrl || currentIndex >= clips.length) {
+  if (!currentUrl) {
     return (
       <div className="flex items-center justify-center h-full w-full bg-neutral-900 text-neutral-400">
         No timeline or finished playback.
@@ -245,7 +252,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               variant="ghost"
               size="icon"
               onClick={onPreviousClip}
-              disabled={currentIndex === 0}
+              disabled={
+                currentIndex === 0 ||
+                playbackState.source === PlaybackSource.PREVIEW
+              }
             >
               <SkipBack className="h-4 w-4" />
             </Button>
@@ -256,7 +266,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               onClick={onPlayPause}
               disabled={isLoading}
             >
-              {playing ? (
+              {playbackState.isPlaying ? (
                 <Pause className="h-4 w-4" />
               ) : (
                 <Play className="h-4 w-4" />
@@ -267,7 +277,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               variant="ghost"
               size="icon"
               onClick={onNextClip}
-              disabled={currentIndex === clips.length - 1}
+              disabled={
+                currentIndex === clips.length - 1 ||
+                playbackState.source === PlaybackSource.PREVIEW
+              }
             >
               <SkipForward className="h-4 w-4" />
             </Button>
