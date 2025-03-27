@@ -1,29 +1,121 @@
 import apiService from "./api.service";
 
-interface ExportParams {
+export interface ExportParams {
   projectId: number;
-  projectName: string;
-  clips: ProjectClip[];
   format: string;
   quality: string;
+  projectName?: string;
+  hash?: string;
+  clips?: ProjectClip[];
 }
 
-interface ExportStatus {
+export interface ProjectClip {
+  id: number;
+  asset_id: number;
+  url: string;
+  position: number;
+  start_time: number;
+  end_time: number;
+  overview?: string;
+}
+
+interface StartExportResponse {
+  message: string;
+  exportId: string;
+  status: 'queued' | 'processing' | 'completed' | 'failed' | 'not_found';
+  estimatedTime: string;
+  project?: {
+    id: number;
+    name: string;
+    clips: ProjectClip[];
+  };
+}
+
+export interface ExportStatus {
+  exportId: string;
   status: 'queued' | 'processing' | 'completed' | 'failed' | 'not_found';
   progress: number;
-  url?: string;
+  downloadUrl?: string;
   error?: string;
 }
 
+type ApiError = {
+  response?: {
+    status: number;
+  };
+};
+
 class ExportService {
+  /**
+   * Starts a project video export process
+   */
   async startExport(params: ExportParams): Promise<string> {
-    const res = await apiService.post<{ exportId: string }>('exports', params);
-    return res.data?.exportId || '';
+    try {
+      const res = await apiService.get<StartExportResponse>(
+        `projects/${params.projectId}/export?format=${params.format}&quality=${params.quality}`
+      );
+      
+      if (!res.data?.exportId) {
+        throw new Error('No export ID returned from server');
+      }
+      
+      return res.data.exportId;
+    } catch (error) {
+      console.error('Error starting export:', error);
+      throw error;
+    }
   }
 
+  /**
+   * Gets the current status of an export job
+   */
   async getExportStatus(exportId: string): Promise<ExportStatus> {
-    const res = await apiService.get<ExportStatus>(`exports/${exportId}`);
-    return res.data || { status: 'not_found', progress: 0 };
+    try {
+      const res = await apiService.get<ExportStatus>(`projects/exports/${exportId}`);
+      
+      return {
+        exportId: res.data.exportId,
+        status: res.data.status,
+        progress: res.data.progress,
+        downloadUrl: res.data.downloadUrl || res.data.url,
+        error: res.data.error
+      };
+    } catch (error) {
+      console.error('Error getting export status:', error);
+      
+      if ((error as ApiError)?.response?.status === 404) {
+        return {
+          exportId,
+          status: 'not_found',
+          progress: 0
+        };
+      }
+      
+      throw error;
+    }
+  }
+  
+  /**
+   * Waits for export completion, checking at regular intervals
+   */
+  async waitForExportCompletion(
+    exportId: string, 
+    interval: number = 3000, 
+    timeout: number = 30 * 60 * 1000
+  ): Promise<ExportStatus> {
+    const startTime = Date.now();
+    
+    while (Date.now() - startTime < timeout) {
+      const status = await this.getExportStatus(exportId);
+      
+      if (status.status === 'completed' || status.status === 'failed') {
+        return status;
+      }
+      
+      await new Promise(resolve => setTimeout(resolve, interval));
+    }
+    
+    throw new Error('Export timed out');
   }
 }
 

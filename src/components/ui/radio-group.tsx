@@ -1,28 +1,54 @@
-"use client";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import exportService from "@/services/export.service";
 
-import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
+export function ExportOptions({ projectId }: { projectId: number }) {
+  const [quality, setQuality] = useState("high");
+  const [isExporting, setIsExporting] = useState(false);
 
-import React from "react";
+  const handleExport = async () => {
+    try {
+      setIsExporting(true);
+      await exportService.startExport({
+        projectId,
+        format: "mp4",
+        quality
+      });
+    } catch (error) {
+      console.error("Error starting export:", error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
 
-const RadioGroup = RadioGroupPrimitive.Root;
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <Label>Video Quality</Label>
+        <RadioGroup 
+          value={quality} 
+          onValueChange={setQuality}
+          className="flex flex-col space-y-1"
+        >
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="high" id="high" />
+            <Label htmlFor="high">High Quality</Label>
+          </div>
+          <div className="flex items-center space-x-2">
+            <RadioGroupItem value="medium" id="medium" />
+            <Label htmlFor="medium">Medium Quality</Label>
+          </div>
+        </RadioGroup>
+      </div>
 
-const RadioGroupItem = React.forwardRef<
-  React.ElementRef<typeof RadioGroupPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
->(({ className, ...props }, ref) => (
-  <RadioGroupPrimitive.Item
-    ref={ref}
-    className={cn(
-      "aspect-square h-4 w-4 rounded-full border border-neutral-300 bg-white text-black focus:outline-none",
-      className
-    )}
-    {...props}
-  >
-    <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-      <div className="h-2 w-2 rounded-full bg-black" />
-    </RadioGroupPrimitive.Indicator>
-  </RadioGroupPrimitive.Item>
-));
-RadioGroupItem.displayName = "RadioGroupItem";
-
-export { RadioGroup, RadioGroupItem };
+      <Button 
+        onClick={handleExport}
+        disabled={isExporting}
+      >
+        {isExporting ? "Exporting..." : "Export as MP4"}
+      </Button>
+    </div>
+  );
+}
