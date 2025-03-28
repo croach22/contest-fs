@@ -12,7 +12,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressProps>(
         ref={ref}
         className={cn(
           "h-2 w-full bg-neutral-800 rounded-full overflow-hidden",
-          className
+          className,
         )}
         {...props}
       >
@@ -22,7 +22,7 @@ export const ProgressBar = React.forwardRef<HTMLDivElement, ProgressProps>(
         />
       </div>
     );
-  }
+  },
 );
 
 ProgressBar.displayName = "ProgressBar";

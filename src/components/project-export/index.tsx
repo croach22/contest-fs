@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Icon } from "@iconify/react";
@@ -17,7 +23,13 @@ interface ProjectExportProps {
   clips: ProjectClip[];
 }
 
-export function ProjectExport({ isOpen, onClose, projectId, projectName, clips }: ProjectExportProps) {
+export function ProjectExport({
+  isOpen,
+  onClose,
+  projectId,
+  projectName,
+  clips,
+}: ProjectExportProps) {
   const [format, setFormat] = useState<string>("mp4");
   const [quality, setQuality] = useState<string>("standard");
   const [exporting, setExporting] = useState<boolean>(false);
@@ -36,7 +48,7 @@ export function ProjectExport({ isOpen, onClose, projectId, projectName, clips }
         setProgress(exportStatus.progress);
         setStatus(exportStatus.status);
 
-        if (exportStatus.status === 'completed') {
+        if (exportStatus.status === "completed") {
           setDownloadUrl(exportStatus.url || null);
           setExporting(false);
           toast({
@@ -44,12 +56,13 @@ export function ProjectExport({ isOpen, onClose, projectId, projectName, clips }
             description: "Your project has been exported successfully",
           });
           clearInterval(intervalId);
-        } else if (exportStatus.status === 'failed') {
+        } else if (exportStatus.status === "failed") {
           setExporting(false);
           toast({
             variant: "destructive",
             title: "Export failed",
-            description: exportStatus.error || "An error occurred during export",
+            description:
+              exportStatus.error || "An error occurred during export",
           });
           clearInterval(intervalId);
         }
@@ -113,28 +126,48 @@ export function ProjectExport({ isOpen, onClose, projectId, projectName, clips }
         <div className="space-y-6">
           <div>
             <h3 className="text-sm font-medium mb-2">Format</h3>
-            <RadioGroup value={format} onValueChange={setFormat} className="space-y-2">
+            <RadioGroup
+              value={format}
+              onValueChange={setFormat}
+              className="space-y-2"
+            >
               <div className="flex items-center">
                 <RadioGroupItem value="mp4" id="mp4" disabled={exporting} />
-                <Label htmlFor="mp4" className="ml-2">MP4</Label>
+                <Label htmlFor="mp4" className="ml-2">
+                  MP4
+                </Label>
               </div>
               <div className="flex items-center">
                 <RadioGroupItem value="mov" id="mov" disabled={exporting} />
-                <Label htmlFor="mov" className="ml-2">MOV</Label>
+                <Label htmlFor="mov" className="ml-2">
+                  MOV
+                </Label>
               </div>
             </RadioGroup>
           </div>
 
           <div>
             <h3 className="text-sm font-medium mb-2">Quality</h3>
-            <RadioGroup value={quality} onValueChange={setQuality} className="space-y-2">
+            <RadioGroup
+              value={quality}
+              onValueChange={setQuality}
+              className="space-y-2"
+            >
               <div className="flex items-center">
-                <RadioGroupItem value="standard" id="standard" disabled={exporting} />
-                <Label htmlFor="standard" className="ml-2">Standard (faster)</Label>
+                <RadioGroupItem
+                  value="standard"
+                  id="standard"
+                  disabled={exporting}
+                />
+                <Label htmlFor="standard" className="ml-2">
+                  Standard (faster)
+                </Label>
               </div>
               <div className="flex items-center">
                 <RadioGroupItem value="high" id="high" disabled={exporting} />
-                <Label htmlFor="high" className="ml-2">High quality (slower)</Label>
+                <Label htmlFor="high" className="ml-2">
+                  High quality (slower)
+                </Label>
               </div>
             </RadioGroup>
           </div>
@@ -143,8 +176,11 @@ export function ProjectExport({ isOpen, onClose, projectId, projectName, clips }
             <div className="space-y-2">
               <div className="flex justify-between">
                 <span className="text-sm">
-                  {status === 'queued' ? 'In queue...' : 
-                   status === 'processing' ? 'Processing...' : 'Completing...'}
+                  {status === "queued"
+                    ? "In queue..."
+                    : status === "processing"
+                      ? "Processing..."
+                      : "Completing..."}
                 </span>
                 <span className="text-sm">{progress}%</span>
               </div>
@@ -154,28 +190,34 @@ export function ProjectExport({ isOpen, onClose, projectId, projectName, clips }
         </div>
 
         <DialogFooter className="flex gap-2">
-          <Button 
-            variant="outline" 
+          <Button
+            variant="outline"
             onClick={onClose}
-            disabled={exporting && status !== 'completed'}
+            disabled={exporting && status !== "completed"}
           >
             Cancel
           </Button>
-          
+
           {downloadUrl ? (
-            <Button onClick={handleDownload} className="bg-green-500 hover:bg-green-600">
+            <Button
+              onClick={handleDownload}
+              className="bg-green-500 hover:bg-green-600"
+            >
               <Icon icon="bi:download" className="mr-2" />
               Download
             </Button>
           ) : (
-            <Button 
-              onClick={handleExport} 
+            <Button
+              onClick={handleExport}
               disabled={exporting}
               className="bg-white text-black hover:bg-gray-200"
             >
               {exporting ? (
                 <>
-                  <Icon icon="eos-icons:loading" className="mr-2 animate-spin" />
+                  <Icon
+                    icon="eos-icons:loading"
+                    className="mr-2 animate-spin"
+                  />
                   Exporting...
                 </>
               ) : (
