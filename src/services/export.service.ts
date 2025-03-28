@@ -74,11 +74,11 @@ class ExportService {
       const res = await apiService.get<ExportStatus>(`projects/exports/${exportId}`);
       
       return {
-        exportId: res.data.exportId,
-        status: res.data.status,
-        progress: res.data.progress,
-        downloadUrl: res.data.downloadUrl || res.data.url,
-        error: res.data.error
+        exportId: res.data?.exportId || '',
+        status: res.data?.status ?? 'not_found',
+        progress: res.data?.progress ?? 0,
+        downloadUrl: res.data?.downloadUrl || '',
+        error: res.data?.error ?? ''
       };
     } catch (error) {
       console.error('Error getting export status:', error);
