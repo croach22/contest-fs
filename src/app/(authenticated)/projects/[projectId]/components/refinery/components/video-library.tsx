@@ -10,6 +10,12 @@ import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
 import { cn } from "./utility";
+import SearchProviderDropdown, { SearchProvider } from "./search-provider-dropdown";
+import searchService, { ClipResult, ClipSearchResponse, MixpeekClipSearchResponse } from "@/services/search.service";
+import { useAuthContext } from "@/context/auth.context";
+import ClipSearchCard from "./clip-search-card";
+
+const PAGE_SIZE = 25
 
 interface VideoLibraryProps {
   project: Project;
@@ -30,21 +36,19 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   onClipSelection,
   setPlaybackState,
 }) => {
+  const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
+  const [searchProvider, setSearchProvider] = useState<SearchProvider>("twelvelabs");
+  const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
+  const [showSearchResults, setShowSearchResults] = useState(false);
+  const { organizationDetails } = useAuthContext();
 
-  // Filter main library
   const filteredVideos = useMemo(() => {
     return [
-      ...(project.project_assets
-        ?.filter((v) =>
-          v.photos?.filename.toLowerCase().includes(searchTerm.toLowerCase()),
-        )
-        .map((v) => v.photos) ?? []),
-      ...(folder.photos?.filter((v) =>
-        v.filename.toLowerCase().includes(searchTerm.toLowerCase()),
-      ) ?? []),
+      ...(project?.project_assets?.map((v) => v.photos) ?? []),
+      ...(folder.photos ?? []),
     ].filter((v) => v);
-  }, [project.project_assets, folder.photos, searchTerm]);
+  }, [project?.project_assets, folder.photos]);
 
   const onUpload = () => {
     setTimeout(() => {
@@ -56,27 +60,95 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     }, 10000); // 10 second timeout to let the file reach the DB
   };
 
-  // Render different content based on tab
+  const handleSearch = async () => {
+    if (searchTerm.length > 0) {
+      console.log("Searching for:", searchTerm);
+      if (searchProvider === "twelvelabs") {
+        await searchService
+          .getClipSearchResults(
+            searchTerm,
+            "visual",
+            organizationDetails.id,
+            PAGE_SIZE,
+          )
+          .then((response: ClipSearchResponse | undefined) => {
+            setSearchResults(response?.results ?? []);
+            setIsLoading(false);
+            setShowSearchResults(true);
+          })
+          .catch((error) => {
+            console.error("Error fetching search results takes:", error);
+            setSearchResults([]);
+            setIsLoading(false);
+          });
+      } else {
+        await searchService
+          .getMixpeekClipSearchResults(
+            searchTerm,
+            "visual",
+            organizationDetails.id,
+            PAGE_SIZE,
+          )
+          .then((response: MixpeekClipSearchResponse | undefined) => {
+            setSearchResults(response?.results ?? []);
+            setIsLoading(false);
+            setShowSearchResults(true);
+          })
+          .catch((error) => {
+            console.error("Error fetching search results:", error);
+            setSearchResults([]);
+            setIsLoading(false);
+          });
+      }
+    } else {
+      setShowSearchResults(false);
+      setSearchResults([]);
+    }
+  };
+  
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      handleSearch();
+    }
+  };
+
   const renderContent = () => {
     return (
       <div className="flex gap-4 flex-wrap">
-        {filteredVideos.map(
-          (video, index) =>
-            video && (
-              <LibraryItem
-                key={index}
-                video={video}
-                selectedClip={selectedClip}
-                onClipSelection={onClipSelection}
-                setPlaybackState={setPlaybackState}
-              />
-            ),
+        {showSearchResults ? (
+          searchResults.map((result, index) => (
+            <ClipSearchCard
+              key={`take-${index}-${result.fileId}`}
+              assetId={result.fileId}
+              title={result.filename}
+              thumbnail={result.thumbnailUrl}
+              startTime={result.start}
+              endTime={result.end}
+              confidence={result.confidence}
+              overview={searchTerm}
+            />
+          ))
+        ) : (
+        <>
+          {filteredVideos.map(
+            (video, index) =>
+              video && (
+                <LibraryItem
+                  key={index}
+                  video={video}
+                  selectedClip={selectedClip}
+                  onClipSelection={onClipSelection}
+                  setPlaybackState={setPlaybackState}
+                />
+              ),
+          )}
+          <FileUploader
+            folder={folder}
+            onUpload={onUpload}
+            dialogTrigger={renderFileUploadTrigger}
+          />
+        </>
         )}
-        <FileUploader
-          folder={folder}
-          onUpload={onUpload}
-          dialogTrigger={renderFileUploadTrigger}
-        />
       </div>
     );
   };
@@ -92,11 +164,16 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     <div className="p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-semibold">Your Media</h3>
+        <SearchProviderDropdown 
+          searchProvider={searchProvider}
+          onSearchProviderChange={setSearchProvider}
+        />
         <input
           type="text"
           placeholder="What are you looking for?"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
+          onKeyDown={handleKeyDown}
           className="w-1/3 mb-3 p-2 pl-3 border border-neutral-300 bg-transparent rounded-full text-sm"
         />
       </div>

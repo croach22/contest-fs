@@ -20,30 +20,16 @@ export interface MixpeekPaginationInfo {
 
 export interface ClipResult {
   confidence: ConfidenceType;
+  created_time: string;
   end: number;
   externalId: string;
+  fileId: number;
+  filename: string;
+  fileSizeBytes: number;
   score: number;
   start: number;
   text: string;
   thumbnailUrl: string;
-  fileId: number;
-  filename: string;
-  fileSizeBytes: number;
-  created_time: string;
-}
-
-export interface MixpeekClipResult {
-  confidence: ConfidenceType;
-  end: number;
-  start: number;
-  score: number;
-  text: string;
-  thumbnailUrl: string;
-  fileId: number;
-  externalId: string;
-  created_time: string;
-  filename: string;
-  fileSizeBytes: number;
 }
 
 export interface TranscriptionWord {
@@ -90,7 +76,7 @@ export interface VideoSearchResponse {
 }
 
 export interface MixpeekClipSearchResponse {
-  results: MixpeekClipResult[];
+  results: ClipResult[];
   pagination: MixpeekPaginationInfo;
 }
 

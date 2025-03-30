@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import type { Project, ProjectClip } from "@/types/project";
 import searchService, {
@@ -8,14 +8,9 @@ import searchService, {
   MixpeekClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
+import SearchProviderDropdown, { SearchProvider } from "./search-provider-dropdown";
 
 interface AlternateTake {
   id: string;
@@ -32,9 +27,6 @@ interface AlternateTakesProps {
   chapter: ProjectClip | null;
   onAddToTimeline?: (take: AlternateTake) => void;
 }
-
-// Define search provider type
-type SearchProvider = "twelvelabs" | "mixpeek";
 
 const PAGE_SIZE = 25;
 
@@ -139,7 +131,12 @@ export default function AlternateTakes({
     fetchAlternateTakes();
   }, [chapter, organizationDetails, searchProvider]);
 
-  if (!chapter) {
+  const chapterNumber = useMemo(() => {
+    return project.project_clips.findIndex((clip) => clip.id === chapter?.id) + 1;
+  }, [project.project_clips, chapter?.id]);
+
+  // If no chapter is selected or chapter isn't found in the project clips which can happen on chapter delete
+  if (!chapter || chapterNumber < 1) {
     return (
       <div className="flex items-center justify-center h-full bg-black text-neutral-400">
         <p>No chapter selected</p>
@@ -152,32 +149,14 @@ export default function AlternateTakes({
       <div className="p-4 border-b border-neutral-700">
         <div className="flex items-center justify-between gap-2 mb-1">
           <h2 className="text-lg font-medium text-white">
-            Chapter{" "}
-            {project.project_clips.findIndex((clip) => clip.id === chapter.id) +
-              1}
+            Chapter {chapterNumber}
           </h2>
 
           {/* Search Provider Dropdown */}
-          <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center gap-2 px-3 py-1.5 bg-neutral-800 border border-neutral-700 rounded-md text-white text-sm">
-              {searchProvider === "twelvelabs" ? "Longer" : "Shorter"}
-              <Icon icon="heroicons:chevron-down" className="ml-1" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="bg-neutral-800 border-neutral-700">
-              <DropdownMenuItem
-                className="text-white hover:!bg-neutral-700"
-                onClick={() => setSearchProvider("twelvelabs")}
-              >
-                Longer
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-white hover:!bg-neutral-700"
-                onClick={() => setSearchProvider("mixpeek")}
-              >
-                Shorter
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <SearchProviderDropdown 
+            searchProvider={searchProvider}
+            onSearchProviderChange={setSearchProvider}
+          />
         </div>
         <p className="text-sm text-neutral-400">
           <span className="text-white">
