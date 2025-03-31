@@ -92,7 +92,7 @@ const Timeline: FC<TimelineProps> = ({
       }));
       await projectsService.deleteProjectClips(project.id, [clipId]);
       setClips(reindexed);
-      
+
       // Select the next clip if available, otherwise null
       if (timelineSelectedClipId === clipId) {
         if (updatedClips.length > 0) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { Icon } from "@iconify/react/dist/iconify.js";
 import type { Project, ProjectClip } from "@/types/project";
 import searchService, {
   ClipSearchResponse,
@@ -10,7 +9,9 @@ import searchService, {
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
-import SearchProviderDropdown, { SearchProvider } from "./search-provider-dropdown";
+import SearchProviderDropdown, {
+  SearchProvider,
+} from "./search-provider-dropdown";
 
 interface AlternateTake {
   id: string;
@@ -132,7 +133,9 @@ export default function AlternateTakes({
   }, [chapter, organizationDetails, searchProvider]);
 
   const chapterNumber = useMemo(() => {
-    return project.project_clips.findIndex((clip) => clip.id === chapter?.id) + 1;
+    return (
+      project.project_clips.findIndex((clip) => clip.id === chapter?.id) + 1
+    );
   }, [project.project_clips, chapter?.id]);
 
   // If no chapter is selected or chapter isn't found in the project clips which can happen on chapter delete
@@ -153,7 +156,7 @@ export default function AlternateTakes({
           </h2>
 
           {/* Search Provider Dropdown */}
-          <SearchProviderDropdown 
+          <SearchProviderDropdown
             searchProvider={searchProvider}
             onSearchProviderChange={setSearchProvider}
           />

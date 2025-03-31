@@ -42,4 +42,4 @@ export default function SearchProviderDropdown({
       </DropdownMenuContent>
     </DropdownMenu>
   );
-} 
+}

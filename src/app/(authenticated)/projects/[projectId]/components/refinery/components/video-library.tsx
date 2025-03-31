@@ -10,13 +10,18 @@ import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
 import { cn } from "./utility";
-import SearchProviderDropdown, { SearchProvider } from "./search-provider-dropdown";
-import searchService, { ClipResult, ClipSearchResponse, MixpeekClipSearchResponse } from "@/services/search.service";
+import SearchProviderDropdown, {
+  SearchProvider,
+} from "./search-provider-dropdown";
+import searchService, {
+  ClipResult,
+  ClipSearchResponse,
+  MixpeekClipSearchResponse,
+} from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
-import Loader from "@/components/loader";
 
-const PAGE_SIZE = 25
+const PAGE_SIZE = 25;
 
 interface VideoLibraryProps {
   project: Project;
@@ -39,7 +44,8 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchProvider, setSearchProvider] = useState<SearchProvider>("twelvelabs");
+  const [searchProvider, setSearchProvider] =
+    useState<SearchProvider>("twelvelabs");
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const { organizationDetails } = useAuthContext();
@@ -106,9 +112,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
       setSearchResults([]);
     }
   };
-  
+
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
+    if (e.key === "Enter") {
       handleSearch(searchProvider);
     }
   };
@@ -143,35 +149,35 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                   className="w-44"
                 />
               ))
-              ) : (
-                <div className="flex flex-col items-center justify-center w-full text-center text-neutral-400 py-8">
-                  <p>No search results found</p>
-                  <p className="text-sm mt-2">
-                    Try changing the search provider or search term
-                  </p>
-                </div>
+            ) : (
+              <div className="flex flex-col items-center justify-center w-full text-center text-neutral-400 py-8">
+                <p>No search results found</p>
+                <p className="text-sm mt-2">
+                  Try changing the search provider or search term
+                </p>
+              </div>
             )}
           </>
         ) : (
-        <>
-          {filteredVideos.map(
-            (video, index) =>
-              video && (
-                <LibraryItem
-                  key={index}
-                  video={video}
-                  selectedClip={selectedClip}
-                  onClipSelection={onClipSelection}
-                  setPlaybackState={setPlaybackState}
-                />
-              ),
-          )}
-          <FileUploader
-            folder={folder}
-            onUpload={onUpload}
-            dialogTrigger={renderFileUploadTrigger}
-          />
-        </>
+          <>
+            {filteredVideos.map(
+              (video, index) =>
+                video && (
+                  <LibraryItem
+                    key={index}
+                    video={video}
+                    selectedClip={selectedClip}
+                    onClipSelection={onClipSelection}
+                    setPlaybackState={setPlaybackState}
+                  />
+                ),
+            )}
+            <FileUploader
+              folder={folder}
+              onUpload={onUpload}
+              dialogTrigger={renderFileUploadTrigger}
+            />
+          </>
         )}
       </div>
     );
@@ -189,8 +195,8 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-semibold">Your Media</h3>
         <div className="flex items-center gap-3">
-          {showSearchResults && ( 
-            <SearchProviderDropdown 
+          {showSearchResults && (
+            <SearchProviderDropdown
               searchProvider={searchProvider}
               onSearchProviderChange={handleSearchProviderChange}
             />
@@ -204,7 +210,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
               onKeyDown={handleKeyDown}
               className="w-full p-2 pl-3 pr-8 border border-neutral-300 bg-transparent rounded-full text-sm"
             />
-            {(searchTerm && !isLoading) && (
+            {searchTerm && !isLoading && (
               <button
                 onClick={handleClearSearch}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-200 transition-colors"
@@ -223,9 +229,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
           </div>
         ) : (
-          <>
-            {renderContent()}
-          </>
+          <>{renderContent()}</>
         )}
       </div>
     </div>

@@ -47,7 +47,7 @@ export default function ClipSearchCard({
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className={`bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 ${className || ''}`}
+      className={`bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 ${className || ""}`}
       style={{ opacity }}
     >
       <div className="relative w-full aspect-[9/16]">
