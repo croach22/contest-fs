@@ -6,8 +6,8 @@ import { useState, useRef, useEffect } from "react";
 import { ArrowUp, Plus, GripVertical, Pencil, Trash2 } from "lucide-react";
 import { formatTimeSecond } from "@/lib/utils";
 import { useDrag, useDrop } from "react-dnd";
-import { Button } from '@/components/ui/button';
-import clsx from 'clsx';
+import { Button } from "@/components/ui/button";
+import clsx from "clsx";
 
 const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
 
@@ -113,7 +113,7 @@ const ChapterCard = ({
     },
     drop: () => {
       onDrop(index);
-    }
+    },
   });
 
   drag(drop(ref));
@@ -129,7 +129,9 @@ const ChapterCard = ({
     >
       <div className="flex items-center justify-between p-3 border-b border-gray-800">
         <div className="flex items-center gap-2">
-          {editable && <GripVertical className="w-4 h-4 text-white/70 cursor-move" />}
+          {editable && (
+            <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
+          )}
           <div>
             <span className="text-white text-sm font-bold">{`Chapter ${index + 1}`}</span>
             <span className="mx-2">•</span>
@@ -241,7 +243,7 @@ const EditableOutline: React.FC<EditableOutlineProps> = ({
       return;
     }
     updateOutline(editableOutline);
-  }
+  };
 
   useEffect(() => {
     setEditableOutline(outline);
@@ -266,8 +268,8 @@ const EditableOutline: React.FC<EditableOutlineProps> = ({
               onEdit={() => setEditState({ clipIndex: index })}
               onDelete={() => handleDeleteClip(index)}
               onSave={(value) => {
-          handleClipDescriptionChange(index, value);
-          setEditState({ clipIndex: null });
+                handleClipDescriptionChange(index, value);
+                setEditState({ clipIndex: null });
               }}
               onDrop={onDrop}
               moveChapter={moveChapter}
@@ -275,10 +277,10 @@ const EditableOutline: React.FC<EditableOutlineProps> = ({
             {editable && (
               <AddChapterSection
                 onAddChapter={(newClip) => {
-                const updatedClips = [...editableOutline.clips];
-                updatedClips.splice(index + 1, 0, newClip);
-                updateOutline({ ...editableOutline, clips: updatedClips });
-              }}
+                  const updatedClips = [...editableOutline.clips];
+                  updatedClips.splice(index + 1, 0, newClip);
+                  updateOutline({ ...editableOutline, clips: updatedClips });
+                }}
               />
             )}
           </div>
@@ -290,7 +292,6 @@ const EditableOutline: React.FC<EditableOutlineProps> = ({
 
 export default EditableOutline;
 
-
 const AddChapterSection = ({
   onAddChapter,
 }: {
@@ -301,7 +302,7 @@ const AddChapterSection = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const handleClick = () => {
     setIsAdding(true);
-  }
+  };
 
   const handleClipAdd = () => {
     const newClip: VideoOutlineClip = {
@@ -319,55 +320,60 @@ const AddChapterSection = ({
     setInputValue("");
   };
   return (
-    <div className={clsx(!isAdding && "h-4 hover:h-10", "w-full flex justify-center group transition-all")}>
-    {!isAdding && (
-    <Button
-      size="sm"
-      variant="outline"
-      className="bg-transparent border-none text-white text-xs rounded-full group-hover:h-10 h-0 overflow-hidden transition-all"
-      onClick={handleClick}
+    <div
+      className={clsx(
+        !isAdding && "h-4 hover:h-10",
+        "w-full flex justify-center group transition-all",
+      )}
     >
-      <Plus className="w-4 h-4 mr-1" />
-      Add a New Chapter
-    </Button>
-    )}
-    {isAdding && (
-      <div className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between mt-2">
-        <input
-          type="text"
-          ref={inputRef}
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              setIsAdding(false);
-              handleClipAdd();
-            }
-            if (e.key === "Escape") {
-              setIsAdding(false);
-            }
-          }}
-          onBlur={() => {
-            if (inputValue.trim() === "") {
-              setIsAdding(false);
-            }
-            setInputValue("");
-          }}
-          autoFocus
-          placeholder="Enter a prompt to add a section here..."
-          className="bg-transparent border border-none focus:outline-none text-neutral-400 px-0 py-3 rounded resize-none w-full"
-        />
+      {!isAdding && (
         <Button
-          className="text-xs bg-white hover:neutral-300 text-black p-2 rounded-full h-auto w-auto"
-          onClick={() => {
-            handleClipAdd();
-            setIsAdding(false);
-          }}
+          size="sm"
+          variant="outline"
+          className="bg-transparent border-none text-white text-xs rounded-full group-hover:h-10 h-0 overflow-hidden transition-all"
+          onClick={handleClick}
         >
-          <ArrowUp className="w-4 h-4" />
+          <Plus className="w-4 h-4 mr-1" />
+          Add a New Chapter
         </Button>
-      </div>
-    )}
+      )}
+      {isAdding && (
+        <div className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between mt-2">
+          <input
+            type="text"
+            ref={inputRef}
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                setIsAdding(false);
+                handleClipAdd();
+              }
+              if (e.key === "Escape") {
+                setIsAdding(false);
+              }
+            }}
+            onBlur={() => {
+              if (inputValue.trim() === "") {
+                setIsAdding(false);
+              }
+              setInputValue("");
+            }}
+            autoFocus
+            placeholder="Enter a prompt to add a section here..."
+            className="bg-transparent border border-none focus:outline-none text-neutral-400 px-0 py-3 rounded resize-none w-full"
+          />
+          <Button
+            className="text-xs bg-white hover:neutral-300 text-black p-2 rounded-full h-auto w-auto"
+            onClick={() => {
+              handleClipAdd();
+              setIsAdding(false);
+            }}
+          >
+            <ArrowUp className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
     </div>
   );
 };

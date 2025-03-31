@@ -112,10 +112,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         .createConversationMessage(conversation.id, updatedMessages)
         .then((response: ConversationMessage | undefined) => {
           if (response) {
-            setMessages((prev) => [
-              ...prev,
-              response
-            ]);
+            setMessages((prev) => [...prev, response]);
           } else {
             throw new Error("No response from the server");
           }
@@ -166,12 +163,16 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           : msg,
       );
 
-      const updatedConversation = await conversationService.updateConversationMessage(conversation.id, updatedMessages);
+      const updatedConversation =
+        await conversationService.updateConversationMessage(
+          conversation.id,
+          updatedMessages,
+        );
       if (!updatedConversation?.outline) {
         throw new Error("No response from the server");
       }
 
-      setMessages((prevMessages) => 
+      setMessages((prevMessages) =>
         prevMessages.map((msg, idx) =>
           idx === index && msg.role === "assistant"
             ? { ...msg, outline: updatedConversation?.outline }
@@ -183,7 +184,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     } finally {
       setIsUpdating(false);
     }
-  }
+  };
 
   const handleRefinery = (outline: VideoOutline) => {
     const clips = outline.clips.map((clip, index) => ({
@@ -265,37 +266,46 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                       {message.outline && (
                         <div className="mt-4 border-t border-gray-600 pt-4">
                           <EditableOutline
-                            editable={index === messages.length - 1 && !isUpdating}
+                            editable={
+                              index === messages.length - 1 && !isUpdating
+                            }
                             outline={message.outline}
-                            onUpdate={(updatedOutline) => updateMessage(index, updatedOutline)}
+                            onUpdate={(updatedOutline) =>
+                              updateMessage(index, updatedOutline)
+                            }
                           />
                           {index === messages.length - 1 && (
                             <>
-                            { !isUpdating ? (
-                              <div className="flex gap-4 justify-center items-center my-4">
-                                <Button
-                                  variant={"outline"}
-                                  className="text-white font-bold rounded-full"
-                                  onClick={() => handlePreview(message.outline!)}
-                                >
-                                  Preview Outline
-                                </Button>
-                                <Button
-                                  variant={"outline"}
-                                  className="text-white font-bold rounded-full"
-                                  onClick={() => handleRefinery(message.outline!)}
-                                >
-                                  Edit Timeline
-                                </Button>
-                              </div>
-                            ) : (
-                              <div className="flex w-full justify-center my-4">
-                                <DotLoader dotClassName="h-2 w-2" />
-                                <p className="text-white ml-2">
-                                  One moment while we reprocess your outline...
-                                </p>
-                              </div>
-                            )}
+                              {!isUpdating ? (
+                                <div className="flex gap-4 justify-center items-center my-4">
+                                  <Button
+                                    variant={"outline"}
+                                    className="text-white font-bold rounded-full"
+                                    onClick={() =>
+                                      handlePreview(message.outline!)
+                                    }
+                                  >
+                                    Preview Outline
+                                  </Button>
+                                  <Button
+                                    variant={"outline"}
+                                    className="text-white font-bold rounded-full"
+                                    onClick={() =>
+                                      handleRefinery(message.outline!)
+                                    }
+                                  >
+                                    Edit Timeline
+                                  </Button>
+                                </div>
+                              ) : (
+                                <div className="flex w-full justify-center my-4">
+                                  <DotLoader dotClassName="h-2 w-2" />
+                                  <p className="text-white ml-2">
+                                    One moment while we reprocess your
+                                    outline...
+                                  </p>
+                                </div>
+                              )}
                             </>
                           )}
                         </div>
