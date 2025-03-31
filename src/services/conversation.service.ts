@@ -74,7 +74,18 @@ class ConversationService {
     conversationId: string,
     messages: ConversationMessage[],
   ) {
-    const res = await apiService.post<VideoOutline>(
+    const res = await apiService.post<ConversationMessage>(
+      `${ENDPOINTS.CONVERSATION}/${conversationId}/messages`,
+      { messages: messages },
+    );
+    return res.data;
+  }
+
+  async updateConversationMessage(
+    conversationId: string,
+    messages: ConversationMessage[],
+  ) {
+    const res = await apiService.put<ConversationMessage>(
       `${ENDPOINTS.CONVERSATION}/${conversationId}/messages`,
       { messages: messages },
     );
