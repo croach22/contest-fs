@@ -255,7 +255,7 @@ const EditableOutline: React.FC<EditableOutlineProps> = ({
 
       <p className="text-gray-300 mb-4">{editableOutline.overview}</p>
 
-      <div className={editable ? "space-y-4" : ""}>
+      <div className={!editable ? "space-y-4" : ""}>
         {editableOutline.clips?.map((clip, index) => (
           <div key={`chapter-wrapper-${index}`} className="relative">
             <ChapterCard
