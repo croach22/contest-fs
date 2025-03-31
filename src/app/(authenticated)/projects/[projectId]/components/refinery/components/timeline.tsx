@@ -83,6 +83,7 @@ const Timeline: FC<TimelineProps> = ({
 
   const deleteClip = useCallback(
     async (clipId: number) => {
+      const clipIndex = clips.findIndex((c) => c.id === clipId);
       const updatedClips = clips.filter((c) => c.id !== clipId);
       // Reindex positions after deletion
       const reindexed = updatedClips.map((clip, index) => ({
@@ -91,11 +92,24 @@ const Timeline: FC<TimelineProps> = ({
       }));
       await projectsService.deleteProjectClips(project.id, [clipId]);
       setClips(reindexed);
-      setTimelineSelectedClipId(null);
-      // if current clip is deleted, stop playing
+      
+      // Select the next clip if available, otherwise null
       if (timelineSelectedClipId === clipId) {
-        onClipSelection(null);
-        onSeek(0);
+        if (updatedClips.length > 0) {
+          if (clipIndex < updatedClips.length) {
+            const nextClip = reindexed[clipIndex];
+            setTimelineSelectedClipId(nextClip.id);
+            onClipSelection(nextClip);
+          } else {
+            setTimelineSelectedClipId(null);
+            onClipSelection(null);
+            onSeek(0);
+          }
+        } else {
+          setTimelineSelectedClipId(null);
+          onClipSelection(null);
+          onSeek(0);
+        }
       }
     },
     [project, clips, setClips, timelineSelectedClipId, onClipSelection, onSeek],

@@ -14,6 +14,7 @@ import SearchProviderDropdown, { SearchProvider } from "./search-provider-dropdo
 import searchService, { ClipResult, ClipSearchResponse, MixpeekClipSearchResponse } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
+import Loader from "@/components/loader";
 
 const PAGE_SIZE = 25
 
@@ -60,10 +61,10 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     }, 10000); // 10 second timeout to let the file reach the DB
   };
 
-  const handleSearch = async () => {
+  const handleSearch = async (provider: SearchProvider) => {
     if (searchTerm.length > 0) {
-      console.log("Searching for:", searchTerm);
-      if (searchProvider === "twelvelabs") {
+      setIsLoading(true);
+      if (provider === "twelvelabs") {
         await searchService
           .getClipSearchResults(
             searchTerm,
@@ -108,26 +109,49 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      handleSearch();
+      handleSearch(searchProvider);
     }
+  };
+
+  const handleClearSearch = () => {
+    setSearchTerm("");
+    setShowSearchResults(false);
+    setSearchResults([]);
+  };
+
+  const handleSearchProviderChange = (provider: SearchProvider) => {
+    setSearchProvider(provider);
+    handleSearch(provider);
   };
 
   const renderContent = () => {
     return (
       <div className="flex gap-4 flex-wrap">
         {showSearchResults ? (
-          searchResults.map((result, index) => (
-            <ClipSearchCard
-              key={`take-${index}-${result.fileId}`}
-              assetId={result.fileId}
-              title={result.filename}
-              thumbnail={result.thumbnailUrl}
-              startTime={result.start}
-              endTime={result.end}
-              confidence={result.confidence}
-              overview={searchTerm}
-            />
-          ))
+          <>
+            {searchResults.length ? (
+              searchResults.map((result, index) => (
+                <ClipSearchCard
+                  key={`take-${index}-${result.fileId}`}
+                  assetId={result.fileId}
+                  title={result.filename}
+                  thumbnail={result.thumbnailUrl}
+                  startTime={result.start}
+                  endTime={result.end}
+                  confidence={result.confidence}
+                  overview={searchTerm}
+                  className="w-44"
+                />
+              ))
+              ) : (
+                <div className="flex flex-col items-center justify-center w-full text-center text-neutral-400 py-8">
+                  <p>No search results found</p>
+                  <p className="text-sm mt-2">
+                    Try changing the search provider or search term
+                  </p>
+                </div>
+            )}
+          </>
         ) : (
         <>
           {filteredVideos.map(
@@ -164,22 +188,45 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     <div className="p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-semibold">Your Media</h3>
-        <SearchProviderDropdown 
-          searchProvider={searchProvider}
-          onSearchProviderChange={setSearchProvider}
-        />
-        <input
-          type="text"
-          placeholder="What are you looking for?"
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          onKeyDown={handleKeyDown}
-          className="w-1/3 mb-3 p-2 pl-3 border border-neutral-300 bg-transparent rounded-full text-sm"
-        />
+        <div className="flex items-center gap-3">
+          {showSearchResults && ( 
+            <SearchProviderDropdown 
+              searchProvider={searchProvider}
+              onSearchProviderChange={handleSearchProviderChange}
+            />
+          )}
+          <div className="relative w-64">
+            <input
+              type="text"
+              placeholder="What are you looking for?"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={handleKeyDown}
+              className="w-full p-2 pl-3 pr-8 border border-neutral-300 bg-transparent rounded-full text-sm"
+            />
+            {(searchTerm && !isLoading) && (
+              <button
+                onClick={handleClearSearch}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-200 transition-colors"
+                aria-label="Clear search"
+              >
+                <Icon icon="mdi:close" className="text-sm" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
       {/* Content area */}
       <div className="overflow-y-auto flex-1 segments-scrollbar">
-        {renderContent()}
+        {isLoading ? (
+          <div className="flex justify-center items-center h-32">
+            <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
+          </div>
+        ) : (
+          <>
+            {renderContent()}
+          </>
+        )}
       </div>
     </div>
   );
@@ -188,6 +235,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
 export default VideoLibrary;
 
 /**
+ * a`
  * "My Library" item - the entire asset is used when dropped on the timeline
  */
 const LibraryItem: FC<{
