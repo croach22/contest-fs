@@ -255,7 +255,7 @@ const EditableOutline: React.FC<EditableOutlineProps> = ({
 
       <p className="text-gray-300 mb-4">{editableOutline.overview}</p>
 
-      <div>
+      <div className={editable ? "space-y-4" : ""}>
         {editableOutline.clips?.map((clip, index) => (
           <div key={`chapter-wrapper-${index}`} className="relative">
             <ChapterCard
@@ -338,7 +338,7 @@ const AddChapterSection = ({
         </Button>
       )}
       {isAdding && (
-        <div className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between mt-2">
+        <div className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between my-2">
           <input
             type="text"
             ref={inputRef}
