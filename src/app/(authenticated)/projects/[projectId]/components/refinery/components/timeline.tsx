@@ -289,7 +289,7 @@ const Timeline: FC<TimelineProps> = ({
                 (_, i) => (
                   <div
                     key={i}
-                    className="flex flex-col items-center"
+                    className="flex flex-col items-start"
                     style={{
                       width: `${effectivePixelsPerSecond}px`,
                       minWidth: `${effectivePixelsPerSecond}px`,

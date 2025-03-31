@@ -152,9 +152,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       accumulatedTime += clipDuration;
     }
 
-    if (accumulatedTime === totalDuration) {
-      // Playback has finished
+    if (accumulatedTime >= totalDuration) {
       onTimeUpdate(totalDuration);
+      videoRef.current.pause();
       return;
     }
 
