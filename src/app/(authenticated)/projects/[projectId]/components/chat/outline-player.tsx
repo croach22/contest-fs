@@ -6,11 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Play, Pause, Volume2, Maximize2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import type { ProjectClip } from "@/types/project";
-
-function getAssetUrl(assetId: number, assets: Asset[]): string {
-  const found = assets.find((a) => a.id === assetId);
-  return found?.variants?.full?.video_url ?? "";
-}
+import { getAssetUrl } from "@/lib/utils";
 
 interface OutlinePlayerProps {
   clips: ProjectClip[];

@@ -17,11 +17,7 @@ import {
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import { ProjectClip } from "@/types/project";
-
-function getAssetUrl(assetId: number, assets: Asset[]): string {
-  const found = assets.find((a) => a.id === assetId);
-  return found?.variants?.full?.video_url ?? "";
-}
+import { getAssetUrl } from "@/lib/utils";
 
 interface PreviewPlayerProps {
   clips: ProjectClip[];
