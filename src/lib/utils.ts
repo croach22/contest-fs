@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { Asset } from "@/types/asset";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -213,4 +214,9 @@ export function formatFileSize(bytes: string | null | undefined | number) {
   const index = Math.floor(Math.log(numericBytes) / Math.log(1024));
   const size = (numericBytes / Math.pow(1024, index)).toFixed(2);
   return `${size} ${units[index]}`;
+}
+
+export function getAssetUrl(assetId: number, assets: Asset[]): string {
+  const found = assets.find((a) => a.id === assetId);
+  return found?.variants?.full?.video_url ?? "";
 }

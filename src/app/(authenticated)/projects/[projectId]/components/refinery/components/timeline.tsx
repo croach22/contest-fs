@@ -14,6 +14,7 @@ import {
   TimelineDragObject,
 } from "../types/dnd-types";
 import TimelineClip from "./timeline-clip";
+import TimelinePreview from "./timeline-preview";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
@@ -55,6 +56,7 @@ const Timeline: FC<TimelineProps> = ({
   const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
     number | null
   >(null);
+  const timelineRulerRef = useRef<HTMLDivElement>(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
 
   const moveClip = useCallback(
@@ -293,7 +295,19 @@ const Timeline: FC<TimelineProps> = ({
           onClick={handleTimelineClick}
         >
           {/* Time ruler */}
-          <div className="h-8 border-b border-neutral-700 flex items-end relative">
+          <div
+            ref={timelineRulerRef}
+            className="h-8 border-b border-neutral-700 flex items-end relative"
+          >
+            {/*  Timeline Preview Window */}
+            <TimelinePreview
+              clips={clips}
+              assets={assets}
+              totalDuration={totalDuration}
+              timelineRulerRef={timelineRulerRef}
+              effectivePixelsPerSecond={effectivePixelsPerSecond}
+            />
+
             {/* Time markers */}
             <div
               className="absolute inset-x-0 bottom-0 flex"
@@ -310,7 +324,10 @@ const Timeline: FC<TimelineProps> = ({
                     }}
                   >
                     <div className="w-px h-3 bg-neutral-600" />
-                    <div className="text-[10px] text-neutral-400 mb-1">
+                    <div
+                      className="text-[10px] text-neutral-400 mb-1"
+                      style={{ transform: "translateX(-50%)" }}
+                    >
                       {`${Math.floor(i / 60)}:${(i % 60).toString().padStart(2, "0")}`}
                     </div>
                   </div>
