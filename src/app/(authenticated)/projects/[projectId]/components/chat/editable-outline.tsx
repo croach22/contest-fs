@@ -307,11 +307,11 @@ const AddChapterSection = ({
   const handleClipAdd = () => {
     const newClip: VideoOutlineClip = {
       start_time: 0,
-      end_time: 0,
+      end_time: 5,
       overview: inputValue,
       id: "-1",
       fileId: -1,
-      description: "",
+      description: inputValue,
       variants: [],
       filename: "",
       fileSizeBytes: 0,
@@ -357,7 +357,10 @@ const AddChapterSection = ({
               if (inputValue.trim() === "") {
                 setIsAdding(false);
               }
-              setInputValue("");
+              // setTimeout to allow handleClipAdd to finish before clearing input
+              setTimeout(() => {
+                setInputValue("");
+              }, 1000);
             }}
             autoFocus
             placeholder="Enter a prompt to add a section here..."
