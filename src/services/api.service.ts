@@ -3,7 +3,7 @@
 /**
  * List of statuses considered successful.
  */
-const SUCCESS_STATUSES = [200, 201, 204, 206];
+const SUCCESS_STATUSES = [200, 201, 202, 204, 206];
 
 /**
  * Our unified type for API responses.
