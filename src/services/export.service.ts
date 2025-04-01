@@ -52,28 +52,26 @@ class ExportService {
   async startExport(params: ExportParams): Promise<string> {
     try {
       console.log("Starting export with params:", params);
-  
+
       const res = await apiService.get<StartExportResponse>(
         `projects/${params.projectId}/export`,
         {
           format: params.format,
           quality: params.quality,
-        }
+        },
       );
-      
-  
+
       if (res.error || !res.data?.exportId) {
         console.error("[EXPORT ERROR] Full response:", res);
         throw new Error(res.error || "No export ID returned from server");
       }
-  
+
       return res.data.exportId;
     } catch (error) {
       console.error("Error starting export:", error);
       throw error;
     }
   }
-  
 
   /**
    * Gets the current status of an export job
