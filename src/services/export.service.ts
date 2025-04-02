@@ -111,7 +111,7 @@ class ExportService {
   async getProjectExports(projectId: number): Promise<ExportInfo[]> {
     try {
       const res = await apiService.get<{ exports: ExportInfo[] }>(
-        `projects/${projectId}/exports`
+        `projects/${projectId}/exports`,
       );
 
       if (res.error) {
