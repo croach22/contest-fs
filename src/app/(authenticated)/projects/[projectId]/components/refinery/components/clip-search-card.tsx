@@ -1,14 +1,17 @@
-import React, { useState } from "react";
+"use client";
+
+import type React from "react";
+import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
-import { Confidence } from "@/enums/confidence";
+import type { Confidence } from "@/enums/confidence";
 import ConfidenceTag from "@/components/confidence-tag";
 import { formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
 import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
 import assetsService from "@/services/assets.service";
-import { Asset } from "@/types/asset";
+import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
-import { XIcon } from "lucide-react";
+import { XIcon, PlayIcon, PauseIcon } from "lucide-react";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -49,8 +52,11 @@ export default function ClipSearchCard({
     canDrag: () => !isLoading && !asset,
   });
 
-  const [isLoading, setIsLoading] = React.useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [asset, setAsset] = useState<Asset | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   const fetchAsset = (assetId: number) => {
     if (isLoading || asset) return;
@@ -64,6 +70,87 @@ export default function ClipSearchCard({
   };
 
   const opacity = isDragging ? 0.5 : 1;
+  const clipDuration = endTime - startTime;
+
+  // Play video from startTime
+  const handlePlay = () => {
+    if (videoRef.current) {
+      // If video has reached or passed endTime, reset to startTime
+      if (videoRef.current.currentTime >= endTime) {
+        videoRef.current.currentTime = startTime;
+      }
+      // If video is before startTime, set to startTime
+      else if (videoRef.current.currentTime < startTime) {
+        videoRef.current.currentTime = startTime;
+      }
+
+      videoRef.current.play();
+      setIsPlaying(true);
+    }
+  };
+
+  // Pause video
+  const handlePause = () => {
+    if (videoRef.current) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  // Toggle play/pause
+  const togglePlayPause = () => {
+    if (isPlaying) {
+      handlePause();
+    } else {
+      handlePlay();
+    }
+  };
+
+  // Update progress and check if we've reached endTime
+  const handleTimeUpdate = () => {
+    if (videoRef.current) {
+      const currentTime = videoRef.current.currentTime;
+
+      // Calculate progress as a percentage of the clip duration
+      const clipProgress = ((currentTime - startTime) / clipDuration) * 100;
+      setProgress(Math.max(0, Math.min(100, clipProgress)));
+
+      // If we've reached or passed endTime, pause the video
+      if (currentTime >= endTime) {
+        handlePause();
+        videoRef.current.currentTime = startTime;
+        setProgress(0);
+      }
+    }
+  };
+
+  // Set up video when asset is loaded
+  useEffect(() => {
+    if (asset && videoRef.current) {
+      videoRef.current.currentTime = startTime;
+    }
+  }, [asset, startTime]);
+
+  // Handle seeking in the progress bar
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (videoRef.current && asset) {
+      const progressBar = e.currentTarget;
+      const rect = progressBar.getBoundingClientRect();
+      const clickPosition = (e.clientX - rect.left) / rect.width;
+
+      // Calculate the time based on the clip duration
+      const seekTime = startTime + clipDuration * clickPosition;
+
+      // Ensure we stay within the clip boundaries
+      videoRef.current.currentTime = Math.max(
+        startTime,
+        Math.min(endTime, seekTime),
+      );
+
+      // Update progress
+      setProgress(clickPosition * 100);
+    }
+  };
 
   return (
     <div
@@ -85,35 +172,77 @@ export default function ClipSearchCard({
             <video
               src={asset?.variants?.full?.video_url}
               className="absolute inset-0 w-full h-full object-cover"
-              controls
+              ref={videoRef}
+              onTimeUpdate={handleTimeUpdate}
             />
+
+            {/* Custom video controls */}
+            <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-2 z-10">
+              {/* Play/Pause button */}
+              <Button
+                size="icon"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  togglePlayPause();
+                }}
+                className="w-8 h-8 flex items-center justify-center bg-white/20 rounded-full hover:bg-white/30 transition-colors"
+              >
+                {isPlaying ? (
+                  <PauseIcon className="h-4 w-4 text-white" />
+                ) : (
+                  <PlayIcon className="h-4 w-4 text-white" />
+                )}
+              </Button>
+
+              {onReplace && (
+                <Button
+                  size="sm"
+                  className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80 h-8"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReplace();
+                  }}
+                >
+                  Replace
+                </Button>
+              )}
+
+              {/* Progress bar */}
+              <div
+                className="mt-2 h-1 bg-neutral-600 rounded cursor-pointer"
+                onClick={handleSeek}
+              >
+                <div
+                  className="h-full bg-white rounded"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+
+              {/* Time display */}
+              <div className="flex justify-between text-xs text-white mt-1">
+                <span>{formatTimeSecond(startTime)}</span>
+                <span>{formatTimeSecond(endTime)}</span>
+              </div>
+            </div>
+
+            {/* Close button */}
             <Button
               variant="ghost"
-              className="absolute top-2 left-2 z-10 text-black"
+              className="absolute top-2 left-0 z-10 text-black"
               onClick={(e) => {
                 e.stopPropagation();
                 setAsset(null);
+                setIsPlaying(false);
               }}
             >
               <XIcon className="h-4 w-4" />
             </Button>
-            {onReplace && (
-              <Button
-                className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onReplace();
-                }}
-              >
-                Replace
-              </Button>
-            )}
           </>
         )}
         {!isLoading && !asset && (
           <>
             <Image
-              src={thumbnail}
+              src={thumbnail || "/placeholder.svg"}
               alt={title}
               className="object-cover"
               fill
