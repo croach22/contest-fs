@@ -13,7 +13,7 @@ import projectsService from "@/services/projects.service";
 
 interface RefineryProps {
   project: Project;
-  setProject: (project: Project) => void;
+  setProject: (project: Project | ((prevProject: Project) => Project)) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
 }
@@ -172,7 +172,7 @@ export default function RefineryPage({
         <div className="flex-1 border-r border-neutral-500 overflow-hidden">
           <ActionPanel
             project={project}
-            setProject={setProject}
+            setClips={setProjectClips}
             folder={folder}
             setFolder={setFolder}
             selectedClip={selectedClip}

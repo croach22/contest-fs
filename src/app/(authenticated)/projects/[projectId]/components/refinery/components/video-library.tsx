@@ -9,7 +9,6 @@ import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
-import { cn } from "./utility";
 import SearchProviderDropdown, {
   SearchProvider,
 } from "./search-provider-dropdown";
@@ -20,12 +19,12 @@ import searchService, {
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
+import { cn } from '@/lib/utils';
 
 const PAGE_SIZE = 25;
 
 interface VideoLibraryProps {
   project: Project;
-  setProject: (project: Project) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
@@ -35,7 +34,6 @@ interface VideoLibraryProps {
 
 const VideoLibrary: FC<VideoLibraryProps> = ({
   project,
-  setProject,
   folder,
   setFolder,
   selectedClip,
@@ -51,10 +49,15 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const { organizationDetails } = useAuthContext();
 
   const filteredVideos = useMemo(() => {
-    return [
+    const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
       ...(folder.photos ?? []),
     ].filter((v) => v);
+    // remove duplicates
+    const uniqueVideos = Array.from(
+      new Set(filtered.map((video) => video?.id)),
+    ).map((id) => filtered.find((video) => video?.id === id));
+    return uniqueVideos.filter((video) => video !== undefined) as Asset[];
   }, [project?.project_assets, folder.photos]);
 
   const onUpload = () => {
@@ -63,7 +66,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
         if (!folder) return;
         setFolder(folder);
       });
-      setProject({ ...project });
     }, 10000); // 10 second timeout to let the file reach the DB
   };
 

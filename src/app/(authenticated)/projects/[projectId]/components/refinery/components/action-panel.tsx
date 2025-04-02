@@ -10,9 +10,9 @@ type Tab = "project-media" | "alternate-takes";
 
 interface ActionPanelProps {
   project: Project;
-  setProject: (project: Project) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
+  setClips: (clips: ProjectClip[]) => void;
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
   setPlaybackState: (playbackState: PlaybackState) => void;
@@ -20,7 +20,7 @@ interface ActionPanelProps {
 
 export default function ActionPanel({
   project,
-  setProject,
+  setClips,
   folder,
   setFolder,
   selectedClip,
@@ -28,6 +28,19 @@ export default function ActionPanel({
   setPlaybackState,
 }: Readonly<ActionPanelProps>) {
   const [activeTab, setActiveTab] = useState<Tab>("project-media");
+
+  const handleAlternateTakeChange = (take: ProjectClip | null) => {
+    // update selectedClip with the new take
+    if (take) {
+      setClips(
+        project.project_clips.map((clip) =>
+          clip.id === selectedClip?.id
+            ? { ...clip, asset_id: take.asset_id, start_time: take.start_time, end_time: take.end_time }
+            : clip,
+        ),
+      );
+    }
+  };
 
   return (
     <div className="flex border-r h-full border-neutral-500 overflow-hidden">
@@ -72,7 +85,6 @@ export default function ActionPanel({
         {activeTab === "project-media" && (
           <VideoLibrary
             project={project}
-            setProject={setProject}
             folder={folder}
             setFolder={setFolder}
             selectedClip={selectedClip}
@@ -81,7 +93,7 @@ export default function ActionPanel({
           />
         )}
         {activeTab === "alternate-takes" && (
-          <AlternateTakes project={project} chapter={selectedClip} />
+          <AlternateTakes project={project} chapter={selectedClip} onAddToTimeline={handleAlternateTakeChange} />
         )}
       </div>
     </div>

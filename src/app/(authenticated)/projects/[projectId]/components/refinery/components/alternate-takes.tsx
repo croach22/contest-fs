@@ -26,7 +26,7 @@ interface AlternateTake {
 interface AlternateTakesProps {
   project: Project;
   chapter: ProjectClip | null;
-  onAddToTimeline?: (take: AlternateTake) => void;
+  onAddToTimeline?: (take: ProjectClip) => void;
 }
 
 const PAGE_SIZE = 25;
@@ -34,6 +34,7 @@ const PAGE_SIZE = 25;
 export default function AlternateTakes({
   project,
   chapter,
+  onAddToTimeline,
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -63,8 +64,12 @@ export default function AlternateTakes({
                 PAGE_SIZE,
               )
               .then((response: ClipSearchResponse | undefined) => {
+                // TODO: This is a temporary fix to filter out results that are not from the current project
+                // It should be handled in the backend
+                const projectAssetsIds = project.project_assets?.map((asset) => asset.asset_id) ?? [];
+                const filteredResults = response?.results.filter((item) => projectAssetsIds.includes(item.fileId));
                 const takes: AlternateTake[] =
-                  response?.results.map((item, index) => ({
+                  filteredResults?.map((item, index) => ({
                     id: `take-${index}-${item.fileId}`,
                     assetId: item.fileId,
                     title: item.filename,
@@ -99,9 +104,13 @@ export default function AlternateTakes({
                 PAGE_SIZE,
               )
               .then((response: MixpeekClipSearchResponse | undefined) => {
+                // TODO: This is a temporary fix to filter out results that are not from the current project
+                // It should be handled in the backend
+                const projectAssetsIds = project.project_assets?.map((asset) => asset.asset_id) ?? [];
+                const filteredResults = response?.results.filter((item) => projectAssetsIds.includes(item.fileId));
                 // Transform the search results into AlternateTake format
                 const takes: AlternateTake[] =
-                  response?.results.map((item, index) => ({
+                  filteredResults?.map((item, index) => ({
                     id: `take-${index}-${item.fileId}`,
                     assetId: item.fileId,
                     title: item.filename,
@@ -163,7 +172,7 @@ export default function AlternateTakes({
         </div>
         <p className="text-sm text-neutral-400">
           <span className="text-white">
-            {chapter.overview || `Chapter ${chapter.asset_id}`}
+            {chapter.overview ?? `Chapter ${chapter.asset_id}`}
           </span>
         </p>
       </div>
@@ -185,7 +194,18 @@ export default function AlternateTakes({
                 startTime={take.startTime}
                 endTime={take.endTime}
                 confidence={take.confidence}
-                overview={chapter.overview || ""}
+                overview={chapter.overview ?? ""}
+                onReplace={() => {
+                  if (onAddToTimeline) {
+                    onAddToTimeline({
+                      id: chapter.id,
+                      asset_id: take.assetId,
+                      start_time: take.startTime,
+                      end_time: take.endTime,
+                      position: chapter.position,
+                    });
+                  }
+                }}
               />
             ))}
           </div>
