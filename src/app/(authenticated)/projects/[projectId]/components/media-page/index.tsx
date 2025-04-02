@@ -240,10 +240,21 @@ export default function ProjectMediaPage({
         (projectAsset) => projectAsset.photos,
       ),
       ...folderUploads.map((v) => v.asset),
+      ...(folder.photos?.filter(
+        (p) => p.upload_status != FILE_UPLOAD_STATUS.COMPLETED,
+      ) || []),
     ] as Asset[];
 
-    // Example sorting by id
-    return assets.sort((a, b) => a!.id - b!.id);
+    // remove duplicates
+    const uniqueAssets = Array.from(
+      new Set(assets.map((asset) => asset.id)),
+    ).map((id) => assets.find((asset) => asset.id === id));
+
+    // filter out undefined values
+    const filteredAssets = uniqueAssets.filter((asset) => asset !== undefined);
+    // Sort the assets based on ID
+
+    return filteredAssets.sort((a, b) => a.id - b.id);
   }, [folderUploads, project?.project_assets]);
 
   // ---------------------------------------------------------------------------------------------------------------  //

@@ -11,7 +11,7 @@ type GetAssetsResponse = {
 
 type GetAssetDetailsResponse = {
   message: string;
-  data: Asset[];
+  data: Asset;
 };
 
 class AssetsService {
@@ -28,9 +28,9 @@ class AssetsService {
 
   async getAssetById(assetId: number) {
     const res = await apiService.get<GetAssetDetailsResponse>(
-      `${ENDPOINTS.PHOTO}/${assetId}/details`,
+      `${ENDPOINTS.PHOTO}/${assetId}`,
     ); // Why details? It should be a GET /album/:id
-    return res.data?.data[0];
+    return res.data?.data;
   }
 
   async updateAsset(assetId: number, assetData: UpdatePhotoAlbum) {
