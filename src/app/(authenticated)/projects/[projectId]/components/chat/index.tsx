@@ -224,7 +224,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
   return (
     <div className="grid grid-cols-6 h-full">
-      <div className="flex flex-col h-full bg-black col-span-4">
+      <div className="flex flex-col h-full max-h-[calc(100vh-3.5rem)] bg-black col-span-4">
         <div className="flex-1 space-y-4 p-4 md:p-8 max-h-[calc(100vh-10rem)] overflow-y-auto">
           {isInitialLoading ? (
             <DotLoader fullHeight />

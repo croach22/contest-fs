@@ -27,6 +27,13 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
     0,
   );
 
+  // if clips change, reset current time and clip index and playing
+  useEffect(() => {
+    setCurrentClipIndex(0);
+    setCurrentTime(0);
+    setPlaying(false);
+  }, [clips]);
+
   // Get current clip and URL
   const currentClip = clips[currentClipIndex];
   const currentUrl = currentClip
