@@ -5,10 +5,10 @@ import ConfidenceTag from "@/components/confidence-tag";
 import { formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
 import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
-import assetsService from '@/services/assets.service';
-import { Asset } from '@/types/asset';
-import { Button } from '@/components/ui/button';
-import { XIcon } from 'lucide-react';
+import assetsService from "@/services/assets.service";
+import { Asset } from "@/types/asset";
+import { Button } from "@/components/ui/button";
+import { XIcon } from "lucide-react";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -71,7 +71,10 @@ export default function ClipSearchCard({
       className={`bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 ${className ?? ""}`}
       style={{ opacity }}
     >
-      <div className="relative w-full aspect-[9/16]" onClick={() => fetchAsset(assetId)}>
+      <div
+        className="relative w-full aspect-[9/16]"
+        onClick={() => fetchAsset(assetId)}
+      >
         {isLoading && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/50">
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
@@ -94,19 +97,18 @@ export default function ClipSearchCard({
             >
               <XIcon className="h-4 w-4" />
             </Button>
-            { onReplace && (
-            <Button 
-              className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80"
-              onClick={(e) => {
-                e.stopPropagation();
-                onReplace();
-              }}
-            >
-              Replace
-            </Button>
+            {onReplace && (
+              <Button
+                className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReplace();
+                }}
+              >
+                Replace
+              </Button>
             )}
           </>
-
         )}
         {!isLoading && !asset && (
           <>

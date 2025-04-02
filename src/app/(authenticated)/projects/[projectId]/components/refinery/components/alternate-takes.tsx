@@ -66,8 +66,11 @@ export default function AlternateTakes({
               .then((response: ClipSearchResponse | undefined) => {
                 // TODO: This is a temporary fix to filter out results that are not from the current project
                 // It should be handled in the backend
-                const projectAssetsIds = project.project_assets?.map((asset) => asset.asset_id) ?? [];
-                const filteredResults = response?.results.filter((item) => projectAssetsIds.includes(item.fileId));
+                const projectAssetsIds =
+                  project.project_assets?.map((asset) => asset.asset_id) ?? [];
+                const filteredResults = response?.results.filter((item) =>
+                  projectAssetsIds.includes(item.fileId),
+                );
                 const takes: AlternateTake[] =
                   filteredResults?.map((item, index) => ({
                     id: `take-${index}-${item.fileId}`,
@@ -106,8 +109,11 @@ export default function AlternateTakes({
               .then((response: MixpeekClipSearchResponse | undefined) => {
                 // TODO: This is a temporary fix to filter out results that are not from the current project
                 // It should be handled in the backend
-                const projectAssetsIds = project.project_assets?.map((asset) => asset.asset_id) ?? [];
-                const filteredResults = response?.results.filter((item) => projectAssetsIds.includes(item.fileId));
+                const projectAssetsIds =
+                  project.project_assets?.map((asset) => asset.asset_id) ?? [];
+                const filteredResults = response?.results.filter((item) =>
+                  projectAssetsIds.includes(item.fileId),
+                );
                 // Transform the search results into AlternateTake format
                 const takes: AlternateTake[] =
                   filteredResults?.map((item, index) => ({

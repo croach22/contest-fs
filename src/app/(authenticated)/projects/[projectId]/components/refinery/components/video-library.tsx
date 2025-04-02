@@ -19,7 +19,7 @@ import searchService, {
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
-import { cn } from '@/lib/utils';
+import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 25;
 

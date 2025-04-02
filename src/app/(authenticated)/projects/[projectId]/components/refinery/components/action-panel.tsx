@@ -35,7 +35,12 @@ export default function ActionPanel({
       setClips(
         project.project_clips.map((clip) =>
           clip.id === selectedClip?.id
-            ? { ...clip, asset_id: take.asset_id, start_time: take.start_time, end_time: take.end_time }
+            ? {
+                ...clip,
+                asset_id: take.asset_id,
+                start_time: take.start_time,
+                end_time: take.end_time,
+              }
             : clip,
         ),
       );
@@ -93,7 +98,11 @@ export default function ActionPanel({
           />
         )}
         {activeTab === "alternate-takes" && (
-          <AlternateTakes project={project} chapter={selectedClip} onAddToTimeline={handleAlternateTakeChange} />
+          <AlternateTakes
+            project={project}
+            chapter={selectedClip}
+            onAddToTimeline={handleAlternateTakeChange}
+          />
         )}
       </div>
     </div>
