@@ -1,4 +1,5 @@
 import apiService from "./api.service";
+import { ExportInfo } from "@/utils/export.helpers";
 
 export interface ExportParams {
   projectId: number;
@@ -100,6 +101,27 @@ class ExportService {
         };
       }
 
+      throw error;
+    }
+  }
+
+  /**
+   * Gets the exports for a project
+   */
+  async getProjectExports(projectId: number): Promise<ExportInfo[]> {
+    try {
+      const res = await apiService.get<{ exports: ExportInfo[] }>(
+        `projects/${projectId}/exports`
+      );
+
+      if (res.error) {
+        console.error("[GET EXPORTS ERROR]", res);
+        throw new Error(res.error);
+      }
+
+      return res.data?.exports || [];
+    } catch (error) {
+      console.error("Error getting project exports:", error);
       throw error;
     }
   }
