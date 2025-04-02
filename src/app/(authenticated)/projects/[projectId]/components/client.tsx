@@ -1,4 +1,5 @@
 "use client";
+
 import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
@@ -9,11 +10,13 @@ import RefineryPage from "./refinery/components";
 import Link from "next/link";
 import { ChatPage } from "./chat";
 import projectsService from "@/services/projects.service";
+import exportService from "@/services/export.service";
 
 interface ProjectClientProps {
   project: Project;
   folder: Album;
 }
+
 export default function ProjectClient({
   project: initialProject,
   folder: initialFolder,
@@ -21,6 +24,10 @@ export default function ProjectClient({
   const { setVisible } = useUploadContext();
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
+
+  const [isExporting, setIsExporting] = useState(false);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
   useEffect(() => {
     setVisible(false);
@@ -35,18 +42,60 @@ export default function ProjectClient({
         setProject(updatedProject || { ...project, step });
       } catch (error) {
         console.error("Failed to update project step:", error);
-        // Optionally add error handling UI feedback here
       }
     },
     [project],
   );
 
+  const handleExport = async () => {
+    setIsExporting(true);
+    setProgress(0);
+    setDownloadUrl(null);
+
+    try {
+      const exportId = await exportService.startExport({
+        projectId: project.id,
+        format: "mp4",
+        quality: "high",
+      });
+
+      console.log("[DEBUG] Received exportId:", exportId);
+
+      const interval = setInterval(async () => {
+        try {
+          const status = await exportService.getExportStatus(exportId);
+          setProgress(status.progress);
+
+          if (status.status === "completed" && status.downloadUrl) {
+            clearInterval(interval);
+            setDownloadUrl(status.downloadUrl);
+            setIsExporting(false);
+          } else if (status.status === "failed") {
+            clearInterval(interval);
+            setIsExporting(false);
+            alert("Export failed.");
+          }
+        } catch (err) {
+          clearInterval(interval);
+          setIsExporting(false);
+          alert(
+            `Failed to check export status: ${err instanceof Error ? err.message : "Unknown error"}`,
+          );
+        }
+      }, 3000);
+    } catch (error) {
+      console.error("Error on init export:", error);
+      alert("There was an error starting the export.");
+      setIsExporting(false);
+    }
+  };
+
   return (
     <div className="bg-black h-full">
       <div className="flex flex-col h-full text-white overflow-auto">
-        {/* Top Nav / Header */}
+        {/* Header */}
         <div className="flex items-center justify-between border-b border-neutral-700 p-3">
-          {/* Left side: Breadcrumb + Project Name */}
+          {/* Left: Breadcrumb */}
           <div className="flex items-center gap-2">
             {project.step === "media" ? (
               <>
@@ -89,13 +138,44 @@ export default function ProjectClient({
             )}
           </div>
 
-          {/* Right side: Page Title or Action */}
-          <div className="font-semibold">
-            {project.step === "media" && "Add Your Media"}
-            {project.step === "conversation" && project.name}
-            {project.step === "refinery" && project.name}
+          {/* Right: Export button and status */}
+          <div className="flex items-center gap-3">
+            <div className="font-semibold text-white">{project.name}</div>
+
+            <div className="flex flex-col items-start gap-2">
+              {!isExporting && !downloadUrl && (
+                <button
+                  className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
+                  onClick={handleExport}
+                >
+                  <Icon icon="bi:file-earmark-arrow-down" className="size-4" />
+                  Export
+                </button>
+              )}
+
+              {isExporting && (
+                <span className="text-xs text-gray-400">
+                  {progress !== null
+                    ? `Processing: ${progress}%`
+                    : "Preparing export..."}
+                </span>
+              )}
+
+              {downloadUrl && (
+                <a
+                  href={downloadUrl}
+                  download
+                  className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
+                >
+                  <Icon icon="bi:download" className="size-4" />
+                  Download
+                </a>
+              )}
+            </div>
           </div>
         </div>
+
+        {/* Content */}
         {project.step === "media" && (
           <ProjectMediaPage
             project={project}
