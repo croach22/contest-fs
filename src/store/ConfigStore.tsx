@@ -1,5 +1,8 @@
 import { makeAutoObservable } from "mobx";
-import { NEXT_PUBLIC_API_V2_SERVER, ENVIRONMENT } from "../app/api/config/config";
+import {
+  NEXT_PUBLIC_API_V2_SERVER,
+  ENVIRONMENT,
+} from "../app/api/config/config";
 
 class ConfigStore {
   environment: string | undefined;

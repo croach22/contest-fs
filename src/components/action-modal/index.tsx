@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@iconify/react";
+import { cn } from "@/lib/utils";
 
 interface ActionModalProps {
   triggerText: string;
@@ -18,6 +19,7 @@ interface ActionModalProps {
   creating?: boolean;
   initialFileName?: string;
   isBgColor?: boolean;
+  className?: string;
 }
 
 const ActionModal = ({
@@ -28,6 +30,7 @@ const ActionModal = ({
   isBgColor,
   creating = false,
   initialFileName,
+  className,
 }: ActionModalProps) => {
   const [fileName, setFileName] = useState<string>(initialFileName ?? "");
 
@@ -39,22 +42,24 @@ const ActionModal = ({
     }
     handleSubmit(fileName);
     setFileName("");
-  }
+  };
 
   return (
     <Dialog>
       <DialogTrigger
         asChild
-        className={`hover:bg-[#393939] rounded-md p-2 ${isBgColor ? "bg-[#393939]" : ""}`}
+        className={cn(
+          `hover:bg-[#393939] rounded-md p-2`,
+          isBgColor && "bg-[#393939]",
+          className,
+        )}
       >
         <div className="flex items-center cursor-pointer">
           <Icon
             icon={creating ? "mdi:plus" : "cil:pencil"}
             className="h-5 w-5 text-white mr-2 !font-extrabold"
           />
-          <span className="text-white text-sm">
-            {triggerText}
-          </span>
+          <span className="text-white text-sm">{triggerText}</span>
         </div>
       </DialogTrigger>
       <DialogContent className="max-w-sm md:max-w-md bg-black text-white rounded-lg p-6 shadow-lg">

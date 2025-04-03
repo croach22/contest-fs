@@ -1,7 +1,7 @@
 import React from "react";
-import ActionModal from '..';
-import { Album } from '@/types/album';
-import foldersService from '@/services/folders.service';
+import ActionModal from "..";
+import { Album } from "@/types/album";
+import foldersService from "@/services/folders.service";
 
 interface FolderRenameModalProps {
   folder: Album;
@@ -14,7 +14,6 @@ const FolderRenameModal = ({
   setFolder,
   parentFolderId,
 }: FolderRenameModalProps) => {
-
   const handleSubmit = async (name: string) => {
     const updatedFolder = await foldersService.updateFolder(folder.id, {
       id: folder.id,
@@ -23,10 +22,16 @@ const FolderRenameModal = ({
     });
     if (!updatedFolder) return;
     setFolder(updatedFolder);
-  }
+  };
 
   return (
-    <ActionModal title='Rename Folder' triggerText='Rename' placeholder='Folder Name' handleSubmit={handleSubmit} initialFileName={folder.name} />
+    <ActionModal
+      title="Rename Folder"
+      triggerText="Rename"
+      placeholder="Folder Name"
+      handleSubmit={handleSubmit}
+      initialFileName={folder.name}
+    />
   );
 };
 

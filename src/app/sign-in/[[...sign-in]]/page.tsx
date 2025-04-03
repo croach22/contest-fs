@@ -8,7 +8,7 @@ export default function Page() {
   const { UserStore } = useStore();
   useEffect(() => {
     UserStore.setIsFrom(LoginType.signIn);
-  }, []);
+  }, [UserStore]);
   return (
     <div className="flex items-center justify-center auth-backGround">
       <SignIn

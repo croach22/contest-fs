@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React from "react";
-import { Icon } from "@iconify/react/dist/iconify.js";
+import { Icon } from "@iconify/react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
@@ -29,9 +29,7 @@ const CommonSearchResults = observer(() => {
       {!headerDataStore.loading &&
         (!headerDataStore?.searchResults?.results ||
           headerDataStore?.searchResults?.results?.length === 0) && (
-          <div className="text-center text-white mt-6">
-            No data available.
-          </div>
+          <div className="text-center text-white mt-6">No data available.</div>
         )}
       <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
         {headerDataStore.searchResults?.results?.map((item: any) => (
@@ -90,11 +88,21 @@ const CommonSearchResults = observer(() => {
                     <ConfidenceTag
                       confidence={
                         item?.clips?.length
-                          ? item.clips.reduce((highest: "low" | "medium" | "high", clip: any) => {
-                              if (clip.confidence === "high") return "high";
-                              if (clip.confidence === "medium" && highest !== "high") return "medium";
-                              return highest;
-                            }, "low")
+                          ? item.clips.reduce(
+                              (
+                                highest: "low" | "medium" | "high",
+                                clip: any,
+                              ) => {
+                                if (clip.confidence === "high") return "high";
+                                if (
+                                  clip.confidence === "medium" &&
+                                  highest !== "high"
+                                )
+                                  return "medium";
+                                return highest;
+                              },
+                              "low",
+                            )
                           : "low"
                       }
                     />

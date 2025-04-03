@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getVideoDetails } from "@/app/api/services/photo";
-import { Asset } from '@/types/asset';
+import { Asset } from "@/types/asset";
 import { makeAutoObservable } from "mobx";
 
 class VideoDetailsStore {

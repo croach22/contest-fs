@@ -2,16 +2,25 @@
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { FileDetails } from "@/types/fileUploder";
-import { Icon } from '@iconify/react/dist/iconify.js';
+import { Icon } from "@iconify/react";
 
 export type PropTypes = {
   allFiles: FileDetails[];
   onCancelUpload: (file: FileDetails) => Promise<void>;
 };
 
-const getBarAndCheckIconColor = [FILE_UPLOAD_STATUS.IN_PROGRESS, FILE_UPLOAD_STATUS.SCHEDULED, FILE_UPLOAD_STATUS.FETCHING]
+const getBarAndCheckIconColor = [
+  FILE_UPLOAD_STATUS.IN_PROGRESS,
+  FILE_UPLOAD_STATUS.SCHEDULED,
+  FILE_UPLOAD_STATUS.FETCHING,
+];
 
-export type FileFilters = "All" | "Completed" | "Skipped" | "Failed" | "Fetching";
+export type FileFilters =
+  | "All"
+  | "Completed"
+  | "Skipped"
+  | "Failed"
+  | "Fetching";
 function FileUploadingProgress(props: PropTypes) {
   const { allFiles, onCancelUpload } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
@@ -176,13 +185,7 @@ function FileUploadingProgress(props: PropTypes) {
       : "bg-red-600";
   };
   const getCheckIconColor = () => {
-    if (
-      allFiles.some((file) =>
-        getBarAndCheckIconColor.includes(
-          file.status,
-        ),
-      )
-    )
+    if (allFiles.some((file) => getBarAndCheckIconColor.includes(file.status)))
       return "bg-[#353b96]";
     if (
       allFiles.every((file) =>
@@ -209,13 +212,7 @@ function FileUploadingProgress(props: PropTypes) {
   };
 
   const getBarColor = () => {
-    if (
-      allFiles.some((file) =>
-        getBarAndCheckIconColor.includes(
-          file.status,
-        ),
-      )
-    )
+    if (allFiles.some((file) => getBarAndCheckIconColor.includes(file.status)))
       return "bg-[#2a2f72]";
     if (
       allFiles.every((file) =>
@@ -317,7 +314,8 @@ function FileUploadingProgress(props: PropTypes) {
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
                             ? "Cancelled Uploading "
-                            : FILE_UPLOAD_STATUS.SCHEDULED === fileDetails.status
+                            : FILE_UPLOAD_STATUS.SCHEDULED ===
+                                fileDetails.status
                               ? "Preparing to upload "
                               : "Uploading "}
                       to

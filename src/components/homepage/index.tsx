@@ -1,12 +1,16 @@
 "use client";
 import { usePathname } from "next/navigation";
-import { Sidebar } from "../sidebar";
 import { Header } from "../header";
-import { useState } from "react";
-import { Album } from '@/types/album';
+import { Album } from "@/types/album";
+import { SidebarLayout } from "../sidebar/sidebar-layout";
 
-const HomePageLayout = ({ children, folders }: { children: React.ReactNode, folders: Album[] }) => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+const HomePageLayout = ({
+  children,
+  folders,
+}: {
+  children: React.ReactNode;
+  folders: Album[];
+}) => {
   const pathname = usePathname();
 
   const isHidden = () => {
@@ -16,30 +20,20 @@ const HomePageLayout = ({ children, folders }: { children: React.ReactNode, fold
     );
   };
   return (
-    <div className={`flex h-screen bg-black`}>
-      <div className={isHidden() ? "hidden" : ""}>
-        <Sidebar
-          folders={folders}
-          isSidebarOpen={isSidebarOpen}
-          setIsSidebarOpen={setIsSidebarOpen}
-          isHidden={isHidden}
-        />
+    <SidebarLayout folders={folders} hidden={isHidden()} mobile={false}>
+      <div className={`flex h-screen bg-black`}>
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <Header isHidden={isHidden} />
+          <main
+            className={`flex-1 overflow-y-auto w-full p-4 bg-black main-content ${
+              isHidden() ? "md:px-[112px] px-[32px]" : ""
+            }`}
+          >
+            {children}
+          </main>
+        </div>
       </div>
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <Header
-          isHidden={isHidden}
-          setIsSidebarOpen={setIsSidebarOpen}
-          isSidebarOpen={isSidebarOpen}
-        />
-        <main
-          className={`flex-1 overflow-y-auto w-full p-4 bg-black main-content ${
-            isHidden() ? "md:px-[112px] px-[32px]" : ""
-          }`}
-        >
-          {children}
-        </main>
-      </div>
-    </div>
+    </SidebarLayout>
   );
 };
 
