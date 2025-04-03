@@ -40,7 +40,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(
     const [loading, setLoading] = useState(false);
     const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-    const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
+    const { uploads, hiddenUploadIds, setHiddenUploadIds, setVisible } = useUploadContext();
     const { FoldersStore } = useStore();
     const { selectedFolder: folder, setSelectedFolder: setFolder } =
       FoldersStore;
@@ -48,6 +48,10 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(
     useEffect(() => {
       setFolder(initialFolder);
     }, [initialFolder, setFolder]);
+
+    useEffect(() => {
+      setVisible(true);
+    }, [setVisible]);
 
     const [folderFileSelectionState, setFolderFileSelectionState] = useState({
       selectedFileIds: [] as number[],

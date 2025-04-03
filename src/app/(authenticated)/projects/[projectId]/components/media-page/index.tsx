@@ -138,14 +138,6 @@ export default function ProjectMediaPage({
   /*------------------------------------------------------------------------------------------------------------------*/
 
   useEffect(() => {
-    const localFolderUploads = uploads.filter(
-      (up) => up.albumDetails?.id === folder.id,
-    );
-
-    if (!visible) {
-      setVisible(localFolderUploads.length > 0);
-    }
-
     if (folderUploads.length > 0) {
       refreshAlbum(ALBUM_REFRESH_INTERVAL);
     }

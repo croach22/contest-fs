@@ -11,8 +11,8 @@ import Link from "next/link";
 import { ChatPage } from "./chat";
 import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
-import { toast } from '@/hooks/use-toast';
-import { Button } from '@/components/ui/button';
+import { toast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
 
 interface ProjectClientProps {
   project: Project;
