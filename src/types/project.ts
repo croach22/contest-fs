@@ -39,3 +39,13 @@ export interface UpdateProject {
   modified_time: string;
   step: "media" | "conversation" | "refinery";
 }
+
+export interface ProjectClip {
+  id: number;
+  asset_id: number;
+  start_time: number;
+  end_time: number;
+  position: number;
+  overview?: string;
+  photos?: Asset;
+}
