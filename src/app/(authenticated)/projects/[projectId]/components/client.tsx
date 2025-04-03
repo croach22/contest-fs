@@ -11,6 +11,8 @@ import Link from "next/link";
 import { ChatPage } from "./chat";
 import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
+import { toast } from '@/hooks/use-toast';
+import { Button } from '@/components/ui/button';
 
 interface ProjectClientProps {
   project: Project;
@@ -69,23 +71,47 @@ export default function ProjectClient({
           if (status.status === "completed" && status.downloadUrl) {
             clearInterval(interval);
             setDownloadUrl(status.downloadUrl);
+            // download file directly
+            const a = document.createElement("a");
+            a.href = status.downloadUrl;
+            a.target = "_blank";
+            a.rel = "noopener noreferrer";
+            a.style.display = "none";
+            a.download = `${project.name}.mp4`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            toast({
+              title: "Export completed",
+              description: "Your project has been exported successfully.",
+            });
             setIsExporting(false);
           } else if (status.status === "failed") {
             clearInterval(interval);
             setIsExporting(false);
-            alert("Export failed.");
+            toast({
+              title: "Export failed",
+              description: "There was an error exporting your project.",
+            });
           }
         } catch (err) {
           clearInterval(interval);
           setIsExporting(false);
-          alert(
+          toast({
+            title: "Export status check failed",
+            description: "There was an error checking the export status.",
+          });
+          console.error(
             `Failed to check export status: ${err instanceof Error ? err.message : "Unknown error"}`,
           );
         }
       }, 3000);
     } catch (error) {
       console.error("Error on init export:", error);
-      alert("There was an error starting the export.");
+      toast({
+        title: "Export initialization failed",
+        description: "There was an error initializing the export.",
+      });
       setIsExporting(false);
     }
   };
@@ -144,13 +170,14 @@ export default function ProjectClient({
 
             <div className="flex flex-col items-start gap-2">
               {!isExporting && !downloadUrl && (
-                <button
+                <Button
+                  size="sm"
                   className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
                   onClick={handleExport}
                 >
                   <Icon icon="bi:file-earmark-arrow-down" className="size-4" />
                   Export
-                </button>
+                </Button>
               )}
 
               {isExporting && (
