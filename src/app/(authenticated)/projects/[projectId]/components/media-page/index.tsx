@@ -157,7 +157,13 @@ export default function ProjectMediaPage({
       (fid) => fid.asset.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
     );
 
-    return assetsStatuses + curr.length;
+    // folder.photos statuses
+    const folderStatuses =
+      folder.photos?.filter(
+        (photo) => photo.upload_status !== FILE_UPLOAD_STATUS.COMPLETED,
+      ).length ?? 0;
+
+    return assetsStatuses + curr.length + folderStatuses;
   }, [folderUploads, project.project_assets]);
 
   const isUploading = folderUploads.length > 0;
