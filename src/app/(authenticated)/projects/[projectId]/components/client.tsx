@@ -168,37 +168,42 @@ export default function ProjectClient({
           <div className="flex items-center gap-3">
             <div className="font-semibold text-white">{project.name}</div>
 
-            <div className="flex flex-col items-start gap-2">
-              {!isExporting && !downloadUrl && (
-                <Button
-                  size="sm"
-                  className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
-                  onClick={handleExport}
-                >
-                  <Icon icon="bi:file-earmark-arrow-down" className="size-4" />
-                  Export
-                </Button>
-              )}
+            {project.step === "refinery" && (
+              <div className="flex flex-col items-start gap-2">
+                {!isExporting && !downloadUrl && (
+                  <Button
+                    size="sm"
+                    className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
+                    onClick={handleExport}
+                  >
+                    <Icon
+                      icon="bi:file-earmark-arrow-down"
+                      className="size-4"
+                    />
+                    Export
+                  </Button>
+                )}
 
-              {isExporting && (
-                <span className="text-xs text-gray-400">
-                  {progress !== null
-                    ? `Processing: ${progress}%`
-                    : "Preparing export..."}
-                </span>
-              )}
+                {isExporting && (
+                  <span className="text-xs text-gray-400">
+                    {progress !== null
+                      ? `Processing: ${progress}%`
+                      : "Preparing export..."}
+                  </span>
+                )}
 
-              {downloadUrl && (
-                <a
-                  href={downloadUrl}
-                  download
-                  className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
-                >
-                  <Icon icon="bi:download" className="size-4" />
-                  Download
-                </a>
-              )}
-            </div>
+                {downloadUrl && (
+                  <a
+                    href={downloadUrl}
+                    download
+                    className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
+                  >
+                    <Icon icon="bi:download" className="size-4" />
+                    Download
+                  </a>
+                )}
+              </div>
+            )}
           </div>
         </div>
 
