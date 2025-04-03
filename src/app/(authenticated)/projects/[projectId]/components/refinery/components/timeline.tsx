@@ -25,7 +25,7 @@ import { formatTimeSecond } from "@/lib/utils";
 export const MIN_ZOOM = 25;
 export const MAX_ZOOM = 400;
 export const BASE_PX_PER_SECOND = 50;
-const TIMELINE_PADDING = 16; // 4rem padding
+export const TIMELINE_PADDING = 16; // 4rem padding
 
 interface TimelineProps {
   project: Project;
@@ -304,6 +304,7 @@ const Timeline: FC<TimelineProps> = ({
               clips={clips}
               assets={assets}
               totalDuration={totalDuration}
+              timelineContainerRef={containerRef}
               timelineRulerRef={timelineRulerRef}
               effectivePixelsPerSecond={effectivePixelsPerSecond}
             />
