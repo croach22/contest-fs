@@ -5,11 +5,13 @@ import { type FC, useState, useEffect, useRef, RefObject } from "react";
 import { type ProjectClip } from "@/types/project";
 import { Asset } from "@/types/asset";
 import { getAssetUrl } from "@/lib/utils";
+import { TIMELINE_PADDING } from "./timeline";
 
 interface TimelinePreviewProps {
   clips: ProjectClip[];
   assets: Asset[];
   totalDuration: number;
+  timelineContainerRef: RefObject<HTMLDivElement>;
   timelineRulerRef: RefObject<HTMLDivElement>;
   effectivePixelsPerSecond: number;
 }
@@ -18,6 +20,7 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
   clips,
   assets,
   totalDuration,
+  timelineContainerRef,
   timelineRulerRef,
   effectivePixelsPerSecond,
 }) => {
@@ -93,7 +96,7 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
     } else {
       // Only update if time has changed significantly
       const timeDiff = Math.abs(videoRef.current.currentTime - timeInClip);
-      if (timeDiff > 0.5) {
+      if (timeDiff > 0.1) {
         videoRef.current.currentTime = timeInClip;
       }
     }
@@ -101,23 +104,28 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
 
   // Update time & preview position on mouse movement
   useEffect(() => {
-    const container = timelineRulerRef.current;
-    if (!container || !timelinePreviewRef.current) return;
-    const currentPreviewBuffer = timelinePreviewRef.current;
+    const container = timelineContainerRef.current;
+    const timelineRulerContainer = timelineRulerRef.current;
+    const previewContainer = timelinePreviewRef.current;
+    if (!container || !timelineRulerContainer || !previewContainer) return;
     const handleMouseMove = (e: MouseEvent) => {
       const rect = container.getBoundingClientRect();
       const mouseX = e.clientX - rect.left;
-      currentPreviewBuffer.style.transform = `translateX(${mouseX - videoDimensions.width / 2}px)`;
-      const time = mouseX / effectivePixelsPerSecond;
+      previewContainer.style.transform = `translateX(${mouseX - videoDimensions.width / 2}px)`;
+      const time =
+        (e.clientX -
+          timelineRulerContainer.getBoundingClientRect().left -
+          TIMELINE_PADDING) /
+        effectivePixelsPerSecond;
       setCurrentTime(time);
     };
 
     const handleMouseEnter = () => {
-      currentPreviewBuffer.style.display = "flex";
+      previewContainer.style.display = "flex";
     };
 
     const handleMouseLeave = () => {
-      currentPreviewBuffer.style.display = "none";
+      previewContainer.style.display = "none";
     };
 
     container.addEventListener("mousemove", handleMouseMove);
@@ -129,7 +137,12 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
       container.removeEventListener("mouseenter", handleMouseEnter);
       container.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [timelineRulerRef, effectivePixelsPerSecond, videoDimensions.width]);
+  }, [
+    timelineContainerRef,
+    timelineRulerRef,
+    effectivePixelsPerSecond,
+    videoDimensions.width,
+  ]);
 
   useEffect(() => {
     if (!videoRef.current || !currentClip || !currentUrl) return;
