@@ -164,7 +164,7 @@ export default function ProjectMediaPage({
       ).length ?? 0;
 
     return assetsStatuses + curr.length + folderStatuses;
-  }, [folderUploads, project.project_assets]);
+  }, [folderUploads, project.project_assets, folder.photos]);
 
   const isUploading = folderUploads.length > 0;
 
@@ -253,7 +253,7 @@ export default function ProjectMediaPage({
     // Sort the assets based on ID
 
     return filteredAssets.sort((a, b) => a.id - b.id);
-  }, [folderUploads, project?.project_assets]);
+  }, [folderUploads, project?.project_assets, folder.photos]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
