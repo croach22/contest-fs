@@ -12,6 +12,7 @@ import { Confidence } from "@/enums/confidence";
 import SearchProviderDropdown, {
   SearchProvider,
 } from "./search-provider-dropdown";
+import { PlaybackState } from "@/enums/playback";
 
 interface AlternateTake {
   id: string;
@@ -27,6 +28,7 @@ interface AlternateTakesProps {
   project: Project;
   chapter: ProjectClip | null;
   onAddToTimeline?: (take: ProjectClip) => void;
+  currentPlaybackState?: PlaybackState;
 }
 
 const PAGE_SIZE = 25;
