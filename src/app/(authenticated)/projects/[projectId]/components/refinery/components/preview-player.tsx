@@ -87,7 +87,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     if (!videoRef.current || !currentClip || !currentUrl) return;
 
     const video = videoRef.current;
-    setIsLoading(true);
 
     const handleCanPlay = () => {
       setIsLoading(false);
@@ -100,12 +99,12 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
     // Only update src if it changed
     if (video.src !== currentUrl) {
+      setIsLoading(true);
       video.src = currentUrl;
       video.load();
+      video.volume = volume;
+      video.currentTime = currentClip.start_time;
     }
-
-    video.volume = volume;
-    video.currentTime = currentClip.start_time;
 
     // Preload next clip
     if (nextVideoRef.current && nextUrl) {
