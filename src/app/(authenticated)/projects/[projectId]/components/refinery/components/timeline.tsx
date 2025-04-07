@@ -57,6 +57,7 @@ const Timeline: FC<TimelineProps> = ({
     number | null
   >(null);
   const timelineRulerRef = useRef<HTMLDivElement>(null);
+  const clipsAreaRef = useRef<HTMLDivElement>(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
 
   const moveClip = useCallback(
@@ -306,6 +307,7 @@ const Timeline: FC<TimelineProps> = ({
               totalDuration={totalDuration}
               timelineContainerRef={containerRef}
               timelineRulerRef={timelineRulerRef}
+              timelineClipsRef={clipsAreaRef}
               effectivePixelsPerSecond={effectivePixelsPerSecond}
             />
 
@@ -379,7 +381,7 @@ const Timeline: FC<TimelineProps> = ({
                   <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
                 </div>
 
-                <div className="flex flex-row gap-2">
+                <div className="flex flex-row gap-2" ref={clipsAreaRef}>
                   {clips.map((clip, index) => {
                     const previousClipsDuration = clips
                       .slice(0, index)
