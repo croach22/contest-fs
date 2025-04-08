@@ -14,6 +14,7 @@ import FileUploader from "@/components/file-uploader/fileUploader";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
+import ProcessingProgressBar from "@/components/processing-progress-bar/ProcessingProgressBar";
 import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
@@ -173,6 +174,19 @@ export default function ProjectMediaPage({
     [numAssetsInProgress],
   );
 
+  const [showProcessingBar, setShowProcessingBar] = useState(false);
+
+  useEffect(() => {
+    if (!isUploadInProgress) {
+      const timeout = setTimeout(() => {
+        setShowProcessingBar(true);
+      }, 5000);
+      return () => clearTimeout(timeout);
+    } else {
+      setShowProcessingBar(false);
+    }
+  }, [isUploadInProgress]);
+
   // ---------------------------------------------------------------------------------------------------------------  //
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
@@ -284,9 +298,10 @@ export default function ProjectMediaPage({
 
   const isEmpty = useMemo(() => {
     return (
-      project?.project_assets == null || project.project_assets.length === 0
+      !folder.photos?.length &&
+      (project?.project_assets == null || project.project_assets.length === 0)
     );
-  }, [project?.project_assets]);
+  }, [project?.project_assets, folder.photos]);
 
   return (
     <div className="flex flex-col h-full">
@@ -386,6 +401,8 @@ export default function ProjectMediaPage({
           )}
         </div>
       </div>
+      {/* PROCESSING BAR */}
+      {showProcessingBar && <ProcessingProgressBar isProcessing={true} />}
     </div>
   );
 }
