@@ -252,17 +252,17 @@ export default function ClipSearchCard({
                 target.src = placeholderClip;
               }}
             />
+            <div className="absolute top-2 right-2 z-10">
+              <ConfidenceTag confidence={confidence} />
+            </div>
             <div className="absolute bottom-0 left-0 right-0 bg-black/50 px-2 py-4">
-              <div className="flex justify-between items-center">
-                <div className="space-y-1">
-                  <h3 className="text-white font-medium text-xs line-clamp-1">
-                    {title.length > 12 ? `${title.slice(0, 10)}...` : title}
-                  </h3>
-                  <div className="text-white text-xs">
-                    {`${formatTimeSecond(startTime)} : ${formatTimeSecond(endTime)}`}
-                  </div>
+              <div className="space-y-1">
+                <h3 className="text-white font-medium text-xs line-clamp-1">
+                  {title.length > 12 ? `${title.slice(0, 10)}...` : title}
+                </h3>
+                <div className="text-white text-xs">
+                  {`${formatTimeSecond(startTime)} : ${formatTimeSecond(endTime)}`}
                 </div>
-                <ConfidenceTag confidence={confidence} />
               </div>
             </div>
           </>
