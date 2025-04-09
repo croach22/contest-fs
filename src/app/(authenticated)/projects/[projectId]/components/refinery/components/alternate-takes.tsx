@@ -13,7 +13,7 @@ import { Confidence } from "@/enums/confidence";
 import SearchProviderDropdown, {
   SearchProvider,
 } from "./search-provider-dropdown";
-import { Asset } from '@/types/asset';
+import { Asset } from "@/types/asset";
 
 interface AlternateTake {
   id: string;
@@ -34,9 +34,7 @@ interface AlternateTakesProps {
 
 const PAGE_SIZE = 25;
 
-const transformResultsToTakes = (
-  results: ClipResult[],
-): AlternateTake[] => {
+const transformResultsToTakes = (results: ClipResult[]): AlternateTake[] => {
   return results.map((item, index) => ({
     id: `take-${index}-${item.fileId}`,
     assetId: item.fileId,
@@ -46,7 +44,7 @@ const transformResultsToTakes = (
     endTime: item.end,
     confidence: item.confidence,
   }));
-}
+};
 
 export default function AlternateTakes({
   project,
@@ -83,7 +81,9 @@ export default function AlternateTakes({
                 assets.map((asset) => asset.twelve_labs_id) ?? [],
               )
               .then((response: ClipSearchResponse | undefined) => {
-                const takes: AlternateTake[] = transformResultsToTakes(response?.results ?? []);
+                const takes: AlternateTake[] = transformResultsToTakes(
+                  response?.results ?? [],
+                );
                 setAlternateTakes(takes);
                 setIsLoading(false);
               })
@@ -111,7 +111,9 @@ export default function AlternateTakes({
               )
               .then((response: MixpeekClipSearchResponse | undefined) => {
                 // Transform the search results into AlternateTake format
-                const takes: AlternateTake[] = transformResultsToTakes(response?.results ?? []);
+                const takes: AlternateTake[] = transformResultsToTakes(
+                  response?.results ?? [],
+                );
                 setAlternateTakes(takes);
                 setIsLoading(false);
               })

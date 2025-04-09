@@ -5,7 +5,7 @@ import { PlaybackState } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import AlternateTakes from "./alternate-takes";
-import { Asset } from '@/types/asset';
+import { Asset } from "@/types/asset";
 
 type Tab = "project-media" | "alternate-takes";
 
