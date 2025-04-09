@@ -23,6 +23,7 @@ import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
 import projectsService from "@/services/projects.service";
+import { getAverageProcessingProgress } from "@/utils/assetProcessing";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
 
@@ -175,6 +176,23 @@ export default function ProjectMediaPage({
   );
 
   const [showProcessingBar, setShowProcessingBar] = useState(false);
+
+  const processingAssets = useMemo(() => {
+    return folderUploads
+      .map((upload) => upload.asset)
+      .filter((asset) =>
+        [
+          "PENDING",
+          "FILE_SAVED",
+          "META_DATA_SAVED",
+          "TRANSCODINGS_SAVED",
+        ].includes(asset.upload_status),
+      );
+  }, [folderUploads]);
+
+  const processingProgress = useMemo(() => {
+    return getAverageProcessingProgress(processingAssets);
+  }, [processingAssets]);
 
   useEffect(() => {
     if (!isUploadInProgress) {
@@ -402,7 +420,9 @@ export default function ProjectMediaPage({
         </div>
       </div>
       {/* PROCESSING BAR */}
-      {showProcessingBar && <ProcessingProgressBar isProcessing={true} />}
+      {showProcessingBar && (
+        <ProcessingProgressBar progress={processingProgress} />
+      )}
     </div>
   );
 }
