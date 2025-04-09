@@ -93,7 +93,7 @@ class HeaderDataStore {
             }
           },
           () => {},
-          asset ? asset.twelve_labs_id : undefined,
+          asset ? [asset.twelve_labs_id] : undefined,
           this.nextPageToken,
           this.sortOrder,
         );
@@ -125,7 +125,7 @@ class HeaderDataStore {
             }
           },
           () => {},
-          asset ? asset.id : undefined,
+          asset ? [asset.id] : undefined,
           this.currentPage,
           this.sortOrder,
         );

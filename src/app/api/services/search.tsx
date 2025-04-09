@@ -11,7 +11,7 @@ export const getSearchResults = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
-  externalId?: string,
+  externalIds?: string[],
   pageToken?: string,
   filter?: string,
 ) => {
@@ -22,7 +22,7 @@ export const getSearchResults = async (
     pageSize: String(pageSize),
     pageToken: pageToken ?? "",
     filter: filter ?? "",
-    ...(externalId ? { externalId: externalId } : {}),
+    externalIds: externalIds ? externalIds.join(",") : "",
   });
 
   await handleProtectedApiCall(
@@ -43,7 +43,7 @@ export const getMixpeekSearchResults = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
-  fileId?: number,
+  fileIds?: number[],
   page?: number,
   filter?: string,
   groupByAsset: boolean = false,
@@ -57,7 +57,7 @@ export const getMixpeekSearchResults = async (
       pageSize: String(pageSize),
       page: String(page ?? 1),
       filter: filter ?? "",
-      ...(fileId ? { fileId: String(fileId) } : {}),
+      fileIds: fileIds ? fileIds.join(",") : "",
       groupByAsset: String(groupByAsset),
     },
   );

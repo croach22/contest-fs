@@ -178,6 +178,7 @@ export default function RefineryPage({
             selectedClip={selectedClip}
             onClipSelection={handleClipSelection}
             setPlaybackState={setPlaybackState}
+            assets={projectAssets}
           />
         </div>
         <div className="w-1/3 overflow-hidden">

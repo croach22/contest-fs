@@ -93,7 +93,7 @@ class SearchService {
     queryType: QueryType,
     organizationId: string,
     pageSize: number,
-    externalId?: string,
+    externalIds?: string[],
     pageToken?: string,
     filter?: FilterType,
   ): Promise<ClipSearchResponse | undefined> {
@@ -102,19 +102,10 @@ class SearchService {
       queryType,
       organizationId,
       pageSize: String(pageSize),
+      pageToken: pageToken ?? "",
+      filter: filter ?? "",
+      externalIds: externalIds ? externalIds.join(",") : "",
     };
-
-    if (pageToken) {
-      params.pageToken = pageToken;
-    }
-
-    if (filter) {
-      params.filter = filter;
-    }
-
-    if (externalId) {
-      params.externalId = externalId;
-    }
 
     const endpoint = `${ENDPOINTS.SEARCH}/clip`;
     const response = await apiService.get<ClipSearchResponse>(endpoint, params);
@@ -130,7 +121,7 @@ class SearchService {
     queryType: QueryType,
     organizationId: string,
     pageSize: number,
-    externalId?: string,
+    externalIds?: string[],
     pageToken?: string,
     filter?: FilterType,
   ): Promise<VideoSearchResponse | undefined> {
@@ -143,8 +134,8 @@ class SearchService {
       filter: filter ?? "",
     };
 
-    if (externalId) {
-      params.externalId = externalId;
+    if (externalIds) {
+      params.externalIds = externalIds;
     }
 
     const endpoint = `${ENDPOINTS.SEARCH}/video`;
@@ -164,7 +155,7 @@ class SearchService {
     queryType: "conversation" | "visual",
     organizationId: string,
     pageSize: number,
-    fileId?: number,
+    fileIds?: number[],
     page?: number,
     filter?: FilterType,
     groupByAsset: boolean = false,
@@ -177,11 +168,8 @@ class SearchService {
       page: String(page ?? 1),
       filter: filter ?? "",
       groupByAsset: String(groupByAsset),
+      fileIds: fileIds ? fileIds.join(",") : "",
     };
-
-    if (fileId) {
-      params.fileId = String(fileId);
-    }
 
     const endpoint = `${ENDPOINTS.SEARCH}/mixpeek/clip`;
     const response = await apiService.get<MixpeekClipSearchResponse>(

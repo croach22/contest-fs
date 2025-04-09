@@ -5,6 +5,7 @@ import { PlaybackState } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import AlternateTakes from "./alternate-takes";
+import { Asset } from '@/types/asset';
 
 type Tab = "project-media" | "alternate-takes";
 
@@ -16,6 +17,7 @@ interface ActionPanelProps {
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
   setPlaybackState: (playbackState: PlaybackState) => void;
+  assets: Asset[];
 }
 
 export default function ActionPanel({
@@ -26,6 +28,7 @@ export default function ActionPanel({
   selectedClip,
   onClipSelection,
   setPlaybackState,
+  assets,
 }: Readonly<ActionPanelProps>) {
   const [activeTab, setActiveTab] = useState<Tab>("project-media");
 
@@ -102,6 +105,7 @@ export default function ActionPanel({
             project={project}
             chapter={selectedClip}
             onAddToTimeline={handleAlternateTakeChange}
+            assets={assets}
           />
         )}
       </div>
