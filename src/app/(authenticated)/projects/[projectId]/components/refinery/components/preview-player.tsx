@@ -29,6 +29,7 @@ interface PreviewPlayerProps {
   onNextClip: () => void;
   onPreviousClip: () => void;
   selectedClip: ProjectClip | null;
+  setClips: (newClips: ProjectClip[]) => void;
 }
 
 const PreviewPlayer: FC<PreviewPlayerProps> = ({

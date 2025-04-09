@@ -10,6 +10,7 @@ type Tab = "project-media" | "alternate-takes";
 
 interface ActionPanelProps {
   project: Project;
+  setClips: (newClips: ProjectClip[]) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
