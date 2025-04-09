@@ -25,7 +25,10 @@ export function getAverageProcessingProgress(assets: Asset[]): number {
   if (!assets.length) return 0;
 
   const total = assets.reduce((sum, asset) => {
-    return sum + getProcessingProgressPercent(asset.upload_status);
+    return (
+      sum +
+      getProcessingProgressPercent(asset.upload_status as ASSET_UPLOAD_STATUS)
+    );
   }, 0);
 
   return Math.round(total / assets.length);
