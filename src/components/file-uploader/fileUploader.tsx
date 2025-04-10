@@ -134,7 +134,7 @@ const FileUploader = forwardRef<
         name: fileName,
         size: fileSizeBytes,
         type: fileType,
-        lastModified: new Date().getTime(),
+        lastModified: new Date().getTime()
       },
       progress: 0,
       status: FILE_UPLOAD_STATUS.FETCHING,
@@ -293,7 +293,7 @@ const FileUploader = forwardRef<
         name: file.name,
         size: file.size,
         type: file.type,
-        lastModified: file.lastModified,
+        lastModified: file.lastModified
       },
       progress: 0,
       status: status,
@@ -333,7 +333,7 @@ const FileUploader = forwardRef<
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(
       (f) =>
-        f.file.name == file.name &&
+        f.fileMetadata.name == file.name &&
         ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(
           f.status,
         ),
