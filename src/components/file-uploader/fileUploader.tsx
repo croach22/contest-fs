@@ -134,7 +134,7 @@ const FileUploader = forwardRef<
         name: fileName,
         size: fileSizeBytes,
         type: fileType,
-        lastModified: new Date().getTime()
+        lastModified: new Date().getTime(),
       },
       progress: 0,
       status: FILE_UPLOAD_STATUS.FETCHING,
@@ -293,7 +293,7 @@ const FileUploader = forwardRef<
         name: file.name,
         size: file.size,
         type: file.type,
-        lastModified: file.lastModified
+        lastModified: file.lastModified,
       },
       progress: 0,
       status: status,
