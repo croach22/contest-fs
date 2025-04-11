@@ -56,11 +56,33 @@ class ProjectsService {
   }
 
   async deleteProject(projectId: number) {
-    const res = await apiService.delete(`${ENDPOINTS.PROJECT}/${projectId}`);
-    if (!res.error) {
-      return true;
-    } else {
-      return false;
+    try {
+      // verify project exists
+      const project = await this.getProjectById(projectId);
+      if (!project) {
+        return { success: false, error: "Project not found" };
+      }
+
+      // delete project
+      const res = await apiService.delete(`${ENDPOINTS.PROJECT}/${projectId}`);
+
+      if (!res.error) {
+        return { success: true, data: project };
+      } else {
+        return {
+          success: false,
+          error: res.error || "Error deleting project",
+          details:
+            "Possible references to assets or clips that prevent deletion",
+        };
+      }
+    } catch (error) {
+      console.error("Error deleting project:", error);
+      return {
+        success: false,
+        error: "Error processing request",
+        details: error instanceof Error ? error.message : String(error),
+      };
     }
   }
 

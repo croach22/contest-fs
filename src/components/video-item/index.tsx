@@ -2,6 +2,7 @@
 "use client";
 import { formatDate, formatFileSize, formatTime } from "@/lib/utils";
 import React, { useEffect, useState } from "react";
+import assetsService from "@/services/assets.service";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,23 +15,15 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { Asset } from "@/types/asset";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "../ui/dialog";
-import { Button } from "../ui/button";
+import { Project } from "@/types/project";
 import { useToast } from "@/hooks/use-toast";
 import SmallLoader from "../loader/smallLoader";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
 import { downloadVideoStore } from "@/store/DownloadingStore";
 import { observer } from "mobx-react-lite";
-import { getVideoDetails } from "@/app/api/services/photo";
 import FileRenameModal from "../action-modal/file-rename-modal";
 import { headerDataStore } from "@/store/HeaderDataStore";
+import ConfirmDeleteDialog from "@/components/ui/confirm-delete-dialog";
 
 interface VideoItemProps {
   asset: Asset;
@@ -42,6 +35,7 @@ interface VideoItemProps {
 }
 
 const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
+
 const VideoItem = observer(
   // eslint-disable-next-line react/display-name
   React.forwardRef<HTMLDivElement, VideoItemProps>(
@@ -57,11 +51,43 @@ const VideoItem = observer(
       ref,
     ) => {
       const [loading, setLoading] = useState(false);
+      const [deleteError, setDeleteError] = useState<string | null>(null);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
+      const [assetUsage, setAssetUsage] = useState<{
+        projects: Project[];
+      } | null>(null);
+      const [checkingUsage, setCheckingUsage] = useState(false);
+      const [isDeleting, setIsDeleting] = useState(false);
+      const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+
+      const handleDeleteClick = async (e: React.MouseEvent) => {
+        e.stopPropagation();
+        setCheckingUsage(true);
+        setDeleteError(null);
+
+        try {
+          const usage = await assetsService.checkAssetUsage(asset.id);
+          setAssetUsage(usage);
+          setShowDeleteDialog(true);
+          // Close context menu if open
+          if (contextMenuOpen) {
+            setContextMenuOpen(false);
+          }
+        } catch (error) {
+          console.error("Error checking asset usage:", error);
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Unable to verify if the asset is in use",
+          });
+        } finally {
+          setCheckingUsage(false);
+        }
+      };
       const [{ isDragging }, dragRef, preview] = useDrag({
         type: "fileFolderItem",
         item: {
@@ -74,6 +100,40 @@ const VideoItem = observer(
           isDragging: monitor.isDragging(),
         }),
       });
+
+      const executeDelete = async () => {
+        setIsDeleting(true);
+        setDeleteError(null);
+
+        try {
+          const result = await assetsService.deleteAsset(asset.id);
+
+          if (result.success) {
+            toast({
+              title: "Success",
+              description: "Asset deleted successfully",
+            });
+            handleDelete(); // Call the original function that updates the local state
+          } else {
+            setDeleteError(result.error || "Unable to delete asset");
+            toast({
+              variant: "destructive",
+              title: "Error",
+              description: result.error || "Unable to delete asset",
+            });
+          }
+        } catch (error) {
+          console.error("Error deleting asset:", error);
+          setDeleteError("Error processing request");
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Error processing request",
+          });
+        } finally {
+          setIsDeleting(false);
+        }
+      };
 
       const handleNavigate = () => {
         if (asset.upload_status !== "COMPLETED") return;
@@ -94,16 +154,14 @@ const VideoItem = observer(
             if (asset.upload_status === "COMPLETED") {
               clearInterval(intervalRef.current!);
             } else if (PROCESSING_STATUSES.includes(asset.upload_status)) {
-              await getVideoDetails(
-                asset.id,
-                (response: any) => {
-                  const polledAsset = response.data;
+              try {
+                const polledAsset = await assetsService.getAssetById(asset.id);
+                if (polledAsset) {
                   setAsset(polledAsset);
-                },
-                () => {
-                  clearInterval(intervalRef.current!);
-                },
-              );
+                }
+              } catch {
+                clearInterval(intervalRef.current!);
+              }
             }
           }, 30_000);
         };
@@ -238,45 +296,24 @@ const VideoItem = observer(
                       }}
                       organizationId={asset.organization_id}
                     />
-                    <DropdownMenuItem asChild>
-                      <Dialog>
-                        <DialogTrigger className="flex items-center gap-2 px-3 py-2 w-full rounded-md hover:bg-[#393939]">
+                    <DropdownMenuItem
+                      onClick={handleDeleteClick}
+                      className="hover:!bg-[#393939]"
+                    >
+                      {checkingUsage ? (
+                        <div className="flex items-center gap-2">
+                          <SmallLoader />
+                          <span>Verifying...</span>
+                        </div>
+                      ) : (
+                        <>
                           <Icon
                             icon="uiw:delete"
                             className="text-white text-base"
                           />
                           Delete
-                        </DialogTrigger>
-                        <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
-                          <DialogHeader>
-                            <DialogTitle className="text-lg font-semibold mb-2">
-                              Delete
-                            </DialogTitle>
-                          </DialogHeader>
-                          <p className="mb-2 text-white">
-                            Are you sure you want to delete this video? This
-                            action cannot be undone.
-                          </p>
-                          <div className="flex justify-end gap-2">
-                            <DialogClose asChild>
-                              <Button
-                                variant="ghost"
-                                className="bg-[#393939] text-white rounded-md py-2 hover:bg-[#393939]"
-                              >
-                                Cancel
-                              </Button>
-                            </DialogClose>
-                            <DialogClose asChild>
-                              <Button
-                                className="bg-gray-100 text-black rounded-md py-2"
-                                onClick={handleDelete}
-                              >
-                                Delete
-                              </Button>
-                            </DialogClose>
-                          </div>
-                        </DialogContent>
-                      </Dialog>
+                        </>
+                      )}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -330,6 +367,16 @@ const VideoItem = observer(
               </div>
             )}
           </div>
+          <ConfirmDeleteDialog
+            open={showDeleteDialog}
+            onOpenChange={setShowDeleteDialog}
+            title="Delete Asset"
+            description={`Are you sure you want to delete ${asset.display_name || asset.filename}? This action cannot be undone.`}
+            onConfirm={executeDelete}
+            isProcessing={isDeleting}
+            error={deleteError}
+            usedInProjects={assetUsage?.projects}
+          />
         </div>
       );
     },
