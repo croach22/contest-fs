@@ -3,14 +3,96 @@
 import { formatDate } from "@/lib/utils";
 import type { Project } from "@/types/project";
 import Link from "next/link";
+import { Icon } from "@iconify/react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { useState } from "react";
+import projectsService from "@/services/projects.service";
+import { useToast } from "@/hooks/use-toast";
 
 interface ProjectListItemProps {
   project: Project;
+  onProjectDeleted?: () => void;
+  onProjectRenamed?: (updatedProject: Project) => void;
 }
 
 export default function ProjectListItem({
   project,
+  onProjectDeleted,
+  onProjectRenamed,
 }: Readonly<ProjectListItemProps>) {
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [newName, setNewName] = useState(project.name);
+  const { toast } = useToast();
+
+  const handleDelete = async () => {
+    try {
+      const success = await projectsService.deleteProject(project.id);
+      if (success) {
+        toast({
+          title: "Success",
+          description: "Project successfully deleted",
+        });
+        onProjectDeleted?.();
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Error",
+          description: "Could not delete project",
+        });
+      }
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "An error occurred while deleting the project",
+      });
+    }
+  };
+
+  const handleRename = async () => {
+    if (!newName.trim() || newName === project.name) {
+      setIsRenaming(false);
+      return;
+    }
+
+    try {
+      const updatedProject = await projectsService.updateProject(project.id, {
+        name: newName.trim(),
+      });
+
+      if (updatedProject) {
+        setNewName(updatedProject.name);
+        toast({
+          title: "Success",
+          description: "Project name has been updated",
+        });
+        onProjectRenamed?.(updatedProject);
+      }
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not rename project",
+      });
+    } finally {
+      setIsRenaming(false);
+    }
+  };
+
   return (
     <div
       className={`group flex items-center rounded-md w-full bg-neutral-800 hover:bg-neutral-700 transition-colors`}
@@ -22,7 +104,7 @@ export default function ProjectListItem({
       >
         <div className="col-span-3">
           <h2 className="font-medium text-white text-sm group-hover:text-white/90">
-            {project.name}
+            {newName}
           </h2>
         </div>
         <div className="col-span-2">
@@ -31,6 +113,98 @@ export default function ProjectListItem({
           </p>
         </div>
       </Link>
+
+      {/* Three dots menu */}
+      <div className="px-4">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button className="p-2 rounded-full hover:bg-neutral-700 text-white focus:outline-none">
+              <Icon icon="heroicons:ellipsis-vertical" className="w-5 h-5" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent className="bg-neutral-800 text-white border-neutral-700">
+            <DropdownMenuItem
+              className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
+              onClick={() => setIsRenaming(true)}
+            >
+              <Icon icon="heroicons:pencil" className="w-4 h-4 mr-2" />
+              Rename
+            </DropdownMenuItem>
+
+            <Dialog>
+              <DialogTrigger asChild>
+                <DropdownMenuItem className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700">
+                  <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
+                  Delete
+                </DropdownMenuItem>
+              </DialogTrigger>
+              <DialogContent className="bg-neutral-900 text-white border-neutral-700">
+                <DialogHeader>
+                  <DialogTitle>Delete Project</DialogTitle>
+                </DialogHeader>
+                <p className="py-4">
+                  Are you sure you want to delete this project? This action
+                  cannot be undone.
+                </p>
+                <div className="flex justify-end gap-2 mt-4">
+                  <DialogClose asChild>
+                    <Button
+                      variant="outline"
+                      className="bg-neutral-800 hover:bg-neutral-700 text-white"
+                    >
+                      Cancel
+                    </Button>
+                  </DialogClose>
+                  <DialogClose asChild>
+                    <Button
+                      onClick={handleDelete}
+                      className="bg-red-600 hover:bg-red-700 text-white"
+                    >
+                      Delete
+                    </Button>
+                  </DialogClose>
+                </div>
+              </DialogContent>
+            </Dialog>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      {/* Rename dialog */}
+      {isRenaming && (
+        <Dialog open={isRenaming} onOpenChange={setIsRenaming}>
+          <DialogContent className="bg-neutral-900 text-white border-neutral-700">
+            <DialogHeader>
+              <DialogTitle>Rename Project</DialogTitle>
+            </DialogHeader>
+            <div className="py-4">
+              <input
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                className="w-full p-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+                autoFocus
+              />
+            </div>
+            <div className="flex justify-end gap-2 mt-4">
+              <DialogClose asChild>
+                <Button
+                  variant="outline"
+                  className="bg-neutral-800 hover:bg-neutral-700 text-white"
+                >
+                  Cancel
+                </Button>
+              </DialogClose>
+              <Button
+                onClick={handleRename}
+                className="bg-blue-600 hover:bg-blue-700 text-white"
+              >
+                Save
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }
