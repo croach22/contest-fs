@@ -288,7 +288,7 @@ function FileUploadingProgress(props: PropTypes) {
 
                 <div className="flex flex-col text-white flex-1">
                   <label className="text-xs mb-1">
-                    <a href="">{fileDetails.file.name}</a>
+                    <a href="">{fileDetails.fileMetadata.name}</a>
                   </label>
                   <div className="w-full bg-gray-200 my-3 mt-2 rounded-full h-1 dark:bg-gray-700">
                     <div
@@ -300,7 +300,7 @@ function FileUploadingProgress(props: PropTypes) {
                   </div>
                   <div className="flex w-full gap-2 items-center">
                     <span className="bg-[#ffffff1a] text-white uppercase rounded-full text-[10px] font-semibold py-0.5 px-2">
-                      {fileDetails.file.name.split(".").pop()}
+                      {fileDetails.fileMetadata.name.split(".").pop()}
                     </span>
 
                     <span className="text-[10px] text-[#bbb5ae] flex flex-1 items-center">
