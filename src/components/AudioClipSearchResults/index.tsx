@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { formatTimeSecond } from "@/lib/utils";
 import { Clip } from "@/interfaces/clip";
 import placeholderClip from "../../app/assets/images/PlaceHolder-image.svg";
-import ConfidenceTag from "../confidence-tag";
 
 const AudioClipSearchResults = observer(() => {
   const router = useRouter();
@@ -53,10 +52,6 @@ const AudioClipSearchResults = observer(() => {
                       {formatTimeSecond(clip.start)} -{" "}
                       {formatTimeSecond(clip.end)}
                     </span>
-                    <ConfidenceTag
-                      confidence={clip.confidence}
-                      className={"ml-1"}
-                    />
                   </div>
                 </div>
               </div>

@@ -9,7 +9,6 @@ import {
 import React, { useEffect } from "react";
 import { ChevronDownIcon } from "@radix-ui/react-icons";
 import { observer } from "mobx-react-lite";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AudioClipSearchResults from "@/components/AudioClipSearchResults";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import CommonSearchResults from "@/components/commonSearchResults";
@@ -40,26 +39,12 @@ const SearchResults = observer(() => {
     headerDataStore.setSortOrder(sortOrder);
   };
 
-  const handleToggleChange = (toggleValue: string) => {
-    headerDataStore.setClipVideoToggle(toggleValue);
-  };
-
   return (
     <div className="container mx-auto bg-black">
       <div className="flex justify-between items-center mb-9">
         <h1 className="text-white md:text-2xl text-lg font-medium flex gap-4 items-center">
           {headerDataStore.clipsFoundText}
         </h1>
-        <Tabs
-          defaultValue="video"
-          className="text-white bg-[#393939] rounded-full"
-          onValueChange={(value) => handleToggleChange(value)}
-        >
-          <TabsList>
-            <TabsTrigger value="video">Videos</TabsTrigger>
-            <TabsTrigger value="clip">Clips</TabsTrigger>
-          </TabsList>
-        </Tabs>
         <div className="relative flex max-w-[150px] md:max-w-[204px] items-center gap-5 !border-[#727272] border-[1px] rounded-md">
           <DropdownMenu>
             <DropdownMenuTrigger className="text-white text-sm flex gap-[35px] md:gap-[70px]  items-center px-3 py-1 !border-[#727272] rounded-md justify-between outline-none">
@@ -118,8 +103,7 @@ const SearchResults = observer(() => {
         <div className="flex justify-center h-screen mt-6">
           <Loader />
         </div>
-      ) : headerDataStore.audioVisualToggle === "Audio" &&
-        headerDataStore.clipVideoToggle === "clip" ? (
+      ) : headerDataStore.audioVisualToggle === "Audio" ? (
         <AudioClipSearchResults />
       ) : (
         <CommonSearchResults />

@@ -12,7 +12,6 @@ import {
 import { headerDataStore } from "@/store/HeaderDataStore";
 import { observer } from "mobx-react-lite";
 import placeholderClip from "../../app/assets/images/PlaceHolder-image.svg";
-import ConfidenceTag from "../confidence-tag";
 
 const CommonSearchResults = observer(() => {
   const router = useRouter();
@@ -57,11 +56,6 @@ const CommonSearchResults = observer(() => {
                 quality={100}
               />
               <div className="flex justify-between absolute bottom-2 w-full px-2">
-                {headerDataStore.clipVideoToggle === "video" && (
-                  <div className="bg-opacity-50 text-white text-sm">
-                    {item?.clips?.length || 0} clips spotted
-                  </div>
-                )}
                 <div className="bg-opacity-50 text-white text-sm">
                   {item?.variants?.p720?.duration_in_ms
                     ? formatTime(item?.variants?.p720?.duration_in_ms)
@@ -77,37 +71,7 @@ const CommonSearchResults = observer(() => {
                 <span>{formatDate(item?.created_time)}</span>
                 <span>•</span>
                 <span>{formatFileSize(item?.fileSizeBytes)}</span>
-                {headerDataStore.clipVideoToggle === "clip" ? (
-                  <>
-                    <span className="hidden mx-1 md:block">•</span>
-                    <ConfidenceTag confidence={item?.confidence} />
-                  </>
-                ) : (
-                  <>
-                    <span className="hidden mx-1 md:block">•</span>
-                    <ConfidenceTag
-                      confidence={
-                        item?.clips?.length
-                          ? item.clips.reduce(
-                              (
-                                highest: "low" | "medium" | "high",
-                                clip: any,
-                              ) => {
-                                if (clip.confidence === "high") return "high";
-                                if (
-                                  clip.confidence === "medium" &&
-                                  highest !== "high"
-                                )
-                                  return "medium";
-                                return highest;
-                              },
-                              "low",
-                            )
-                          : "low"
-                      }
-                    />
-                  </>
-                )}
+                <span className="hidden mx-1 md:block">•</span>
               </div>
             </div>
           </div>

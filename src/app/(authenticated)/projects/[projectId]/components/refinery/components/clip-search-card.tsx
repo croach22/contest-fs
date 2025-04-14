@@ -3,8 +3,6 @@
 import type React from "react";
 import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
-import type { Confidence } from "@/enums/confidence";
-import ConfidenceTag from "@/components/confidence-tag";
 import { formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
 import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
@@ -19,7 +17,6 @@ interface ClipSearchCardProps {
   thumbnail: string;
   startTime: number;
   endTime: number;
-  confidence: Confidence;
   overview: string;
   className?: string;
   onReplace?: () => void;
@@ -33,7 +30,6 @@ export default function ClipSearchCard({
   thumbnail,
   startTime,
   endTime,
-  confidence,
   overview,
   className,
   onReplace,
@@ -252,9 +248,6 @@ export default function ClipSearchCard({
                 target.src = placeholderClip;
               }}
             />
-            <div className="absolute top-2 right-2 z-10">
-              <ConfidenceTag confidence={confidence} />
-            </div>
             <div className="absolute bottom-0 left-0 right-0 bg-black/50 px-2 py-4">
               <div className="space-y-1">
                 <h3 className="text-white font-medium text-xs line-clamp-1">
