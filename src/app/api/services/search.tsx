@@ -11,7 +11,7 @@ export const getMixpeekSearchResults = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
-  fileId?: number,
+  fileIds?: number[],
   page?: number,
   filter?: string,
   groupByAsset: boolean = false,
@@ -25,7 +25,7 @@ export const getMixpeekSearchResults = async (
       pageSize: String(pageSize),
       page: String(page ?? 1),
       filter: filter ?? "",
-      ...(fileId ? { fileId: String(fileId) } : {}),
+      fileIds: fileIds ? fileIds.join(",") : "",
       groupByAsset: String(groupByAsset),
     },
   );

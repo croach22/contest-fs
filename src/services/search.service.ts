@@ -93,7 +93,7 @@ class SearchService {
     queryType: "conversation" | "visual",
     organizationId: string,
     pageSize: number,
-    fileId?: number,
+    fileIds?: number[],
     page?: number,
     filter?: FilterType,
     groupByAsset: boolean = false,
@@ -106,11 +106,8 @@ class SearchService {
       page: String(page ?? 1),
       filter: filter ?? "",
       groupByAsset: String(groupByAsset),
+      fileIds: fileIds ? fileIds.join(",") : "",
     };
-
-    if (fileId) {
-      params.fileId = String(fileId);
-    }
 
     const endpoint = `${ENDPOINTS.SEARCH}/mixpeek/clip`;
     const response = await apiService.get<MixpeekClipSearchResponse>(

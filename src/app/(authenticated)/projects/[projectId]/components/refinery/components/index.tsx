@@ -178,6 +178,7 @@ export default function RefineryPage({
             selectedClip={selectedClip}
             onClipSelection={handleClipSelection}
             setPlaybackState={setPlaybackState}
+            assets={projectAssets}
             onAddToTimeline={handleClipSelection}
           />
         </div>

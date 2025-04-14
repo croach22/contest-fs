@@ -3,11 +3,14 @@
 import { useState, useEffect, useMemo } from "react";
 import type { Project, ProjectClip } from "@/types/project";
 import searchService, {
+  ClipResult,
   MixpeekClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
+
+import { Asset } from "@/types/asset";
 import { PlaybackState } from "@/enums/playback";
 
 interface AlternateTake {
@@ -24,15 +27,29 @@ interface AlternateTakesProps {
   project: Project;
   chapter: ProjectClip | null;
   onAddToTimeline?: (take: ProjectClip) => void;
+  assets: Asset[];
   currentPlaybackState?: PlaybackState;
 }
 
 const PAGE_SIZE = 25;
 
+const transformResultsToTakes = (results: ClipResult[]): AlternateTake[] => {
+  return results.map((item, index) => ({
+    id: `take-${index}-${item.fileId}`,
+    assetId: item.fileId,
+    title: item.filename,
+    thumbnail: item.thumbnailUrl,
+    startTime: item.start,
+    endTime: item.end,
+    confidence: item.confidence,
+  }));
+};
+
 export default function AlternateTakes({
   project,
   chapter,
   onAddToTimeline,
+  assets,
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -49,8 +66,6 @@ export default function AlternateTakes({
           setIsLoading(false);
           return;
         }
-
-        // Use Mixpeek search
         try {
           await searchService
             .getMixpeekClipSearchResults(
@@ -58,27 +73,13 @@ export default function AlternateTakes({
               "visual",
               organizationDetails.id,
               PAGE_SIZE,
+              assets.map((asset) => asset.id) ?? [],
             )
             .then((response: MixpeekClipSearchResponse | undefined) => {
-              // TODO: This is a temporary fix to filter out results that are not from the current project
-              // It should be handled in the backend
-              const projectAssetsIds =
-                project.project_assets?.map((asset) => asset.asset_id) ?? [];
-              const filteredResults = response?.results.filter((item) =>
-                projectAssetsIds.includes(item.fileId),
-              );
               // Transform the search results into AlternateTake format
-              const takes: AlternateTake[] =
-                filteredResults?.map((item, index) => ({
-                  id: `take-${index}-${item.fileId}`,
-                  assetId: item.fileId,
-                  title: item.filename,
-                  thumbnail: item.thumbnailUrl,
-                  startTime: item.start,
-                  endTime: item.end,
-                  confidence: item.confidence,
-                })) ?? [];
-
+              const takes: AlternateTake[] = transformResultsToTakes(
+                response?.results ?? [],
+              );
               setAlternateTakes(takes);
               setIsLoading(false);
             })
@@ -97,7 +98,7 @@ export default function AlternateTakes({
     };
 
     fetchAlternateTakes();
-  }, [chapter, organizationDetails, project.project_assets]);
+  }, [chapter, organizationDetails, assets, project.project_assets]);
 
   const chapterNumber = useMemo(() => {
     return (

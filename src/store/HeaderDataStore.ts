@@ -81,7 +81,7 @@ class HeaderDataStore {
           }
         },
         () => {},
-        asset ? asset.id : undefined,
+        asset ? [asset.id] : undefined,
         this.currentPage,
         this.sortOrder,
       );
