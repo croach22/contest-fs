@@ -328,7 +328,7 @@ const FileUploader = forwardRef<
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
