@@ -17,7 +17,6 @@ import {
   getLastActiveOrganizationDetails,
 } from "@/lib/utils";
 import placeholderClip from "@/app/assets/images/PlaceHolder-image.svg";
-import ConfidenceTag from "@/components/confidence-tag";
 import { SearchResult } from "@/interfaces/clip";
 import {
   DropdownMenu,
@@ -393,9 +392,6 @@ const VideoDetails = observer(() => {
                                         match
                                       </div>
                                       <span className="mx-2">•</span>
-                                      <ConfidenceTag
-                                        confidence={item.confidence}
-                                      />
                                     </div>
                                     <li
                                       onClick={() =>

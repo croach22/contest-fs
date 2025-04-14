@@ -3,15 +3,11 @@
 import { useState, useEffect, useMemo } from "react";
 import type { Project, ProjectClip } from "@/types/project";
 import searchService, {
-  ClipSearchResponse,
   MixpeekClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
-import SearchProviderDropdown, {
-  SearchProvider,
-} from "./search-provider-dropdown";
 import { PlaybackState } from "@/enums/playback";
 
 interface AlternateTake {
@@ -40,8 +36,6 @@ export default function AlternateTakes({
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [searchProvider, setSearchProvider] =
-    useState<SearchProvider>("twelvelabs");
   const { organizationDetails } = useAuthContext();
 
   useEffect(() => {
@@ -56,98 +50,54 @@ export default function AlternateTakes({
           return;
         }
 
-        if (searchProvider === "twelvelabs") {
-          try {
-            await searchService
-              .getClipSearchResults(
-                query,
-                "visual",
-                organizationDetails.id,
-                PAGE_SIZE,
-              )
-              .then((response: ClipSearchResponse | undefined) => {
-                // TODO: This is a temporary fix to filter out results that are not from the current project
-                // It should be handled in the backend
-                const projectAssetsIds =
-                  project.project_assets?.map((asset) => asset.asset_id) ?? [];
-                const filteredResults = response?.results.filter((item) =>
-                  projectAssetsIds.includes(item.fileId),
-                );
-                const takes: AlternateTake[] =
-                  filteredResults?.map((item, index) => ({
-                    id: `take-${index}-${item.fileId}`,
-                    assetId: item.fileId,
-                    title: item.filename,
-                    thumbnail: item.thumbnailUrl,
-                    startTime: item.start,
-                    endTime: item.end,
-                    confidence: item.confidence,
-                  })) ?? [];
+        // Use Mixpeek search
+        try {
+          await searchService
+            .getMixpeekClipSearchResults(
+              query,
+              "visual",
+              organizationDetails.id,
+              PAGE_SIZE,
+            )
+            .then((response: MixpeekClipSearchResponse | undefined) => {
+              // TODO: This is a temporary fix to filter out results that are not from the current project
+              // It should be handled in the backend
+              const projectAssetsIds =
+                project.project_assets?.map((asset) => asset.asset_id) ?? [];
+              const filteredResults = response?.results.filter((item) =>
+                projectAssetsIds.includes(item.fileId),
+              );
+              // Transform the search results into AlternateTake format
+              const takes: AlternateTake[] =
+                filteredResults?.map((item, index) => ({
+                  id: `take-${index}-${item.fileId}`,
+                  assetId: item.fileId,
+                  title: item.filename,
+                  thumbnail: item.thumbnailUrl,
+                  startTime: item.start,
+                  endTime: item.end,
+                  confidence: item.confidence,
+                })) ?? [];
 
-                setAlternateTakes(takes);
-                setIsLoading(false);
-              })
-              .catch((error) => {
-                // Handle failure
-                console.error("Error fetching alternate takes:", error);
-                setAlternateTakes([]);
-                setIsLoading(false);
-              });
-          } catch (error) {
-            console.error("Error in search request:", error);
-            setAlternateTakes([]);
-            setIsLoading(false);
-          }
-        } else {
-          // Use Mixpeek search
-          try {
-            await searchService
-              .getMixpeekClipSearchResults(
-                query,
-                "visual",
-                organizationDetails.id,
-                PAGE_SIZE,
-              )
-              .then((response: MixpeekClipSearchResponse | undefined) => {
-                // TODO: This is a temporary fix to filter out results that are not from the current project
-                // It should be handled in the backend
-                const projectAssetsIds =
-                  project.project_assets?.map((asset) => asset.asset_id) ?? [];
-                const filteredResults = response?.results.filter((item) =>
-                  projectAssetsIds.includes(item.fileId),
-                );
-                // Transform the search results into AlternateTake format
-                const takes: AlternateTake[] =
-                  filteredResults?.map((item, index) => ({
-                    id: `take-${index}-${item.fileId}`,
-                    assetId: item.fileId,
-                    title: item.filename,
-                    thumbnail: item.thumbnailUrl,
-                    startTime: item.start,
-                    endTime: item.end,
-                    confidence: item.confidence,
-                  })) ?? [];
-
-                setAlternateTakes(takes);
-                setIsLoading(false);
-              })
-              .catch((error) => {
-                // Handle failure
-                console.error("Error fetching alternate takes:", error);
-                setAlternateTakes([]);
-                setIsLoading(false);
-              });
-          } catch (error) {
-            console.error("Error in Mixpeek search request:", error);
-            setAlternateTakes([]);
-            setIsLoading(false);
-          }
+              setAlternateTakes(takes);
+              setIsLoading(false);
+            })
+            .catch((error) => {
+              // Handle failure
+              console.error("Error fetching alternate takes:", error);
+              setAlternateTakes([]);
+              setIsLoading(false);
+            });
+        } catch (error) {
+          console.error("Error in Mixpeek search request:", error);
+          setAlternateTakes([]);
+          setIsLoading(false);
         }
       }
     };
 
     fetchAlternateTakes();
-  }, [chapter, organizationDetails, searchProvider, project.project_assets]);
+  }, [chapter, organizationDetails, project.project_assets]);
 
   const chapterNumber = useMemo(() => {
     return (
@@ -171,12 +121,6 @@ export default function AlternateTakes({
           <h2 className="text-lg font-medium text-white">
             Chapter {chapterNumber}
           </h2>
-
-          {/* Search Provider Dropdown */}
-          <SearchProviderDropdown
-            searchProvider={searchProvider}
-            onSearchProviderChange={setSearchProvider}
-          />
         </div>
         <p className="text-sm text-neutral-400">
           <span className="text-white">
@@ -206,7 +150,6 @@ export default function AlternateTakes({
                 thumbnail={take.thumbnail}
                 startTime={take.startTime}
                 endTime={take.endTime}
-                confidence={take.confidence}
                 overview={chapter.overview ?? ""}
                 onReplace={() => {
                   if (onAddToTimeline) {
