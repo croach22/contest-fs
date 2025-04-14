@@ -54,12 +54,10 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     useOrganizationId,
-    headerDataStore.clipVideoToggle,
     headerDataStore.audioVisualToggle,
     headerDataStore.sortOrder,
     videoId,
     videoDetailsStore.videoDetails,
-    headerDataStore.modelProvider,
   ]);
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {

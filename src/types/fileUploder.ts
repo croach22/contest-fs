@@ -27,9 +27,16 @@ export interface FileDetailsParams {
   newUploader: Uploader;
 }
 
+export interface FileMetadata {
+  name: string;
+  size: number;
+  type: string;
+  lastModified?: number;
+}
+
 export interface FileDetails {
   id: string;
-  file: File;
+  fileMetadata: FileMetadata;
   progress: number;
   status: FILE_UPLOAD_STATUS;
   albumDetails: Album | null | undefined;
@@ -40,6 +47,7 @@ export interface FileDetails {
   uploader: Uploader;
   asset: Asset;
 }
+
 export interface PresignedUrlResponse {
   uploadId: string;
   urls: Multiparts;

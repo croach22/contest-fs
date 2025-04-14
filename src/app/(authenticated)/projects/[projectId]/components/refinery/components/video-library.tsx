@@ -9,12 +9,8 @@ import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
-import SearchProviderDropdown, {
-  SearchProvider,
-} from "./search-provider-dropdown";
 import searchService, {
   ClipResult,
-  ClipSearchResponse,
   MixpeekClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
@@ -42,8 +38,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [searchProvider, setSearchProvider] =
-    useState<SearchProvider>("twelvelabs");
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const { organizationDetails } = useAuthContext();
@@ -69,46 +63,26 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     }, 10000); // 10 second timeout to let the file reach the DB
   };
 
-  const handleSearch = async (provider: SearchProvider) => {
+  const handleSearch = async () => {
     if (searchTerm.length > 0) {
       setIsLoading(true);
-      if (provider === "twelvelabs") {
-        await searchService
-          .getClipSearchResults(
-            searchTerm,
-            "visual",
-            organizationDetails.id,
-            PAGE_SIZE,
-          )
-          .then((response: ClipSearchResponse | undefined) => {
-            setSearchResults(response?.results ?? []);
-            setIsLoading(false);
-            setShowSearchResults(true);
-          })
-          .catch((error) => {
-            console.error("Error fetching search results takes:", error);
-            setSearchResults([]);
-            setIsLoading(false);
-          });
-      } else {
-        await searchService
-          .getMixpeekClipSearchResults(
-            searchTerm,
-            "visual",
-            organizationDetails.id,
-            PAGE_SIZE,
-          )
-          .then((response: MixpeekClipSearchResponse | undefined) => {
-            setSearchResults(response?.results ?? []);
-            setIsLoading(false);
-            setShowSearchResults(true);
-          })
-          .catch((error) => {
-            console.error("Error fetching search results:", error);
-            setSearchResults([]);
-            setIsLoading(false);
-          });
-      }
+      await searchService
+        .getMixpeekClipSearchResults(
+          searchTerm,
+          "visual",
+          organizationDetails.id,
+          PAGE_SIZE,
+        )
+        .then((response: MixpeekClipSearchResponse | undefined) => {
+          setSearchResults(response?.results ?? []);
+          setIsLoading(false);
+          setShowSearchResults(true);
+        })
+        .catch((error) => {
+          console.error("Error fetching search results:", error);
+          setSearchResults([]);
+          setIsLoading(false);
+        });
     } else {
       setShowSearchResults(false);
       setSearchResults([]);
@@ -117,7 +91,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      handleSearch(searchProvider);
+      handleSearch();
     }
   };
 
@@ -125,11 +99,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     setSearchTerm("");
     setShowSearchResults(false);
     setSearchResults([]);
-  };
-
-  const handleSearchProviderChange = (provider: SearchProvider) => {
-    setSearchProvider(provider);
-    handleSearch(provider);
   };
 
   const renderContent = () => {
@@ -146,7 +115,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                   thumbnail={result.thumbnailUrl}
                   startTime={result.start}
                   endTime={result.end}
-                  confidence={result.confidence}
                   overview={searchTerm}
                   className="w-44"
                 />
@@ -197,12 +165,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
       <div className="flex items-center justify-between mb-3">
         <h3 className="font-semibold">Your Media</h3>
         <div className="flex items-center gap-3">
-          {showSearchResults && (
-            <SearchProviderDropdown
-              searchProvider={searchProvider}
-              onSearchProviderChange={handleSearchProviderChange}
-            />
-          )}
           <div className="relative w-64">
             <input
               type="text"

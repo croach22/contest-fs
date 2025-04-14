@@ -130,7 +130,12 @@ const FileUploader = forwardRef<
   }: FileDetailsParams): FileDetails {
     return {
       id: tempId,
-      file: new File([], fileName),
+      fileMetadata: {
+        name: fileName,
+        size: fileSizeBytes,
+        type: fileType,
+        lastModified: new Date().getTime(),
+      },
       progress: 0,
       status: FILE_UPLOAD_STATUS.FETCHING,
       albumDetails: folder,
@@ -284,9 +289,14 @@ const FileUploader = forwardRef<
 
     const fileDetails: FileDetails = {
       id: uuid(),
-      file,
+      fileMetadata: {
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        lastModified: file.lastModified,
+      },
       progress: 0,
-      status,
+      status: status,
       albumDetails: folder,
       timeLeft: 0,
       errorMessage,
@@ -323,7 +333,7 @@ const FileUploader = forwardRef<
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(
       (f) =>
-        f.file.name == file.name &&
+        f.fileMetadata.name == file.name &&
         ![FILE_UPLOAD_STATUS.COMPLETED, FILE_UPLOAD_STATUS.CANCELLED].includes(
           f.status,
         ),

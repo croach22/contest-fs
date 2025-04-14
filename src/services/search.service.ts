@@ -86,68 +86,6 @@ export type ConfidenceType = "low" | "medium" | "high";
 
 class SearchService {
   /**
-   * Get clip-level search results
-   */
-  async getClipSearchResults(
-    query: string,
-    queryType: QueryType,
-    organizationId: string,
-    pageSize: number,
-    externalIds?: string[],
-    pageToken?: string,
-    filter?: FilterType,
-  ): Promise<ClipSearchResponse | undefined> {
-    const params: Record<string, any> = {
-      q: query,
-      queryType,
-      organizationId,
-      pageSize: String(pageSize),
-      pageToken: pageToken ?? "",
-      filter: filter ?? "",
-      externalIds: externalIds ? externalIds.join(",") : "",
-    };
-
-    const endpoint = `${ENDPOINTS.SEARCH}/clip`;
-    const response = await apiService.get<ClipSearchResponse>(endpoint, params);
-
-    return response.data;
-  }
-
-  /**
-   * Get video-level search results
-   */
-  async getVideoSearchResults(
-    query: string,
-    queryType: QueryType,
-    organizationId: string,
-    pageSize: number,
-    externalIds?: string[],
-    pageToken?: string,
-    filter?: FilterType,
-  ): Promise<VideoSearchResponse | undefined> {
-    const params: Record<string, any> = {
-      q: query,
-      queryType,
-      organizationId,
-      pageSize: String(pageSize),
-      pageToken: pageToken ?? "",
-      filter: filter ?? "",
-    };
-
-    if (externalIds) {
-      params.externalIds = externalIds;
-    }
-
-    const endpoint = `${ENDPOINTS.SEARCH}/video`;
-    const response = await apiService.get<VideoSearchResponse>(
-      endpoint,
-      params,
-    );
-
-    return response.data;
-  }
-
-  /**
    * Get Mixpeek clip-level search results
    */
   async getMixpeekClipSearchResults(

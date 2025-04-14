@@ -14,6 +14,7 @@ import FileUploader from "@/components/file-uploader/fileUploader";
 import foldersService from "@/services/folders.service";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
+import ProcessingProgressBar from "@/components/processing-progress-bar/ProcessingProgressBar";
 import ContentSelection from "./dialog";
 import { Icon } from "@iconify/react";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import VideoItemGrid from "./video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
 import projectsService from "@/services/projects.service";
+import { getAverageProcessingProgress } from "@/utils/assetProcessing";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
 
@@ -173,6 +175,36 @@ export default function ProjectMediaPage({
     [numAssetsInProgress],
   );
 
+  const [showProcessingBar, setShowProcessingBar] = useState(false);
+
+  const processingAssets = useMemo(() => {
+    return folderUploads
+      .map((upload) => upload.asset)
+      .filter((asset) =>
+        [
+          "PENDING",
+          "FILE_SAVED",
+          "META_DATA_SAVED",
+          "TRANSCODINGS_SAVED",
+        ].includes(asset.upload_status),
+      );
+  }, [folderUploads]);
+
+  const processingProgress = useMemo(() => {
+    return getAverageProcessingProgress(processingAssets);
+  }, [processingAssets]);
+
+  useEffect(() => {
+    if (!isUploadInProgress) {
+      const timeout = setTimeout(() => {
+        setShowProcessingBar(true);
+      }, 5000);
+      return () => clearTimeout(timeout);
+    } else {
+      setShowProcessingBar(false);
+    }
+  }, [isUploadInProgress]);
+
   // ---------------------------------------------------------------------------------------------------------------  //
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
@@ -284,9 +316,10 @@ export default function ProjectMediaPage({
 
   const isEmpty = useMemo(() => {
     return (
-      project?.project_assets == null || project.project_assets.length === 0
+      !folder.photos?.length &&
+      (project?.project_assets == null || project.project_assets.length === 0)
     );
-  }, [project?.project_assets]);
+  }, [project?.project_assets, folder.photos]);
 
   return (
     <div className="flex flex-col h-full">
@@ -386,6 +419,10 @@ export default function ProjectMediaPage({
           )}
         </div>
       </div>
+      {/* PROCESSING BAR */}
+      {showProcessingBar && (
+        <ProcessingProgressBar progress={processingProgress} />
+      )}
     </div>
   );
 }

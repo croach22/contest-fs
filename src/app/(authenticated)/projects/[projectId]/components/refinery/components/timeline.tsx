@@ -201,9 +201,36 @@ const Timeline: FC<TimelineProps> = ({
       ? "100%"
       : totalDuration * effectivePixelsPerSecond + TIMELINE_PADDING * 2 + "px";
 
+  const [isManualScrolling, setIsManualScrolling] = useState(false);
+  const manualScrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleContainerScroll = useCallback(() => {
+    setIsManualScrolling(true);
+
+    // clean up existing timeout
+    if (manualScrollTimeoutRef.current) {
+      clearTimeout(manualScrollTimeoutRef.current);
+    }
+
+    // reactivate auto-scroll after 3 seconds of inactivity
+    manualScrollTimeoutRef.current = setTimeout(() => {
+      setIsManualScrolling(false);
+    }, 3000);
+  }, []);
+
+  // clean up timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (manualScrollTimeoutRef.current) {
+        clearTimeout(manualScrollTimeoutRef.current);
+      }
+    };
+  }, []);
+
   // Auto-scroll to keep playhead visible
   useEffect(() => {
     if (
+      isManualScrolling ||
       !containerRef.current ||
       !timelineRef.current ||
       playbackState.source === PlaybackSource.PREVIEW ||
@@ -224,7 +251,13 @@ const Timeline: FC<TimelineProps> = ({
     ) {
       container.scrollLeft = Math.max(0, scrollPosition);
     }
-  }, [currentTime, effectivePixelsPerSecond, playbackState]);
+  }, [
+    currentTime,
+    effectivePixelsPerSecond,
+    playbackState.isPlaying,
+    isManualScrolling,
+    playbackState.source,
+  ]);
 
   // Handle keyboard events for deletion
   useEffect(() => {
@@ -287,7 +320,8 @@ const Timeline: FC<TimelineProps> = ({
       {/* Timeline container with horizontal scroll */}
       <div
         ref={containerRef}
-        className="flex-1 overflow-x-auto overflow-y-hidden max-w-full"
+        className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]"
+        onScroll={handleContainerScroll}
       >
         <div
           ref={timelineRef}
