@@ -296,7 +296,7 @@ const FileUploader = forwardRef<
         lastModified: file.lastModified,
       },
       progress: 0,
-      status: status,
+      status,
       albumDetails: folder,
       timeLeft: 0,
       errorMessage,
@@ -319,7 +319,7 @@ const FileUploader = forwardRef<
          * @param finishedFileDetail Finished file details from upload provider.
          */
         onFinished: (finishedFileDetail?: FileDetails) => {
-          onAddedUploadFinished(finishedFileDetail!.asset!);
+          onAddedUploadFinished(finishedFileDetail!.asset);
         },
       },
       existingFileDetails,
@@ -328,7 +328,8 @@ const FileUploader = forwardRef<
 
   useEffect(() => {
     if (uploadedAsset) onUpload(uploadedAsset);
-  }, [uploadedAsset, onUpload]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uploadedAsset]);
 
   const uploadFile = async (file: File) => {
     const isDuplicate = uploads.some(
