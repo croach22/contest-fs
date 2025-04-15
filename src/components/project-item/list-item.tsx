@@ -33,10 +33,10 @@ export default function ProjectListItem({
   onProjectDeleted,
   onProjectRenamed,
 }: Readonly<ProjectListItemProps>) {
+  const { toast } = useToast();
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [newName, setNewName] = useState(project.name);
-  const { toast } = useToast();
 
   const handleDelete = async () => {
     try {
