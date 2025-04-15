@@ -64,6 +64,15 @@ export default function ProjectListItem({
   };
 
   const handleRename = async () => {
+    if (!newName.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Project name cannot be empty",
+      });
+      return;
+    }
+
     if (!newName.trim() || newName === project.name) {
       setIsRenaming(false);
       return;
