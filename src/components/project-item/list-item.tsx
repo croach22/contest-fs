@@ -16,7 +16,6 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -35,6 +34,7 @@ export default function ProjectListItem({
   onProjectRenamed,
 }: Readonly<ProjectListItemProps>) {
   const [isRenaming, setIsRenaming] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [newName, setNewName] = useState(project.name);
   const { toast } = useToast();
 
@@ -94,9 +94,7 @@ export default function ProjectListItem({
   };
 
   return (
-    <div
-      className={`group flex items-center rounded-md w-full bg-neutral-800 hover:bg-neutral-700 transition-colors`}
-    >
+    <div className="group flex items-center rounded-md w-full bg-neutral-900 hover:bg-neutral-800 transition-colors">
       <Link
         href="/projects/[id]"
         as={`/projects/${project.id}`}
@@ -131,41 +129,13 @@ export default function ProjectListItem({
               Rename
             </DropdownMenuItem>
 
-            <Dialog>
-              <DialogTrigger asChild>
-                <DropdownMenuItem className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700">
-                  <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DialogTrigger>
-              <DialogContent className="bg-neutral-900 text-white border-neutral-700">
-                <DialogHeader>
-                  <DialogTitle>Delete Project</DialogTitle>
-                </DialogHeader>
-                <p className="py-4">
-                  Are you sure you want to delete this project? This action
-                  cannot be undone.
-                </p>
-                <div className="flex justify-end gap-2 mt-4">
-                  <DialogClose asChild>
-                    <Button
-                      variant="outline"
-                      className="bg-neutral-800 hover:bg-neutral-700 text-white"
-                    >
-                      Cancel
-                    </Button>
-                  </DialogClose>
-                  <DialogClose asChild>
-                    <Button
-                      onClick={handleDelete}
-                      className="bg-red-600 hover:bg-red-700 text-white"
-                    >
-                      Delete
-                    </Button>
-                  </DialogClose>
-                </div>
-              </DialogContent>
-            </Dialog>
+            <DropdownMenuItem
+              className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"
+              onClick={() => setIsDeleting(true)}
+            >
+              <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
+              Delete
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -205,6 +175,37 @@ export default function ProjectListItem({
           </DialogContent>
         </Dialog>
       )}
+
+      {/* Delete dialog */}
+      <Dialog open={isDeleting} onOpenChange={setIsDeleting}>
+        <DialogContent className="bg-neutral-900 text-white border-neutral-700">
+          <DialogHeader>
+            <DialogTitle>Delete Project</DialogTitle>
+          </DialogHeader>
+          <p className="py-4">
+            Are you sure you want to delete this project? This action cannot be
+            undone.
+          </p>
+          <div className="flex justify-end gap-2 mt-4">
+            <DialogClose asChild>
+              <Button
+                variant="outline"
+                className="bg-neutral-800 hover:bg-neutral-700 text-white"
+              >
+                Cancel
+              </Button>
+            </DialogClose>
+            <DialogClose asChild>
+              <Button
+                onClick={handleDelete}
+                className="bg-red-600 hover:bg-red-700 text-white"
+              >
+                Delete
+              </Button>
+            </DialogClose>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

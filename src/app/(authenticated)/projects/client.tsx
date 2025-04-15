@@ -146,7 +146,20 @@ const ProjectsPageClient = ({
           {/* List Items */}
           <div className="flex flex-col gap-2">
             {sortedProjects.map((project) => (
-              <ProjectListItem key={project.id} project={project} />
+              <ProjectListItem
+                key={project.id}
+                project={project}
+                onProjectDeleted={() =>
+                  setProjects((prev) => prev.filter((p) => p.id !== project.id))
+                }
+                onProjectRenamed={(updatedProject) =>
+                  setProjects((prev) =>
+                    prev.map((p) =>
+                      p.id === updatedProject.id ? updatedProject : p,
+                    ),
+                  )
+                }
+              />
             ))}
           </div>
         </>
