@@ -2,8 +2,17 @@
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { FileDetails } from "@/types/fileUploder";
-import { CheckCircle2, CheckIcon, ChevronDown, ChevronUp, CircleAlert, CircleX, RefreshCcw, XIcon } from 'lucide-react';
-import { Button } from '../ui/button';
+import {
+  CheckCircle2,
+  CheckIcon,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  CircleX,
+  RefreshCcw,
+  XIcon,
+} from "lucide-react";
+import { Button } from "../ui/button";
 
 export type PropTypes = {
   allFiles: FileDetails[];
@@ -204,10 +213,16 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
 
   const renderTotalTimeRemaining = () => {
     const filteredFiles = allFiles
-    .filter((file) => file.timeLeft > 0 && file.status !== FILE_UPLOAD_STATUS.CANCELLED)
-    .filter((file) => file.status !== FILE_UPLOAD_STATUS.FAILED);
+      .filter(
+        (file) =>
+          file.timeLeft > 0 && file.status !== FILE_UPLOAD_STATUS.CANCELLED,
+      )
+      .filter((file) => file.status !== FILE_UPLOAD_STATUS.FAILED);
 
-    const totalTimeLeft = filteredFiles.reduce((acc, file) => acc + file.timeLeft, 0);
+    const totalTimeLeft = filteredFiles.reduce(
+      (acc, file) => acc + file.timeLeft,
+      0,
+    );
 
     if (totalTimeLeft > 0) {
       return (
@@ -318,7 +333,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                   FILE_UPLOAD_STATUS.SCHEDULED,
                 ].includes(fileDetails.status) ? (
                   <div className="flex gap-2 items-center">
-                    <Button className='bg-white text-black text-xs px-2 py-0.5 h-5 w-auto' size='sm' onClick={() => handleCancelClik(fileDetails)}>
+                    <Button
+                      className="bg-white text-black text-xs px-2 py-0.5 h-5 w-auto"
+                      size="sm"
+                      onClick={() => handleCancelClik(fileDetails)}
+                    >
                       Cancel
                     </Button>
                   </div>
@@ -333,7 +352,9 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
         <div
           className={`flex items-center rounded-[8px] overflow-hidden ${getBarColor()} h-14 pr-4`}
         >
-          <div className={`flex gap-2 m-2 mr-0 rounded w-10 h-10 items-center justify-center ${getCheckIconColor()}`}>
+          <div
+            className={`flex gap-2 m-2 mr-0 rounded w-10 h-10 items-center justify-center ${getCheckIconColor()}`}
+          >
             {allFiles.some((f) =>
               [
                 FILE_UPLOAD_STATUS.IN_PROGRESS,
