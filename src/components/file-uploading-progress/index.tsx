@@ -2,7 +2,17 @@
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { FileDetails } from "@/types/fileUploder";
-import { Icon } from "@iconify/react";
+import {
+  CheckCircle2,
+  CheckIcon,
+  ChevronDown,
+  ChevronUp,
+  CircleAlert,
+  CircleX,
+  RefreshCcw,
+  XIcon,
+} from "lucide-react";
+import { Button } from "../ui/button";
 
 export type PropTypes = {
   allFiles: FileDetails[];
@@ -21,7 +31,7 @@ export type FileFilters =
   | "Skipped"
   | "Failed"
   | "Fetching";
-function FileUploadingProgress(props: PropTypes) {
+function FileUploadingProgress(props: Readonly<PropTypes>) {
   const { allFiles, onCancelUpload } = props;
   const [showDetails, setShowDetails] = useState<boolean>(true);
   const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(allFiles);
@@ -128,60 +138,22 @@ function FileUploadingProgress(props: PropTypes) {
 
   const getIcon = (fileDetails: FileDetails) => {
     if (fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED) {
-      return (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          width="24"
-          height="24"
-          role="status"
-          focusable="false"
-          aria-label="Upload complete"
-        >
-          <path
-            d="M12 4c-5.159 0-8 2.841-8 8s2.841 8 8 8 8-2.841 8-8-2.841-8-8-8Zm0 14.5c-4.374 0-6.5-2.126-6.5-6.5 0-4.374 2.126-6.5 6.5-6.5 4.374 0 6.5 2.126 6.5 6.5 0 4.374-2.126 6.5-6.5 6.5Z"
-            fill="#bbb5ae"
-            vectorEffect="non-scaling-stroke"
-          ></path>
-          <path
-            d="m11 13.44-1.97-1.97-1.06 1.06L11 15.56l5.03-5.03-1.06-1.06L11 13.44Z"
-            fill="#bbb5ae"
-            vectorEffect="non-scaling-stroke"
-          ></path>
-        </svg>
-      );
+      return <CheckCircle2 className="text-neutral-200 w-4 h-4 min-w-4" />;
     }
     if (fileDetails.status === FILE_UPLOAD_STATUS.FAILED) {
-      return (
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          height="24px"
-          viewBox="0 -960 960 960"
-          width="24px"
-          fill="#bbb5ae"
-        >
-          <path d="m336-280 144-144 144 144 56-56-144-144 144-144-56-56-144 144-144-144-56 56 144 144-144 144 56 56ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z" />
-        </svg>
-      );
+      return <CircleAlert className="text-neutral-200 w-4 h-4 min-w-4" />;
     }
-    return (
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        height="20"
-        viewBox="0 -960 960 960"
-        width="20px"
-        fill="#bbb5ae"
-      >
-        <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
-      </svg>
-    );
+    if (fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED) {
+      return <CircleX className="text-neutral-200 w-4 h-4 min-w-4" />;
+    }
+    return <RefreshCcw className="text-neutral-200 w-4 h-4 min-w-4" />;
   };
 
   const getProgressBarColor = (fileStatus: FILE_UPLOAD_STATUS) => {
     return ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(
       fileStatus,
     )
-      ? "bg-green-600"
+      ? "bg-lime"
       : "bg-red-600";
   };
   const getCheckIconColor = () => {
@@ -196,7 +168,7 @@ function FileUploadingProgress(props: PropTypes) {
     )
       return "bg-[#973737]";
     if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
-      return "bg-[#378a67]";
+      return "bg-[#449041]";
 
     const totalFiles = allFiles.length;
     const uploadedFiles = allFiles.filter(
@@ -223,7 +195,7 @@ function FileUploadingProgress(props: PropTypes) {
     )
       return "bg-[#722a2a]";
     if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
-      return "bg-[#2a7253]";
+      return "bg-[#30842E]";
 
     const totalFiles = allFiles.length;
     const uploadedFiles = allFiles.filter(
@@ -234,41 +206,50 @@ function FileUploadingProgress(props: PropTypes) {
         f.status,
       ),
     ).length;
-    if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#2a7253]";
+    if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#30842E]";
     return "bg-[#2a2f72]";
   };
   if (!showProgressBar) return null;
+
+  const renderTotalTimeRemaining = () => {
+    const filteredFiles = allFiles
+      .filter(
+        (file) =>
+          file.timeLeft > 0 && file.status !== FILE_UPLOAD_STATUS.CANCELLED,
+      )
+      .filter((file) => file.status !== FILE_UPLOAD_STATUS.FAILED);
+
+    const totalTimeLeft = filteredFiles.reduce(
+      (acc, file) => acc + file.timeLeft,
+      0,
+    );
+
+    if (totalTimeLeft > 0) {
+      return (
+        <div className="flex pb-3 px-4 text-white text-sm">
+          {formatRemaingTime(totalTimeLeft)} remaining
+        </div>
+      );
+    }
+    return null;
+  };
 
   return (
     <div className="fixed right-4 bottom-4 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]">
       {showDetails ? (
         <React.Fragment>
-          <div className="flex items-center justify-between  py-3 px-4">
+          <div className="flex items-center justify-between py-3 px-4">
             <span className="text-white text-base">Uploads</span>
             <div className="flex gap-1">
               <button
                 onClick={toggleAccordion}
                 className="h-auto w-auto p-0 text-white"
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  width="24"
-                  height="24"
-                  role="presentation"
-                  focusable="false"
-                >
-                  <path
-                    d="m5.25 9.25 6.5 6.25 6.5-6.25"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeMiterlimit="10"
-                    vectorEffect="non-scaling-stroke"
-                  ></path>
-                </svg>
+                <ChevronDown className="w-6 h-6" />
               </button>
             </div>
           </div>
+          {renderTotalTimeRemaining()}
           <div className="flex flex-wrap pr-3 pb-3 pl-4 gap-1">
             {filterButtons.map((fb) => (
               <button
@@ -286,9 +267,9 @@ function FileUploadingProgress(props: PropTypes) {
               <div key={index} className="flex gap-2 px-4 py-2 items-center">
                 {getIcon(fileDetails)}
 
-                <div className="flex flex-col text-white flex-1">
-                  <label className="text-xs mb-1">
-                    <a href="">{fileDetails.fileMetadata.name}</a>
+                <div className="flex flex-col text-white flex-1 w-80">
+                  <label className="text-xs mb-1 truncate">
+                    {fileDetails.fileMetadata.name}
                   </label>
                   <div className="w-full bg-gray-200 my-3 mt-2 rounded-full h-1 dark:bg-gray-700">
                     <div
@@ -325,15 +306,7 @@ function FileUploadingProgress(props: PropTypes) {
                       {fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED &&
                       fileDetails.errorMessage ? (
                         <div className="relative group inline-block">
-                          <svg
-                            className="w-3 h-3 fill-current text-white"
-                            xmlns="http://www.w3.org/2000/svg"
-                            x="0px"
-                            y="0px"
-                            viewBox="0 0 50 50"
-                          >
-                            <path d="M 25 2 C 12.309295 2 2 12.309295 2 25 C 2 37.690705 12.309295 48 25 48 C 37.690705 48 48 37.690705 48 25 C 48 12.309295 37.690705 2 25 2 z M 25 4 C 36.609824 4 46 13.390176 46 25 C 46 36.609824 36.609824 46 25 46 C 13.390176 46 4 36.609824 4 25 C 4 13.390176 13.390176 4 25 4 z M 25 11 A 3 3 0 0 0 22 14 A 3 3 0 0 0 25 17 A 3 3 0 0 0 28 14 A 3 3 0 0 0 25 11 z M 21 21 L 21 23 L 22 23 L 23 23 L 23 36 L 22 36 L 21 36 L 21 38 L 22 38 L 23 38 L 27 38 L 28 38 L 29 38 L 29 36 L 28 36 L 27 36 L 27 21 L 26 21 L 22 21 L 21 21 z"></path>
-                          </svg>
+                          <CircleAlert className="text-neutral-100 w-3 h-3" />
                           <span className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden w-max whitespace-nowrap rounded bg-red-300 px-3 py-1 text-sm text-gray-900 opacity-0 group-hover:block group-hover:opacity-100">
                             {fileDetails.errorMessage}
                           </span>
@@ -352,7 +325,7 @@ function FileUploadingProgress(props: PropTypes) {
                     </span>
                   </div>
                 </div>
-                {fileDetails.progress < 100 &&
+                {fileDetails.progress > 100 &&
                 ![
                   FILE_UPLOAD_STATUS.FAILED,
                   FILE_UPLOAD_STATUS.CANCELLED,
@@ -360,12 +333,13 @@ function FileUploadingProgress(props: PropTypes) {
                   FILE_UPLOAD_STATUS.SCHEDULED,
                 ].includes(fileDetails.status) ? (
                   <div className="flex gap-2 items-center">
-                    <button
+                    <Button
+                      className="bg-white text-black text-xs px-2 py-0.5 h-5 w-auto"
+                      size="sm"
                       onClick={() => handleCancelClik(fileDetails)}
-                      className="bg-transparent border border-solid border-white bg-white text-black  text-xs  rounded px-2.5 py-0 w-auto"
                     >
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 ) : null}
               </div>
@@ -376,94 +350,21 @@ function FileUploadingProgress(props: PropTypes) {
 
       <div className="p-2">
         <div
-          className={`flex rounded-[8px] overflow-hidden ${getBarColor()} h-14 pr-4`}
+          className={`flex items-center rounded-[8px] overflow-hidden ${getBarColor()} h-14 pr-4`}
         >
-          <div className={`flex gap-2 ${getCheckIconColor()}`}>
-            <span>
-              {allFiles.some((f) =>
-                [
-                  FILE_UPLOAD_STATUS.IN_PROGRESS,
-                  FILE_UPLOAD_STATUS.SCHEDULED,
-                ].includes(f.status),
-              ) ? (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  height="52"
-                  viewBox="0 -960 960 960"
-                  width="48"
-                  fill="#bbb5ae"
-                >
-                  <path d="M204-318q-22-38-33-78t-11-82q0-134 93-228t227-94h7l-64-64 56-56 160 160-160 160-56-56 64-64h-7q-100 0-170 70.5T240-478q0 26 6 51t18 49l-60 60ZM481-40 321-200l160-160 56 56-64 64h7q100 0 170-70.5T720-482q0-26-6-51t-18-49l60-60q22 38 33 78t11 82q0 134-93 228t-227 94h-7l64 64-56 56Z" />
-                </svg>
-              ) : (
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  xmlnsXlink="http://www.w3.org/1999/xlink"
-                  viewBox="0 0 64 64"
-                  width="64"
-                  height="64"
-                  preserveAspectRatio="xMidYMid meet"
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    transform: "translate3d(0px, 0px, 0px)",
-                    contentVisibility: "visible",
-                  }}
-                >
-                  <defs>
-                    <clipPath id="__lottie_element_218">
-                      <rect width="64" height="64" x="0" y="0"></rect>
-                    </clipPath>
-                    <image xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAgCAYAAAABtRhCAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAJHpUWHRDcmVhdG9yAAAImXNMyU9KVXBMK0ktUnBNS0tNLikGAEF6Bs5qehXFAAABvklEQVRIibWWfXGDQBDF32UqAAeNg+KgVEGREAmtg0pAAhKoA+ogEi4OiILXPwKdzWOPXAh9M5khs3v729v72oAFkdwDqAFUAEoAzwnXE4AjgB5AF0KIS3E9UEWy53r1JKtcWPMASNVo/CCwHsCrk8e3KZmnCpeSvzu2nxDCfLYkW8luIPlFslgoiMYoxjGDxGrVsRaHI8kyF+SAyzGGVW0dosxsLwEOJDs7OgO6l5nGyVBJJgcpkWaaBTSJWlW6K6MMcGG5wDGGrV6zw2WHTepsdgBejO0E4BPA2/jLVWe+K0jifwvL64MfecdutaJsyJ3YB/Ntz2MTQhiwTlfjFJjScSVsplzgZnpKGUIIIWV7RDsAZ/O/+geGjXkGr2+QuDVNzmHn3Qb17TDZML2jD14Wq8+cwAqNa406y3YDoD53B3XQlmI11IH1npM+J6ugDmz23Fnn0oH2OWs6rplWaeCthzwBHbiwe3nZjd6YvK5hhEbO1dsgo5/XTsZsmAlWUNoKo5bztZrU8ZFjlSiXp8Wyr5mt1/5NoLvayXvAekGQ5MfmoBHm7d5phqt72BRM70XVJvevBSbbRaOsNuQXkXaQ8biMpyMAAAAASUVORK5CYII="></image>
-                    <clipPath id="__lottie_element_223">
-                      <path d="M0,0 L28,0 L28,32 L0,32z"></path>
-                    </clipPath>
-                  </defs>
-                  <g clipPath="url(#__lottie_element_218)">
-                    <g
-                      clipPath="url(#__lottie_element_223)"
-                      style={{ display: "block" }}
-                      transform="matrix(0.9563047289848328,-0.2923716902732849,0.2923716902732849,0.9563047289848328,13.933786392211914,-29.207672119140625)"
-                      opacity="1"
-                    >
-                      <g
-                        style={{ display: "block" }}
-                        transform="matrix(1,0,0,1,0,0)"
-                        opacity="1"
-                      >
-                        <image
-                          width="28px"
-                          height="32px"
-                          preserveAspectRatio="xMidYMid slice"
-                          xlinkHref="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABwAAAAgCAYAAAABtRhCAAAACXBIWXMAAAABAAAAAQBPJcTWAAAAJHpUWHRDcmVhdG9yAAAImXNMyU9KVXBMK0ktUnBNS0tNLikGAEF6Bs5qehXFAAABvklEQVRIibWWfXGDQBDF32UqAAeNg+KgVEGREAmtg0pAAhKoA+ogEi4OiILXPwKdzWOPXAh9M5khs3v729v72oAFkdwDqAFUAEoAzwnXE4AjgB5AF0KIS3E9UEWy53r1JKtcWPMASNVo/CCwHsCrk8e3KZmnCpeSvzu2nxDCfLYkW8luIPlFslgoiMYoxjGDxGrVsRaHI8kyF+SAyzGGVW0dosxsLwEOJDs7OgO6l5nGyVBJJgcpkWaaBTSJWlW6K6MMcGG5wDGGrV6zw2WHTepsdgBejO0E4BPA2/jLVWe+K0jifwvL64MfecdutaJsyJ3YB/Ntz2MTQhiwTlfjFJjScSVsplzgZnpKGUIIIWV7RDsAZ/O/+geGjXkGr2+QuDVNzmHn3Qb17TDZML2jD14Wq8+cwAqNa406y3YDoD53B3XQlmI11IH1npM+J6ugDmz23Fnn0oH2OWs6rplWaeCthzwBHbiwe3nZjd6YvK5hhEbO1dsgo5/XTsZsmAlWUNoKo5bztZrU8ZFjlSiXp8Wyr5mt1/5NoLvayXvAekGQ5MfmoBHm7d5phqt72BRM70XVJvevBSbbRaOsNuQXkXaQ8biMpyMAAAAASUVORK5CYII="
-                        ></image>
-                      </g>
-                    </g>
-                    <g
-                      style={{ display: "block" }}
-                      transform="matrix(1,0,0,1,9.24799919128418,13.726999282836914)"
-                      opacity="1"
-                    >
-                      <g
-                        opacity="1"
-                        transform="matrix(1,0,0,1,22.75200080871582,18.273000717163086)"
-                      >
-                        <path
-                          strokeLinecap="butt"
-                          strokeLinejoin="miter"
-                          fillOpacity="0"
-                          strokeMiterlimit="10"
-                          stroke="rgb(255,255,255)"
-                          strokeOpacity="1"
-                          strokeWidth="4"
-                          d=" M-12.751999855041504,-0.7919999957084656 C-12.751999855041504,-0.7919999957084656 -3.671999931335449,8.27299976348877 -3.671999931335449,8.27299976348877 C-3.671999931335449,8.27299976348877 12.751999855041504,-8.27299976348877 12.751999855041504,-8.27299976348877"
-                        ></path>
-                      </g>
-                    </g>
-                  </g>
-                </svg>
-              )}
-            </span>
+          <div
+            className={`flex gap-2 m-2 mr-0 rounded w-10 h-10 items-center justify-center ${getCheckIconColor()}`}
+          >
+            {allFiles.some((f) =>
+              [
+                FILE_UPLOAD_STATUS.IN_PROGRESS,
+                FILE_UPLOAD_STATUS.SCHEDULED,
+              ].includes(f.status),
+            ) ? (
+              <RefreshCcw className="text-neutral-200 w-5 h-5" />
+            ) : (
+              <CheckIcon className="text-neutral-200 w-5 h-5" />
+            )}
           </div>
           <div className="flex-1 p-2">
             <span className="text-white text-xs font-semibold">
@@ -493,13 +394,13 @@ function FileUploadingProgress(props: PropTypes) {
                 onClick={toggleAccordion}
                 className="h-auto w-auto p-0 text-white"
               >
-                <Icon icon="uiw:down" width="24" height="24" />
+                <ChevronUp className="w-6 h-6" />
               </button>
               <button
                 className="h-auto test w-auto p-0 text-white"
                 onClick={() => setShowProgressBar(false)}
               >
-                <Icon icon="uiw:close" width="24" height="24" />
+                <XIcon className="w-6 h-6" />
               </button>
             </div>
           ) : null}

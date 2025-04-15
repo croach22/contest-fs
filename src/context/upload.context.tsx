@@ -14,7 +14,7 @@ import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import { FileDetails } from "@/types/fileUploder";
-import FileUploadingProgress from "@/components/file-uploading-progress/fileUploadingProgress";
+import FileUploadingProgress from "@/components/file-uploading-progress";
 
 export interface UploaderOnFinishArgs {
   sent?: number;
