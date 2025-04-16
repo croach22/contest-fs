@@ -102,8 +102,6 @@ export default function ProjectMediaPage({
           const completedUploads = uploads.filter(
             (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
           );
-          console.log("completedUploads", completedUploads);
-
           const hiddenUploads = completedUploads.map((upload) => upload.id);
           setHiddenUploadIds(hiddenUploads);
           if (updatedFolder) {

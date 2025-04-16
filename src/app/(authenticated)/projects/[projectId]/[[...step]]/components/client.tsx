@@ -3,7 +3,7 @@
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery/components";
 import Link from "next/link";
@@ -12,15 +12,18 @@ import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { ProjectStep } from '../types/project-step';
 
 interface ProjectClientProps {
   project: Project;
   folder: Album;
+  step?: ProjectStep;
 }
 
 export default function ProjectClient({
   project: initialProject,
   folder: initialFolder,
+  step,
 }: Readonly<ProjectClientProps>) {
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
@@ -29,7 +32,7 @@ export default function ProjectClient({
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
   const updateStep = useCallback(
-    async (step: "media" | "conversation" | "refinery") => {
+    async (step: ProjectStep) => {
       try {
         const updatedProject = await projectsService.updateProject(project.id, {
           step,
@@ -41,6 +44,12 @@ export default function ProjectClient({
     },
     [project],
   );
+
+  useEffect(() => {
+    if (step) {
+      updateStep(step);
+    }
+  }, [step]);
 
   const handleExport = async () => {
     setIsExporting(true);

@@ -13,7 +13,8 @@ import {
   XIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
-import { formatRemaingTime } from "@/lib/utils";
+import { cn, formatSecondTimeReadable } from "@/lib/utils";
+import { usePathname } from 'next/navigation';
 
 export type PropTypes = {
   allFiles: FileDetails[];
@@ -34,6 +35,8 @@ export type FileFilters =
   | "Fetching";
 function FileUploadingProgress(props: Readonly<PropTypes>) {
   const { allFiles, onCancelUpload } = props;
+
+  const pathname = usePathname();
   const [showDetails, setShowDetails] = useState<boolean>(true);
   const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(allFiles);
   const [currentFilter, setCurrentFilter] = useState<FileFilters>("All");
@@ -214,15 +217,24 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
     if (totalTimeLeft > 0) {
       return (
         <div className="flex pb-3 px-4 text-white text-sm">
-          {formatRemaingTime(totalTimeLeft)} remaining
+          {formatSecondTimeReadable(totalTimeLeft)} remaining
         </div>
       );
     }
     return null;
   };
 
+  if (pathname.includes("refinery")) {
+    return null;
+  }
+
+
+
   return (
-    <div className="fixed right-6 bottom-6 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]">
+    <div className={cn(
+        "fixed right-6 bottom-6 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]",
+        pathname.includes("media") && 'bottom-24',
+      )}>
       {showDetails ? (
         <React.Fragment>
           <div className="flex items-center justify-between py-3 px-4">
@@ -306,7 +318,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                       ].includes(fileDetails.status) ? (
                         <span className="ml-auto">
                           {" "}
-                          {formatRemaingTime(fileDetails.timeLeft)} remaining
+                          {formatSecondTimeReadable(fileDetails.timeLeft)} remaining
                         </span>
                       ) : null}
                     </span>

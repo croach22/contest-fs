@@ -7,9 +7,10 @@ import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
 import {
   getAverageProcessingProgress,
-  getTimeLeftForProcessing,
+  getProcessingTimeLeft,
 } from "@/utils/assetProcessing";
-import { formatRemaingTime } from "@/lib/utils";
+import { formatSecondTimeReadable  } from "@/lib/utils";
+import { FILE_UPLOAD_STATUS } from '@/interfaces/common-enums';
 
 interface ProcessingStatusProps {
   project: Project;
@@ -57,19 +58,21 @@ export default function ProcessingStatus({
           ?.map((pa) => pa.photos)
           .filter((a) => a !== undefined) ?? [];
       const folderAssets = folder.photos?.filter((a) => a !== undefined) ?? [];
-      const uploadsAssets = folderUploads.map((up) => up.asset);
-      const allAssets = [...assets, ...folderAssets, ...uploadsAssets];
+      const uploadAssets = folderUploads.filter(
+        (upload) => !hiddenUploadIds.includes(upload.id) && upload.status === FILE_UPLOAD_STATUS.COMPLETED,
+      ).map((upload) => upload.asset);
+      const allAssets = [...assets, ...folderAssets, ...uploadAssets];
 
       const progress = getAverageProcessingProgress(allAssets);
 
       setProcessingProgress(progress);
-      setTimeLeft(getTimeLeftForProcessing(progress, 10_000));
+      setTimeLeft(getProcessingTimeLeft(allAssets));
       if (progress === 100) {
         clearInterval(interval);
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [project.project_assets, folder.photos, folderUploads]);
+  }, [project.project_assets, folder.photos, folderUploads, hiddenUploadIds]);
 
   return (
     <div className="p-4 mt-auto relative">
@@ -90,15 +93,16 @@ export default function ProcessingStatus({
                 />
               </div>
             )}
-            {timeLeft > 0 ? (
+            { timeLeft > 0 ? (
               <div className="text-neutral-600 text-sm min-w-36">
-                {formatRemaingTime(timeLeft)} remaining
+                {formatSecondTimeReadable(timeLeft)} remaining
               </div>
             ) : (
               <Button
                 className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
                 onClick={handleNextStep}
                 type="button"
+                disabled={folderUploads.length > 0}
               >
                 Continue
               </Button>
