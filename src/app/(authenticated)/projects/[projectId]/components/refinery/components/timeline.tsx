@@ -159,7 +159,7 @@ const Timeline: FC<TimelineProps> = ({
     itemType: string | null;
   }>({ item: null, itemType: null });
 
-  // Calculate insertion position at any point on the timeline
+  // Calculate insertion position
   const calculateInsertPosition = useCallback(
     (clientX: number) => {
       if (!timelineRef.current) {
@@ -200,7 +200,7 @@ const Timeline: FC<TimelineProps> = ({
     [clips, effectivePixelsPerSecond],
   );
 
-  // Calculate drop indicator width based on the type of dragged element
+  // Calculate drop indicator
   const calculateDropIndicatorWidth = () => {
     if (!currentDragItem.item || !currentDragItem.itemType)
       return 5 * effectivePixelsPerSecond;
@@ -228,7 +228,6 @@ const Timeline: FC<TimelineProps> = ({
       DRAG_TYPE_CLIP_SEARCH_CARD,
       DRAG_TYPE_TIMELINE_CLIP,
     ],
-    // Activated while dragging over the area
     hover: (item: TimelineDragObject, monitor) => {
       setCurrentDragItem({
         item,
@@ -238,11 +237,9 @@ const Timeline: FC<TimelineProps> = ({
       const clientOffset = monitor.getClientOffset();
       if (!clientOffset) return;
 
-      // Calculate and update insertion indicator
       const insertInfo = calculateInsertPosition(clientOffset.x);
       setDropIndicator(insertInfo);
     },
-    // Activated when element is dropped
     drop: (item: TimelineDragObject, monitor) => {
       if (!monitor.didDrop()) {
         const itemType = monitor.getItemType() as string;
@@ -250,13 +247,11 @@ const Timeline: FC<TimelineProps> = ({
 
         if (!clientOffset) return;
 
-        // Calculate position where element was dropped
         const { position, mode, targetClipId } = calculateInsertPosition(
           clientOffset.x,
         );
         let insertTime = position / effectivePixelsPerSecond;
 
-        // CASE 1: Replace an existing clip
         if (mode === InsertMode.REPLACE && targetClipId !== undefined) {
           const targetIndex = clips.findIndex(
             (clip) => clip.id === targetClipId,
@@ -301,15 +296,12 @@ const Timeline: FC<TimelineProps> = ({
           return;
         }
 
-        // Insertion
         if (mode === InsertMode.NORMAL) {
           let insertIndex = 0;
 
-          // If timeline is empty, first clip starts at 0
           if (clips.length === 0) {
             insertTime = 0;
           } else {
-            // Calculate insertion position based on accumulated time
             let accumulatedTime = 0;
             for (let i = 0; i < clips.length; i++) {
               const clipDuration = clips[i].end_time - clips[i].start_time;
@@ -390,7 +382,6 @@ const Timeline: FC<TimelineProps> = ({
 
   drop(dropRef);
 
-  // Calculate timeline width based on content
   const totalDuration = Math.max(
     duration,
     clips.reduce((acc, clip) => Math.max(acc, clip.end_time), 0),
@@ -407,18 +398,15 @@ const Timeline: FC<TimelineProps> = ({
   const handleContainerScroll = useCallback(() => {
     setIsManualScrolling(true);
 
-    // clean up existing timeout
     if (manualScrollTimeoutRef.current) {
       clearTimeout(manualScrollTimeoutRef.current);
     }
 
-    // reactivate auto-scroll after 3 seconds of inactivity
     manualScrollTimeoutRef.current = setTimeout(() => {
       setIsManualScrolling(false);
     }, 3000);
   }, []);
 
-  // clean up timeout on unmount
   useEffect(() => {
     return () => {
       if (manualScrollTimeoutRef.current) {
@@ -427,7 +415,6 @@ const Timeline: FC<TimelineProps> = ({
     };
   }, []);
 
-  // Auto-scroll to keep playhead visible
   useEffect(() => {
     if (
       isManualScrolling ||
@@ -517,7 +504,6 @@ const Timeline: FC<TimelineProps> = ({
         </div>
       </div>
 
-      {/* Timeline container with horizontal scroll */}
       <div
         ref={containerRef}
         className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]"
@@ -529,12 +515,10 @@ const Timeline: FC<TimelineProps> = ({
           style={{ width: timelineWidth }}
           onClick={handleTimelineClick}
         >
-          {/* Time ruler */}
           <div
             ref={timelineRulerRef}
             className="h-8 border-b border-neutral-700 flex items-end relative"
           >
-            {/*  Timeline Preview Window */}
             <TimelinePreview
               clips={clips}
               assets={assets}
@@ -603,7 +587,6 @@ const Timeline: FC<TimelineProps> = ({
                   Drag and drop clips from the library to create your video
                 </div>
 
-                {/* Visualization of preview in empty timeline */}
                 {dropIndicator.show && (
                   <div
                     className="absolute top-20 left-0 h-28 bg-green-500/20 border-l border-r border-green-500 pointer-events-none"
@@ -616,7 +599,6 @@ const Timeline: FC<TimelineProps> = ({
               </div>
             ) : (
               <>
-                {/* Playhead */}
                 <div
                   className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
                   style={{
@@ -626,7 +608,6 @@ const Timeline: FC<TimelineProps> = ({
                   <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
                 </div>
 
-                {/* previsualization of insertion */}
                 {dropIndicator.show &&
                   dropIndicator.mode === InsertMode.NORMAL && (
                     <div
@@ -643,7 +624,7 @@ const Timeline: FC<TimelineProps> = ({
                     <div
                       className="absolute top-0 bottom-0 w-2 bg-transparent pointer-events-none"
                       style={{
-                        left: `${dropIndicator.position + TIMELINE_PADDING}px`, // Adjust position
+                        left: `${dropIndicator.position + TIMELINE_PADDING}px`,
                         borderLeft: "2px dashed gray",
                       }}
                     />
@@ -656,7 +637,6 @@ const Timeline: FC<TimelineProps> = ({
                       effectivePixelsPerSecond;
                     const dynamicThreshold = clipWidthPx * 0.25; // 25% of clip width
 
-                    // Calculate position based on real position on the timeline
                     const previousClipsDuration = clips
                       .slice(0, index)
                       .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
