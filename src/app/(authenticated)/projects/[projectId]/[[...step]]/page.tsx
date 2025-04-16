@@ -4,11 +4,11 @@ import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import ProjectClient from "./components/client";
 import foldersService from "@/services/folders.service";
-import { ProjectStep } from './types/project-step';
+import { ProjectStep } from "./types/project-step";
 
 const ProjectPage = async (
   properties: Readonly<{
-    params: { projectId: string[], step: string[] | undefined };
+    params: { projectId: string[]; step: string[] | undefined };
   }>,
 ) => {
   const { getToken } = await auth();

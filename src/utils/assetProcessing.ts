@@ -26,10 +26,9 @@ export function getProcessingTimeLeft(
     const remaining = ((100 - progress) / 100) * maxAssetTime;
     longest = Math.max(longest, remaining);
   }
-  
+
   return Math.round(longest / 1000);
 }
-
 
 function logEase01(ratio: number): number {
   return Math.log1p(ratio * (Math.E - 1)) / Math.log(Math.E);

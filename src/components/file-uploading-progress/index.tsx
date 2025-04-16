@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { cn, formatSecondTimeReadable } from "@/lib/utils";
-import { usePathname } from 'next/navigation';
+import { usePathname } from "next/navigation";
 
 export type PropTypes = {
   allFiles: FileDetails[];
@@ -228,13 +228,13 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
     return null;
   }
 
-
-
   return (
-    <div className={cn(
+    <div
+      className={cn(
         "fixed right-6 bottom-6 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]",
-        pathname.includes("media") && 'bottom-24',
-      )}>
+        pathname.includes("media") && "bottom-24",
+      )}
+    >
       {showDetails ? (
         <React.Fragment>
           <div className="flex items-center justify-between py-3 px-4">
@@ -318,7 +318,8 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                       ].includes(fileDetails.status) ? (
                         <span className="ml-auto">
                           {" "}
-                          {formatSecondTimeReadable(fileDetails.timeLeft)} remaining
+                          {formatSecondTimeReadable(fileDetails.timeLeft)}{" "}
+                          remaining
                         </span>
                       ) : null}
                     </span>

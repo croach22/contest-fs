@@ -9,8 +9,8 @@ import {
   getAverageProcessingProgress,
   getProcessingTimeLeft,
 } from "@/utils/assetProcessing";
-import { formatSecondTimeReadable  } from "@/lib/utils";
-import { FILE_UPLOAD_STATUS } from '@/interfaces/common-enums';
+import { formatSecondTimeReadable } from "@/lib/utils";
+import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 
 interface ProcessingStatusProps {
   project: Project;
@@ -58,9 +58,13 @@ export default function ProcessingStatus({
           ?.map((pa) => pa.photos)
           .filter((a) => a !== undefined) ?? [];
       const folderAssets = folder.photos?.filter((a) => a !== undefined) ?? [];
-      const uploadAssets = folderUploads.filter(
-        (upload) => !hiddenUploadIds.includes(upload.id) && upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-      ).map((upload) => upload.asset);
+      const uploadAssets = folderUploads
+        .filter(
+          (upload) =>
+            !hiddenUploadIds.includes(upload.id) &&
+            upload.status === FILE_UPLOAD_STATUS.COMPLETED,
+        )
+        .map((upload) => upload.asset);
       const allAssets = [...assets, ...folderAssets, ...uploadAssets];
 
       const progress = getAverageProcessingProgress(allAssets);
@@ -93,7 +97,7 @@ export default function ProcessingStatus({
                 />
               </div>
             )}
-            { timeLeft > 0 ? (
+            {timeLeft > 0 ? (
               <div className="text-neutral-600 text-sm min-w-36">
                 {formatSecondTimeReadable(timeLeft)} remaining
               </div>

@@ -12,7 +12,7 @@ import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { ProjectStep } from '../types/project-step';
+import { ProjectStep } from "../types/project-step";
 
 interface ProjectClientProps {
   project: Project;
