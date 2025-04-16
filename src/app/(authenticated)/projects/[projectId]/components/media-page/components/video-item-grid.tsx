@@ -1,7 +1,7 @@
 import React, { memo } from "react";
 import { Asset } from "@/types/asset";
-import VideoItemCheckbox from '@/components/video-item/video-item-checkbox';
-import { ASSET_UPLOAD_STATUS } from '@/interfaces/common-enums';
+import VideoItemCheckbox from "@/components/video-item/video-item-checkbox";
+import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 
 interface VideoItemGridProps {
   sortedAssets: Asset[];
@@ -21,8 +21,12 @@ export const VideoItemGrid: React.FC<VideoItemGridProps> = ({
           <VideoItemMemo
             key={asset?.id}
             asset={asset}
-            size='medium'
-            status={asset?.upload_status == ASSET_UPLOAD_STATUS.COMPLETED ? 'checked' : 'indeterminate'}
+            size="medium"
+            status={
+              asset?.upload_status == ASSET_UPLOAD_STATUS.COMPLETED
+                ? "checked"
+                : "indeterminate"
+            }
           />
         );
       })}

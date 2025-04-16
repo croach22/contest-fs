@@ -5,7 +5,7 @@ import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import { FileDetails } from "@/types/fileUploder";
-import FileUploadingProgress from '@/components/file-uploading-progress';
+import FileUploadingProgress from "@/components/file-uploading-progress";
 
 interface IUploadContext {
   uploads: FileDetails[];
@@ -24,7 +24,7 @@ interface IUploadContext {
   hiddenUploadIds: string[];
   setHiddenUploadIds: (hiddenUploadIds: string[]) => void;
   visible: boolean;
-  setVisible:  React.Dispatch<React.SetStateAction<boolean>>;
+  setVisible: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 export const UploadContext = createContext<IUploadContext>(

@@ -21,7 +21,7 @@ import VideoItemGrid from "./components/video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
 import projectsService from "@/services/projects.service";
-import ProcessingStatus from './components/processing-status';
+import ProcessingStatus from "./components/processing-status";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
 
@@ -40,8 +40,7 @@ export default function ProjectMediaPage({
   setFolder,
   nextStep,
 }: Readonly<ProjectMediaPageProps>) {
-  const { uploads, hiddenUploadIds, setHiddenUploadIds } =
-    useUploadContext();
+  const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
 
   const [isDragging, setIsDragging] = useState(false);
 
@@ -53,25 +52,20 @@ export default function ProjectMediaPage({
   // ---------------------------------------------------------------------------------------------------------------  //
 
   const folderUploads: FileDetails[] = useMemo(() => {
-    return uploads.filter((up) => up.albumDetails?.id === folder.id).filter(
-      (upload) => !hiddenUploadIds.includes(upload.id),
-    ).filter(
-      (upload) => upload.status !== FILE_UPLOAD_STATUS.CANCELLED,
-    );
+    return uploads
+      .filter((up) => up.albumDetails?.id === folder.id)
+      .filter((upload) => !hiddenUploadIds.includes(upload.id))
+      .filter((upload) => upload.status !== FILE_UPLOAD_STATUS.CANCELLED);
   }, [folder.id, uploads, hiddenUploadIds]);
-
 
   const checkExistingFolder = (folder: Album) => {
     const completedPhotos =
       folder.photos?.filter(
-        (photo) =>
-          photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
+        (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
       ) || [];
     const newPhotos = completedPhotos.filter(
       (photo) =>
-        !project.project_assets?.some(
-          (asset) => asset.asset_id === photo.id,
-        ),
+        !project.project_assets?.some((asset) => asset.asset_id === photo.id),
     );
     if (newPhotos.length > 0) {
       const newAssets = newPhotos.map((photo) => ({
@@ -91,7 +85,7 @@ export default function ProjectMediaPage({
           console.warn("Failed to update project with assets:", err);
         });
     }
-  }
+  };
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
@@ -109,12 +103,12 @@ export default function ProjectMediaPage({
             (upload) => upload.status === FILE_UPLOAD_STATUS.COMPLETED,
           );
           console.log("completedUploads", completedUploads);
-          
+
           const hiddenUploads = completedUploads.map((upload) => upload.id);
           setHiddenUploadIds(hiddenUploads);
           if (updatedFolder) {
             setFolder(updatedFolder);
-            checkExistingFolder(updatedFolder)
+            checkExistingFolder(updatedFolder);
           }
         } catch (error) {
           console.warn(error);
@@ -141,7 +135,7 @@ export default function ProjectMediaPage({
     if (folder) {
       checkExistingFolder(folder);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [folder]);
 
   /*------------------------------------------------------------------------------------------------------------------*/
@@ -219,13 +213,10 @@ export default function ProjectMediaPage({
 
   useEffect(() => {
     poolingIntervalRef.current = setInterval(() => {
-      const pendingAssets = sortedAssets
-      .filter((asset) =>
-        [
-          "FILE_SAVED",
-          "META_DATA_SAVED",
-          "TRANSCODINGS_SAVED",
-        ].includes(asset.upload_status),
+      const pendingAssets = sortedAssets.filter((asset) =>
+        ["FILE_SAVED", "META_DATA_SAVED", "TRANSCODINGS_SAVED"].includes(
+          asset.upload_status,
+        ),
       );
       if (pendingAssets.length > 0) {
         refreshAlbum(0);
@@ -234,9 +225,8 @@ export default function ProjectMediaPage({
       }
     }, 10_000);
     return () => {
-      if (poolingIntervalRef.current)
-        clearInterval(poolingIntervalRef.current);
-    }
+      if (poolingIntervalRef.current) clearInterval(poolingIntervalRef.current);
+    };
   }, [sortedAssets, refreshAlbum]);
 
   return (

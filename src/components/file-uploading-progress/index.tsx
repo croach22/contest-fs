@@ -13,7 +13,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
-import { formatRemaingTime } from '@/lib/utils';
+import { formatRemaingTime } from "@/lib/utils";
 
 export type PropTypes = {
   allFiles: FileDetails[];
