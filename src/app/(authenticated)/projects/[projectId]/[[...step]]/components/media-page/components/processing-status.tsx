@@ -83,7 +83,7 @@ export default function ProcessingStatus({
       {/* PROCESSING BAR */}
       {!isEmpty ? (
         <>
-          <div className="fixed max-w-[calc(100vw-8rem)] h-20 bottom-0 flex items-center gap-4 w-full pl-4 bg-neutral-900 justify-between">
+          <div className="fixed max-w-[calc(100vw-8rem)] h-20 bottom-0 flex items-center gap-4 w-full pl-4 bg-neutral-900 justify-between z-30">
             <div className="text-white font-semibold mb-1">
               {processingProgress === 100
                 ? "Processing complete!"
