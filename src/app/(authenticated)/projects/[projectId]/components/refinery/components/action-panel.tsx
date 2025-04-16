@@ -47,10 +47,10 @@ export default function ActionPanel({
     <div className="flex border-r h-full border-neutral-500 overflow-hidden">
       <div className="w-48 border-r border-neutral-500 flex flex-col p-3 space-y-2">
         <button
-          className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md ${
+          className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md transition-all ${
             activeTab === "project-media"
               ? "bg-neutral-700"
-              : "bg-black hover:bg-neutral-700"
+              : "bg-neutral-900 hover:bg-neutral-700"
           }`}
           onClick={() => setActiveTab("project-media")}
         >
@@ -63,10 +63,10 @@ export default function ActionPanel({
           </span>
         </button>
         <button
-          className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md ${
+          className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md transition-all ${
             activeTab === "alternate-takes"
               ? "bg-neutral-700"
-              : "bg-black hover:bg-neutral-700"
+              : "bg-neutral-900 hover:bg-neutral-700 "
           }`}
           onClick={() => setActiveTab("alternate-takes")}
         >

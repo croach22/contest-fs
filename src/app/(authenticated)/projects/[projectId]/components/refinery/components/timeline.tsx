@@ -285,7 +285,7 @@ const Timeline: FC<TimelineProps> = ({
   }, [timelineSelectedClipId, deleteClip]);
 
   return (
-    <div className="h-full flex flex-col bg-black">
+    <div className="h-full flex flex-col bg-neutral-900">
       {/* Toolbar */}
       <div className="h-10 border-b border-neutral-700 flex items-center px-4">
         <div className="flex items-center gap-2">
@@ -374,9 +374,9 @@ const Timeline: FC<TimelineProps> = ({
           </div>
 
           {/* Progress bar */}
-          <div className="h-1 bg-neutral-800 relative">
+          <div className="h-2 bg-neutral-800 relative">
             <div
-              className="absolute h-full bg-blue-500"
+              className="absolute h-full bg-neutral-200"
               style={{
                 left: TIMELINE_PADDING,
                 width: `${currentTime * effectivePixelsPerSecond}px`,

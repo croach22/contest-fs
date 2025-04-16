@@ -13,6 +13,7 @@ import {
   XIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
+import { formatRemaingTime } from '@/lib/utils';
 
 export type PropTypes = {
   allFiles: FileDetails[];
@@ -113,20 +114,6 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       },
     },
   ];
-
-  const formatRemaingTime = (seconds: number): string => {
-    const hrs = Math.floor(seconds / 3600);
-    const mins = Math.floor((seconds % 3600) / 60);
-    const secs = Math.floor(seconds % 60);
-
-    if (hrs > 0) {
-      return `${hrs} ${hrs > 1 ? "hours" : "hour"} ${mins} minutes`;
-    } else if (mins > 0) {
-      return `${mins} ${mins > 1 ? "minutes" : "minute"}`;
-    } else {
-      return `${secs} seconds`;
-    }
-  };
 
   const toggleAccordion = () => {
     setShowDetails(!showDetails);
@@ -235,7 +222,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
   };
 
   return (
-    <div className="fixed right-4 bottom-4 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]">
+    <div className="fixed right-6 bottom-6 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]">
       {showDetails ? (
         <React.Fragment>
           <div className="flex items-center justify-between py-3 px-4">

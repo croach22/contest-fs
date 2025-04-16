@@ -115,7 +115,7 @@
 }
 
 .segments-scrollbar::-webkit-scrollbar-track {
-  background: black;
+  background: transparent;
 }
 
 .segments-scrollbar::-webkit-scrollbar-thumb {

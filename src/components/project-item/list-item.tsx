@@ -13,7 +13,7 @@ export default function ProjectListItem({
 }: Readonly<ProjectListItemProps>) {
   return (
     <div
-      className={`group flex items-center rounded-md w-full bg-neutral-900 hover:bg-neutral-800 transition-colors`}
+      className={`group flex items-center rounded-md w-full bg-neutral-800 hover:bg-neutral-700 transition-colors`}
     >
       <Link
         href="/projects/[id]"

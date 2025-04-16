@@ -6,7 +6,7 @@ import ProjectListItem from "@/components/project-item/list-item";
 import type { Project } from "@/types/project";
 import { useMemo, useState, useCallback } from "react";
 import { Button } from "@/components/ui/button";
-import { LayoutGrid, List } from "lucide-react";
+import { LayoutGrid, List, ChevronDown } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   DropdownMenu,
@@ -16,7 +16,6 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { ChevronDown } from "lucide-react";
 import type { SortOrder } from "@/enums/sort-order";
 
 interface ProjectsPageProps {
@@ -62,7 +61,7 @@ const ProjectsPageClient = ({
   );
 
   return (
-    <main className="flex flex-col px-8 py-6 h-screen overflow-y-auto w-full bg-black main-content">
+    <main className="flex flex-col px-8 py-6 h-screen overflow-y-auto w-full bg-neutral-900 main-content">
       <div className="flex justify-between items-center mb-9">
         <div className="flex gap-4 items-center">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
@@ -82,7 +81,7 @@ const ProjectsPageClient = ({
                 Sort By <ChevronDown className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="bg-black text-white border-neutral-700">
+            <DropdownMenuContent className="bg-neutral-900 text-white border-neutral-700">
               <DropdownMenuLabel>Sort By</DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuCheckboxItem
