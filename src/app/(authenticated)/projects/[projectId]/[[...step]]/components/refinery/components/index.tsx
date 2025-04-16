@@ -167,7 +167,7 @@ export default function RefineryPage({
   }, [project.project_clips, currentTimelineTime]);
 
   return (
-    <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-black overflow-hidden">
+    <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-neutral-900 overflow-hidden">
       <div className="flex-grow flex min-h-0 overflow-hidden">
         <div className="flex-1 border-r border-neutral-500 overflow-hidden">
           <ActionPanel

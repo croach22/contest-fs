@@ -180,7 +180,7 @@ const VideoItem = observer(
 
       return (
         <div
-          className={`relative max-w-[212px] h-[207px] max-h-[207px] shadow-xl ${isSelected ? "opacity-60 rounded-md" : ""}  ${
+          className={`relative w-full max-w-[212px] h-[207px] max-h-[207px] shadow-xl ${isSelected ? "opacity-60 rounded-md" : ""}  ${
             isDragging && isSelected ? "opacity-50" : ""
           } ${asset.upload_status === "COMPLETED" ? "cursor-pointer" : "cursor-not-allowed"}`}
           onClick={handleClick}

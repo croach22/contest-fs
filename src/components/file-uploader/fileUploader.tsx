@@ -318,8 +318,8 @@ const FileUploader = forwardRef<
          * @remarks `finishedFileDetail.asset` is already updated to FILE_SAVED and ingest_key
          * @param finishedFileDetail Finished file details from upload provider.
          */
-        onFinished: (finishedFileDetail?: FileDetails) => {
-          onAddedUploadFinished(finishedFileDetail!.asset);
+        onFinished: () => {
+          onAddedUploadFinished(fileDetails.asset);
         },
       },
       existingFileDetails,

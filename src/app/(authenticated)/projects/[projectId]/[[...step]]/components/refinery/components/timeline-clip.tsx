@@ -162,7 +162,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
         <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
         <div className="text-xs font-medium text-white truncate">{title}</div>
       </div>
-      <div className="flex w-full items-center justify-center bg-black">
+      <div className="flex w-full items-center justify-center bg-neutral-900">
         <Image
           src={asset?.variants?.p1080?.thumbnail_url ?? ""}
           alt={asset?.display_name ?? "Thumbnail"}

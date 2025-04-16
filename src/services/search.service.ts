@@ -106,7 +106,7 @@ class SearchService {
       page: String(page ?? 1),
       filter: filter ?? "",
       groupByAsset: String(groupByAsset),
-      fileIds: fileIds ? fileIds.join(",") : "",
+      fileIds: fileIds,
     };
 
     const endpoint = `${ENDPOINTS.SEARCH}/mixpeek/clip`;

@@ -109,14 +109,14 @@ export default function AlternateTakes({
   // If no chapter is selected or chapter isn't found in the project clips which can happen on chapter delete
   if (!chapter || chapterNumber < 1) {
     return (
-      <div className="flex items-center justify-center h-full bg-black text-neutral-400">
+      <div className="flex items-center justify-center h-full bg-neutral-900 text-neutral-400">
         <p>No chapter selected</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-black">
+    <div className="flex flex-col h-full overflow-hidden bg-neutral-900">
       <div className="p-4 border-b border-neutral-700">
         <div className="flex items-center justify-between gap-2 mb-1">
           <h2 className="text-lg font-medium text-white">
