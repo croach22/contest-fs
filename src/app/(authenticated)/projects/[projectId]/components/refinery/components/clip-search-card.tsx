@@ -45,7 +45,6 @@ export default function ClipSearchCard({
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
     }),
-    canDrag: () => !isLoading && !asset,
   });
 
   const [isLoading, setIsLoading] = useState(false);
