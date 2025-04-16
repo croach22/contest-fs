@@ -6,6 +6,7 @@ import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
 import { GripVertical, Trash2 } from "lucide-react";
 import Image from "next/image";
 import { ProjectClip } from "@/types/project";
+import { cn } from "@/lib/utils";
 
 interface TimelineClipProps {
   clip: ProjectClip;
@@ -18,6 +19,9 @@ interface TimelineClipProps {
   isSelected: boolean;
   onSelect: (clip: ProjectClip) => void;
   onDelete: (clipId: number) => void;
+  isHighlighted?: boolean;
+  isDropTargetLeft?: boolean;
+  isDropTargetRight?: boolean;
 }
 
 const TimelineClip: React.FC<TimelineClipProps> = ({
@@ -31,6 +35,9 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
   isSelected,
   onSelect,
   onDelete,
+  isHighlighted,
+  isDropTargetLeft,
+  isDropTargetRight,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -122,11 +129,17 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
   return (
     <div
       ref={ref}
-      className={`group relative flex flex-col h-28 p-2 gap-3 border rounded-md overflow-hidden ${
+      className={cn(
+        "group relative flex flex-col h-28 p-2 gap-3 border rounded-md overflow-hidden transition-colors duration-200",
         isSelected
           ? "bg-neutral-600 border-white"
-          : "border-neutral-700 bg-neutral-800"
-      }`}
+          : "border-neutral-700 bg-neutral-800",
+        isHighlighted && "ring-2 ring-yellow-500",
+        isDropTargetLeft && "border-l-4 border-blue-500",
+        isDropTargetRight && "border-r-4 border-blue-500",
+        isDropTargetLeft && "drop-target-pulse-left",
+        isDropTargetRight && "drop-target-pulse-right",
+      )}
       style={{
         width: `${widthPx}px`,
         opacity,

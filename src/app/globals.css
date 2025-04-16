@@ -132,3 +132,79 @@
     @apply bg-background text-foreground;
   }
 }
+
+.drop-target-pulse {
+  animation: pulse 0.5s infinite alternate;
+}
+
+@keyframes pulse {
+  from {
+    border-width: 4px;
+  }
+  to {
+    border-width: 6px;
+  }
+}
+
+/* Animation for left border when it's a drop target */
+@keyframes pulse-left {
+  0% {
+    border-left-color: #3b82f6; /* blue-500 */
+  }
+  50% {
+    border-left-color: #60a5fa; /* blue-300 */
+  }
+  100% {
+    border-left-color: #3b82f6;
+  }
+}
+
+/* Animation for right border when it's a drop target */
+@keyframes pulse-right {
+  0% {
+    border-right-color: #3b82f6; /* blue-500 */
+  }
+  50% {
+    border-right-color: #60a5fa; /* blue-300 */
+  }
+  100% {
+    border-right-color: #3b82f6; /* blue-500 */
+  }
+}
+
+/* Classes applied to clips */
+.drop-target-pulse-left {
+  animation: pulse-left 1s infinite;
+}
+
+.drop-target-pulse-right {
+  animation: pulse-right 1s infinite;
+}
+
+/* Animation for drop preview */
+@keyframes fade-in-out {
+  0% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+
+.drop-preview {
+  animation: fade-in-out 1.5s infinite;
+}
+
+/* Style for insertion line */
+.insertion-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #3b82f6; /* blue-500 */
+  box-shadow: 0 0 8px #60a5fa; /* blue-300 */
+  z-index: 10;
+}
