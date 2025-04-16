@@ -21,11 +21,17 @@ import { ZoomIn, ZoomOut } from "lucide-react";
 import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Project, ProjectClip } from "@/types/project";
 import projectsService from "@/services/projects.service";
-import { formatTimeSecond } from "@/lib/utils";
+
 export const MIN_ZOOM = 25;
 export const MAX_ZOOM = 400;
 export const BASE_PX_PER_SECOND = 50;
-export const TIMELINE_PADDING = 16; // 4rem padding
+export const TIMELINE_PADDING = 16;
+
+enum InsertMode {
+  NORMAL = "normal",
+  REPLACE = "replace",
+  NONE = "none",
+}
 
 interface TimelineProps {
   project: Project;
@@ -133,9 +139,88 @@ const Timeline: FC<TimelineProps> = ({
     onSeek(Math.max(0, Math.min(duration, time)));
   };
 
-  const dropRef = useRef<HTMLDivElement>(null);
   const timelineRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
+
+  const [dropIndicator, setDropIndicator] = useState<{
+    show: boolean;
+    position: number;
+    mode: InsertMode;
+    targetClipId?: number;
+  }>({
+    show: false,
+    position: 0,
+    mode: InsertMode.NONE,
+  });
+
+  const [currentDragItem, setCurrentDragItem] = useState<{
+    item: TimelineDragObject | null;
+    itemType: string | null;
+  }>({ item: null, itemType: null });
+
+  // Calculate insertion position
+  const calculateInsertPosition = useCallback(
+    (clientX: number) => {
+      if (!timelineRef.current) {
+        return { show: false, position: 0, mode: InsertMode.NONE };
+      }
+
+      const timelineRect = timelineRef.current.getBoundingClientRect();
+      const relativeX = clientX - timelineRect.left;
+
+      const adjustedX = Math.max(0, relativeX - TIMELINE_PADDING);
+
+      let insertPositionPx = adjustedX;
+      let insertMode: InsertMode = InsertMode.NORMAL;
+      let targetClipId: number | undefined;
+      const showIndicator = true;
+
+      if (clips.length > 0) {
+        for (const clip of clips) {
+          const clipStartPx = clip.start_time * effectivePixelsPerSecond;
+          const clipEndPx = clip.end_time * effectivePixelsPerSecond;
+
+          if (adjustedX >= clipStartPx && adjustedX <= clipEndPx) {
+            insertMode = InsertMode.REPLACE;
+            targetClipId = clip.id;
+            insertPositionPx = clipStartPx;
+            break;
+          }
+        }
+      }
+
+      return {
+        show: showIndicator,
+        position: insertPositionPx,
+        mode: insertMode,
+        targetClipId,
+      };
+    },
+    [clips, effectivePixelsPerSecond],
+  );
+
+  // Calculate drop indicator
+  const calculateDropIndicatorWidth = () => {
+    if (!currentDragItem.item || !currentDragItem.itemType)
+      return 5 * effectivePixelsPerSecond;
+
+    if (currentDragItem.itemType === DRAG_TYPE_LIBRARY_ITEM) {
+      const libraryItem = currentDragItem.item as LibraryItemDragObject;
+      const durationSec = libraryItem.durationSec || 5;
+      return Math.min(durationSec, 10) * effectivePixelsPerSecond;
+    }
+
+    if (currentDragItem.itemType === DRAG_TYPE_CLIP_SEARCH_CARD) {
+      const searchClip = currentDragItem.item as ClipSearchCardDragObject;
+      const startTime = searchClip.startTime || 0;
+      const endTime = searchClip.endTime || 5;
+      const clipDuration = endTime - startTime;
+      return clipDuration * effectivePixelsPerSecond;
+    }
+
+    return 5 * effectivePixelsPerSecond;
+  };
 
   const [{ isOver }, drop] = useDrop({
     accept: [
@@ -143,45 +228,152 @@ const Timeline: FC<TimelineProps> = ({
       DRAG_TYPE_CLIP_SEARCH_CARD,
       DRAG_TYPE_TIMELINE_CLIP,
     ],
+    hover: (item: TimelineDragObject, monitor) => {
+      setCurrentDragItem({
+        item,
+        itemType: monitor.getItemType() as string,
+      });
+
+      const clientOffset = monitor.getClientOffset();
+      if (!clientOffset) return;
+
+      const insertInfo = calculateInsertPosition(clientOffset.x);
+      setDropIndicator(insertInfo);
+    },
     drop: (item: TimelineDragObject, monitor) => {
       if (!monitor.didDrop()) {
         const itemType = monitor.getItemType() as string;
+        const clientOffset = monitor.getClientOffset();
 
-        switch (itemType) {
-          case DRAG_TYPE_LIBRARY_ITEM: {
-            const libraryItem = item as LibraryItemDragObject;
-            const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
-            const defaultDuration =
-              libraryItem.durationSec < 10 ? libraryItem.durationSec : 10;
+        if (!clientOffset) return;
 
-            const newClip: ProjectClip = {
-              id: newClipId,
-              asset_id: libraryItem.assetId,
-              start_time: 0,
-              end_time: defaultDuration,
-              position: clips.length,
-            };
-            setClips([...clips, newClip]);
-            break;
+        const { position, mode, targetClipId } = calculateInsertPosition(
+          clientOffset.x,
+        );
+        let insertTime = position / effectivePixelsPerSecond;
+
+        if (mode === InsertMode.REPLACE && targetClipId !== undefined) {
+          const targetIndex = clips.findIndex(
+            (clip) => clip.id === targetClipId,
+          );
+          if (targetIndex !== -1) {
+            switch (itemType) {
+              case DRAG_TYPE_LIBRARY_ITEM: {
+                const libraryItem = item as LibraryItemDragObject;
+                const defaultDuration = Math.min(
+                  libraryItem.durationSec || 10,
+                  10,
+                );
+                const newClip: ProjectClip = {
+                  id: clips[targetIndex].id,
+                  asset_id: libraryItem.assetId,
+                  start_time: clips[targetIndex].start_time,
+                  end_time: clips[targetIndex].start_time + defaultDuration,
+                  position: clips[targetIndex].position,
+                };
+                const updatedClips = [...clips];
+                updatedClips[targetIndex] = newClip;
+                setClips(updatedClips);
+                return;
+              }
+              case DRAG_TYPE_CLIP_SEARCH_CARD: {
+                const searchClip = item as ClipSearchCardDragObject;
+                const newClip: ProjectClip = {
+                  id: clips[targetIndex].id,
+                  asset_id: searchClip.assetId,
+                  start_time: clips[targetIndex].start_time,
+                  end_time: searchClip.endTime,
+                  position: clips[targetIndex].position,
+                  overview: searchClip.overview,
+                };
+                const updatedClips = [...clips];
+                updatedClips[targetIndex] = newClip;
+                setClips(updatedClips);
+                return;
+              }
+            }
+          }
+          return;
+        }
+
+        if (mode === InsertMode.NORMAL) {
+          let insertIndex = 0;
+
+          if (clips.length === 0) {
+            insertTime = 0;
+          } else {
+            let accumulatedTime = 0;
+            for (let i = 0; i < clips.length; i++) {
+              const clipDuration = clips[i].end_time - clips[i].start_time;
+              if (accumulatedTime + clipDuration > insertTime) {
+                insertIndex = i;
+                break;
+              }
+              accumulatedTime += clipDuration;
+              insertIndex = i + 1;
+            }
           }
 
-          case DRAG_TYPE_CLIP_SEARCH_CARD: {
-            const searchClip = item as ClipSearchCardDragObject;
-            const newClipId = Math.min(...clips.map((clip) => clip.id), 0) - 1;
+          const newClipId =
+            clips.length > 0 ? Math.min(...clips.map((c) => c.id)) - 1 : -1;
 
-            const newClip: ProjectClip = {
-              id: newClipId,
-              asset_id: searchClip.assetId,
-              start_time: searchClip.startTime,
-              end_time: searchClip.endTime,
-              position: clips.length,
-              overview: searchClip.overview,
-            };
-            setClips([...clips, newClip]);
-            break;
+          switch (itemType) {
+            case DRAG_TYPE_LIBRARY_ITEM: {
+              const libraryItem = item as LibraryItemDragObject;
+              const defaultDuration = Math.min(
+                libraryItem.durationSec || 10,
+                10,
+              );
+
+              const newClip: ProjectClip = {
+                id: newClipId,
+                asset_id: libraryItem.assetId,
+                start_time: insertTime,
+                end_time: insertTime + defaultDuration,
+                position: insertIndex,
+              };
+
+              const updated = [...clips];
+              updated.splice(insertIndex, 0, newClip);
+              setClips(updated.map((c, idx) => ({ ...c, position: idx })));
+
+              break;
+            }
+
+            case DRAG_TYPE_CLIP_SEARCH_CARD: {
+              const searchClip = item as ClipSearchCardDragObject;
+
+              const duration =
+                clips.length === 0
+                  ? searchClip.endTime - (searchClip.startTime || 0)
+                  : searchClip.endTime - insertTime;
+
+              const newClip: ProjectClip = {
+                id: newClipId,
+                asset_id: searchClip.assetId,
+                start_time: insertTime,
+                end_time: insertTime + duration,
+                position: insertIndex,
+                overview: searchClip.overview,
+              };
+
+              const updated = [...clips];
+              updated.splice(insertIndex, 0, newClip);
+              setClips(updated.map((c, idx) => ({ ...c, position: idx })));
+
+              break;
+            }
           }
         }
       }
+
+      setDropIndicator({
+        show: false,
+        position: 0,
+        mode: InsertMode.NONE,
+        targetClipId: undefined,
+      });
+      setCurrentDragItem({ item: null, itemType: null });
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),
@@ -190,7 +382,6 @@ const Timeline: FC<TimelineProps> = ({
 
   drop(dropRef);
 
-  // Calculate timeline width based on content
   const totalDuration = Math.max(
     duration,
     clips.reduce((acc, clip) => Math.max(acc, clip.end_time), 0),
@@ -207,18 +398,15 @@ const Timeline: FC<TimelineProps> = ({
   const handleContainerScroll = useCallback(() => {
     setIsManualScrolling(true);
 
-    // clean up existing timeout
     if (manualScrollTimeoutRef.current) {
       clearTimeout(manualScrollTimeoutRef.current);
     }
 
-    // reactivate auto-scroll after 3 seconds of inactivity
     manualScrollTimeoutRef.current = setTimeout(() => {
       setIsManualScrolling(false);
     }, 3000);
   }, []);
 
-  // clean up timeout on unmount
   useEffect(() => {
     return () => {
       if (manualScrollTimeoutRef.current) {
@@ -227,7 +415,6 @@ const Timeline: FC<TimelineProps> = ({
     };
   }, []);
 
-  // Auto-scroll to keep playhead visible
   useEffect(() => {
     if (
       isManualScrolling ||
@@ -317,7 +504,6 @@ const Timeline: FC<TimelineProps> = ({
         </div>
       </div>
 
-      {/* Timeline container with horizontal scroll */}
       <div
         ref={containerRef}
         className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]"
@@ -329,12 +515,10 @@ const Timeline: FC<TimelineProps> = ({
           style={{ width: timelineWidth }}
           onClick={handleTimelineClick}
         >
-          {/* Time ruler */}
           <div
             ref={timelineRulerRef}
             className="h-8 border-b border-neutral-700 flex items-end relative"
           >
-            {/*  Timeline Preview Window */}
             <TimelinePreview
               clips={clips}
               assets={assets}
@@ -402,10 +586,19 @@ const Timeline: FC<TimelineProps> = ({
                 <div className="text-neutral-400 text-center w-full">
                   Drag and drop clips from the library to create your video
                 </div>
+
+                {dropIndicator.show && (
+                  <div
+                    className="absolute top-20 left-0 h-28 bg-green-500/20 border-l border-r border-green-500 pointer-events-none"
+                    style={{
+                      left: `${dropIndicator.position + TIMELINE_PADDING}px`,
+                      width: `${calculateDropIndicatorWidth()}px`,
+                    }}
+                  />
+                )}
               </div>
             ) : (
               <>
-                {/* Playhead */}
                 <div
                   className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
                   style={{
@@ -415,25 +608,61 @@ const Timeline: FC<TimelineProps> = ({
                   <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
                 </div>
 
+                {dropIndicator.show &&
+                  dropIndicator.mode === InsertMode.NORMAL && (
+                    <div
+                      className="absolute top-0 bottom-0 bg-green-500/20 border-l border-r border-green-500 pointer-events-none"
+                      style={{
+                        left: `${dropIndicator.position + TIMELINE_PADDING}px`,
+                        width: `${calculateDropIndicatorWidth()}px`,
+                      }}
+                    />
+                  )}
+
+                {dropIndicator.show &&
+                  dropIndicator.mode === InsertMode.NORMAL && (
+                    <div
+                      className="absolute top-0 bottom-0 w-2 bg-transparent pointer-events-none"
+                      style={{
+                        left: `${dropIndicator.position + TIMELINE_PADDING}px`,
+                        borderLeft: "2px dashed gray",
+                      }}
+                    />
+                  )}
+
                 <div className="flex flex-row gap-2" ref={clipsAreaRef}>
                   {clips.map((clip, index) => {
+                    const clipWidthPx =
+                      (clip.end_time - clip.start_time) *
+                      effectivePixelsPerSecond;
+                    const dynamicThreshold = clipWidthPx * 0.25; // 25% of clip width
+
                     const previousClipsDuration = clips
                       .slice(0, index)
-                      .reduce(
-                        (total, prevClip) =>
-                          total + (prevClip.end_time - prevClip.start_time),
-                        0,
-                      );
+                      .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
 
-                    const relativeStartTime = previousClipsDuration;
-                    const relativeEndTime =
-                      relativeStartTime + (clip.end_time - clip.start_time);
+                    const clipStartPos =
+                      previousClipsDuration * effectivePixelsPerSecond;
+                    const clipEndPos = clipStartPos + clipWidthPx;
+
+                    const isNearLeft =
+                      dropIndicator.show &&
+                      dropIndicator.mode === InsertMode.NORMAL &&
+                      Math.abs(dropIndicator.position - clipStartPos) <
+                        dynamicThreshold;
+
+                    const isNearRight =
+                      dropIndicator.show &&
+                      dropIndicator.mode === InsertMode.NORMAL &&
+                      Math.abs(dropIndicator.position - clipEndPos) <
+                        dynamicThreshold;
 
                     return (
                       <TimelineClip
                         key={clip.id}
-                        index={index}
                         clip={clip}
+                        index={index}
+                        title={`Chapter ${index + 1}`}
                         moveClip={moveClip}
                         updateClipTimes={updateClipTimes}
                         assets={assets}
@@ -441,7 +670,13 @@ const Timeline: FC<TimelineProps> = ({
                         isSelected={clip.id === timelineSelectedClipId}
                         onSelect={handleClipClick}
                         onDelete={deleteClip}
-                        title={`Chapter ${index + 1} (${formatTimeSecond(relativeStartTime)}-${formatTimeSecond(relativeEndTime)})`}
+                        isHighlighted={
+                          dropIndicator.show &&
+                          dropIndicator.mode === InsertMode.REPLACE &&
+                          dropIndicator.targetClipId === clip.id
+                        }
+                        isDropTargetLeft={isNearLeft && index > 0}
+                        isDropTargetRight={isNearRight}
                       />
                     );
                   })}
