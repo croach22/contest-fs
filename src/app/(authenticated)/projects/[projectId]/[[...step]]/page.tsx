@@ -4,10 +4,11 @@ import { auth } from "@clerk/nextjs/server";
 import { notFound } from "next/navigation";
 import ProjectClient from "./components/client";
 import foldersService from "@/services/folders.service";
+import { ProjectStep } from "./types/project-step";
 
 const ProjectPage = async (
   properties: Readonly<{
-    params: { projectId: string[] };
+    params: { projectId: string[]; step: string[] | undefined };
   }>,
 ) => {
   const { getToken } = await auth();
@@ -18,9 +19,14 @@ const ProjectPage = async (
   );
   if (!project) return notFound();
 
+  let step: ProjectStep | undefined;
+  if (properties.params.step) {
+    step = properties.params.step[0] as ProjectStep;
+  }
+
   const folder = await foldersService.getFolderById(project.folder_id);
   if (!folder) return notFound();
-  return <ProjectClient project={project} folder={folder} />;
+  return <ProjectClient project={project} folder={folder} step={step} />;
 };
 
 export default ProjectPage;

@@ -1,6 +1,5 @@
 "use client";
 
-import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
@@ -13,30 +12,27 @@ import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
+import { ProjectStep } from "../types/project-step";
 
 interface ProjectClientProps {
   project: Project;
   folder: Album;
+  step?: ProjectStep;
 }
 
 export default function ProjectClient({
   project: initialProject,
   folder: initialFolder,
+  step,
 }: Readonly<ProjectClientProps>) {
-  const { setVisible } = useUploadContext();
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
-
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
 
-  useEffect(() => {
-    setVisible(false);
-  }, [setVisible]);
-
   const updateStep = useCallback(
-    async (step: "media" | "conversation" | "refinery") => {
+    async (step: ProjectStep) => {
       try {
         const updatedProject = await projectsService.updateProject(project.id, {
           step,
@@ -49,6 +45,12 @@ export default function ProjectClient({
     [project],
   );
 
+  useEffect(() => {
+    if (step) {
+      updateStep(step);
+    }
+  }, [step]);
+
   const handleExport = async () => {
     setIsExporting(true);
     setProgress(0);
@@ -60,8 +62,6 @@ export default function ProjectClient({
         format: "mp4",
         quality: "high",
       });
-
-      console.log("[DEBUG] Received exportId:", exportId);
 
       const interval = setInterval(async () => {
         try {
@@ -117,10 +117,10 @@ export default function ProjectClient({
   };
 
   return (
-    <div className="bg-black h-full">
+    <div className="bg-neutral-900 h-full">
       <div className="flex flex-col h-full text-white overflow-auto">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-700 p-3">
+        <div className="flex items-center justify-between border-b border-neutral-700 px-7 py-5">
           {/* Left: Breadcrumb */}
           <div className="flex items-center gap-2">
             {project.step === "media" ? (

@@ -224,7 +224,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
 
   return (
     <div className="grid grid-cols-6 h-full">
-      <div className="flex flex-col h-full max-h-[calc(100vh-3.5rem)] bg-black col-span-4">
+      <div className="flex flex-col h-full max-h-[calc(100vh-3.5rem)] bg-neutral-900 border-r border-neutral-700 col-span-4">
         <div className="flex-1 space-y-4 p-4 md:p-8 max-h-[calc(100vh-10rem)] overflow-y-auto">
           {isInitialLoading ? (
             <DotLoader fullHeight />
@@ -232,7 +232,9 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             <div className="space-y-4 relative h-full">
               {messages.length === 0 && !isInitialLoading && !isLoading && (
                 <div className="text-center text-white flex items-center justify-center flex-col h-full gap-4">
-                  <h2 className="text-2xl font-bold">Lets get started!</h2>
+                  <h2 className="text-2xl font-bold">
+                    Let&apos;s get started!
+                  </h2>
                   <p className="w-1/2 text-center">
                     Please share your video outline, or just explain what you
                     want to create if you don&apos;t have an outline scripted.

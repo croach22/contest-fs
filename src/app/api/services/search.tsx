@@ -2,38 +2,6 @@ import handleProtectedApiCall from "../config/handleProtectedApiCall";
 import { API_PATHS } from "../config/endpoints";
 import { encodeParameters } from "../config/utils";
 
-export const getSearchResults = async (
-  query: string,
-  queryType: string,
-  organizationId: string,
-  pageSize: number,
-  searchparamsCV: string,
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  successCallback: (callbackPayload: any) => void,
-  failureCallback: () => void,
-  externalId?: string,
-  pageToken?: string,
-  filter?: string,
-) => {
-  const url = encodeParameters(`${API_PATHS.SEARCH}/${searchparamsCV}`, {
-    q: query,
-    queryType: queryType,
-    organizationId: organizationId,
-    pageSize: String(pageSize),
-    pageToken: pageToken ?? "",
-    filter: filter ?? "",
-    ...(externalId ? { externalId: externalId } : {}),
-  });
-
-  await handleProtectedApiCall(
-    url,
-    "GET",
-    {},
-    successCallback,
-    failureCallback,
-  );
-};
-
 export const getMixpeekSearchResults = async (
   query: string,
   queryType: string,
@@ -43,7 +11,7 @@ export const getMixpeekSearchResults = async (
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   successCallback: (callbackPayload: any) => void,
   failureCallback: () => void,
-  fileId?: number,
+  fileIds?: number[],
   page?: number,
   filter?: string,
   groupByAsset: boolean = false,
@@ -57,7 +25,7 @@ export const getMixpeekSearchResults = async (
       pageSize: String(pageSize),
       page: String(page ?? 1),
       filter: filter ?? "",
-      ...(fileId ? { fileId: String(fileId) } : {}),
+      fileIds: fileIds ? fileIds.join(",") : "",
       groupByAsset: String(groupByAsset),
     },
   );

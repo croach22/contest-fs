@@ -192,6 +192,20 @@ export const formatTimeHours = (seconds: number) => {
     .padStart(2, "0")}:${remainingSeconds.toString().padStart(2, "0")}`;
 };
 
+export const formatSecondTimeReadable = (seconds: number): string => {
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = Math.floor(seconds % 60);
+
+  if (hrs > 0) {
+    return `${hrs} ${hrs > 1 ? "hours" : "hour"} ${mins} minutes`;
+  } else if (mins > 0) {
+    return `${mins} ${mins > 1 ? "minutes" : "minute"}`;
+  } else {
+    return `${secs} seconds`;
+  }
+};
+
 export enum LoginType {
   default,
   signIn,

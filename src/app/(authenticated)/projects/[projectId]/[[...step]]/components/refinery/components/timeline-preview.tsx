@@ -13,6 +13,7 @@ interface TimelinePreviewProps {
   totalDuration: number;
   timelineContainerRef: RefObject<HTMLDivElement>;
   timelineRulerRef: RefObject<HTMLDivElement>;
+  timelineClipsRef: RefObject<HTMLDivElement>;
   effectivePixelsPerSecond: number;
 }
 
@@ -22,6 +23,7 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
   totalDuration,
   timelineContainerRef,
   timelineRulerRef,
+  timelineClipsRef,
   effectivePixelsPerSecond,
 }) => {
   const [currentTime, setCurrentTime] = useState(0);
@@ -107,17 +109,31 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
     const container = timelineContainerRef.current;
     const timelineRulerContainer = timelineRulerRef.current;
     const previewContainer = timelinePreviewRef.current;
-    if (!container || !timelineRulerContainer || !previewContainer) return;
+    const timelineClipsContainer = timelineClipsRef.current;
+    if (
+      !container ||
+      !timelineRulerContainer ||
+      !previewContainer ||
+      !timelineClipsContainer
+    )
+      return;
+
     const handleMouseMove = (e: MouseEvent) => {
       const rect = container.getBoundingClientRect();
       const mouseX = e.clientX - rect.left;
-      previewContainer.style.transform = `translateX(${mouseX - videoDimensions.width / 2}px)`;
+      const minX = TIMELINE_PADDING;
+      const maxX =
+        timelineClipsContainer.getBoundingClientRect().right - rect.left;
+      const clampedX = Math.max(minX, Math.min(maxX, mouseX));
+      previewContainer.style.transform = `translateX(${clampedX - videoDimensions.width / 2}px)`;
+
       const time =
         (e.clientX -
           timelineRulerContainer.getBoundingClientRect().left -
           TIMELINE_PADDING) /
         effectivePixelsPerSecond;
-      setCurrentTime(time);
+      const clampedTime = Math.max(0, Math.min(totalDuration, time));
+      setCurrentTime(clampedTime);
     };
 
     const handleMouseEnter = () => {
@@ -142,6 +158,8 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
     timelineRulerRef,
     effectivePixelsPerSecond,
     videoDimensions.width,
+    timelineClipsRef,
+    totalDuration,
   ]);
 
   useEffect(() => {
@@ -160,7 +178,7 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
   return (
     <div
       ref={timelinePreviewRef}
-      className="fixed border-4 border-gray-800 rounded-md shadow-md bg-black z-10 flex justify-center items-center"
+      className="fixed border-4 border-gray-800 rounded-md shadow-md bg-neutral-900 z-10 flex justify-center items-center"
       style={{
         display: "none",
         transform: "translateX(-100%)",

@@ -3,8 +3,6 @@
 import type React from "react";
 import { useRef, useState, useEffect } from "react";
 import Image from "next/image";
-import type { Confidence } from "@/enums/confidence";
-import ConfidenceTag from "@/components/confidence-tag";
 import { formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
 import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
@@ -19,7 +17,6 @@ interface ClipSearchCardProps {
   thumbnail: string;
   startTime: number;
   endTime: number;
-  confidence: Confidence;
   overview: string;
   className?: string;
   onReplace?: () => void;
@@ -33,7 +30,6 @@ export default function ClipSearchCard({
   thumbnail,
   startTime,
   endTime,
-  confidence,
   overview,
   className,
   onReplace,
@@ -49,7 +45,6 @@ export default function ClipSearchCard({
     collect: (monitor) => ({
       isDragging: monitor.isDragging(),
     }),
-    canDrag: () => !isLoading && !asset,
   });
 
   const [isLoading, setIsLoading] = useState(false);
@@ -163,7 +158,7 @@ export default function ClipSearchCard({
         onClick={() => fetchAsset(assetId)}
       >
         {isLoading && (
-          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+          <div className="absolute inset-0 flex items-center justify-center bg-neutral-900/50">
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
           </div>
         )}
@@ -177,7 +172,7 @@ export default function ClipSearchCard({
             />
 
             {/* Custom video controls */}
-            <div className="absolute bottom-0 left-0 right-0 bg-black/60 p-2 z-10">
+            <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 p-2 z-10">
               {/* Play/Pause button */}
               <Button
                 size="icon"
@@ -252,17 +247,14 @@ export default function ClipSearchCard({
                 target.src = placeholderClip;
               }}
             />
-            <div className="absolute bottom-0 left-0 right-0 bg-black/50 px-2 py-4">
-              <div className="flex justify-between items-center">
-                <div className="space-y-1">
-                  <h3 className="text-white font-medium text-xs line-clamp-1">
-                    {title.length > 12 ? `${title.slice(0, 10)}...` : title}
-                  </h3>
-                  <div className="text-white text-xs">
-                    {`${formatTimeSecond(startTime)} : ${formatTimeSecond(endTime)}`}
-                  </div>
+            <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/50 px-2 py-4">
+              <div className="space-y-1">
+                <h3 className="text-white font-medium text-xs line-clamp-1">
+                  {title.length > 12 ? `${title.slice(0, 10)}...` : title}
+                </h3>
+                <div className="text-white text-xs">
+                  {`${formatTimeSecond(startTime)} : ${formatTimeSecond(endTime)}`}
                 </div>
-                <ConfidenceTag confidence={confidence} />
               </div>
             </div>
           </>
