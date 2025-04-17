@@ -177,12 +177,19 @@ const Timeline: FC<TimelineProps> = ({
       const showIndicator = true;
 
       if (clips.length > 0) {
-        for (const clip of clips) {
-          const clipStartPx = clip.start_time * effectivePixelsPerSecond;
-          const clipEndPx = clip.end_time * effectivePixelsPerSecond;
-
+        for (let i = 0; i < clips.length; i++) {
+          const clip     = clips[i];
+          const clipDur  = clip.end_time - clip.start_time;
+        
+          const clipStartPx =
+            clips
+              .slice(0, i)
+              .reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
+            effectivePixelsPerSecond;
+          const clipEndPx = clipStartPx + clipDur * effectivePixelsPerSecond;
+        
           if (adjustedX >= clipStartPx && adjustedX <= clipEndPx) {
-            insertMode = InsertMode.REPLACE;
+            insertMode   = InsertMode.REPLACE;
             targetClipId = clip.id;
             insertPositionPx = clipStartPx;
             break;
@@ -274,6 +281,7 @@ const Timeline: FC<TimelineProps> = ({
                 const updatedClips = [...clips];
                 updatedClips[targetIndex] = newClip;
                 setClips(updatedClips);
+                resetIndicator();
                 return;
               }
               case DRAG_TYPE_CLIP_SEARCH_CARD: {
@@ -289,6 +297,7 @@ const Timeline: FC<TimelineProps> = ({
                 const updatedClips = [...clips];
                 updatedClips[targetIndex] = newClip;
                 setClips(updatedClips);
+                resetIndicator();
                 return;
               }
             }
@@ -367,19 +376,12 @@ const Timeline: FC<TimelineProps> = ({
         }
       }
 
-      setDropIndicator({
-        show: false,
-        position: 0,
-        mode: InsertMode.NONE,
-        targetClipId: undefined,
-      });
-      setCurrentDragItem({ item: null, itemType: null });
+      resetIndicator();
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),
     }),
   });
-
   drop(dropRef);
 
   const totalDuration = Math.max(
@@ -470,6 +472,27 @@ const Timeline: FC<TimelineProps> = ({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [timelineSelectedClipId, deleteClip]);
+
+  useEffect(() => {
+    if (!isOver && dropIndicator.show) {
+      setDropIndicator({
+        show: false,
+        position: 0,
+        mode: InsertMode.NONE,
+        targetClipId: undefined,
+      });
+    }
+  }, [isOver, dropIndicator.show]);
+
+  const resetIndicator = () => {
+    setDropIndicator({
+      show: false,
+      position: 0,
+      mode: InsertMode.NONE,
+      targetClipId: undefined,
+    });
+    setCurrentDragItem({ item: null, itemType: null });
+  };
 
   return (
     <div className="h-full flex flex-col bg-neutral-900">
