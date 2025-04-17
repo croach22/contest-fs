@@ -65,7 +65,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
 
   const asset = useMemo(() => {
     return assets.find((a) => a.id === clip.asset_id);
-  }, [clip.asset_id, assets]); 
+  }, [clip.asset_id, assets]);
 
   const totalDurationSec = useMemo(() => {
     if (!asset) return 0;

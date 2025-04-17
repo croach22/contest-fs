@@ -178,18 +178,18 @@ const Timeline: FC<TimelineProps> = ({
 
       if (clips.length > 0) {
         for (let i = 0; i < clips.length; i++) {
-          const clip     = clips[i];
-          const clipDur  = clip.end_time - clip.start_time;
-        
+          const clip = clips[i];
+          const clipDur = clip.end_time - clip.start_time;
+
           const clipStartPx =
             clips
               .slice(0, i)
               .reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
             effectivePixelsPerSecond;
           const clipEndPx = clipStartPx + clipDur * effectivePixelsPerSecond;
-        
+
           if (adjustedX >= clipStartPx && adjustedX <= clipEndPx) {
-            insertMode   = InsertMode.REPLACE;
+            insertMode = InsertMode.REPLACE;
             targetClipId = clip.id;
             insertPositionPx = clipStartPx;
             break;
