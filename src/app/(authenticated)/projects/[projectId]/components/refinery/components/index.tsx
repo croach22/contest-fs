@@ -76,24 +76,16 @@ export default function RefineryPage({
     }));
   }, []);
 
-  const handleTimeUpdate = useCallback(
+  const handleSeek = useCallback(
     (time: number) => {
+      console.log("Seeking to time:", time);
+      
       setCurrentPlaybackTime(time);
       if (playbackState.source === PlaybackSource.TIMELINE) {
         setCurrentTimelineTime(time);
       }
     },
     [playbackState.source],
-  );
-
-  const handleSeek = useCallback(
-    (time: number) => {
-      setCurrentPlaybackTime(time);
-      if (playbackState.source === PlaybackSource.TIMELINE) {
-        setCurrentTimelineTime(time);
-      }
-    },
-    [playbackState],
   );
 
   const handleNextClip = useCallback(() => {
@@ -187,7 +179,7 @@ export default function RefineryPage({
             clips={project.project_clips}
             assets={projectAssets}
             currentTime={currentPlaybackTime}
-            onTimeUpdate={handleTimeUpdate}
+            onTimeUpdate={handleSeek}
             playbackState={playbackState}
             onPlayPause={handlePlayPause}
             setClips={setProjectClips}

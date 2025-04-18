@@ -199,11 +199,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
     // Setup styles for smooth transitions
     currentVideoEl.style.opacity = "1";
-    currentVideoEl.style.transition = "opacity 200ms ease-in-out";
 
     if (nextVideoEl) {
       nextVideoEl.style.opacity = "0";
-      nextVideoEl.style.transition = "opacity 200ms ease-in-out";
 
       // Preload next clip
       if (nextUrl && nextClip) {
@@ -364,7 +362,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           onTimeUpdate={activeVideo === "main" ? handleTimeUpdate : undefined}
           style={{
             opacity: activeVideo === "main" ? 1 : 0,
-            transition: "opacity 200ms ease-in-out",
           }}
         />
         <video
@@ -373,7 +370,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           onTimeUpdate={activeVideo === "next" ? handleTimeUpdate : undefined}
           style={{
             opacity: activeVideo === "next" ? 1 : 0,
-            transition: "opacity 200ms ease-in-out",
           }}
         />
       </div>

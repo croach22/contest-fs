@@ -232,13 +232,10 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
     currentVideoEl.volume = volume;
     currentVideoEl.currentTime = currentClip.start_time;
 
-    // Setup styles for smooth transitions
     currentVideoEl.style.opacity = "1";
-    currentVideoEl.style.transition = "opacity 200ms ease-in-out";
 
     if (nextVideoEl && nextUrl && nextClip) {
       nextVideoEl.style.opacity = "0";
-      nextVideoEl.style.transition = "opacity 200ms ease-in-out";
 
       // Preload next clip
       nextVideoEl.src = nextUrl;
@@ -331,7 +328,6 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         className="absolute inset-0 w-full h-full object-contain"
         style={{
           opacity: activeVideo === "main" ? 1 : 0,
-          transition: "opacity 200ms ease-in-out",
         }}
       />
       <video
@@ -339,7 +335,6 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         className="absolute inset-0 w-full h-full object-contain"
         style={{
           opacity: activeVideo === "next" ? 1 : 0,
-          transition: "opacity 200ms ease-in-out",
         }}
       />
 

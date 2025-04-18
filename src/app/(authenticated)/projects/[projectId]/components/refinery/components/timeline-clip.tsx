@@ -128,7 +128,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
           : "border-neutral-700 bg-neutral-800"
       }`}
       style={{
-        width: `${widthPx}px`,
+        width: `${widthPx - 8}px`,
         opacity,
       }}
       onClick={handleClipClick}
