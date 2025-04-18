@@ -18,6 +18,7 @@ interface OutlinePlayerProps {
 }
 
 const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
+  // Refs and state
   const playerRef = useRef<MultiClipPlayerHandle>(null);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(1);

@@ -44,6 +44,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPreviousClip,
   selectedClip,
 }) => {
+  // Refs and state
   const playerRef = useRef<MultiClipPlayerHandle>(null);
   const lastTimeFromPlayer = useRef(0);
   const [volume, setVolume] = useState(1);

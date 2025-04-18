@@ -30,7 +30,7 @@ export interface MultiClipPlayerHandle {
 
 const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
   ({ clips, assets, autoPlay = false, onProgress, className }, ref) => {
-    /* ───────── refs / state ───────── */
+    // Refs and state
     const mainRef = useRef<HTMLVideoElement>(null);
     const nextRef = useRef<HTMLVideoElement>(null);
 
