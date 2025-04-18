@@ -1,10 +1,9 @@
 "use client";
 
-import type React from "react";
-
-import { type FC, useRef, useEffect, useState, useCallback } from "react";
+import React, { FC, useRef, useEffect, useState, useCallback } from "react";
 import { PlaybackSource, PlaybackState } from "@/enums/playback";
 import type { Asset } from "@/types/asset";
+import type { ProjectClip } from "@/types/project";
 import { Button } from "@/components/ui/button";
 import {
   SkipBack,
@@ -16,8 +15,8 @@ import {
   VolumeX,
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import { ProjectClip } from "@/types/project";
-import { getAssetUrl } from "@/lib/utils";
+import MultiClipPlayer, { MultiClipPlayerHandle } from '@/components/clip-player';
+import { formatSecondsToPlaybackTime } from '@/lib/utils';
 
 interface PreviewPlayerProps {
   clips: ProjectClip[];
@@ -43,226 +42,116 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPreviousClip,
   selectedClip,
 }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const nextVideoRef = useRef<HTMLVideoElement>(null);
+  const playerRef = useRef<MultiClipPlayerHandle>(null);
+  const lastTimeFromPlayer = useRef(0);
   const [volume, setVolume] = useState(1);
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
-  const lastTimeUpdateRef = useRef(0);
+
+  const playableClips =
+    playbackState.source === PlaybackSource.PREVIEW && selectedClip
+      ? [selectedClip]
+      : clips;
 
   const totalDuration =
     playbackState.source === PlaybackSource.PREVIEW && selectedClip
       ? selectedClip.end_time
-      : clips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0);
+      : clips.reduce((a, c) => a + (c.end_time - c.start_time), 0);
 
-  // Get current and next clips
-  const currentClip =
-    selectedClip && playbackState.source === PlaybackSource.PREVIEW
-      ? selectedClip
-      : clips[currentIndex];
-
-  const nextClip = clips[currentIndex + 1];
-
+  // Sync playback state with player
   useEffect(() => {
-    if (!clips[currentIndex] && clips.length > 0) {
-      setCurrentIndex(0);
-    }
-  }, [clips, currentIndex]);
-
-  // Get URLs
-  const currentUrl = currentClip
-    ? getAssetUrl(currentClip.asset_id, assets)
-    : null;
-  const nextUrl = nextClip ? getAssetUrl(nextClip.asset_id, assets) : null;
-
-  // Handle volume change without triggering time updates
-  const handleVolumeChange = useCallback((value: number) => {
-    if (!videoRef.current) return;
-    const newVolume = value / 100;
-    videoRef.current.volume = newVolume;
-    setVolume(newVolume);
-  }, []);
-
-  // Setup video when clip changes
-  useEffect(() => {
-    if (!videoRef.current || !currentClip || !currentUrl) return;
-
-    const video = videoRef.current;
-    setIsLoading(true);
-
-    const handleCanPlay = () => {
-      setIsLoading(false);
-      if (playbackState.isPlaying) {
-        video.play().catch(console.warn);
-      }
-    };
-
-    video.addEventListener("canplay", handleCanPlay);
-
-    // Only update src if it changed
-    if (video.src !== currentUrl) {
-      video.src = currentUrl;
-      video.load();
-    }
-
-    video.volume = volume;
-    video.currentTime = currentClip.start_time;
-
-    // Preload next clip
-    if (nextVideoRef.current && nextUrl) {
-      nextVideoRef.current.src = nextUrl;
-      nextVideoRef.current.preload = "auto";
-    }
-
-    return () => {
-      video.removeEventListener("canplay", handleCanPlay);
-    };
-  }, [currentClip, currentUrl, nextUrl, volume, playbackState]);
-
-  // Handle play/pause
-  useEffect(() => {
-    if (!videoRef.current || isLoading) return;
-
+    if (!playerRef.current) return;
     if (playbackState.isPlaying) {
-      videoRef.current.play().catch(console.warn);
+      playerRef.current.play();
     } else {
-      videoRef.current.pause();
+      playerRef.current.pause();
     }
-  }, [playbackState, isLoading]);
+  }, [playbackState.isPlaying]);
 
-  // Update video time when currentTime prop changes
+  // Sync external seek every 250ms
+  const SEEK_TOLERANCE = 0.25; // seconds
   useEffect(() => {
-    if (!videoRef.current || !currentClip || isLoading) return;
-
-    // Find which clip contains the current time
-    let accumulatedTime = 0;
-    let targetClip = 0;
-    let timeInClip = currentTime;
-
-    for (let i = 0; i < clips.length; i++) {
-      const clipDuration = clips[i].end_time - clips[i].start_time;
-      if (accumulatedTime + clipDuration > currentTime) {
-        targetClip = i;
-        timeInClip = currentTime - accumulatedTime + clips[i].start_time;
-        break;
-      }
-      accumulatedTime += clipDuration;
-    }
-
-    if (accumulatedTime >= totalDuration) {
-      onTimeUpdate(totalDuration);
-      videoRef.current.pause();
+    if (
+      Math.abs(currentTime - lastTimeFromPlayer.current) < SEEK_TOLERANCE ||
+      !playerRef.current
+    ) {
       return;
     }
+    playerRef.current.seek(currentTime);
+  }, [currentTime]);
 
-    // Switch clip if needed
-    if (targetClip !== currentIndex) {
-      setCurrentIndex(targetClip);
-    } else {
-      // Only update if time has changed significantly
-      const timeDiff = Math.abs(videoRef.current.currentTime - timeInClip);
-      if (timeDiff > 0.1) {
-        videoRef.current.currentTime = timeInClip;
-      }
-    }
-  }, [
-    currentTime,
-    clips,
-    currentIndex,
-    currentClip,
-    isLoading,
-    totalDuration,
-    onTimeUpdate,
-  ]);
-
-  // Handle time updates with throttling
-  const handleTimeUpdate = useCallback(
-    (e: React.SyntheticEvent<HTMLVideoElement>) => {
-      if (isLoading) return;
-
-      const now = Date.now();
-      if (now - lastTimeUpdateRef.current < 250) return; // Throttle to 4 updates per second
-      lastTimeUpdateRef.current = now;
-
-      const video = e.currentTarget;
-      let globalTime = 0;
-      for (let i = 0; i < currentIndex; i++) {
-        globalTime += clips[i].end_time - clips[i].start_time;
-      }
-      globalTime += video.currentTime - currentClip.start_time;
-      onTimeUpdate(globalTime);
+  // Handlers
+  const handleVolume = useCallback(
+    ([v]: number[]) => {
+      const val = v / 100;
+      setVolume(val);
+      playerRef.current?.setVolume(val);
     },
-    [clips, currentIndex, currentClip, isLoading, onTimeUpdate],
+    [setVolume],
   );
 
-  if (!currentUrl) {
-    return (
-      <div className="flex items-center justify-center h-full w-full bg-neutral-900 text-neutral-400">
-        No timeline or finished playback.
-      </div>
-    );
-  }
+  const handlePrev = () => {
+    playerRef.current?.prevClip();
+    onPreviousClip();
+  };
+
+  const handleNext = () => {
+    playerRef.current?.nextClip();
+    onNextClip();
+  };
 
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
-  // Format time display
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
-
+  /* ───────── JSX ───────── */
   return (
     <div className="w-full h-full flex flex-col bg-neutral-900 overflow-hidden">
-      {/* Video display */}
-      <div className="flex-1 flex items-center justify-center bg-neutral-950 relative overflow-hidden">
-        <video
-          ref={videoRef}
-          className="w-full h-full object-contain"
-          onTimeUpdate={handleTimeUpdate}
+      {/* video surface */}
+      <div className="flex-1 relative bg-neutral-950">
+        <MultiClipPlayer
+          ref={playerRef}
+          clips={playableClips}
+          assets={assets}
+          className="absolute inset-0"
+          onProgress={(t) => {
+            lastTimeFromPlayer.current = t;
+            onTimeUpdate(t);
+          }}
         />
-        {/* Hidden preload video */}
-        <video ref={nextVideoRef} className="hidden" preload="auto" />
       </div>
 
-      {/* Controls */}
+      {/* controls */}
       <div className="p-4 bg-neutral-900">
         <div className="flex items-center justify-between">
+          {/* volume */}
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => handleVolumeChange(volume === 0 ? 100 : 0)}
+              onClick={() => handleVolume([volume === 0 ? 100 : 0])}
             >
               <VolumeIcon className="h-4 w-4" />
             </Button>
             <Slider
               value={[volume * 100]}
               max={100}
-              className="w-24 [&_[role=slider]]:bg-white [&_[role=slider]]:border-white [&_[role=track]]:bg-neutral-600 [&_[role=range]]:bg-white"
-              onValueChange={([value]) => handleVolumeChange(value)}
+              className="w-24 [&_[role=slider]]:bg-white [&_[role=slider]]:border-white"
+              onValueChange={handleVolume}
             />
           </div>
 
+          {/* transport */}
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
-              onClick={onPreviousClip}
+              onClick={handlePrev}
               disabled={
-                currentIndex === 0 ||
+                playableClips.length === 1 ||
                 playbackState.source === PlaybackSource.PREVIEW
               }
             >
               <SkipBack className="h-4 w-4" />
             </Button>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={onPlayPause}
-              disabled={isLoading}
-            >
+            <Button variant="ghost" size="icon" onClick={onPlayPause}>
               {playbackState.isPlaying ? (
                 <Pause className="h-4 w-4" />
               ) : (
@@ -273,9 +162,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             <Button
               variant="ghost"
               size="icon"
-              onClick={onNextClip}
+              onClick={handleNext}
               disabled={
-                currentIndex === clips.length - 1 ||
+                playableClips.length === 1 ||
                 playbackState.source === PlaybackSource.PREVIEW
               }
             >
@@ -283,9 +172,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             </Button>
           </div>
 
-          <div className="text-sm text-neutral-400">
-            {formatTime(currentTime)} / {formatTime(totalDuration)}
-          </div>
+          <span className="text-sm text-neutral-400">
+            {formatSecondsToPlaybackTime(currentTime)} / {formatSecondsToPlaybackTime(totalDuration)}
+          </span>
         </div>
       </div>
     </div>
