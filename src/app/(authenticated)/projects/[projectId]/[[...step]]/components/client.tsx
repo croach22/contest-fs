@@ -49,7 +49,7 @@ export default function ProjectClient({
     if (step) {
       updateStep(step);
     }
-  }, [step]);
+  }, [step, updateStep]);
 
   const handleExport = async () => {
     setIsExporting(true);
