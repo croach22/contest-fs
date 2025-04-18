@@ -178,7 +178,7 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
   return (
     <div
       ref={timelinePreviewRef}
-      className="fixed border-4 border-gray-800 rounded-md shadow-md bg-black z-10 flex justify-center items-center"
+      className="fixed border-4 border-gray-800 rounded-md shadow-md bg-neutral-900 z-10 flex justify-center items-center"
       style={{
         display: "none",
         transform: "translateX(-100%)",
