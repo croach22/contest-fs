@@ -45,8 +45,14 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     const cur = clips[idx];
     const nxt = clips[idx + 1];
 
-    const activeEl = useCallback(() => (active === "main" ? mainRef.current : nextRef.current), [active]);
-    const preloadEl = useCallback(() => (active === "main" ? nextRef.current : mainRef.current), [active]);
+    const activeEl = useCallback(
+      () => (active === "main" ? mainRef.current : nextRef.current),
+      [active],
+    );
+    const preloadEl = useCallback(
+      () => (active === "main" ? nextRef.current : mainRef.current),
+      [active],
+    );
 
     // Imperative API
     useImperativeHandle(
@@ -179,7 +185,8 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
 
       // compute virtual time
       let t = 0;
-      for (let i = 0; i < idx; i++) t += clips[i].end_time - clips[i].start_time;
+      for (let i = 0; i < idx; i++)
+        t += clips[i].end_time - clips[i].start_time;
       t += v.currentTime - cur.start_time;
       lastTick.current = t;
       onProgress?.(t, total);
@@ -195,7 +202,19 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       if (nxt && v.currentTime >= cur.end_time - 0.5 && !transitioning) {
         doTransition();
       }
-    }, [activeEl, clips, idx, cur.start_time, cur.end_time, total, onProgress, playing, transitioning, nxt, doTransition]);
+    }, [
+      activeEl,
+      clips,
+      idx,
+      cur.start_time,
+      cur.end_time,
+      total,
+      onProgress,
+      playing,
+      transitioning,
+      nxt,
+      doTransition,
+    ]);
 
     return (
       <div className={className ?? "relative w-full h-full bg-black"}>

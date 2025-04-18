@@ -15,8 +15,10 @@ import {
   VolumeX,
 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import MultiClipPlayer, { MultiClipPlayerHandle } from '@/components/clip-player';
-import { formatSecondsToPlaybackTime } from '@/lib/utils';
+import MultiClipPlayer, {
+  MultiClipPlayerHandle,
+} from "@/components/clip-player";
+import { formatSecondsToPlaybackTime } from "@/lib/utils";
 
 interface PreviewPlayerProps {
   clips: ProjectClip[];
@@ -173,7 +175,8 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           </div>
 
           <span className="text-sm text-neutral-400">
-            {formatSecondsToPlaybackTime(currentTime)} / {formatSecondsToPlaybackTime(totalDuration)}
+            {formatSecondsToPlaybackTime(currentTime)} /{" "}
+            {formatSecondsToPlaybackTime(totalDuration)}
           </span>
         </div>
       </div>

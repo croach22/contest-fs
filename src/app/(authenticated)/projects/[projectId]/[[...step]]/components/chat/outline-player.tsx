@@ -7,8 +7,10 @@ import type { ProjectClip } from "@/types/project";
 import { Button } from "@/components/ui/button";
 import { Play, Pause, Volume2, Maximize2 } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
-import MultiClipPlayer, { MultiClipPlayerHandle } from '@/components/clip-player';
-import { formatSecondsToPlaybackTime } from '@/lib/utils';
+import MultiClipPlayer, {
+  MultiClipPlayerHandle,
+} from "@/components/clip-player";
+import { formatSecondsToPlaybackTime } from "@/lib/utils";
 
 interface OutlinePlayerProps {
   clips: ProjectClip[];
@@ -68,7 +70,6 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         />
       )}
 
-
       {/* Overlay UI */}
       <div className="absolute inset-0 flex flex-col justify-between bg-gradient-to-b from-black/50 via-transparent to-black/50 opacity-0 group-hover:opacity-100 transition-opacity">
         <div className="p-4">
@@ -84,7 +85,11 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
             className="h-12 w-12 text-white/90"
             onClick={togglePlay}
           >
-            {playing ? <Pause className="h-6 w-6" /> : <Play className="h-6 w-6" />}
+            {playing ? (
+              <Pause className="h-6 w-6" />
+            ) : (
+              <Play className="h-6 w-6" />
+            )}
           </Button>
         </div>
 
@@ -108,7 +113,8 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
               className="w-20"
             />
             <span className="ml-auto text-xs text-white">
-              {formatSecondsToPlaybackTime(current)} / {formatSecondsToPlaybackTime(totalDuration)}
+              {formatSecondsToPlaybackTime(current)} /{" "}
+              {formatSecondsToPlaybackTime(totalDuration)}
             </span>
           </div>
         </div>
