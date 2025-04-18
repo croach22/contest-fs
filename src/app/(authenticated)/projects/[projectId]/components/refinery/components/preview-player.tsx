@@ -1,8 +1,13 @@
 "use client";
 
-import type React from "react";
-
-import { type FC, useRef, useEffect, useState, useCallback } from "react";
+import React, {
+  type FC,
+  useRef,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+import ReactPlayer from "react-player";
 import { PlaybackSource, PlaybackState } from "@/enums/playback";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
@@ -18,6 +23,10 @@ import {
 import { Slider } from "@/components/ui/slider";
 import { ProjectClip } from "@/types/project";
 import { getAssetUrl } from "@/lib/utils";
+
+/* -------------------------------------------------------------------------- */
+/*                                COMPONENT                                   */
+/* -------------------------------------------------------------------------- */
 
 interface PreviewPlayerProps {
   clips: ProjectClip[];
@@ -43,23 +52,32 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPreviousClip,
   selectedClip,
 }) => {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const nextVideoRef = useRef<HTMLVideoElement>(null);
+  /* ---------------------------------------------------------------------- */
+  /*                            REFS & STATE                                 */
+  /* ---------------------------------------------------------------------- */
+
+  const mainRef = useRef<ReactPlayer>(null);
+  const nextRef = useRef<ReactPlayer>(null);
+
   const [volume, setVolume] = useState(1);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  const lastTimeUpdateRef = useRef(0);
-  // Track which video element is active
-  const [activeVideo, setActiveVideo] = useState<"main" | "next">("main");
-  // Track if we're transitioning between clips
+  const [activePlayer, setActivePlayer] = useState<"main" | "next">("main");
   const isTransitioningRef = useRef(false);
+  const lastProgressRef = useRef(0);
+
+  /* ---------------------------------------------------------------------- */
+  /*                           DERIVED VALUES                                */
+  /* ---------------------------------------------------------------------- */
 
   const totalDuration =
     playbackState.source === PlaybackSource.PREVIEW && selectedClip
       ? selectedClip.end_time
-      : clips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0);
+      : clips.reduce(
+          (acc, clip) => acc + (clip.end_time - clip.start_time),
+          0,
+        );
 
-  // Get current and next clips
   const currentClip =
     selectedClip && playbackState.source === PlaybackSource.PREVIEW
       ? selectedClip
@@ -67,273 +85,185 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
   const nextClip = clips[currentIndex + 1];
 
-  useEffect(() => {
-    if (!clips[currentIndex] && clips.length > 0) {
-      setCurrentIndex(0);
-    }
-  }, [clips, currentIndex]);
-
-  // Get URLs
   const currentUrl = currentClip
     ? getAssetUrl(currentClip.asset_id, assets)
     : null;
   const nextUrl = nextClip ? getAssetUrl(nextClip.asset_id, assets) : null;
 
-  // Helper to get the active and preload video elements
-  const getActiveVideoEl = useCallback(() => {
-    return activeVideo === "main" ? videoRef.current : nextVideoRef.current;
-  }, [activeVideo]);
+  /* ---------------------------------------------------------------------- */
+  /*                        HELPER – ACT/IDLE PLAYER                         */
+  /* ---------------------------------------------------------------------- */
 
-  const getPreloadVideoEl = useCallback(() => {
-    return activeVideo === "main" ? nextVideoRef.current : videoRef.current;
-  }, [activeVideo]);
+  const getActivePlayerRef = useCallback(
+    () => (activePlayer === "main" ? mainRef : nextRef),
+    [activePlayer],
+  );
 
-  // Handle volume change
+  const getIdlePlayerRef = useCallback(
+    () => (activePlayer === "main" ? nextRef : mainRef),
+    [activePlayer],
+  );
+
+  /* ---------------------------------------------------------------------- */
+  /*                        VOLUME HANDLING                                  */
+  /* ---------------------------------------------------------------------- */
+
   const handleVolumeChange = useCallback((value: number) => {
-    const newVolume = value / 100;
-    // Apply volume to both videos
-    if (videoRef.current) {
-      videoRef.current.volume = newVolume;
-    }
-    if (nextVideoRef.current) {
-      nextVideoRef.current.volume = newVolume;
-    }
-    setVolume(newVolume);
+    setVolume(value / 100);
   }, []);
 
-  // Transition between clips smoothly
+  /* ---------------------------------------------------------------------- */
+  /*               TRANSITION BETWEEN CLIPS (FADES/SEEK)                     */
+  /* ---------------------------------------------------------------------- */
+
   const transitionToNextClip = useCallback(() => {
     if (!nextClip || isTransitioningRef.current) return;
 
     isTransitioningRef.current = true;
 
-    const currentVideoEl = getActiveVideoEl();
-    const nextVideoEl = getPreloadVideoEl();
-
-    if (!currentVideoEl || !nextVideoEl) return;
-
-    // Make sure next video is ready
-    if (nextVideoEl.readyState < 3) {
-      // HAVE_FUTURE_DATA = 3
-      // If not ready, set it up
-      nextVideoEl.src = nextUrl || "";
-      nextVideoEl.currentTime = nextClip.start_time;
-      nextVideoEl.volume = volume;
-      nextVideoEl.load();
-
-      // Wait for canplay before transitioning
-      const handleCanPlay = () => {
-        performTransition();
-        nextVideoEl.removeEventListener("canplay", handleCanPlay);
-      };
-
-      nextVideoEl.addEventListener("canplay", handleCanPlay);
-      return;
+    // Force‑seek idle player to next clip start & make sure it has the URL
+    const idle = getIdlePlayerRef().current;
+    if (idle && nextUrl) {
+      idle.seekTo(nextClip.start_time, "seconds");
     }
 
-    performTransition();
+    // Switch visible player
+    setActivePlayer((prev) => (prev === "main" ? "next" : "main"));
+    setCurrentIndex((idx) => idx + 1);
 
-    function performTransition() {
-      // Fade out current video
-      if (currentVideoEl) {
-        currentVideoEl.style.opacity = "0";
-      }
+    // Allow CSS opacity transition to finish before clearing flag
+    setTimeout(() => (isTransitioningRef.current = false), 250);
+  }, [getIdlePlayerRef, nextClip, nextUrl]);
 
-      // Fade in next video
-      if (nextVideoEl) {
-        nextVideoEl.style.opacity = "1";
+  /* ---------------------------------------------------------------------- */
+  /*               SET UP URL & SEEK WHEN CLIP CHANGES                       */
+  /* ---------------------------------------------------------------------- */
 
-        // Start playing the next video if currently playing
-        if (playbackState.isPlaying) {
-          nextVideoEl.play().catch(console.warn);
-        }
-      }
-
-      // Update state after transition
-      setCurrentIndex((prevIndex) => prevIndex + 1);
-      setActiveVideo(activeVideo === "main" ? "next" : "main");
-
-      // Reset transition flag after a short delay
-      setTimeout(() => {
-        isTransitioningRef.current = false;
-      }, 250);
-    }
-  }, [
-    nextClip,
-    nextUrl,
-    volume,
-    playbackState.isPlaying,
-    getActiveVideoEl,
-    getPreloadVideoEl,
-    activeVideo,
-  ]);
-
-  // Setup video when clip changes
   useEffect(() => {
     if (!currentClip || !currentUrl) return;
 
-    const currentVideoEl = getActiveVideoEl();
-    const nextVideoEl = getPreloadVideoEl();
-
-    if (!currentVideoEl) return;
-
     setIsLoading(true);
 
-    const handleCanPlay = () => {
-      setIsLoading(false);
-      if (playbackState.isPlaying) {
-        currentVideoEl.play().catch(console.warn);
-      }
-    };
+    // MAIN (active) player: set url, volume, seek, then play if needed
+    const active = getActivePlayerRef().current;
+    active?.seekTo(currentClip.start_time, "seconds");
 
-    currentVideoEl.addEventListener("canplay", handleCanPlay);
-
-    // Only update src if it changed
-    if (currentVideoEl.src !== currentUrl) {
-      currentVideoEl.src = currentUrl;
-      currentVideoEl.load();
+    // IDLE player: preload next clip if any
+    if (nextClip && nextUrl) {
+      const idle = getIdlePlayerRef().current;
+      if (idle) idle.seekTo(nextClip.start_time, "seconds");
     }
 
-    currentVideoEl.volume = volume;
-    currentVideoEl.currentTime = currentClip.start_time;
-
-    // Setup styles for smooth transitions
-    currentVideoEl.style.opacity = "1";
-
-    if (nextVideoEl) {
-      nextVideoEl.style.opacity = "0";
-
-      // Preload next clip
-      if (nextUrl && nextClip) {
-        nextVideoEl.src = nextUrl;
-        nextVideoEl.currentTime = nextClip.start_time;
-        nextVideoEl.volume = volume;
-        nextVideoEl.load();
-      }
-    }
-
-    return () => {
-      if (currentVideoEl) {
-        currentVideoEl.removeEventListener("canplay", handleCanPlay);
-      }
-    };
+    // clear loading as soon as the active player fires onReady
+    const timer = setTimeout(() => setIsLoading(false), 300); // fallback
+    return () => clearTimeout(timer);
   }, [
     currentClip,
     currentUrl,
-    nextUrl,
     nextClip,
-    volume,
-    playbackState.isPlaying,
-    getActiveVideoEl,
-    getPreloadVideoEl,
+    nextUrl,
+    getActivePlayerRef,
+    getIdlePlayerRef,
   ]);
 
-  // Handle play/pause
+  /* ---------------------------------------------------------------------- */
+  /*              DRIVE PLAY/PAUSE FROM EXTERNAL STATE                       */
+  /* ---------------------------------------------------------------------- */
+
   useEffect(() => {
-    const videoEl = getActiveVideoEl();
-    if (!videoEl || isLoading) return;
+    const player = getActivePlayerRef().current;
+    if (!player) return;
 
     if (playbackState.isPlaying) {
-      videoEl.play().catch(console.warn);
+      player.getInternalPlayer()?.play?.();
     } else {
-      videoEl.pause();
+      player.getInternalPlayer()?.pause?.();
     }
-  }, [playbackState, isLoading, getActiveVideoEl]);
+  }, [playbackState, getActivePlayerRef]);
 
-  // Update video time when currentTime prop changes
+  /* ---------------------------------------------------------------------- */
+  /*          SYNC GLOBAL currentTime → PLAYER (seek when scrubbing)         */
+  /* ---------------------------------------------------------------------- */
+
   useEffect(() => {
-    if (!currentClip || isLoading || isTransitioningRef.current) return;
+    if (!currentClip || isTransitioningRef.current) return;
 
-    const videoEl = getActiveVideoEl();
-    if (!videoEl) return;
-
-    // Find which clip contains the current time
-    let accumulatedTime = 0;
-    let targetClip = 0;
-    let timeInClip = currentTime;
+    // Compute which clip & second inside it the global time points to
+    let acc = 0;
+    let targetClipIdx = 0;
+    let tInClip = currentTime;
 
     for (let i = 0; i < clips.length; i++) {
-      const clipDuration = clips[i].end_time - clips[i].start_time;
-      if (accumulatedTime + clipDuration > currentTime) {
-        targetClip = i;
-        timeInClip = currentTime - accumulatedTime + clips[i].start_time;
+      const dur = clips[i].end_time - clips[i].start_time;
+      if (acc + dur > currentTime) {
+        targetClipIdx = i;
+        tInClip = currentTime - acc + clips[i].start_time;
         break;
       }
-      accumulatedTime += clipDuration;
+      acc += dur;
     }
 
-    if (accumulatedTime >= totalDuration) {
-      onTimeUpdate(totalDuration);
-      videoEl.pause();
+    // Clip jump?
+    if (targetClipIdx !== currentIndex) {
+      setCurrentIndex(targetClipIdx);
       return;
     }
 
-    // Switch clip if needed
-    if (targetClip !== currentIndex) {
-      setCurrentIndex(targetClip);
-    } else {
-      // Only update if time has changed significantly
-      const timeDiff = Math.abs(videoEl.currentTime - timeInClip);
-      if (timeDiff > 0.1) {
-        videoEl.currentTime = timeInClip;
-      }
+    // Seek active player if drift > 100 ms
+    const active = getActivePlayerRef().current;
+    if (active) {
+      const drift = Math.abs(
+        active.getCurrentTime() - (tInClip ?? currentTime),
+      );
+      if (drift > 0.1) active.seekTo(tInClip, "seconds");
     }
-  }, [
-    currentTime,
-    clips,
-    currentIndex,
-    currentClip,
-    isLoading,
-    totalDuration,
-    onTimeUpdate,
-    getActiveVideoEl,
-  ]);
+  }, [currentTime, clips, currentIndex, currentClip, getActivePlayerRef]);
 
-  // Handle time updates with throttling
-  const handleTimeUpdate = useCallback(
-    (e: React.SyntheticEvent<HTMLVideoElement>) => {
+  /* ---------------------------------------------------------------------- */
+  /*          HANDLE PER‑FRAME PROGRESS (≈ video.onTimeUpdate)               */
+  /* ---------------------------------------------------------------------- */
+
+  const handleProgress = useCallback(
+    (playedSeconds: number) => {
       if (isLoading || isTransitioningRef.current) return;
 
       const now = Date.now();
-      if (now - lastTimeUpdateRef.current < 250) return; // Throttle to 4 updates per second
-      lastTimeUpdateRef.current = now;
+      if (now - lastProgressRef.current < 250) return; // throttle 4 Hz
+      lastProgressRef.current = now;
 
-      const video = e.currentTarget;
-
-      // Check if nearing the end of the current clip and start transition
+      // approaching clip end?
       if (
         currentClip &&
         nextClip &&
-        video.currentTime >= currentClip.end_time - 0.2
+        playedSeconds >= currentClip.end_time - 0.2
       ) {
-        if (!isTransitioningRef.current) {
-          transitionToNextClip();
-          return;
-        }
+        transitionToNextClip();
+        return;
       }
 
-      // Calculate and report global time
-      let globalTime = 0;
+      // translate local time → global timeline
+      let global = 0;
       for (let i = 0; i < currentIndex; i++) {
-        globalTime += clips[i].end_time - clips[i].start_time;
+        global += clips[i].end_time - clips[i].start_time;
       }
+      if (currentClip) global += playedSeconds - currentClip.start_time;
 
-      if (currentClip) {
-        globalTime += video.currentTime - currentClip.start_time;
-      }
-
-      onTimeUpdate(globalTime);
+      onTimeUpdate(global);
     },
     [
-      clips,
-      currentIndex,
+      isLoading,
       currentClip,
       nextClip,
-      isLoading,
+      currentIndex,
+      clips,
       onTimeUpdate,
       transitionToNextClip,
     ],
   );
+
+  /* ---------------------------------------------------------------------- */
+  /*                               RENDER                                    */
+  /* ---------------------------------------------------------------------- */
 
   if (!currentUrl) {
     return (
@@ -344,39 +274,73 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   }
 
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
-
-  // Format time display
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
+  const fmt = (s: number) =>
+    `${Math.floor(s / 60)
+      .toString()
+      .padStart(2, "0")}:${Math.floor(s % 60)
+      .toString()
+      .padStart(2, "0")}`;
 
   return (
     <div className="w-full h-full flex flex-col bg-neutral-900 overflow-hidden">
-      {/* Video display with both video elements positioned absolute */}
-      <div className="flex-1 flex items-center justify-center bg-neutral-950 relative overflow-hidden">
-        <video
-          ref={videoRef}
-          className="absolute inset-0 w-full h-full object-contain"
-          onTimeUpdate={activeVideo === "main" ? handleTimeUpdate : undefined}
-          style={{
-            opacity: activeVideo === "main" ? 1 : 0,
+      {/* ------------------------------------------------------------------ */}
+      {/*                         VIDEO DISPLAY AREA                         */}
+      {/* ------------------------------------------------------------------ */}
+      <div className="flex-1 bg-neutral-950 relative overflow-hidden">
+        <ReactPlayer
+          ref={mainRef}
+          url={currentUrl}
+          width="100%"
+          height="100%"
+          playing={activePlayer === "main" && playbackState.isPlaying}
+          muted={volume === 0}
+          volume={volume}
+          onProgress={({ playedSeconds }) => {
+            if (activePlayer === "main") handleProgress(playedSeconds);
           }}
+          onReady={() => setIsLoading(false)}
+          config={{ file: { attributes: { controlsList: "nodownload" } } }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            objectFit: "contain",
+            opacity: activePlayer === "main" ? 1 : 0,
+            transition: "opacity 250ms ease",
+          }}
+          progressInterval={250}
         />
-        <video
-          ref={nextVideoRef}
-          className="absolute inset-0 w-full h-full object-contain"
-          onTimeUpdate={activeVideo === "next" ? handleTimeUpdate : undefined}
-          style={{
-            opacity: activeVideo === "next" ? 1 : 0,
+
+        {/* preload / next */}
+        <ReactPlayer
+          ref={nextRef}
+          url={nextUrl ?? undefined}
+          width="100%"
+          height="100%"
+          playing={activePlayer === "next" && playbackState.isPlaying}
+          muted={volume === 0}
+          volume={volume}
+          onProgress={({ playedSeconds }) => {
+            if (activePlayer === "next") handleProgress(playedSeconds);
           }}
+          onReady={() => void 0}
+          config={{ file: { attributes: { controlsList: "nodownload" } } }}
+          style={{
+            position: "absolute",
+            inset: 0,
+            objectFit: "contain",
+            opacity: activePlayer === "next" ? 1 : 0,
+            transition: "opacity 250ms ease",
+          }}
+          progressInterval={250}
         />
       </div>
 
-      {/* Controls - unchanged */}
+      {/* ------------------------------------------------------------------ */}
+      {/*                               CONTROLS                             */}
+      {/* ------------------------------------------------------------------ */}
       <div className="p-4 bg-neutral-900">
         <div className="flex items-center justify-between">
+          {/* --- volume --------------------------------------------------- */}
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -389,10 +353,11 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               value={[volume * 100]}
               max={100}
               className="w-24 [&_[role=slider]]:bg-white [&_[role=slider]]:border-white [&_[role=track]]:bg-neutral-600 [&_[role=range]]:bg-white"
-              onValueChange={([value]) => handleVolumeChange(value)}
+              onValueChange={([v]) => handleVolumeChange(v)}
             />
           </div>
 
+          {/* --- transport ----------------------------------------------- */}
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -432,8 +397,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             </Button>
           </div>
 
+          {/* --- timecode ----------------------------------------------- */}
           <div className="text-sm text-neutral-400">
-            {formatTime(currentTime)} / {formatTime(totalDuration)}
+            {fmt(currentTime)} / {fmt(totalDuration)}
           </div>
         </div>
       </div>
