@@ -78,8 +78,6 @@ export default function RefineryPage({
 
   const handleSeek = useCallback(
     (time: number) => {
-      console.log("Seeking to time:", time);
-      
       setCurrentPlaybackTime(time);
       if (playbackState.source === PlaybackSource.TIMELINE) {
         setCurrentTimelineTime(time);
