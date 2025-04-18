@@ -42,8 +42,8 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
 
   const handleLoadedVideoMetadata = () => {
     if (!videoRef.current) return;
-    const maxWidth = 75;
-    const maxHeight = 75;
+    const maxWidth = 60;
+    const maxHeight = 60;
     const { videoWidth, videoHeight } = videoRef.current;
     const aspectRatio = videoWidth / videoHeight;
     if (aspectRatio > 1) {
@@ -178,7 +178,7 @@ const TimelinePreview: FC<TimelinePreviewProps> = ({
   return (
     <div
       ref={timelinePreviewRef}
-      className="fixed bottom-10 border-4 border-gray-800 rounded-md shadow-md bg-neutral-900 z-10 flex justify-center items-center"
+      className="fixed bottom-12 border border-neutral-800 rounded-md shadow-md bg-neutral-900 z-10 flex justify-center items-center"
       style={{
         display: "none",
         transform: "translateX(-100%)",
