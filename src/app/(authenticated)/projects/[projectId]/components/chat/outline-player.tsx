@@ -129,11 +129,10 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         setIsTransitioning(false);
       }, 250);
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     nextClip,
     nextUrl,
-    volume,
-    playing,
     isTransitioning,
     getActiveVideoEl,
     getPreloadVideoEl,
@@ -189,20 +188,6 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
     transitionToNextClip,
   ]);
 
-  // Handle play/pause
-  const togglePlay = useCallback(() => {
-    if (isTransitioning) return;
-    const videoEl = getActiveVideoEl();
-    if (!videoEl) return;
-
-    if (playing) {
-      videoEl.pause();
-    } else {
-      videoEl.play().catch(console.error);
-    }
-    setPlaying(!playing);
-  }, [playing, isTransitioning, getActiveVideoEl]);
-
   // Setup initial videos
   useEffect(() => {
     if (!currentClip || !currentUrl) return;
@@ -249,13 +234,12 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         currentVideoEl.removeEventListener("canplay", handleCanPlay);
       }
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentClip,
     currentUrl,
     nextUrl,
     nextClip,
-    volume,
-    playing,
     getActiveVideoEl,
     getPreloadVideoEl,
   ]);
@@ -357,7 +341,14 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
             variant="ghost"
             size="icon"
             className="h-12 w-12 text-white hover:bg-white/20"
-            onClick={togglePlay}
+            onClick={() => {
+              if (playing) {
+                videoRef.current?.pause();
+              } else {
+                videoRef.current?.play().catch(console.error);
+              }
+              setPlaying((prev) => !prev);
+            }}
             disabled={isTransitioning}
           >
             {playing ? (

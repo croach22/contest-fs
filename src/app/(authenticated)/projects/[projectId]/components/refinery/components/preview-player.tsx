@@ -24,10 +24,6 @@ import { Slider } from "@/components/ui/slider";
 import { ProjectClip } from "@/types/project";
 import { getAssetUrl } from "@/lib/utils";
 
-/* -------------------------------------------------------------------------- */
-/*                                COMPONENT                                   */
-/* -------------------------------------------------------------------------- */
-
 interface PreviewPlayerProps {
   clips: ProjectClip[];
   assets: Asset[];
@@ -52,9 +48,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPreviousClip,
   selectedClip,
 }) => {
-  /* ---------------------------------------------------------------------- */
-  /*                            REFS & STATE                                 */
-  /* ---------------------------------------------------------------------- */
 
   const mainRef = useRef<ReactPlayer>(null);
   const nextRef = useRef<ReactPlayer>(null);
@@ -65,10 +58,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   const [activePlayer, setActivePlayer] = useState<"main" | "next">("main");
   const isTransitioningRef = useRef(false);
   const lastProgressRef = useRef(0);
-
-  /* ---------------------------------------------------------------------- */
-  /*                           DERIVED VALUES                                */
-  /* ---------------------------------------------------------------------- */
 
   const totalDuration =
     playbackState.source === PlaybackSource.PREVIEW && selectedClip
@@ -90,10 +79,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     : null;
   const nextUrl = nextClip ? getAssetUrl(nextClip.asset_id, assets) : null;
 
-  /* ---------------------------------------------------------------------- */
-  /*                        HELPER – ACT/IDLE PLAYER                         */
-  /* ---------------------------------------------------------------------- */
-
   const getActivePlayerRef = useCallback(
     () => (activePlayer === "main" ? mainRef : nextRef),
     [activePlayer],
@@ -104,17 +89,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     [activePlayer],
   );
 
-  /* ---------------------------------------------------------------------- */
-  /*                        VOLUME HANDLING                                  */
-  /* ---------------------------------------------------------------------- */
-
   const handleVolumeChange = useCallback((value: number) => {
     setVolume(value / 100);
   }, []);
-
-  /* ---------------------------------------------------------------------- */
-  /*               TRANSITION BETWEEN CLIPS (FADES/SEEK)                     */
-  /* ---------------------------------------------------------------------- */
 
   const transitionToNextClip = useCallback(() => {
     if (!nextClip || isTransitioningRef.current) return;
@@ -135,16 +112,11 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     setTimeout(() => (isTransitioningRef.current = false), 250);
   }, [getIdlePlayerRef, nextClip, nextUrl]);
 
-  /* ---------------------------------------------------------------------- */
-  /*               SET UP URL & SEEK WHEN CLIP CHANGES                       */
-  /* ---------------------------------------------------------------------- */
-
   useEffect(() => {
     if (!currentClip || !currentUrl) return;
 
     setIsLoading(true);
 
-    // MAIN (active) player: set url, volume, seek, then play if needed
     const active = getActivePlayerRef().current;
     active?.seekTo(currentClip.start_time, "seconds");
 
@@ -166,10 +138,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     getIdlePlayerRef,
   ]);
 
-  /* ---------------------------------------------------------------------- */
-  /*              DRIVE PLAY/PAUSE FROM EXTERNAL STATE                       */
-  /* ---------------------------------------------------------------------- */
-
   useEffect(() => {
     const player = getActivePlayerRef().current;
     if (!player) return;
@@ -180,10 +148,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       player.getInternalPlayer()?.pause?.();
     }
   }, [playbackState, getActivePlayerRef]);
-
-  /* ---------------------------------------------------------------------- */
-  /*          SYNC GLOBAL currentTime → PLAYER (seek when scrubbing)         */
-  /* ---------------------------------------------------------------------- */
 
   useEffect(() => {
     if (!currentClip || isTransitioningRef.current) return;
@@ -218,10 +182,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       if (drift > 0.1) active.seekTo(tInClip, "seconds");
     }
   }, [currentTime, clips, currentIndex, currentClip, getActivePlayerRef]);
-
-  /* ---------------------------------------------------------------------- */
-  /*          HANDLE PER‑FRAME PROGRESS (≈ video.onTimeUpdate)               */
-  /* ---------------------------------------------------------------------- */
 
   const handleProgress = useCallback(
     (playedSeconds: number) => {
@@ -261,10 +221,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     ],
   );
 
-  /* ---------------------------------------------------------------------- */
-  /*                               RENDER                                    */
-  /* ---------------------------------------------------------------------- */
-
   if (!currentUrl) {
     return (
       <div className="flex items-center justify-center h-full w-full bg-neutral-900 text-neutral-400">
@@ -283,9 +239,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
   return (
     <div className="w-full h-full flex flex-col bg-neutral-900 overflow-hidden">
-      {/* ------------------------------------------------------------------ */}
-      {/*                         VIDEO DISPLAY AREA                         */}
-      {/* ------------------------------------------------------------------ */}
       <div className="flex-1 bg-neutral-950 relative overflow-hidden">
         <ReactPlayer
           ref={mainRef}
@@ -335,12 +288,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
         />
       </div>
 
-      {/* ------------------------------------------------------------------ */}
-      {/*                               CONTROLS                             */}
-      {/* ------------------------------------------------------------------ */}
+      {/* Controls */}
       <div className="p-4 bg-neutral-900">
         <div className="flex items-center justify-between">
-          {/* --- volume --------------------------------------------------- */}
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -357,7 +307,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             />
           </div>
 
-          {/* --- transport ----------------------------------------------- */}
           <div className="flex items-center gap-2">
             <Button
               variant="ghost"
@@ -397,7 +346,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             </Button>
           </div>
 
-          {/* --- timecode ----------------------------------------------- */}
           <div className="text-sm text-neutral-400">
             {fmt(currentTime)} / {fmt(totalDuration)}
           </div>

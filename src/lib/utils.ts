@@ -218,5 +218,6 @@ export function formatFileSize(bytes: string | null | undefined | number) {
 
 export function getAssetUrl(assetId: number, assets: Asset[]): string {
   const found = assets.find((a) => a.id === assetId);
-  return found?.variants?.full?.video_url ?? "";
+  return found?.variants?.full?.video_url ?? '';
+  // return found?.variants?.hls?.full.video_url ?? '';
 }
