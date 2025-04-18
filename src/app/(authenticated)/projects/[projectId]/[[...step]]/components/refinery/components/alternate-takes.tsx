@@ -116,8 +116,6 @@ export default function AlternateTakes({
     (take: AlternateTake) => {
       if (!chapter) return;
 
-      console.log("Existing clips: ", project.project_clips);
-
       const chapterIndex = project.project_clips.findIndex(
         (clip) => clip.id === chapter.id,
       );
@@ -133,8 +131,6 @@ export default function AlternateTakes({
 
       const updatedClips = [...project.project_clips];
       updatedClips[chapterIndex] = newClip;
-
-      console.log("Updated clips: ", updatedClips);
 
       setClips(updatedClips);
     },
