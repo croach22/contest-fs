@@ -126,7 +126,10 @@ const Timeline: FC<TimelineProps> = ({
 
   const handleClipClick = (clip: ProjectClip) => {
     setTimelineSelectedClipId(clip.id);
-    setPlaybackState({ source: PlaybackSource.TIMELINE, isPlaying: true });
+    setPlaybackState({
+      source: PlaybackSource.TIMELINE,
+      isPlaying: playbackState.isPlaying,
+    });
     onClipSelection(clip);
   };
 
@@ -542,16 +545,6 @@ const Timeline: FC<TimelineProps> = ({
             ref={timelineRulerRef}
             className="h-8 border-b border-neutral-700 flex items-end relative"
           >
-            <TimelinePreview
-              clips={clips}
-              assets={assets}
-              totalDuration={totalDuration}
-              timelineContainerRef={containerRef}
-              timelineRulerRef={timelineRulerRef}
-              timelineClipsRef={clipsAreaRef}
-              effectivePixelsPerSecond={effectivePixelsPerSecond}
-            />
-
             {/* Time markers */}
             <div
               className="absolute inset-x-0 bottom-0 flex"
@@ -604,6 +597,16 @@ const Timeline: FC<TimelineProps> = ({
               <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
             )}
 
+            {/*  Timeline Preview Window */}
+            <TimelinePreview
+              clips={clips}
+              assets={assets}
+              totalDuration={totalDuration}
+              timelineContainerRef={containerRef}
+              timelineRulerRef={timelineRulerRef}
+              timelineClipsRef={clipsAreaRef}
+              effectivePixelsPerSecond={effectivePixelsPerSecond}
+            />
             {clips.length === 0 ? (
               <div className="flex flex-row gap-2 h-72 items-center">
                 <div className="text-neutral-400 text-center w-full">

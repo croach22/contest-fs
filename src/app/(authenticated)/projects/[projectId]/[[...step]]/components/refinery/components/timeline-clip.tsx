@@ -147,7 +147,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
         isDropTargetRight && "drop-target-pulse-right",
       )}
       style={{
-        width: `${widthPx}px`,
+        width: `${widthPx - 8}px`,
         opacity,
       }}
       onClick={handleClipClick}
