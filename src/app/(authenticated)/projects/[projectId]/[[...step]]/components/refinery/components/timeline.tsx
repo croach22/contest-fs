@@ -289,7 +289,7 @@ const Timeline: FC<TimelineProps> = ({
                 const newClip: ProjectClip = {
                   id: clips[targetIndex].id,
                   asset_id: searchClip.assetId,
-                  start_time: clips[targetIndex].start_time,
+                  start_time: searchClip.startTime,
                   end_time: searchClip.endTime,
                   position: clips[targetIndex].position,
                   overview: searchClip.overview,

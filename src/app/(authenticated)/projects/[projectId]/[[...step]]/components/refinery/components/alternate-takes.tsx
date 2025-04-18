@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import type { Project, ProjectClip } from "@/types/project";
 import searchService, {
   ClipResult,
@@ -26,29 +26,40 @@ interface AlternateTake {
 interface AlternateTakesProps {
   project: Project;
   chapter: ProjectClip | null;
-  onAddToTimeline?: (take: ProjectClip) => void;
+  setClips: (newClips: ProjectClip[]) => void;
   assets: Asset[];
   currentPlaybackState?: PlaybackState;
 }
 
 const PAGE_SIZE = 25;
 
-const transformResultsToTakes = (results: ClipResult[]): AlternateTake[] => {
-  return results.map((item, index) => ({
-    id: `take-${index}-${item.fileId}`,
-    assetId: item.fileId,
-    title: item.filename,
-    thumbnail: item.thumbnailUrl,
-    startTime: item.start,
-    endTime: item.end,
-    confidence: item.confidence,
-  }));
+const transformResultsToTakes = (
+  results: ClipResult[],
+  chapter: ProjectClip,
+): AlternateTake[] => {
+  // Filter out current chapter from results
+  return results
+    .filter(
+      (item) =>
+        item.fileId !== chapter.asset_id ||
+        item.start !== chapter.start_time ||
+        item.end !== chapter.end_time,
+    )
+    .map((item, index) => ({
+      id: `take-${index}-${item.fileId}`,
+      assetId: item.fileId,
+      title: item.filename,
+      thumbnail: item.thumbnailUrl,
+      startTime: item.start,
+      endTime: item.end,
+      confidence: item.confidence,
+    }));
 };
 
 export default function AlternateTakes({
   project,
   chapter,
-  onAddToTimeline,
+  setClips,
   assets,
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
@@ -79,6 +90,7 @@ export default function AlternateTakes({
               // Transform the search results into AlternateTake format
               const takes: AlternateTake[] = transformResultsToTakes(
                 response?.results ?? [],
+                chapter,
               );
               setAlternateTakes(takes);
               setIsLoading(false);
@@ -99,6 +111,35 @@ export default function AlternateTakes({
 
     fetchAlternateTakes();
   }, [chapter, organizationDetails, assets, project.project_assets]);
+
+  const handleReplace = useCallback(
+    (take: AlternateTake) => {
+      if (!chapter) return;
+
+      console.log("Existing clips: ", project.project_clips);
+
+      const chapterIndex = project.project_clips.findIndex(
+        (clip) => clip.id === chapter.id,
+      );
+      if (chapterIndex === -1) return;
+
+      const newClip: ProjectClip = {
+        ...chapter,
+        asset_id: take.assetId,
+        start_time: take.startTime,
+        end_time: take.endTime,
+        overview: chapter.overview, // Preserve the original overview for future searches
+      };
+
+      const updatedClips = [...project.project_clips];
+      updatedClips[chapterIndex] = newClip;
+
+      console.log("Updated clips: ", updatedClips);
+
+      setClips(updatedClips);
+    },
+    [chapter, project, setClips],
+  );
 
   const chapterNumber = useMemo(() => {
     return (
@@ -153,15 +194,7 @@ export default function AlternateTakes({
                 endTime={take.endTime}
                 overview={chapter.overview ?? ""}
                 onReplace={() => {
-                  if (onAddToTimeline) {
-                    onAddToTimeline({
-                      id: chapter.id,
-                      asset_id: take.assetId,
-                      start_time: take.startTime,
-                      end_time: take.endTime,
-                      position: chapter.position,
-                    });
-                  }
+                  handleReplace(take);
                 }}
               />
             ))}
