@@ -120,7 +120,10 @@ const Timeline: FC<TimelineProps> = ({
 
   const handleClipClick = (clip: ProjectClip) => {
     setTimelineSelectedClipId(clip.id);
-    setPlaybackState({ source: PlaybackSource.TIMELINE, isPlaying: playbackState.isPlaying });
+    setPlaybackState({
+      source: PlaybackSource.TIMELINE,
+      isPlaying: playbackState.isPlaying,
+    });
     onClipSelection(clip);
   };
 

@@ -129,7 +129,7 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         setIsTransitioning(false);
       }, 250);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     nextClip,
     nextUrl,
@@ -234,7 +234,7 @@ const OutlinePlayer: FC<OutlinePlayerProps> = ({ clips, assets }) => {
         currentVideoEl.removeEventListener("canplay", handleCanPlay);
       }
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentClip,
     currentUrl,
