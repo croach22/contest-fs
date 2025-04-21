@@ -36,23 +36,27 @@ export default function ProjectListItem({
   const { toast } = useToast();
   const [isRenaming, setIsRenaming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [name, setName] = useState(project.name);
   const [newName, setNewName] = useState(project.name);
 
   const handleDelete = async () => {
     try {
-      const success = await projectsService.deleteProject(project.id);
-      if (success) {
-        toast({
-          title: "Success",
-          description: "Project successfully deleted",
-        });
-        onProjectDeleted?.();
-      } else {
+      const { error } = await projectsService.deleteProject(project.id);
+      if (error) {
+        console.log(error);
         toast({
           variant: "destructive",
           title: "Error",
           description: "Could not delete project",
         });
+      } else {
+        toast({
+          title: "Success",
+          description: "Project successfully deleted",
+        });
+        if (onProjectDeleted) {
+        onProjectDeleted();
+        }
       }
     } catch {
       toast({
@@ -85,11 +89,14 @@ export default function ProjectListItem({
 
       if (updatedProject) {
         setNewName(updatedProject.name);
+        setName(updatedProject.name);
         toast({
           title: "Success",
           description: "Project name has been updated",
         });
-        onProjectRenamed?.(updatedProject);
+        if (onProjectRenamed) {
+          onProjectRenamed(updatedProject);
+        }
       }
     } catch {
       toast({
@@ -111,7 +118,7 @@ export default function ProjectListItem({
       >
         <div className="col-span-3">
           <h2 className="font-medium text-white text-sm group-hover:text-white/90">
-            {newName}
+            {name}
           </h2>
         </div>
         <div className="col-span-2">

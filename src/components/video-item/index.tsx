@@ -15,7 +15,6 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { Asset } from "@/types/asset";
-import { Project } from "@/types/project";
 import { useToast } from "@/hooks/use-toast";
 import SmallLoader from "../loader/smallLoader";
 import placeholderVideoImage from "../../app/assets/images/PlaceHolder-image.svg";
@@ -57,37 +56,15 @@ const VideoItem = observer(
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
-      const [assetUsage, setAssetUsage] = useState<{
-        projects: Project[];
-      } | null>(null);
-      const [checkingUsage, setCheckingUsage] = useState(false);
       const [isDeleting, setIsDeleting] = useState(false);
       const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
       const handleDeleteClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        setCheckingUsage(true);
         setDeleteError(null);
-
-        try {
-          const usage = await assetsService.checkAssetUsage(asset.id);
-          setAssetUsage(usage);
-          setShowDeleteDialog(true);
-          // Close context menu if open
-          if (contextMenuOpen) {
-            setContextMenuOpen(false);
-          }
-        } catch (error) {
-          console.error("Error checking asset usage:", error);
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: "Unable to verify if the asset is in use",
-          });
-        } finally {
-          setCheckingUsage(false);
-        }
+        setShowDeleteDialog(true);
       };
+
       const [{ isDragging }, dragRef, preview] = useDrag({
         type: "fileFolderItem",
         item: {
@@ -105,34 +82,24 @@ const VideoItem = observer(
         setIsDeleting(true);
         setDeleteError(null);
 
-        try {
-          const result = await assetsService.deleteAsset(asset.id);
+        const result = await assetsService.deleteAsset(asset.id);
 
-          if (result.success) {
-            toast({
-              title: "Success",
-              description: "Asset deleted successfully",
-            });
-            handleDelete(); // Call the original function that updates the local state
-          } else {
-            setDeleteError(result.error || "Unable to delete asset");
-            toast({
-              variant: "destructive",
-              title: "Error",
-              description: result.error || "Unable to delete asset",
-            });
-          }
-        } catch (error) {
-          console.error("Error deleting asset:", error);
-          setDeleteError("Error processing request");
+        if (result.error) {
+          const errorMessage = result.error || "Unable to delete asset";
+          setDeleteError(errorMessage);
           toast({
             variant: "destructive",
             title: "Error",
-            description: "Error processing request",
+            description: errorMessage,
           });
-        } finally {
-          setIsDeleting(false);
+        } else {
+          toast({
+            title: "Success",
+            description: "Asset deleted successfully",
+          });
+          handleDelete(); // Call the original function that updates the local state
         }
+        setIsDeleting(false);
       };
 
       const handleNavigate = () => {
@@ -300,20 +267,11 @@ const VideoItem = observer(
                       onClick={handleDeleteClick}
                       className="hover:!bg-[#393939]"
                     >
-                      {checkingUsage ? (
-                        <div className="flex items-center gap-2">
-                          <SmallLoader />
-                          <span>Verifying...</span>
-                        </div>
-                      ) : (
-                        <>
-                          <Icon
-                            icon="uiw:delete"
-                            className="text-white text-base"
-                          />
-                          Delete
-                        </>
-                      )}
+                      <Icon
+                        icon="uiw:delete"
+                        className="text-white text-base"
+                      />
+                      Delete
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -375,7 +333,6 @@ const VideoItem = observer(
             onConfirm={executeDelete}
             isProcessing={isDeleting}
             error={deleteError}
-            usedInProjects={assetUsage?.projects}
           />
         </div>
       );
