@@ -16,22 +16,21 @@ interface ActionPanelProps {
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
-  onAddToTimeline: (clip: ProjectClip | null) => void;
   setPlaybackState: (playbackState: PlaybackState) => void;
   assets: Asset[];
 }
 
 export default function ActionPanel({
   project,
+  setClips,
   folder,
   setFolder,
   selectedClip,
   onClipSelection,
-  onAddToTimeline,
   setPlaybackState,
   assets,
 }: Readonly<ActionPanelProps>) {
-  const [activeTab, setActiveTab] = useState<Tab>("project-media");
+  const [activeTab, setActiveTab] = useState<Tab>("alternate-takes");
   const [currentPlaybackState, setCurrentPlaybackState] =
     useState<PlaybackState>({
       source: PlaybackSource.PREVIEW,
@@ -48,22 +47,6 @@ export default function ActionPanel({
       <div className="w-48 border-r border-neutral-500 flex flex-col p-3 space-y-2">
         <button
           className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md transition-all ${
-            activeTab === "project-media"
-              ? "bg-neutral-700"
-              : "bg-neutral-900 hover:bg-neutral-700"
-          }`}
-          onClick={() => setActiveTab("project-media")}
-        >
-          <Icon
-            icon="bi:camera-video"
-            className="text-neutral-200 size-5 flex-shrink-0"
-          />
-          <span className="text-neutral-200 text-sm font-medium">
-            Project Media
-          </span>
-        </button>
-        <button
-          className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md transition-all ${
             activeTab === "alternate-takes"
               ? "bg-neutral-700"
               : "bg-neutral-900 hover:bg-neutral-700 "
@@ -78,9 +61,34 @@ export default function ActionPanel({
             Alternate Takes
           </span>
         </button>
+        <button
+          className={`w-full py-2.5 px-3 flex items-center gap-3 rounded-md transition-all ${
+            activeTab === "project-media"
+              ? "bg-neutral-700"
+              : "bg-neutral-900 hover:bg-neutral-700"
+          }`}
+          onClick={() => setActiveTab("project-media")}
+        >
+          <Icon
+            icon="bi:camera-video"
+            className="text-neutral-200 size-5 flex-shrink-0"
+          />
+          <span className="text-neutral-200 text-sm font-medium">
+            Project Media
+          </span>
+        </button>
       </div>
 
       <div className="flex-1 overflow-auto">
+        {activeTab === "alternate-takes" && (
+          <AlternateTakes
+            project={project}
+            chapter={selectedClip}
+            assets={assets}
+            setClips={setClips}
+            currentPlaybackState={currentPlaybackState}
+          />
+        )}
         {activeTab === "project-media" && (
           <VideoLibrary
             project={project}
@@ -89,15 +97,6 @@ export default function ActionPanel({
             selectedClip={selectedClip}
             onClipSelection={onClipSelection}
             setPlaybackState={handlePlaybackStateChange}
-          />
-        )}
-        {activeTab === "alternate-takes" && (
-          <AlternateTakes
-            project={project}
-            chapter={selectedClip}
-            assets={assets}
-            onAddToTimeline={onAddToTimeline}
-            currentPlaybackState={currentPlaybackState}
           />
         )}
       </div>

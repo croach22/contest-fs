@@ -76,16 +76,6 @@ export default function RefineryPage({
     }));
   }, []);
 
-  const handleTimeUpdate = useCallback(
-    (time: number) => {
-      setCurrentPlaybackTime(time);
-      if (playbackState.source === PlaybackSource.TIMELINE) {
-        setCurrentTimelineTime(time);
-      }
-    },
-    [playbackState.source],
-  );
-
   const handleSeek = useCallback(
     (time: number) => {
       setCurrentPlaybackTime(time);
@@ -93,7 +83,7 @@ export default function RefineryPage({
         setCurrentTimelineTime(time);
       }
     },
-    [playbackState],
+    [playbackState.source],
   );
 
   const handleNextClip = useCallback(() => {
@@ -179,7 +169,6 @@ export default function RefineryPage({
             onClipSelection={handleClipSelection}
             setPlaybackState={setPlaybackState}
             assets={projectAssets}
-            onAddToTimeline={handleClipSelection}
           />
         </div>
         <div className="w-1/3 overflow-hidden">
@@ -187,7 +176,7 @@ export default function RefineryPage({
             clips={project.project_clips}
             assets={projectAssets}
             currentTime={currentPlaybackTime}
-            onTimeUpdate={handleTimeUpdate}
+            onTimeUpdate={handleSeek}
             playbackState={playbackState}
             onPlayPause={handlePlayPause}
             setClips={setProjectClips}

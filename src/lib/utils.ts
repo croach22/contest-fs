@@ -234,3 +234,14 @@ export function getAssetUrl(assetId: number, assets: Asset[]): string {
   const found = assets.find((a) => a.id === assetId);
   return found?.variants?.full?.video_url ?? "";
 }
+
+export function formatSecondsToPlaybackTime(s: number): string {
+  if (s < 0) {
+    return "00:00";
+  }
+  return `${Math.floor(s / 60)
+    .toString()
+    .padStart(2, "0")}:${Math.floor(s % 60)
+    .toString()
+    .padStart(2, "0")}`;
+}

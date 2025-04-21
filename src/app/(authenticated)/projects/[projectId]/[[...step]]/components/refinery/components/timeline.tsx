@@ -126,7 +126,10 @@ const Timeline: FC<TimelineProps> = ({
 
   const handleClipClick = (clip: ProjectClip) => {
     setTimelineSelectedClipId(clip.id);
-    setPlaybackState({ source: PlaybackSource.TIMELINE, isPlaying: true });
+    setPlaybackState({
+      source: PlaybackSource.TIMELINE,
+      isPlaying: playbackState.isPlaying,
+    });
     onClipSelection(clip);
   };
 
@@ -177,9 +180,16 @@ const Timeline: FC<TimelineProps> = ({
       const showIndicator = true;
 
       if (clips.length > 0) {
-        for (const clip of clips) {
-          const clipStartPx = clip.start_time * effectivePixelsPerSecond;
-          const clipEndPx = clip.end_time * effectivePixelsPerSecond;
+        for (let i = 0; i < clips.length; i++) {
+          const clip = clips[i];
+          const clipDur = clip.end_time - clip.start_time;
+
+          const clipStartPx =
+            clips
+              .slice(0, i)
+              .reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
+            effectivePixelsPerSecond;
+          const clipEndPx = clipStartPx + clipDur * effectivePixelsPerSecond;
 
           if (adjustedX >= clipStartPx && adjustedX <= clipEndPx) {
             insertMode = InsertMode.REPLACE;
@@ -274,6 +284,7 @@ const Timeline: FC<TimelineProps> = ({
                 const updatedClips = [...clips];
                 updatedClips[targetIndex] = newClip;
                 setClips(updatedClips);
+                resetIndicator();
                 return;
               }
               case DRAG_TYPE_CLIP_SEARCH_CARD: {
@@ -281,7 +292,7 @@ const Timeline: FC<TimelineProps> = ({
                 const newClip: ProjectClip = {
                   id: clips[targetIndex].id,
                   asset_id: searchClip.assetId,
-                  start_time: clips[targetIndex].start_time,
+                  start_time: searchClip.startTime,
                   end_time: searchClip.endTime,
                   position: clips[targetIndex].position,
                   overview: searchClip.overview,
@@ -289,6 +300,7 @@ const Timeline: FC<TimelineProps> = ({
                 const updatedClips = [...clips];
                 updatedClips[targetIndex] = newClip;
                 setClips(updatedClips);
+                resetIndicator();
                 return;
               }
             }
@@ -367,19 +379,12 @@ const Timeline: FC<TimelineProps> = ({
         }
       }
 
-      setDropIndicator({
-        show: false,
-        position: 0,
-        mode: InsertMode.NONE,
-        targetClipId: undefined,
-      });
-      setCurrentDragItem({ item: null, itemType: null });
+      resetIndicator();
     },
     collect: (monitor) => ({
       isOver: monitor.isOver(),
     }),
   });
-
   drop(dropRef);
 
   const totalDuration = Math.max(
@@ -471,6 +476,27 @@ const Timeline: FC<TimelineProps> = ({
     };
   }, [timelineSelectedClipId, deleteClip]);
 
+  useEffect(() => {
+    if (!isOver && dropIndicator.show) {
+      setDropIndicator({
+        show: false,
+        position: 0,
+        mode: InsertMode.NONE,
+        targetClipId: undefined,
+      });
+    }
+  }, [isOver, dropIndicator.show]);
+
+  const resetIndicator = () => {
+    setDropIndicator({
+      show: false,
+      position: 0,
+      mode: InsertMode.NONE,
+      targetClipId: undefined,
+    });
+    setCurrentDragItem({ item: null, itemType: null });
+  };
+
   return (
     <div className="h-full flex flex-col bg-neutral-900">
       {/* Toolbar */}
@@ -519,16 +545,6 @@ const Timeline: FC<TimelineProps> = ({
             ref={timelineRulerRef}
             className="h-8 border-b border-neutral-700 flex items-end relative"
           >
-            <TimelinePreview
-              clips={clips}
-              assets={assets}
-              totalDuration={totalDuration}
-              timelineContainerRef={containerRef}
-              timelineRulerRef={timelineRulerRef}
-              timelineClipsRef={clipsAreaRef}
-              effectivePixelsPerSecond={effectivePixelsPerSecond}
-            />
-
             {/* Time markers */}
             <div
               className="absolute inset-x-0 bottom-0 flex"
@@ -581,6 +597,16 @@ const Timeline: FC<TimelineProps> = ({
               <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
             )}
 
+            {/*  Timeline Preview Window */}
+            <TimelinePreview
+              clips={clips}
+              assets={assets}
+              totalDuration={totalDuration}
+              timelineContainerRef={containerRef}
+              timelineRulerRef={timelineRulerRef}
+              timelineClipsRef={clipsAreaRef}
+              effectivePixelsPerSecond={effectivePixelsPerSecond}
+            />
             {clips.length === 0 ? (
               <div className="flex flex-row gap-2 h-72 items-center">
                 <div className="text-neutral-400 text-center w-full">

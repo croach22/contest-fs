@@ -1,5 +1,5 @@
 import type React from "react";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
 import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
@@ -63,8 +63,15 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
 
   const opacity = isDragging ? 0.4 : 1;
 
-  const asset = assets.find((a) => a.id === clip.asset_id);
-  const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
+  const asset = useMemo(() => {
+    return assets.find((a) => a.id === clip.asset_id);
+  }, [clip.asset_id, assets]);
+
+  const totalDurationSec = useMemo(() => {
+    if (!asset) return 0;
+    const duration = asset.variants?.p1080?.duration_in_ms ?? 0;
+    return duration / 1000;
+  }, [asset]);
 
   const clipDuration = clip.end_time - clip.start_time;
   const widthPx = clipDuration * pixelsPerSecond;
@@ -74,13 +81,13 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
     e.stopPropagation();
     const startX = e.clientX;
     const initialStart = clip.start_time;
-
     const onMouseMove = (moveEvent: MouseEvent) => {
       const deltaPx = moveEvent.clientX - startX;
       const deltaSec = deltaPx / pixelsPerSecond;
       let newStart = initialStart + deltaSec;
       if (newStart < 0) newStart = 0;
-      if (newStart > clip.end_time - 0.1) newStart = clip.end_time - 0.1;
+      const safeEnd = Math.min(clip.end_time, totalDurationSec);
+      if (newStart > safeEnd - 0.1) newStart = safeEnd - 0.1;
       updateClipTimes(clip.id, newStart, clip.end_time);
     };
 
@@ -98,7 +105,6 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
     e.stopPropagation();
     const startX = e.clientX;
     const initialEnd = clip.end_time;
-
     const onMouseMove = (moveEvent: MouseEvent) => {
       const deltaPx = moveEvent.clientX - startX;
       const deltaSec = deltaPx / pixelsPerSecond;
@@ -141,7 +147,7 @@ const TimelineClip: React.FC<TimelineClipProps> = ({
         isDropTargetRight && "drop-target-pulse-right",
       )}
       style={{
-        width: `${widthPx}px`,
+        width: `${widthPx - 8}px`,
         opacity,
       }}
       onClick={handleClipClick}
