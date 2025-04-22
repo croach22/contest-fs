@@ -128,7 +128,7 @@ const Timeline: FC<TimelineProps> = ({
     setTimelineSelectedClipId(clip.id);
     setPlaybackState({
       source: PlaybackSource.TIMELINE,
-      isPlaying: playbackState.isPlaying,
+      isPlaying: false,
     });
     onClipSelection(clip);
   };
