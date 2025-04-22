@@ -51,6 +51,15 @@ export default function ProjectClient({
     }
   }, [step, updateStep]);
 
+  useEffect(() => {
+    // timeout 5 seconds to let the autosave complete
+    setTimeout(() => {
+      setDownloadUrl(null);
+      setProgress(null);
+      setIsExporting(false);
+    }, 5000);
+  }, [project]);
+
   const handleExport = async () => {
     setIsExporting(true);
     setProgress(0);
