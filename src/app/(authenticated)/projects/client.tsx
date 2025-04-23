@@ -139,21 +139,48 @@ const ProjectsPageClient = ({
         <>
           {/* List Headers */}
           <div className="grid grid-cols-12 gap-4 px-6 py-2 mb-4 text-sm font-medium text-[#9B9B9B] border-b border-[#363636]">
-            <div className="col-span-3">NAME</div>
-            <div className="col-span-2">DATE CREATED</div>
+            <div className="col-span-4">NAME</div>
+            <div className="col-span-3">DATE CREATED</div>
+            <div className="col-span-3">DATE MODIFIED</div>
           </div>
 
           {/* List Items */}
           <div className="flex flex-col gap-2">
             {sortedProjects.map((project) => (
-              <ProjectListItem key={project.id} project={project} />
+              <ProjectListItem
+                key={project.id}
+                project={project}
+                onProjectDeleted={() =>
+                  setProjects((prev) => prev.filter((p) => p.id !== project.id))
+                }
+                onProjectRenamed={(updatedProject) =>
+                  setProjects((prev) =>
+                    prev.map((p) =>
+                      p.id === updatedProject.id ? updatedProject : p,
+                    ),
+                  )
+                }
+              />
             ))}
           </div>
         </>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-4 lg:grid-cols-6">
           {sortedProjects.map((project) => (
-            <ProjectGridItem key={project.id} project={project} />
+            <ProjectGridItem
+              key={project.id}
+              project={project}
+              onProjectDeleted={() =>
+                setProjects((prev) => prev.filter((p) => p.id !== project.id))
+              }
+              onProjectRenamed={(updatedProject) =>
+                setProjects((prev) =>
+                  prev.map((p) =>
+                    p.id === updatedProject.id ? updatedProject : p,
+                  ),
+                )
+              }
+            />
           ))}
         </div>
       )}

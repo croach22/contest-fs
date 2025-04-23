@@ -57,11 +57,7 @@ class ProjectsService {
 
   async deleteProject(projectId: number) {
     const res = await apiService.delete(`${ENDPOINTS.PROJECT}/${projectId}`);
-    if (!res.error) {
-      return true;
-    } else {
-      return false;
-    }
+    return res;
   }
 
   async deleteProjectClips(projectId: number, clipIdsToDelete: number[]) {
