@@ -6,6 +6,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import Loader from "@/components/loader/smallLoader";
+import { useState } from "react";
 
 interface ConfirmDeleteDialogProps {
   open: boolean;
@@ -23,9 +24,25 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
   title,
   description,
   onConfirm,
-  isProcessing = false,
-  error = null,
 }) => {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleConfirm = async () => {
+    setIsProcessing(true);
+    setError(null);
+
+    await onConfirm()
+      .catch((error) => {
+        const errorMessage = error || "Unable to delete asset";
+        setError(errorMessage);
+      })
+      .finally(() => {
+        setIsProcessing(false);
+        onOpenChange(false);
+      });
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md bg-black text-white rounded-lg p-6 shadow-lg">
@@ -51,7 +68,7 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
 
           <Button
             className="bg-red-500 text-white rounded-md py-2"
-            onClick={onConfirm}
+            onClick={handleConfirm}
             disabled={isProcessing}
           >
             {isProcessing ? (

@@ -191,8 +191,23 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(
 
     const handleDeletePhoto = async (photoId: number) => {
       if (!folder) return;
-      const result = await assetsService.deleteAsset(photoId);
-      if (result) {
+      const { error, status } = await assetsService.deleteAsset(photoId);
+      if (error) {
+        if (status === 409) {
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description:
+              "This asset is used in at least one project, please remove it from the project first",
+          });
+        } else {
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "You do not have permissions to delete the photo",
+          });
+        }
+      } else {
         const updatedPhotos = folder.photos?.filter(
           (photo) => photo.id !== photoId,
         );
@@ -204,12 +219,6 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(
           variant: "default",
           title: "Success",
           description: "Photo deleted successfully",
-        });
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "You do not have permissions to delete the photo",
         });
       }
     };

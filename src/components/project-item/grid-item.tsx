@@ -3,12 +3,6 @@
 import { formatDate } from "@/lib/utils";
 import type { Project } from "@/types/project";
 import Link from "next/link";
-import { useState } from "react";
-import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
-import projectsService from "@/services/projects.service";
-import { useRouter } from "next/navigation";
-import ConfirmDeleteDialog from "@/components/ui/confirm-delete-dialog";
 import { Icon } from "@iconify/react";
 import {
   DropdownMenu,
@@ -23,96 +17,36 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import ConfirmDeleteDialog from "@/components/ui/confirm-delete-dialog";
+import { useProjectItemActions } from "./use-project-item-actions";
 
 interface ProjectGridItemProps {
   project: Project;
+  onProjectDeleted?: () => void;
+  onProjectRenamed?: (updatedProject: Project) => void;
 }
 
 export default function ProjectGridItem({
   project,
+  onProjectDeleted,
+  onProjectRenamed,
 }: Readonly<ProjectGridItemProps>) {
-  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [isRenaming, setIsRenaming] = useState(false);
-  const [name, setName] = useState(project.name);
-  const [newName, setNewName] = useState(project.name);
-  const router = useRouter();
-
-  const handleDeleteClick = () => {
-    setShowDeleteDialog(true);
-  };
-
-  const executeProjectDelete = async () => {
-    setIsDeleting(true);
-    setDeleteError(null);
-
-    try {
-      const { error } = await projectsService.deleteProject(project.id);
-      if (error) {
-        console.log(error);
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "Could not delete project",
-        });
-      } else {
-        toast({
-          title: "Success",
-          description: "Project successfully deleted",
-        });
-        router.refresh();
-      }
-    } catch {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "An error occurred while deleting the project",
-      });
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleRename = async () => {
-    if (!newName.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Project name cannot be empty",
-      });
-      return;
-    }
-
-    if (!newName.trim() || newName === project.name) {
-      setIsRenaming(false);
-      return;
-    }
-
-    try {
-      const updatedProject = await projectsService.updateProject(project.id, {
-        name: newName.trim(),
-      });
-
-      if (updatedProject) {
-        setNewName(updatedProject.name);
-        setName(updatedProject.name);
-        toast({
-          title: "Success",
-          description: "Project name has been updated",
-        });
-        router.refresh();
-      }
-    } catch {
-      toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Could not rename project",
-      });
-    } finally {
-      setIsRenaming(false);
-    }
-  };
+  const {
+    isRenaming,
+    setIsRenaming,
+    showDeleteDialog,
+    setShowDeleteDialog,
+    name,
+    newName,
+    setNewName,
+    handleDelete,
+    handleRename,
+  } = useProjectItemActions({
+    project,
+    onProjectDeleted,
+    onProjectRenamed,
+  });
 
   return (
     <>
@@ -137,14 +71,14 @@ export default function ProjectGridItem({
         <div className="absolute top-1/2 -translate-y-1/2 right-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className="p-2 hover:bg-neutral-900"
               >
-                <Icon 
-                  icon="heroicons:ellipsis-vertical" 
-                  className="w-5 h-5 text-white" 
+                <Icon
+                  icon="heroicons:ellipsis-vertical"
+                  className="w-5 h-5 text-white"
                 />
               </Button>
             </DropdownMenuTrigger>
@@ -158,7 +92,7 @@ export default function ProjectGridItem({
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"
-                onClick={handleDeleteClick}
+                onClick={() => setShowDeleteDialog(true)}
               >
                 <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
                 Delete
@@ -173,9 +107,7 @@ export default function ProjectGridItem({
         onOpenChange={setShowDeleteDialog}
         title="Delete Project"
         description={`Are you sure you want to delete ${project.name}? This action cannot be undone.`}
-        onConfirm={executeProjectDelete}
-        isProcessing={isDeleting}
-        error={deleteError}
+        onConfirm={handleDelete}
       />
 
       <Dialog open={isRenaming} onOpenChange={setIsRenaming}>

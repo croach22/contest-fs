@@ -50,18 +50,15 @@ const VideoItem = observer(
       ref,
     ) => {
       const [loading, setLoading] = useState(false);
-      const [deleteError, setDeleteError] = useState<string | null>(null);
       const [contextMenuOpen, setContextMenuOpen] = useState(false);
       const isDownloading = downloadVideoStore.getIsDownloading(asset.id);
       const isSelected = selectedFileIds.includes(asset?.id);
       const router = useRouter();
       const { toast } = useToast();
-      const [isDeleting, setIsDeleting] = useState(false);
       const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
       const handleDeleteClick = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        setDeleteError(null);
         setShowDeleteDialog(true);
       };
 
@@ -77,30 +74,6 @@ const VideoItem = observer(
           isDragging: monitor.isDragging(),
         }),
       });
-
-      const executeDelete = async () => {
-        setIsDeleting(true);
-        setDeleteError(null);
-
-        const result = await assetsService.deleteAsset(asset.id);
-
-        if (result.error) {
-          const errorMessage = result.error || "Unable to delete asset";
-          setDeleteError(errorMessage);
-          toast({
-            variant: "destructive",
-            title: "Error",
-            description: errorMessage,
-          });
-        } else {
-          toast({
-            title: "Success",
-            description: "Asset deleted successfully",
-          });
-          handleDelete(); // Call the original function that updates the local state
-        }
-        setIsDeleting(false);
-      };
 
       const handleNavigate = () => {
         if (asset.upload_status !== "COMPLETED") return;
@@ -330,9 +303,7 @@ const VideoItem = observer(
             onOpenChange={setShowDeleteDialog}
             title="Delete Asset"
             description={`Are you sure you want to delete ${asset.display_name || asset.filename}? This action cannot be undone.`}
-            onConfirm={executeDelete}
-            isProcessing={isDeleting}
-            error={deleteError}
+            onConfirm={handleDelete}
           />
         </div>
       );
