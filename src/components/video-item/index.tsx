@@ -29,7 +29,7 @@ interface VideoItemProps {
   setAsset: (asset: Asset) => any;
   selectedFileIds: any;
   handleClick: any;
-  handleDelete: () => void;
+  handleDelete: () => Promise<void>;
   selectedFolderIds: any;
 }
 
