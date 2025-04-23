@@ -126,7 +126,7 @@ export class ApiService {
       responseData.message,
     );
 
-    return { error: responseData.message, status: response.status };
+    return { error: responseData.message ?? "Unknown error", status: response.status };
   }
 
   /** GET request */
