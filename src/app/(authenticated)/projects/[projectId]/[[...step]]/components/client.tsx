@@ -13,7 +13,7 @@ import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { ProjectStep } from "../types/project-step";
-import { useRouter } from 'next/navigation';
+import { useRouter } from "next/navigation";
 
 interface ProjectClientProps {
   project: Project;
@@ -43,10 +43,10 @@ export default function ProjectClient({
     } catch (error) {
       console.error("Failed to update project step:", error);
     }
-  }
+  };
 
   useEffect(() => {
-      router.replace(`/projects/${project.id}/${project.step}`);
+    router.replace(`/projects/${project.id}/${project.step}`);
   }, [step, project.step]);
 
   useEffect(() => {

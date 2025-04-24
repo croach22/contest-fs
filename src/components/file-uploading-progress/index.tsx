@@ -203,21 +203,22 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
   if (!showProgressBar) return null;
 
   const renderTotalTimeRemaining = () => {
-    const pending = allFiles.filter(f =>
-      f.progress < 100 &&
-      f.status !== FILE_UPLOAD_STATUS.CANCELLED &&
-      f.status !== FILE_UPLOAD_STATUS.FAILED
+    const pending = allFiles.filter(
+      (f) =>
+        f.progress < 100 &&
+        f.status !== FILE_UPLOAD_STATUS.CANCELLED &&
+        f.status !== FILE_UPLOAD_STATUS.FAILED,
     );
-  
+
     let totalSeconds = 0;
-  
+
     for (const file of pending) {
       // if uploader gave us an explicit timeLeft (in seconds), trust that
       if (file.timeLeft != null && !Number.isNaN(file.timeLeft)) {
         totalSeconds += file.timeLeft;
         continue;
       }
-  
+
       // otherwise fall back to speed-based estimate
       // guard: speed must be > 0
       if (speed > 0) {
@@ -228,19 +229,18 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       }
       // if speed is zero, skip this file until we get a real measurement
     }
-  
+
     // nothing to show (either all done or still waiting on a valid speed)
     if (totalSeconds <= 0 || !Number.isFinite(totalSeconds)) {
       return null;
     }
-  
+
     return (
       <div className="flex pb-3 px-4 text-white text-sm">
         {formatSecondTimeReadable(Math.ceil(totalSeconds))} remaining
       </div>
     );
   };
-  
 
   if (pathname.includes("refinery")) {
     return null;

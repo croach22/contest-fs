@@ -7,7 +7,6 @@ import { getLastActiveOrganizationDetails } from "@/lib/utils";
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress";
 
-
 const SPEED_UPDATE_INTERVAL = 1000; // ms
 const SPEED_SMOOTHING_ALPHA = 0.1;
 
@@ -119,24 +118,26 @@ export default function UploadProvider({
     existingUpload?: FileDetails,
   ) => {
     const { onProgress, onError, onFinished } = callbacks ?? {};
-    fileDetails.uploader.onProgress(({ percentage, timeLeft, speed: newSpeed }) => {
-      if (percentage >= 20) {
-        const now = Date.now();
-        if (now - lastSpeedUpdateRef.current > SPEED_UPDATE_INTERVAL) {
-          // Exponential smoothing
-          smoothedSpeedRef.current =
-          smoothedSpeedRef.current * (1 - SPEED_SMOOTHING_ALPHA) +
-          newSpeed * SPEED_SMOOTHING_ALPHA;
-          setSpeed(Math.round(smoothedSpeedRef.current));
-          lastSpeedUpdateRef.current = now;
-        } 
-      }
+    fileDetails.uploader.onProgress(
+      ({ percentage, timeLeft, speed: newSpeed }) => {
+        if (percentage >= 20) {
+          const now = Date.now();
+          if (now - lastSpeedUpdateRef.current > SPEED_UPDATE_INTERVAL) {
+            // Exponential smoothing
+            smoothedSpeedRef.current =
+              smoothedSpeedRef.current * (1 - SPEED_SMOOTHING_ALPHA) +
+              newSpeed * SPEED_SMOOTHING_ALPHA;
+            setSpeed(Math.round(smoothedSpeedRef.current));
+            lastSpeedUpdateRef.current = now;
+          }
+        }
 
-      setUploads((prevFiles) =>
-        setUploadsOnProgress(prevFiles, fileDetails, percentage, timeLeft),
-      );
-      if (onProgress) onProgress();
-    });
+        setUploads((prevFiles) =>
+          setUploadsOnProgress(prevFiles, fileDetails, percentage, timeLeft),
+        );
+        if (onProgress) onProgress();
+      },
+    );
 
     fileDetails.uploader.onError(() => {
       setUploads((prevFiles) => setUploadsOnError(prevFiles, fileDetails));
