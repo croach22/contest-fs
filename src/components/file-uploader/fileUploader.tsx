@@ -354,6 +354,8 @@ const FileUploader = forwardRef<
             videoDuration < MIN_FILE_DURATION_SECONDS ||
             file.size > MAX_FILE_SIZE
           ) {
+            console.log('"File is invalid");');
+            
             status = FILE_UPLOAD_STATUS.CANCELLED;
             if (videoDuration > MAX_FILE_DURATION_SECONDS) {
               errorMessage = `File duration cannot be greater than ${MAX_FILE_DURATION_SECONDS / (60 * 60)} Hours`;

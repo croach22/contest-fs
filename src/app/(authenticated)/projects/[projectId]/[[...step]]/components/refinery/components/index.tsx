@@ -8,7 +8,6 @@ import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
-import { useUploadContext } from "@/context/upload.context";
 import projectsService from "@/services/projects.service";
 
 interface RefineryProps {
@@ -33,11 +32,6 @@ export default function RefineryPage({
   });
 
   const [selectedClip, setSelectedClip] = useState<ProjectClip | null>(null);
-  const { setVisible } = useUploadContext();
-
-  useEffect(() => {
-    setVisible(false);
-  }, [setVisible]);
 
   const projectAssets = useMemo(() => {
     const folderAssets = folder.photos ?? [];

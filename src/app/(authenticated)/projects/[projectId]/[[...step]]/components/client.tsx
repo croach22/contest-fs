@@ -3,7 +3,7 @@
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery/components";
 import Link from "next/link";
@@ -13,6 +13,7 @@ import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { ProjectStep } from "../types/project-step";
+import { useRouter } from 'next/navigation';
 
 interface ProjectClientProps {
   project: Project;
@@ -25,6 +26,7 @@ export default function ProjectClient({
   folder: initialFolder,
   step,
 }: Readonly<ProjectClientProps>) {
+  const router = useRouter();
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
   const [isExporting, setIsExporting] = useState(false);
@@ -32,25 +34,20 @@ export default function ProjectClient({
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const exportInterval = useRef<NodeJS.Timeout | null>(null);
 
-  const updateStep = useCallback(
-    async (step: ProjectStep) => {
-      try {
-        const updatedProject = await projectsService.updateProject(project.id, {
-          step,
-        });
-        setProject(updatedProject || { ...project, step });
-      } catch (error) {
-        console.error("Failed to update project step:", error);
-      }
-    },
-    [project],
-  );
+  const updateStep = async (step: ProjectStep) => {
+    try {
+      const updatedProject = await projectsService.updateProject(project.id, {
+        step,
+      });
+      setProject(updatedProject || { ...project, step });
+    } catch (error) {
+      console.error("Failed to update project step:", error);
+    }
+  }
 
   useEffect(() => {
-    if (step) {
-      updateStep(step);
-    }
-  }, [step, updateStep]);
+      router.replace(`/projects/${project.id}/${project.step}`);
+  }, [step, project.step]);
 
   useEffect(() => {
     // timeout 5 seconds to let the autosave complete

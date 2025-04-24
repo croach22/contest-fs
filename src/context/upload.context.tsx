@@ -1,11 +1,15 @@
 "use client";
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useRef, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress";
+
+
+const SPEED_UPDATE_INTERVAL = 1000; // ms
+const SPEED_SMOOTHING_ALPHA = 0.1;
 
 interface IUploadContext {
   uploads: FileDetails[];
@@ -25,6 +29,7 @@ interface IUploadContext {
   setHiddenUploadIds: (hiddenUploadIds: string[]) => void;
   visible: boolean;
   setVisible: React.Dispatch<React.SetStateAction<boolean>>;
+  speed: number;
 }
 
 export const UploadContext = createContext<IUploadContext>(
@@ -45,7 +50,11 @@ export default function UploadProvider({
   const [uploads, setUploads] = useState<FileDetails[]>([]);
   const [hiddenUploadIds, setHiddenUploadIds] = useState<string[]>([]);
   const [visible, setVisible] = useState<boolean>(true);
+  const [speed, setSpeed] = useState<number>(0);
   const { user } = useUser();
+  // Speed smoothing refs
+  const smoothedSpeedRef = useRef<number>(0);
+  const lastSpeedUpdateRef = useRef<number>(Date.now());
 
   const handleCancelClik = async (fileDetails: FileDetails) => {
     fileDetails.uploader.cancel();
@@ -110,7 +119,19 @@ export default function UploadProvider({
     existingUpload?: FileDetails,
   ) => {
     const { onProgress, onError, onFinished } = callbacks ?? {};
-    fileDetails.uploader.onProgress(({ percentage, timeLeft }) => {
+    fileDetails.uploader.onProgress(({ percentage, timeLeft, speed: newSpeed }) => {
+      if (percentage >= 20) {
+        const now = Date.now();
+        if (now - lastSpeedUpdateRef.current > SPEED_UPDATE_INTERVAL) {
+          // Exponential smoothing
+          smoothedSpeedRef.current =
+          smoothedSpeedRef.current * (1 - SPEED_SMOOTHING_ALPHA) +
+          newSpeed * SPEED_SMOOTHING_ALPHA;
+          setSpeed(Math.round(smoothedSpeedRef.current));
+          lastSpeedUpdateRef.current = now;
+        } 
+      }
+
       setUploads((prevFiles) =>
         setUploadsOnProgress(prevFiles, fileDetails, percentage, timeLeft),
       );
@@ -147,6 +168,7 @@ export default function UploadProvider({
         setHiddenUploadIds,
         visible,
         setVisible,
+        speed,
       }}
     >
       <>
@@ -155,6 +177,7 @@ export default function UploadProvider({
           <FileUploadingProgress
             allFiles={uploads}
             onCancelUpload={handleCancelClik}
+            speed={speed}
           />
         ) : null}
       </>
