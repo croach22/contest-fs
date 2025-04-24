@@ -42,6 +42,10 @@ export default function ActionPanel({
     setPlaybackState(state);
   };
 
+  const handleChapterUpdate = (updatedChapter: ProjectClip) => {
+    onClipSelection(updatedChapter);
+  };
+
   return (
     <div className="flex border-r h-full border-neutral-500 overflow-hidden">
       <div className="w-48 border-r border-neutral-500 flex flex-col p-3 space-y-2">
@@ -86,6 +90,7 @@ export default function ActionPanel({
             chapter={selectedClip}
             assets={assets}
             setClips={setClips}
+            setChapter={handleChapterUpdate}
             currentPlaybackState={currentPlaybackState}
           />
         )}
