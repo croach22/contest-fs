@@ -111,7 +111,7 @@ export default function RefineryPage({
     if (autosaveTimeout.current) {
       clearTimeout(autosaveTimeout.current);
     }
-    autosaveTimeout.current = setTimeout(() => autosave(clips), 10_000);
+    autosaveTimeout.current = setTimeout(() => autosave(clips), 5_000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
