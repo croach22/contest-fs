@@ -72,8 +72,6 @@ export default function AlternateTakes({
   const [newOverview, setNewOverview] = useState("");
   const { organizationDetails } = useAuthContext();
 
-  console.log("Rendering alternate takes, chapter", chapter);
-
   useEffect(() => {
     const fetchAlternateTakes = async () => {
       if (chapter && organizationDetails?.id) {
@@ -116,7 +114,6 @@ export default function AlternateTakes({
         }
       }
     };
-    console.log("Fetching alternate takes for chapter", chapter);
     fetchAlternateTakes();
   }, [chapter, organizationDetails, assets, project.project_assets]);
 
@@ -157,8 +154,6 @@ export default function AlternateTakes({
       ...chapter,
       overview: newOverview.trim(),
     };
-
-    console.log("updatedClip", updatedClip);
 
     const updatedClips = [...project.project_clips];
     updatedClips[chapterIndex] = updatedClip;
