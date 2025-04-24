@@ -3,6 +3,7 @@ image: node:20
 stages:
   - format
   - lint
+  - build
   - release
 
 format:
@@ -18,6 +19,14 @@ lint:
   script:
     - npm ci
     - npm run lint
+  only:
+    - merge_requests
+
+build:
+  stage: build
+  script:
+    - npm ci
+    - npm run build
   only:
     - merge_requests
 

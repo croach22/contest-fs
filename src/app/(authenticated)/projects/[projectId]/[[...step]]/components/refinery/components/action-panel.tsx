@@ -34,6 +34,10 @@ export default function ActionPanel({
     setPlaybackState(state);
   };
 
+  const handleChapterUpdate = (updatedChapter: ProjectClip) => {
+    onClipSelection(updatedChapter);
+  };
+
   return (
     <div className="flex border-r h-full border-neutral-500 overflow-hidden">
       <div className="w-48 border-r border-neutral-500 flex flex-col p-3 space-y-2">
@@ -79,6 +83,7 @@ export default function ActionPanel({
             assets={assets}
             setClips={setClips}
             setPlaybackState={handlePlaybackStateChange}
+            setChapter={handleChapterUpdate}
           />
         )}
         {activeTab === "project-media" && (

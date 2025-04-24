@@ -11,6 +11,7 @@ const SUCCESS_STATUSES = [200, 201, 202, 204, 206];
 export interface ApiResponse<T> {
   data?: T;
   error?: string;
+  status?: number;
 }
 
 /**
@@ -125,7 +126,10 @@ export class ApiService {
       responseData.message,
     );
 
-    return { error: responseData.message };
+    return {
+      error: responseData.message ?? "Unknown error",
+      status: response.status,
+    };
   }
 
   /** GET request */
