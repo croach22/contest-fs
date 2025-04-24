@@ -49,7 +49,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
   const playableClips = clips;
 
-  const totalDuration =  clips.reduce((a, c) => a + (c.end_time - c.start_time), 0);
+  const totalDuration = clips.reduce(
+    (a, c) => a + (c.end_time - c.start_time),
+    0,
+  );
 
   // Sync playback state with player
   useEffect(() => {
@@ -138,9 +141,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               variant="ghost"
               size="icon"
               onClick={handlePrev}
-              disabled={
-                playableClips.length === 1
-              }
+              disabled={playableClips.length === 1}
             >
               <SkipBack className="h-4 w-4" />
             </Button>
@@ -157,9 +158,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               variant="ghost"
               size="icon"
               onClick={handleNext}
-              disabled={
-                playableClips.length === 1
-              }
+              disabled={playableClips.length === 1}
             >
               <SkipForward className="h-4 w-4" />
             </Button>

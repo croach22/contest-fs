@@ -2,7 +2,7 @@
 
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
-import { Asset } from '@/types/asset';
+import { Asset } from "@/types/asset";
 
 export interface PaginationInfo {
   limitPerPage: number;

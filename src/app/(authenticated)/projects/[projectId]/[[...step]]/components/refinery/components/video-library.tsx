@@ -14,7 +14,7 @@ import searchService, {
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
 import { cn } from "@/lib/utils";
-import VideoItemPreview from '@/components/video-item/video-item-preview';
+import VideoItemPreview from "@/components/video-item/video-item-preview";
 
 const PAGE_SIZE = 25;
 
@@ -242,9 +242,7 @@ const LibraryItem: FC<{
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className={cn(
-        "cursor-pointer",
-      )}
+      className={cn("cursor-pointer")}
       style={{ opacity }}
       onClick={handleClick}
     >

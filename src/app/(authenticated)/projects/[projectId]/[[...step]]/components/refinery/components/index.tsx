@@ -65,13 +65,10 @@ export default function RefineryPage({
     setPlaybackState((prevState) => !prevState);
   }, []);
 
-  const handleSeek = useCallback(
-    (time: number) => {
-      setCurrentPlaybackTime(time);
-      setCurrentTimelineTime(time);
-    },
-    [],
-  );
+  const handleSeek = useCallback((time: number) => {
+    setCurrentPlaybackTime(time);
+    setCurrentTimelineTime(time);
+  }, []);
 
   const handleNextClip = useCallback(() => {
     let accumulatedTime = 0;

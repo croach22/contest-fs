@@ -113,7 +113,7 @@ export default function AlternateTakes({
     };
 
     fetchAlternateTakes();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter]);
 
   const handleReplace = useCallback(

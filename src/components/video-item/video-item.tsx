@@ -16,16 +16,23 @@ interface Props {
 export const sizes = ["small", "medium", "large"] as const;
 export type Size = (typeof sizes)[number];
 
-export default function NewVideoItem({ asset, size, onClick, children, scrubbing = false }: Readonly<Props>) {
+export default function NewVideoItem({
+  asset,
+  size,
+  onClick,
+  children,
+  scrubbing = false,
+}: Readonly<Props>) {
   // State and refs
-  const [hover, setHover]         = useState(false);
-  const [duration, setDuration]   = useState(0);
-  const [cursorPct, setCursorPct] = useState(0);         // 0‑1
+  const [hover, setHover] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [cursorPct, setCursorPct] = useState(0); // 0‑1
   const playerRef = useRef<ReactPlayer>(null);
 
   // Size classes
-  const width  = size === "small" ? "w-44" : size === "medium" ? "w-56" : "w-64";
-  const height = size === "small" ? "h-28" : size === "medium" ? "h-36" : "h-64";
+  const width = size === "small" ? "w-44" : size === "medium" ? "w-56" : "w-64";
+  const height =
+    size === "small" ? "h-28" : size === "medium" ? "h-36" : "h-64";
 
   const onMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -47,7 +54,9 @@ export default function NewVideoItem({ asset, size, onClick, children, scrubbing
       onPointerMove={onMove}
     >
       {/* thumbnail wrapper */}
-      <div className={cn("relative w-full rounded-t-md overflow-hidden", height)}>
+      <div
+        className={cn("relative w-full rounded-t-md overflow-hidden", height)}
+      >
         {/* 1) solid black bg to reserve space */}
         <div className="absolute inset-0 bg-black z-0" />
 
@@ -58,7 +67,7 @@ export default function NewVideoItem({ asset, size, onClick, children, scrubbing
           fill
           className={cn(
             "object-cover rounded-t-md transition-opacity duration-100",
-            hover ? "opacity-0" : "opacity-100"
+            hover ? "opacity-0" : "opacity-100",
           )}
           sizes="(max-width:640px) 100vw, (max-width:768px) 50vw, 33vw"
         />

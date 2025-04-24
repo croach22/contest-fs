@@ -54,7 +54,10 @@ export default function TimelineClip({
   });
   drag(drop(ref));
 
-  const asset = useMemo(() => assets.find((a) => a.id === clip.asset_id), [clip.asset_id, assets]);
+  const asset = useMemo(
+    () => assets.find((a) => a.id === clip.asset_id),
+    [clip.asset_id, assets],
+  );
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
   const clipDuration = clip.end_time - clip.start_time;
   const widthPx = clipDuration * pixelsPerSecond;
@@ -63,11 +66,12 @@ export default function TimelineClip({
   const frameCount = Math.max(1, Math.ceil(clipDuration));
   const keyframeTimes = useMemo(
     () => Array.from({ length: frameCount }, (_, i) => clip.start_time + i),
-    [clip.start_time, frameCount]
+    [clip.start_time, frameCount],
   );
 
   const handleLeftDrag = (e: React.MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     const startX = e.clientX;
     const initialStart = clip.start_time;
     const onMouseMove = (moveEvent: MouseEvent) => {
@@ -78,11 +82,16 @@ export default function TimelineClip({
       updateClipTimes(clip.id, newStart, clip.end_time);
     };
     document.addEventListener("mousemove", onMouseMove);
-    document.addEventListener("mouseup", () => document.removeEventListener("mousemove", onMouseMove), { once: true });
+    document.addEventListener(
+      "mouseup",
+      () => document.removeEventListener("mousemove", onMouseMove),
+      { once: true },
+    );
   };
 
   const handleRightDrag = (e: React.MouseEvent) => {
-    e.preventDefault(); e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     const startX = e.clientX;
     const initialEnd = clip.end_time;
     const onMouseMove = (moveEvent: MouseEvent) => {
@@ -92,21 +101,30 @@ export default function TimelineClip({
       updateClipTimes(clip.id, clip.start_time, newEnd);
     };
     document.addEventListener("mousemove", onMouseMove);
-    document.addEventListener("mouseup", () => document.removeEventListener("mousemove", onMouseMove), { once: true });
+    document.addEventListener(
+      "mouseup",
+      () => document.removeEventListener("mousemove", onMouseMove),
+      { once: true },
+    );
   };
 
   const handleClipClick = () => onSelect(clip);
-  const handleDeleteClick = (e: React.MouseEvent) => { e.stopPropagation(); onDelete(clip.id); };
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDelete(clip.id);
+  };
 
   return (
     <div
       ref={ref}
       className={cn(
         "group relative flex flex-col h-28 p-2 border rounded-md overflow-hidden transition-colors duration-200",
-        isSelected ? "bg-neutral-600 border-white" : "border-neutral-700 bg-neutral-800",
+        isSelected
+          ? "bg-neutral-600 border-white"
+          : "border-neutral-700 bg-neutral-800",
         isHighlighted && "ring-2 ring-yellow-500",
         isDropTargetLeft && "border-l-4 border-blue-500",
-        isDropTargetRight && "border-r-4 border-blue-500"
+        isDropTargetRight && "border-r-4 border-blue-500",
       )}
       style={{ width: `${widthPx - 8}px`, opacity: isDragging ? 0.4 : 1 }}
       onClick={handleClipClick}
