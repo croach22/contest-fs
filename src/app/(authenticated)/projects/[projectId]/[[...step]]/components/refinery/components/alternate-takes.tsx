@@ -11,7 +11,6 @@ import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
 
 import { Asset } from "@/types/asset";
-import { PlaybackState } from "@/enums/playback";
 
 interface AlternateTake {
   id: string;
@@ -21,6 +20,7 @@ interface AlternateTake {
   startTime: number;
   endTime: number;
   confidence: Confidence;
+  variants: Asset["variants"];
 }
 
 interface AlternateTakesProps {
@@ -28,7 +28,7 @@ interface AlternateTakesProps {
   chapter: ProjectClip | null;
   setClips: (newClips: ProjectClip[]) => void;
   assets: Asset[];
-  currentPlaybackState?: PlaybackState;
+  setPlaybackState: (state: boolean) => void;
 }
 
 const PAGE_SIZE = 25;
@@ -53,6 +53,7 @@ const transformResultsToTakes = (
       startTime: item.start,
       endTime: item.end,
       confidence: item.confidence,
+      variants: item.variants,
     }));
 };
 
@@ -60,11 +61,13 @@ export default function AlternateTakes({
   project,
   chapter,
   setClips,
+  setPlaybackState,
   assets,
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const { organizationDetails } = useAuthContext();
+  const [playingIndex, setPlayingIndex] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchAlternateTakes = async () => {
@@ -110,7 +113,8 @@ export default function AlternateTakes({
     };
 
     fetchAlternateTakes();
-  }, [chapter, organizationDetails, assets, project.project_assets]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter]);
 
   const handleReplace = useCallback(
     (take: AlternateTake) => {
@@ -185,12 +189,21 @@ export default function AlternateTakes({
                 key={take.id}
                 assetId={take.assetId}
                 title={take.title}
-                thumbnail={take.thumbnail}
                 startTime={take.startTime}
                 endTime={take.endTime}
                 overview={chapter.overview ?? ""}
+                variants={take.variants}
                 onReplace={() => {
                   handleReplace(take);
+                }}
+                isViewing={playingIndex === take.id}
+                setIsViewing={(isPlaying) => {
+                  if (isPlaying) {
+                    setPlayingIndex(take.id);
+                    setPlaybackState(false);
+                  } else {
+                    setPlayingIndex(null);
+                  }
                 }}
               />
             ))}

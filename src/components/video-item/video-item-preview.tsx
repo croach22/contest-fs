@@ -20,29 +20,49 @@ export default function VideoItemPreview({
 
   const [open, setOpen] = React.useState(false);
   const videoRef = useRef<ReactPlayer>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // close tooltip when clicking outside
+  const handleClickOutside = (event: MouseEvent) => {
+    if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+      setOpen(false);
+    }
+  };
+  React.useEffect(() => {
+    document.addEventListener("click", handleClickOutside);
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [videoRef]);
+
+  const onClick = () => {
+    setOpen(!open);
+  }
 
   return (
-    <NewVideoItem asset={asset} size={size}>
-      <TooltipProvider>
-        <Tooltip open={open} delayDuration={0}>
-          <TooltipTrigger className='absolute top-4 right-4'>
-            <Info className='text-neutral-100 size-4' onClick={() => setOpen(!open)} />
-          </TooltipTrigger>
-          <TooltipContent className='bg-neutral-900 border-neutral-600 border aspect-[9/16] h-[600px] p-4 flex flex-col items-center justify-center rounded-md relative'>
-            {open && (
-              <ReactPlayer
-                ref={videoRef}
-                url={asset?.variants?.hls?.full.video_url}
-                loop={false}
-                controls={true}
-                width={"100%"}
-                height={"100%"}
-                className="h-full object-cover"
-              />
-            )}
-          </TooltipContent>
-        </Tooltip>
-      </TooltipProvider>
-    </NewVideoItem>
+    <div ref={containerRef} className="relative">
+      <NewVideoItem asset={asset} size={size} scrubbing >
+        <TooltipProvider>
+          <Tooltip open={open} delayDuration={0}>
+            <TooltipTrigger className='absolute top-4 right-4'>
+              <Info className='text-neutral-100 size-4' onClick={onClick} />
+            </TooltipTrigger>
+            <TooltipContent className='bg-neutral-900 border-neutral-600 border aspect-[9/16] h-[600px] p-4 flex flex-col items-center justify-center rounded-md relative'>
+              {open && (
+                <ReactPlayer
+                  ref={videoRef}
+                  url={asset?.variants?.hls?.full.video_url}
+                  loop={false}
+                  controls={true}
+                  width={"100%"}
+                  height={"100%"}
+                  className="h-full object-cover"
+                />
+              )}
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </NewVideoItem>
+    </div>
   );
 }

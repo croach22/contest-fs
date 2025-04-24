@@ -2,6 +2,7 @@
 
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
+import { Asset } from '@/types/asset';
 
 export interface PaginationInfo {
   limitPerPage: number;
@@ -30,6 +31,7 @@ export interface ClipResult {
   start: number;
   text: string;
   thumbnailUrl: string;
+  variants: Asset["variants"];
 }
 
 export interface TranscriptionWord {
@@ -109,7 +111,7 @@ class SearchService {
       fileIds: fileIds,
     };
 
-    const endpoint = `${ENDPOINTS.SEARCH}/mixpeek/clip`;
+    const endpoint = `${ENDPOINTS.SEARCH}/clip`;
     const response = await apiService.get<MixpeekClipSearchResponse>(
       endpoint,
       params,

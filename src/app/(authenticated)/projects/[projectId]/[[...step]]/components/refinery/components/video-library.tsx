@@ -4,7 +4,6 @@ import { Asset } from "@/types/asset";
 import { DRAG_TYPE_LIBRARY_ITEM } from "../types/dnd-types";
 import { Project, ProjectClip } from "@/types/project";
 import FileUploader from "@/components/file-uploader/fileUploader";
-import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
@@ -25,7 +24,7 @@ interface VideoLibraryProps {
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
-  setPlaybackState: (state: PlaybackState) => void;
+  setPlaybackState: (state: boolean) => void;
 }
 
 const VideoLibrary: FC<VideoLibraryProps> = ({
@@ -39,6 +38,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const { organizationDetails } = useAuthContext();
+  const [playingIndex, setPlayingIndex] = useState<string | null>(null);
 
   const filteredVideos = useMemo(() => {
     const filtered = [
@@ -110,11 +110,20 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                   key={`take-${index}-${result.fileId}`}
                   assetId={result.fileId}
                   title={result.filename}
-                  thumbnail={result.thumbnailUrl}
                   startTime={result.start}
                   endTime={result.end}
                   overview={searchTerm}
                   className="w-44"
+                  variants={result.variants}
+                  isViewing={playingIndex === result.externalId}
+                  setIsViewing={(isPlaying) => {
+                    if (isPlaying) {
+                      setPlayingIndex(result.externalId);
+                      setPlaybackState(false);
+                    } else {
+                      setPlayingIndex(null);
+                    }
+                  }}
                 />
               ))
             ) : (
@@ -204,7 +213,7 @@ export default VideoLibrary;
  */
 const LibraryItem: FC<{
   video: Asset;
-  setPlaybackState: (playing: PlaybackState) => void;
+  setPlaybackState: (playing: boolean) => void;
 }> = ({ video, setPlaybackState }) => {
   const durationMs = video?.variants?.p1080?.duration_in_ms ?? 0;
   const durationSec = durationMs / 1000;
@@ -227,10 +236,7 @@ const LibraryItem: FC<{
   const opacity = isDragging ? 0.5 : 1;
 
   const handleClick = () => {
-    setPlaybackState({
-      source: PlaybackSource.TIMELINE,
-      isPlaying: false,
-    });
+    setPlaybackState(false);
   };
 
   return (

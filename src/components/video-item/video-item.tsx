@@ -11,18 +11,19 @@ interface Props {
   size: Size;
   onClick?: () => void;
   children?: React.ReactNode;
+  scrubbing?: boolean;
 }
 export const sizes = ["small", "medium", "large"] as const;
 export type Size = (typeof sizes)[number];
 
-export default function NewVideoItem({ asset, size, onClick, children }: Readonly<Props>) {
-  /* ─────────────────────────────  state  ───────────────────────────── */
+export default function NewVideoItem({ asset, size, onClick, children, scrubbing = false }: Readonly<Props>) {
+  // State and refs
   const [hover, setHover]         = useState(false);
   const [duration, setDuration]   = useState(0);
   const [cursorPct, setCursorPct] = useState(0);         // 0‑1
   const playerRef = useRef<ReactPlayer>(null);
 
-  /* ─────────────────────────────  helpers  ─────────────────────────── */
+  // Size classes
   const width  = size === "small" ? "w-44" : size === "medium" ? "w-56" : "w-64";
   const height = size === "small" ? "h-28" : size === "medium" ? "h-36" : "h-64";
 
@@ -37,7 +38,6 @@ export default function NewVideoItem({ asset, size, onClick, children }: Readonl
     [duration],
   );
 
-  /* ─────────────────────────────  render  ──────────────────────────── */
   return (
     <div
       className={cn("relative shadow-xl h-fit", width)}
@@ -64,7 +64,7 @@ export default function NewVideoItem({ asset, size, onClick, children }: Readonl
         />
 
         {/* 3) video preview (mounted only on hover) */}
-        {hover && (
+        {hover && scrubbing && (
           <ReactPlayer
             ref={playerRef}
             url={asset?.variants?.p720?.video_url}
@@ -80,7 +80,7 @@ export default function NewVideoItem({ asset, size, onClick, children }: Readonl
         )}
 
         {/* 4) blue cursor bar */}
-        {hover && (
+        {hover && scrubbing && (
           <div
             className="absolute top-0 bottom-0 w-[2px] bg-sky-500 pointer-events-none"
             style={{ left: `${cursorPct * 100}%` }}

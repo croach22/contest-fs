@@ -14,11 +14,9 @@ import {
   TimelineDragObject,
 } from "../types/dnd-types";
 import TimelineClip from "./timeline-clip";
-import TimelinePreview from "./timeline-preview";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
-import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Project, ProjectClip } from "@/types/project";
 import projectsService from "@/services/projects.service";
 
@@ -41,9 +39,9 @@ interface TimelineProps {
   currentTime: number;
   duration: number;
   onSeek: (time: number) => void;
-  playbackState: PlaybackState;
+  playbackState: boolean;
   onClipSelection: (clip: ProjectClip | null) => void;
-  setPlaybackState: (playbackState: PlaybackState) => void;
+  setPlaybackState: (playbackState: boolean) => void;
 }
 
 const Timeline: FC<TimelineProps> = ({
@@ -62,6 +60,8 @@ const Timeline: FC<TimelineProps> = ({
   const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
     number | null
   >(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
   const timelineRulerRef = useRef<HTMLDivElement>(null);
   const clipsAreaRef = useRef<HTMLDivElement>(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
@@ -126,10 +126,7 @@ const Timeline: FC<TimelineProps> = ({
 
   const handleClipClick = (clip: ProjectClip) => {
     setTimelineSelectedClipId(clip.id);
-    setPlaybackState({
-      source: PlaybackSource.TIMELINE,
-      isPlaying: false,
-    });
+    setPlaybackState(false);
     onClipSelection(clip);
   };
 
@@ -425,8 +422,7 @@ const Timeline: FC<TimelineProps> = ({
       isManualScrolling ||
       !containerRef.current ||
       !timelineRef.current ||
-      playbackState.source === PlaybackSource.PREVIEW ||
-      !playbackState.isPlaying
+      !playbackState
     )
       return;
 
@@ -446,9 +442,8 @@ const Timeline: FC<TimelineProps> = ({
   }, [
     currentTime,
     effectivePixelsPerSecond,
-    playbackState.isPlaying,
+    playbackState,
     isManualScrolling,
-    playbackState.source,
   ]);
 
   // Handle keyboard events for deletion
@@ -496,6 +491,45 @@ const Timeline: FC<TimelineProps> = ({
     });
     setCurrentDragItem({ item: null, itemType: null });
   };
+
+    // Helpers
+    const getTimeFromClientX = (clientX: number) => {
+      if (!timelineRef.current) return 0;
+      const rect = timelineRef.current.getBoundingClientRect();
+      const x = clientX - rect.left - TIMELINE_PADDING;
+      const t = x / effectivePixelsPerSecond;
+      return Math.max(0, Math.min(duration, t));
+    };
+
+    // Scrubbing handlers
+    const startScrub = (e: React.MouseEvent) => {
+      e.stopPropagation();
+      const time = getTimeFromClientX(e.clientX);
+      setPlaybackState(false);
+      onSeek(time);
+      setIsScrubbing(true);
+    };
+  
+    useEffect(() => {
+      if (!isScrubbing) return;
+      const onMouseMove = (e: MouseEvent) => {
+        const time = getTimeFromClientX(e.clientX);
+        onSeek(time);
+      };
+      const onMouseUp = (e: MouseEvent) => {
+        const time = getTimeFromClientX(e.clientX);
+        onSeek(time);
+        setIsScrubbing(false);
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+      };
+      document.addEventListener("mousemove", onMouseMove);
+      document.addEventListener("mouseup", onMouseUp);
+      return () => {
+        document.removeEventListener("mousemove", onMouseMove);
+        document.removeEventListener("mouseup", onMouseUp);
+      };
+    }, [isScrubbing, effectivePixelsPerSecond, onSeek, duration]);
 
   return (
     <div className="h-full flex flex-col bg-neutral-900">
@@ -554,7 +588,7 @@ const Timeline: FC<TimelineProps> = ({
                 (_, i) => (
                   <div
                     key={i}
-                    className="flex flex-col items-start"
+                    className="flex flex-col items-start select-none"
                     style={{
                       width: `${effectivePixelsPerSecond}px`,
                       minWidth: `${effectivePixelsPerSecond}px`,
@@ -596,17 +630,6 @@ const Timeline: FC<TimelineProps> = ({
             {isOver && (
               <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
             )}
-
-            {/*  Timeline Preview Window */}
-            <TimelinePreview
-              clips={clips}
-              assets={assets}
-              totalDuration={totalDuration}
-              timelineContainerRef={containerRef}
-              timelineRulerRef={timelineRulerRef}
-              timelineClipsRef={clipsAreaRef}
-              effectivePixelsPerSecond={effectivePixelsPerSecond}
-            />
             {clips.length === 0 ? (
               <div className="flex flex-row gap-2 h-72 items-center">
                 <div className="text-neutral-400 text-center w-full">
@@ -626,14 +649,27 @@ const Timeline: FC<TimelineProps> = ({
             ) : (
               <>
                 <div
-                  className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
-                  style={{
-                    left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
-                  }}
+                  className="absolute top-[-44px] bottom-0 w-px bg-neutral-100/50 z-10 "
+                  style={{ left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px` }}
                 >
-                  <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
                 </div>
-
+                <div
+                  style={{ left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px` }}
+                  className="absolute top-[-42px] z-20 cursor-ew-resize -translate-x-1/2 select-none"
+                  onMouseDown={startScrub}
+                >
+                  <svg 
+                    className=" w-2 h-4 rounded-full z-20  "
+                    width="12" height="18" viewBox="0 0 12 18" 
+                    fill="none" 
+                    xmlns="http://www.w3.org/2000/svg">
+                      <mask id="path-1-inside-1_1578_341598" fill="white">
+                        <path d="M0 3C0 1.34314 1.34315 0 3 0H9C10.6569 0 12 1.34315 12 3V11.8287C12 12.7494 11.5772 13.6191 10.8531 14.1879L6 18L1.14686 14.1879C0.422795 13.6191 0 12.7494 0 11.8287V3Z"></path>
+                      </mask>
+                      <path d="M0 3C0 1.34314 1.34315 0 3 0H9C10.6569 0 12 1.34315 12 3V11.8287C12 12.7494 11.5772 13.6191 10.8531 14.1879L6 18L1.14686 14.1879C0.422795 13.6191 0 12.7494 0 11.8287V3Z" fill='white'></path>
+                      <path d="M6 18L4.76457 19.5728L6 20.5432L7.23543 19.5728L6 18ZM1.14686 14.1879L-0.0885728 15.7607L1.14686 14.1879ZM10.8531 14.1879L12.0886 15.7607L10.8531 14.1879ZM3 2H9V-2H3V2ZM10 3V11.8287H14V3H10ZM2 11.8287V3H-2V11.8287H2ZM9.61771 12.6151L4.76457 16.4272L7.23543 19.5728L12.0886 15.7607L9.61771 12.6151ZM7.23543 16.4272L2.38228 12.6151L-0.0885728 15.7607L4.76457 19.5728L7.23543 16.4272ZM-2 11.8287C-2 13.3632 -1.29534 14.8128 -0.0885728 15.7607L2.38228 12.6151C2.14093 12.4255 2 12.1356 2 11.8287H-2ZM10 11.8287C10 12.1356 9.85907 12.4255 9.61771 12.6151L12.0886 15.7607C13.2953 14.8128 14 13.3632 14 11.8287H10ZM9 2C9.55228 2 10 2.44772 10 3H14C14 0.238577 11.7614 -2 9 -2V2ZM3 -2C0.238579 -2 -2 0.23857 -2 3H2C2 2.44771 2.44771 2 3 2V-2Z" fill="white" mask="url(#path-1-inside-1_1578_341598)"></path>
+                    </svg>
+                </div>
                 {dropIndicator.show &&
                   dropIndicator.mode === InsertMode.NORMAL && (
                     <div
