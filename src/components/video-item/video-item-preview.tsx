@@ -58,7 +58,7 @@ export default function VideoItemPreview({
               {open && (
                 <ReactPlayer
                   ref={videoRef}
-                  url={asset?.variants?.hls?.full.video_url}
+                  url={asset?.variants?.hls?.p720.video_url}
                   loop={false}
                   controls={true}
                   width={"100%"}

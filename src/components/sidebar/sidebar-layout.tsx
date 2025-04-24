@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
-import ClikLogo from "../clicklogo";
+import ClikLogo from "../icon/clicklogo";
 import { OrganizationSwitcher, SignOutButton } from "@clerk/nextjs";
 import { SidebarBody, SidebarLink, Sidebar, useSidebar } from ".";
 import {

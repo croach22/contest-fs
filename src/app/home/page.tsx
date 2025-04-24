@@ -1,6 +1,6 @@
 "use client";
 import Loader from "@/components/loader";
-import ClikLogo from "@/components/clicklogo";
+import ClikLogo from "@/components/icon/clicklogo";
 import { useUser } from "@clerk/nextjs";
 import { useEffect, useCallback } from "react";
 import { observer } from "mobx-react-lite";
