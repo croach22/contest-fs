@@ -14,13 +14,12 @@ import {
   TimelineDragObject,
 } from "../types/dnd-types";
 import TimelineClip from "./timeline-clip";
-import TimelinePreview from "./timeline-preview";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { ZoomIn, ZoomOut } from "lucide-react";
-import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import { Project, ProjectClip } from "@/types/project";
 import projectsService from "@/services/projects.service";
+import TimelineDrag from "@/components/icon/timeline-drag";
 
 export const MIN_ZOOM = 25;
 export const MAX_ZOOM = 400;
@@ -41,9 +40,9 @@ interface TimelineProps {
   currentTime: number;
   duration: number;
   onSeek: (time: number) => void;
-  playbackState: PlaybackState;
+  playbackState: boolean;
   onClipSelection: (clip: ProjectClip | null) => void;
-  setPlaybackState: (playbackState: PlaybackState) => void;
+  setPlaybackState: (playbackState: boolean) => void;
 }
 
 const Timeline: FC<TimelineProps> = ({
@@ -62,6 +61,8 @@ const Timeline: FC<TimelineProps> = ({
   const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
     number | null
   >(null);
+  const [isScrubbing, setIsScrubbing] = useState(false);
+
   const timelineRulerRef = useRef<HTMLDivElement>(null);
   const clipsAreaRef = useRef<HTMLDivElement>(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
@@ -126,10 +127,7 @@ const Timeline: FC<TimelineProps> = ({
 
   const handleClipClick = (clip: ProjectClip) => {
     setTimelineSelectedClipId(clip.id);
-    setPlaybackState({
-      source: PlaybackSource.TIMELINE,
-      isPlaying: playbackState.isPlaying,
-    });
+    setPlaybackState(false);
     onClipSelection(clip);
   };
 
@@ -425,8 +423,7 @@ const Timeline: FC<TimelineProps> = ({
       isManualScrolling ||
       !containerRef.current ||
       !timelineRef.current ||
-      playbackState.source === PlaybackSource.PREVIEW ||
-      !playbackState.isPlaying
+      !playbackState
     )
       return;
 
@@ -443,13 +440,7 @@ const Timeline: FC<TimelineProps> = ({
     ) {
       container.scrollLeft = Math.max(0, scrollPosition);
     }
-  }, [
-    currentTime,
-    effectivePixelsPerSecond,
-    playbackState.isPlaying,
-    isManualScrolling,
-    playbackState.source,
-  ]);
+  }, [currentTime, effectivePixelsPerSecond, playbackState, isManualScrolling]);
 
   // Handle keyboard events for deletion
   useEffect(() => {
@@ -496,6 +487,45 @@ const Timeline: FC<TimelineProps> = ({
     });
     setCurrentDragItem({ item: null, itemType: null });
   };
+
+  // Helpers
+  const getTimeFromClientX = (clientX: number) => {
+    if (!timelineRef.current) return 0;
+    const rect = timelineRef.current.getBoundingClientRect();
+    const x = clientX - rect.left - TIMELINE_PADDING;
+    const t = x / effectivePixelsPerSecond;
+    return Math.max(0, Math.min(duration, t));
+  };
+
+  // Scrubbing handlers
+  const startScrub = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const time = getTimeFromClientX(e.clientX);
+    setPlaybackState(false);
+    onSeek(time);
+    setIsScrubbing(true);
+  };
+
+  useEffect(() => {
+    if (!isScrubbing) return;
+    const onMouseMove = (e: MouseEvent) => {
+      const time = getTimeFromClientX(e.clientX);
+      onSeek(time);
+    };
+    const onMouseUp = (e: MouseEvent) => {
+      const time = getTimeFromClientX(e.clientX);
+      onSeek(time);
+      setIsScrubbing(false);
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+    return () => {
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [isScrubbing, effectivePixelsPerSecond, onSeek, duration]);
 
   return (
     <div className="h-full flex flex-col bg-neutral-900">
@@ -554,7 +584,7 @@ const Timeline: FC<TimelineProps> = ({
                 (_, i) => (
                   <div
                     key={i}
-                    className="flex flex-col items-start"
+                    className="flex flex-col items-start select-none"
                     style={{
                       width: `${effectivePixelsPerSecond}px`,
                       minWidth: `${effectivePixelsPerSecond}px`,
@@ -596,17 +626,6 @@ const Timeline: FC<TimelineProps> = ({
             {isOver && (
               <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
             )}
-
-            {/*  Timeline Preview Window */}
-            <TimelinePreview
-              clips={clips}
-              assets={assets}
-              totalDuration={totalDuration}
-              timelineContainerRef={containerRef}
-              timelineRulerRef={timelineRulerRef}
-              timelineClipsRef={clipsAreaRef}
-              effectivePixelsPerSecond={effectivePixelsPerSecond}
-            />
             {clips.length === 0 ? (
               <div className="flex flex-row gap-2 h-72 items-center">
                 <div className="text-neutral-400 text-center w-full">
@@ -626,14 +645,20 @@ const Timeline: FC<TimelineProps> = ({
             ) : (
               <>
                 <div
-                  className="absolute top-[-44px] bottom-0 w-px bg-red-500 z-10 pointer-events-none"
+                  className="absolute top-[-44px] bottom-0 w-px bg-neutral-100/50 z-10 "
                   style={{
                     left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                   }}
+                ></div>
+                <div
+                  style={{
+                    left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
+                  }}
+                  className="absolute top-[-42px] z-20 cursor-ew-resize -translate-x-1/2 select-none"
+                  onMouseDown={startScrub}
                 >
-                  <div className="absolute top-[-4px] w-2 h-2 bg-red-500 rounded-full -translate-x-1/2" />
+                  <TimelineDrag />
                 </div>
-
                 {dropIndicator.show &&
                   dropIndicator.mode === InsertMode.NORMAL && (
                     <div

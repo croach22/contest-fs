@@ -139,7 +139,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
           preEl.load();
         }
       }
-    }, [idx, clips, assets, volume, activeEl, preloadEl]);
+    }, [idx, clips, assets, activeEl, preloadEl]);
 
     // Sync play / pause with external state
     useEffect(() => {
@@ -173,7 +173,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
         setIdx((i) => i + 1);
         setTransitioning(false);
       }, 300);
-    }, [nxt, activeEl, preloadEl, volume]);
+    }, [nxt]);
 
     // Update progress
     const onUpdate = useCallback(() => {

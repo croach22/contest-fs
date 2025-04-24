@@ -14,6 +14,7 @@ export interface Asset {
     p720?: VideoVariantWithDuration;
     p1080?: VideoVariantWithDuration;
     hls?: {
+      master: VideoVariant;
       full: VideoVariant;
       p720: VideoVariant;
     };

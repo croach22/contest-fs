@@ -1,7 +1,6 @@
 "use client";
 
 import React, { FC, useRef, useEffect, useState, useCallback } from "react";
-import { PlaybackSource, PlaybackState } from "@/enums/playback";
 import type { Asset } from "@/types/asset";
 import type { ProjectClip } from "@/types/project";
 import { Button } from "@/components/ui/button";
@@ -25,7 +24,7 @@ interface PreviewPlayerProps {
   assets: Asset[];
   currentTime: number;
   onTimeUpdate: (time: number) => void;
-  playbackState: PlaybackState;
+  playbackState: boolean;
   onPlayPause: () => void;
   onNextClip: () => void;
   onPreviousClip: () => void;
@@ -42,32 +41,28 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPlayPause,
   onNextClip,
   onPreviousClip,
-  selectedClip,
 }) => {
   // Refs and state
   const playerRef = useRef<MultiClipPlayerHandle>(null);
   const lastTimeFromPlayer = useRef(0);
   const [volume, setVolume] = useState(1);
 
-  const playableClips =
-    playbackState.source === PlaybackSource.PREVIEW && selectedClip
-      ? [selectedClip]
-      : clips;
+  const playableClips = clips;
 
-  const totalDuration =
-    playbackState.source === PlaybackSource.PREVIEW && selectedClip
-      ? selectedClip.end_time
-      : clips.reduce((a, c) => a + (c.end_time - c.start_time), 0);
+  const totalDuration = clips.reduce(
+    (a, c) => a + (c.end_time - c.start_time),
+    0,
+  );
 
   // Sync playback state with player
   useEffect(() => {
     if (!playerRef.current) return;
-    if (playbackState.isPlaying) {
+    if (playbackState) {
       playerRef.current.play();
     } else {
       playerRef.current.pause();
     }
-  }, [playbackState.isPlaying]);
+  }, [playbackState]);
 
   // Sync external seek every 250ms
   const SEEK_TOLERANCE = 0.25; // seconds
@@ -146,16 +141,13 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               variant="ghost"
               size="icon"
               onClick={handlePrev}
-              disabled={
-                playableClips.length === 1 ||
-                playbackState.source === PlaybackSource.PREVIEW
-              }
+              disabled={playableClips.length === 1}
             >
               <SkipBack className="h-4 w-4" />
             </Button>
 
             <Button variant="ghost" size="icon" onClick={onPlayPause}>
-              {playbackState.isPlaying ? (
+              {playbackState ? (
                 <Pause className="h-4 w-4" />
               ) : (
                 <Play className="h-4 w-4" />
@@ -166,10 +158,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
               variant="ghost"
               size="icon"
               onClick={handleNext}
-              disabled={
-                playableClips.length === 1 ||
-                playbackState.source === PlaybackSource.PREVIEW
-              }
+              disabled={playableClips.length === 1}
             >
               <SkipForward className="h-4 w-4" />
             </Button>
