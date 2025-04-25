@@ -4,7 +4,6 @@ import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import Timeline from "./timeline";
 import PreviewPlayer from "./preview-player";
 import ActionPanel from "./action-panel";
-import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
@@ -27,10 +26,7 @@ export default function RefineryPage({
   const autosaveTimeout = useRef<NodeJS.Timeout | null>(null);
   const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0);
   const [currentTimelineTime, setCurrentTimelineTime] = useState(0);
-  const [playbackState, setPlaybackState] = useState<PlaybackState>({
-    source: PlaybackSource.TIMELINE,
-    isPlaying: false,
-  });
+  const [playbackState, setPlaybackState] = useState<boolean>(false);
 
   const [selectedClip, setSelectedClip] = useState<ProjectClip | null>(null);
   const { setVisible } = useUploadContext();
@@ -59,42 +55,20 @@ export default function RefineryPage({
   const handleClipSelection = useCallback(
     (clip: ProjectClip | null) => {
       setSelectedClip(clip);
-      if (playbackState.source === PlaybackSource.PREVIEW) {
-        setCurrentPlaybackTime(0);
-      } else {
-        setCurrentPlaybackTime(currentTimelineTime);
-      }
+      setCurrentPlaybackTime(currentTimelineTime);
     },
-    [currentTimelineTime, playbackState.source],
+    [currentTimelineTime],
   );
 
   // Playback controls
   const handlePlayPause = useCallback(() => {
-    setPlaybackState((prevState) => ({
-      source: prevState.source,
-      isPlaying: !prevState.isPlaying,
-    }));
+    setPlaybackState((prevState) => !prevState);
   }, []);
 
-  const handleTimeUpdate = useCallback(
-    (time: number) => {
-      setCurrentPlaybackTime(time);
-      if (playbackState.source === PlaybackSource.TIMELINE) {
-        setCurrentTimelineTime(time);
-      }
-    },
-    [playbackState.source],
-  );
-
-  const handleSeek = useCallback(
-    (time: number) => {
-      setCurrentPlaybackTime(time);
-      if (playbackState.source === PlaybackSource.TIMELINE) {
-        setCurrentTimelineTime(time);
-      }
-    },
-    [playbackState],
-  );
+  const handleSeek = useCallback((time: number) => {
+    setCurrentPlaybackTime(time);
+    setCurrentTimelineTime(time);
+  }, []);
 
   const handleNextClip = useCallback(() => {
     let accumulatedTime = 0;
@@ -121,7 +95,7 @@ export default function RefineryPage({
     if (autosaveTimeout.current) {
       clearTimeout(autosaveTimeout.current);
     }
-    autosaveTimeout.current = setTimeout(() => autosave(clips), 10_000);
+    autosaveTimeout.current = setTimeout(() => autosave(clips), 5_000);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -186,7 +160,7 @@ export default function RefineryPage({
             clips={project.project_clips}
             assets={projectAssets}
             currentTime={currentPlaybackTime}
-            onTimeUpdate={handleTimeUpdate}
+            onTimeUpdate={handleSeek}
             playbackState={playbackState}
             onPlayPause={handlePlayPause}
             setClips={setProjectClips}

@@ -3,7 +3,7 @@
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery/components";
 import Link from "next/link";
@@ -30,6 +30,7 @@ export default function ProjectClient({
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const exportInterval = useRef<NodeJS.Timeout | null>(null);
 
   const updateStep = useCallback(
     async (step: ProjectStep) => {
@@ -51,6 +52,16 @@ export default function ProjectClient({
     }
   }, [step, updateStep]);
 
+  useEffect(() => {
+    // timeout 5 seconds to let the autosave complete
+    setTimeout(() => {
+      setDownloadUrl(null);
+      setProgress(null);
+      setIsExporting(false);
+      exportInterval.current = null;
+    }, 5000);
+  }, [project.project_clips]);
+
   const handleExport = async () => {
     setIsExporting(true);
     setProgress(0);
@@ -63,13 +74,13 @@ export default function ProjectClient({
         quality: "high",
       });
 
-      const interval = setInterval(async () => {
+      exportInterval.current = setInterval(async () => {
         try {
           const status = await exportService.getExportStatus(exportId);
           setProgress(status.progress);
 
           if (status.status === "completed" && status.downloadUrl) {
-            clearInterval(interval);
+            clearInterval(exportInterval.current!);
             setDownloadUrl(status.downloadUrl);
             // download file directly
             const a = document.createElement("a");
@@ -87,7 +98,7 @@ export default function ProjectClient({
             });
             setIsExporting(false);
           } else if (status.status === "failed") {
-            clearInterval(interval);
+            clearInterval(exportInterval.current!);
             setIsExporting(false);
             toast({
               title: "Export failed",
@@ -95,7 +106,7 @@ export default function ProjectClient({
             });
           }
         } catch (err) {
-          clearInterval(interval);
+          clearInterval(exportInterval.current!);
           setIsExporting(false);
           toast({
             title: "Export status check failed",

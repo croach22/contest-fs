@@ -189,29 +189,52 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(
       }
     };
 
-    const handleDeletePhoto = async (photoId: number) => {
-      if (!folder) return;
-      const result = await assetsService.deleteAsset(photoId);
-      if (result) {
-        const updatedPhotos = folder.photos?.filter(
-          (photo) => photo.id !== photoId,
-        );
-        setFolder({
-          ...folder,
-          photos: updatedPhotos,
+    const handleDeletePhoto = (photoId: number): Promise<void> => {
+      if (!folder) return Promise.resolve();
+
+      return assetsService
+        .deleteAsset(photoId)
+        .then(({ error, status }) => {
+          if (error) {
+            if (status === 409) {
+              toast({
+                variant: "destructive",
+                title: "Error",
+                description:
+                  "This asset is used in at least one project, please remove it from the project first",
+              });
+            } else {
+              toast({
+                variant: "destructive",
+                title: "Error",
+                description: "You do not have permissions to delete the photo",
+              });
+            }
+            return;
+          }
+
+          const updatedPhotos = folder.photos?.filter(
+            (photo) => photo.id !== photoId,
+          );
+
+          setFolder({
+            ...folder,
+            photos: updatedPhotos,
+          });
+
+          toast({
+            variant: "default",
+            title: "Success",
+            description: "Photo deleted successfully",
+          });
+        })
+        .catch(() => {
+          toast({
+            variant: "destructive",
+            title: "Error",
+            description: "Failed to delete the photo",
+          });
         });
-        toast({
-          variant: "default",
-          title: "Success",
-          description: "Photo deleted successfully",
-        });
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Error",
-          description: "You do not have permissions to delete the photo",
-        });
-      }
     };
 
     const handleUpdateAsset = (asset: Asset) => {

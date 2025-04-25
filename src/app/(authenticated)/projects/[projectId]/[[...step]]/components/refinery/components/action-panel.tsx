@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Icon } from "@iconify/react/dist/iconify.js";
 import VideoLibrary from "./video-library";
-import { PlaybackState, PlaybackSource } from "@/enums/playback";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import AlternateTakes from "./alternate-takes";
@@ -16,7 +15,7 @@ interface ActionPanelProps {
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
-  setPlaybackState: (playbackState: PlaybackState) => void;
+  setPlaybackState: (state: boolean) => void;
   assets: Asset[];
 }
 
@@ -31,15 +30,12 @@ export default function ActionPanel({
   assets,
 }: Readonly<ActionPanelProps>) {
   const [activeTab, setActiveTab] = useState<Tab>("alternate-takes");
-  const [currentPlaybackState, setCurrentPlaybackState] =
-    useState<PlaybackState>({
-      source: PlaybackSource.PREVIEW,
-      isPlaying: false,
-    });
-
-  const handlePlaybackStateChange = (state: PlaybackState) => {
-    setCurrentPlaybackState(state);
+  const handlePlaybackStateChange = (state: boolean) => {
     setPlaybackState(state);
+  };
+
+  const handleChapterUpdate = (updatedChapter: ProjectClip) => {
+    onClipSelection(updatedChapter);
   };
 
   return (
@@ -86,7 +82,8 @@ export default function ActionPanel({
             chapter={selectedClip}
             assets={assets}
             setClips={setClips}
-            currentPlaybackState={currentPlaybackState}
+            setPlaybackState={handlePlaybackStateChange}
+            setChapter={handleChapterUpdate}
           />
         )}
         {activeTab === "project-media" && (

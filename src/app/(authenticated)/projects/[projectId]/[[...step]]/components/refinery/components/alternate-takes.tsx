@@ -9,9 +9,9 @@ import searchService, {
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
+import { Pencil } from "lucide-react";
 
 import { Asset } from "@/types/asset";
-import { PlaybackState } from "@/enums/playback";
 
 interface AlternateTake {
   id: string;
@@ -21,14 +21,16 @@ interface AlternateTake {
   startTime: number;
   endTime: number;
   confidence: Confidence;
+  variants: Asset["variants"];
 }
 
 interface AlternateTakesProps {
   project: Project;
   chapter: ProjectClip | null;
   setClips: (newClips: ProjectClip[]) => void;
+  setChapter: (chapter: ProjectClip) => void;
   assets: Asset[];
-  currentPlaybackState?: PlaybackState;
+  setPlaybackState: (state: boolean) => void;
 }
 
 const PAGE_SIZE = 25;
@@ -53,6 +55,7 @@ const transformResultsToTakes = (
       startTime: item.start,
       endTime: item.end,
       confidence: item.confidence,
+      variants: item.variants,
     }));
 };
 
@@ -60,11 +63,17 @@ export default function AlternateTakes({
   project,
   chapter,
   setClips,
+  setPlaybackState,
+  setChapter,
   assets,
 }: Readonly<AlternateTakesProps>) {
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [isEditingChapterOverview, setIsEditingChapterOverview] =
+    useState(false);
+  const [newOverview, setNewOverview] = useState("");
   const { organizationDetails } = useAuthContext();
+  const [playingIndex, setPlayingIndex] = useState<string | null>(null);
 
   useEffect(() => {
     const fetchAlternateTakes = async () => {
@@ -108,9 +117,9 @@ export default function AlternateTakes({
         }
       }
     };
-
     fetchAlternateTakes();
-  }, [chapter, organizationDetails, assets, project.project_assets]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chapter]);
 
   const handleReplace = useCallback(
     (take: AlternateTake) => {
@@ -137,6 +146,27 @@ export default function AlternateTakes({
     [chapter, project, setClips],
   );
 
+  const handleUpdateOverview = useCallback(async () => {
+    if (!chapter || !newOverview.trim()) return;
+
+    const chapterIndex = project.project_clips.findIndex(
+      (clip) => clip.id === chapter.id,
+    );
+    if (chapterIndex === -1) return;
+
+    const updatedClip: ProjectClip = {
+      ...chapter,
+      overview: newOverview.trim(),
+    };
+
+    const updatedClips = [...project.project_clips];
+    updatedClips[chapterIndex] = updatedClip;
+
+    setClips(updatedClips);
+    setChapter(updatedClip);
+    setIsEditingChapterOverview(false);
+  }, [chapter, newOverview, project, setClips, setChapter]);
+
   const chapterNumber = useMemo(() => {
     return (
       project.project_clips.findIndex((clip) => clip.id === chapter?.id) + 1
@@ -160,11 +190,59 @@ export default function AlternateTakes({
             Chapter {chapterNumber}
           </h2>
         </div>
-        <p className="text-sm text-neutral-400">
-          <span className="text-white">
-            {chapter.overview ?? `Chapter ${chapter.asset_id}`}
-          </span>
-        </p>
+        <div className="flex items-center gap-2">
+          {isEditingChapterOverview ? (
+            <div className="flex-1 flex gap-2">
+              <input
+                type="text"
+                value={newOverview}
+                onChange={(e) => setNewOverview(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    handleUpdateOverview();
+                  }
+                }}
+                className="flex-1 px-2 py-1 bg-neutral-800 text-white text-xs rounded border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Enter chapter overview"
+                autoFocus
+              />
+              <button
+                onClick={handleUpdateOverview}
+                className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded"
+              >
+                Save
+              </button>
+              <button
+                onClick={() => {
+                  setIsEditingChapterOverview(false);
+                  setNewOverview(chapter.overview ?? "");
+                }}
+                className="text-xs px-2 py-1 bg-neutral-700 text-white rounded hover:bg-neutral-600"
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <>
+              <p className="text-sm text-neutral-400 flex-1">
+                <span className="text-white">
+                  {chapter.overview ?? `Chapter ${chapter.asset_id}`}
+                </span>
+              </p>
+              {chapter.overview && (
+                <button
+                  onClick={() => {
+                    setIsEditingChapterOverview(true);
+                    setNewOverview(chapter.overview ?? "");
+                  }}
+                  className="p-1 text-neutral-400 hover:text-white rounded-full hover:bg-neutral-800"
+                >
+                  <Pencil className="w-4 h-4 text-white/70" />
+                </button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* Alternate Takes Grid */}
@@ -185,12 +263,21 @@ export default function AlternateTakes({
                 key={take.id}
                 assetId={take.assetId}
                 title={take.title}
-                thumbnail={take.thumbnail}
                 startTime={take.startTime}
                 endTime={take.endTime}
                 overview={chapter.overview ?? ""}
+                variants={take.variants}
                 onReplace={() => {
                   handleReplace(take);
+                }}
+                isViewing={playingIndex === take.id}
+                setIsViewing={(isPlaying) => {
+                  if (isPlaying) {
+                    setPlayingIndex(take.id);
+                    setPlaybackState(false);
+                  } else {
+                    setPlayingIndex(null);
+                  }
                 }}
               />
             ))}

@@ -43,11 +43,7 @@ class AssetsService {
 
   async deleteAsset(photoId: number) {
     const res = await apiService.delete(`${ENDPOINTS.PHOTO}/${photoId}`);
-    if (!res.error) {
-      return true;
-    } else {
-      return false;
-    }
+    return res;
   }
 }
 
