@@ -49,7 +49,7 @@ export default function ClipSearchCard({
 
   const clipDuration = endTime - startTime;
   const opacity = isDragging ? 0.5 : 1;
-  const url = variants.hls?.master.video_url;
+  const url = variants.hls?.master.video_url ?? variants.hls?.p720.video_url;
 
   // Scrub on hover by seeking, not playing
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
