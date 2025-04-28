@@ -14,7 +14,11 @@ import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress";
 
 const SPEED_UPDATE_INTERVAL = 1000; // ms
+const SPEED_UPDATE_UPLOAD_THRESHOLD = 10_000_000; // bytes
+const SPEED_UPDATE_PERCENTAGE_THRESHOLD = 20; // percentage
 const SPEED_SMOOTHING_ALPHA = 0.1;
+
+const SIMULTANEOUS_UPLOADS = 1;
 
 interface IUploadContext {
   uploads: FileDetails[];
@@ -40,8 +44,6 @@ interface IUploadContext {
 export const UploadContext = createContext<IUploadContext>(
   {} as IUploadContext,
 );
-
-const SIMULTANEOUS_UPLOADS = 1;
 
 // Function to get the upload limit based on the number of in-progress uploads
 // This will limit the number of concurrent uploads to SIMULTANEOUS_UPLOADS
@@ -153,7 +155,10 @@ export default function UploadProvider({
     ]);
     fileDetails.uploader.onProgress(
       ({ sent, percentage, timeLeft, speed: newSpeed }) => {
-        if (sent > 10_000_000 || percentage > 20) {
+        if (
+          sent > SPEED_UPDATE_UPLOAD_THRESHOLD ||
+          percentage > SPEED_UPDATE_PERCENTAGE_THRESHOLD
+        ) {
           const now = Date.now();
           if (now - lastSpeedUpdateRef.current > SPEED_UPDATE_INTERVAL) {
             // Exponential smoothing

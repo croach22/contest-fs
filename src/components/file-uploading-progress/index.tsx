@@ -214,8 +214,6 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       if (speed > 0) {
         const remainingBytes =
           file.fileMetadata.size * (1 - file.progress / 100);
-        console.log(remainingBytes, speed);
-
         // uploader.speed is bytes/sec, so seconds = bytes / bytes/sec
         totalSeconds += remainingBytes / speed;
       }
