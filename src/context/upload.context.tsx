@@ -1,5 +1,11 @@
 "use client";
-import React, { createContext, useContext, useRef, useState } from "react";
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useSession, useUser } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
@@ -35,6 +41,15 @@ export const UploadContext = createContext<IUploadContext>(
   {} as IUploadContext,
 );
 
+const SIMULTANEOUS_UPLOADS = 1;
+
+const getUploadLimit = (uploads: FileDetails[]) => {
+  const inProgressUploads = uploads.filter(
+    (upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS,
+  );
+  return Math.max(0, SIMULTANEOUS_UPLOADS - inProgressUploads.length);
+};
+
 export default function UploadProvider({
   children,
 }: Readonly<{
@@ -54,19 +69,6 @@ export default function UploadProvider({
   // Speed smoothing refs
   const smoothedSpeedRef = useRef<number>(0);
   const lastSpeedUpdateRef = useRef<number>(Date.now());
-
-  const handleCancelClik = async (fileDetails: FileDetails) => {
-    fileDetails.uploader.cancel();
-    setUploads(
-      uploads.map((file: FileDetails) => {
-        if (file.id === fileDetails.id) {
-          file.status = FILE_UPLOAD_STATUS.CANCELLED;
-          return file;
-        }
-        return file;
-      }),
-    );
-  };
 
   const setUploadsOnProgress = (
     previousDetails: FileDetails[],
@@ -97,6 +99,31 @@ export default function UploadProvider({
     );
   };
 
+  useEffect(() => {
+    const uploadLimit = getUploadLimit(uploads);
+    if (uploadLimit > 0) {
+      const nextUpload = uploads.find(
+        (upload) => upload.status === FILE_UPLOAD_STATUS.SCHEDULED,
+      );
+      console.log("nextUpload", nextUpload);
+
+      if (nextUpload) {
+        nextUpload.uploader.start(
+          user?.id ?? "",
+          organizationDetails?.id,
+          nextUpload?.asset?.album_id,
+        );
+        setUploads((prevFiles) =>
+          prevFiles.map((file) =>
+            file.id === nextUpload?.id
+              ? { ...file, status: FILE_UPLOAD_STATUS.IN_PROGRESS }
+              : file,
+          ),
+        );
+      }
+    }
+  }, [organizationDetails?.id, uploads, user?.id]);
+
   const setUploadsOnFinish = (
     previousDetails: FileDetails[],
     fileDetails: FileDetails,
@@ -118,9 +145,13 @@ export default function UploadProvider({
     existingUpload?: FileDetails,
   ) => {
     const { onProgress, onError, onFinished } = callbacks ?? {};
+    setUploads((previousFiles) => [
+      ...previousFiles.filter((file) => file.id !== existingUpload?.id),
+      fileDetails,
+    ]);
     fileDetails.uploader.onProgress(
-      ({ percentage, timeLeft, speed: newSpeed }) => {
-        if (percentage >= 20) {
+      ({ sent, percentage, timeLeft, speed: newSpeed }) => {
+        if (sent > 10_000_000 || percentage > 20) {
           const now = Date.now();
           if (now - lastSpeedUpdateRef.current > SPEED_UPDATE_INTERVAL) {
             // Exponential smoothing
@@ -148,15 +179,6 @@ export default function UploadProvider({
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
       if (onFinished) onFinished();
     });
-    setUploads((previousFiles) => [
-      ...previousFiles.filter((file) => file.id !== existingUpload?.id),
-      fileDetails,
-    ]);
-    await fileDetails.uploader.start(
-      user?.id ?? "",
-      organizationDetails?.id,
-      fileDetails?.asset?.album_id,
-    );
   };
 
   return (
@@ -175,11 +197,7 @@ export default function UploadProvider({
       <>
         {children}
         {uploads.length > 0 && visible ? (
-          <FileUploadingProgress
-            allFiles={uploads}
-            onCancelUpload={handleCancelClik}
-            speed={speed}
-          />
+          <FileUploadingProgress speed={speed} />
         ) : null}
       </>
     </UploadContext.Provider>

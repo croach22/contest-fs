@@ -15,10 +15,9 @@ import {
 import { Button } from "../ui/button";
 import { cn, formatSecondTimeReadable } from "@/lib/utils";
 import { usePathname } from "next/navigation";
+import { useUploadContext } from "@/context/upload.context";
 
 export type PropTypes = {
-  allFiles: FileDetails[];
-  onCancelUpload: (file: FileDetails) => Promise<void>;
   speed: number;
 };
 
@@ -35,23 +34,25 @@ export type FileFilters =
   | "Failed"
   | "Fetching";
 function FileUploadingProgress(props: Readonly<PropTypes>) {
-  const { allFiles, onCancelUpload, speed } = props;
+  const { speed } = props;
+
+  const { uploads, setUploads } = useUploadContext();
 
   const pathname = usePathname();
   const [showDetails, setShowDetails] = useState<boolean>(true);
-  const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(allFiles);
+  const [filteredFiles, setFilteredFiles] = useState<FileDetails[]>(uploads);
   const [currentFilter, setCurrentFilter] = useState<FileFilters>("All");
   const [showProgressBar, setShowProgressBar] = useState<boolean>(true);
 
   useEffect(() => {
     if (currentFilter === "All") {
-      setFilteredFiles([...allFiles]);
+      setFilteredFiles([...uploads]);
     }
-  }, [allFiles, allFiles.length, currentFilter]);
+  }, [uploads, uploads.length, currentFilter]);
 
   useEffect(() => {
     setShowProgressBar(true);
-  }, [allFiles.length]);
+  }, [uploads.length]);
 
   const filterButtons = [
     {
@@ -60,7 +61,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       filter: "All",
       onClick: () => {
         setCurrentFilter("All");
-        setFilteredFiles([...allFiles]);
+        setFilteredFiles([...uploads]);
       },
     },
     {
@@ -70,7 +71,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       onClick: () => {
         setCurrentFilter("Completed");
         setFilteredFiles(
-          [...allFiles].filter(
+          [...uploads].filter(
             (file) => file.status === FILE_UPLOAD_STATUS.COMPLETED,
           ),
         );
@@ -83,7 +84,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       onClick: () => {
         setCurrentFilter("Skipped");
         setFilteredFiles(
-          [...allFiles].filter((file) =>
+          [...uploads].filter((file) =>
             [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
               file.status,
             ),
@@ -98,7 +99,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       onClick: () => {
         setCurrentFilter("Failed");
         setFilteredFiles(
-          [...allFiles].filter((file) =>
+          [...uploads].filter((file) =>
             [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
           ),
         );
@@ -111,7 +112,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       onClick: () => {
         setCurrentFilter("Fetching");
         setFilteredFiles(
-          [...allFiles].filter((file) =>
+          [...uploads].filter((file) =>
             [FILE_UPLOAD_STATUS.FETCHING].includes(file.status),
           ),
         );
@@ -121,10 +122,6 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
 
   const toggleAccordion = () => {
     setShowDetails(!showDetails);
-  };
-
-  const handleCancelClik = (file: FileDetails) => {
-    onCancelUpload(file);
   };
 
   const getIcon = (fileDetails: FileDetails) => {
@@ -148,24 +145,24 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       : "bg-red-600";
   };
   const getCheckIconColor = () => {
-    if (allFiles.some((file) => getBarAndCheckIconColor.includes(file.status)))
+    if (uploads.some((file) => getBarAndCheckIconColor.includes(file.status)))
       return "bg-[#353b96]";
     if (
-      allFiles.every((file) =>
+      uploads.every((file) =>
         [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
           file.status,
         ),
       )
     )
       return "bg-[#973737]";
-    if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
+    if (uploads.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
       return "bg-[#449041]";
 
-    const totalFiles = allFiles.length;
-    const uploadedFiles = allFiles.filter(
+    const totalFiles = uploads.length;
+    const uploadedFiles = uploads.filter(
       (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
     ).length;
-    const nonUploadedFiles = allFiles.filter((f) =>
+    const nonUploadedFiles = uploads.filter((f) =>
       [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
         f.status,
       ),
@@ -175,24 +172,24 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
   };
 
   const getBarColor = () => {
-    if (allFiles.some((file) => getBarAndCheckIconColor.includes(file.status)))
+    if (uploads.some((file) => getBarAndCheckIconColor.includes(file.status)))
       return "bg-[#2a2f72]";
     if (
-      allFiles.every((file) =>
+      uploads.every((file) =>
         [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
           file.status,
         ),
       )
     )
       return "bg-[#722a2a]";
-    if (allFiles.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
+    if (uploads.every((file) => file.status === FILE_UPLOAD_STATUS.COMPLETED))
       return "bg-[#30842E]";
 
-    const totalFiles = allFiles.length;
-    const uploadedFiles = allFiles.filter(
+    const totalFiles = uploads.length;
+    const uploadedFiles = uploads.filter(
       (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
     ).length;
-    const nonUploadedFiles = allFiles.filter((f) =>
+    const nonUploadedFiles = uploads.filter((f) =>
       [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
         f.status,
       ),
@@ -203,42 +200,61 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
   if (!showProgressBar) return null;
 
   const renderTotalTimeRemaining = () => {
-    const pending = allFiles.filter(
+    const pending = uploads.filter(
       (f) =>
-        f.progress < 100 &&
-        f.status !== FILE_UPLOAD_STATUS.CANCELLED &&
-        f.status !== FILE_UPLOAD_STATUS.FAILED,
+        f.status === FILE_UPLOAD_STATUS.SCHEDULED ||
+        f.status === FILE_UPLOAD_STATUS.IN_PROGRESS,
     );
 
     let totalSeconds = 0;
 
     for (const file of pending) {
-      // if uploader gave us an explicit timeLeft (in seconds), trust that
-      if (file.timeLeft != null && !Number.isNaN(file.timeLeft)) {
-        totalSeconds += file.timeLeft;
-        continue;
-      }
-
       // otherwise fall back to speed-based estimate
       // guard: speed must be > 0
       if (speed > 0) {
         const remainingBytes =
           file.fileMetadata.size * (1 - file.progress / 100);
+        console.log(remainingBytes, speed);
+
         // uploader.speed is bytes/sec, so seconds = bytes / bytes/sec
         totalSeconds += remainingBytes / speed;
       }
       // if speed is zero, skip this file until we get a real measurement
     }
 
-    // nothing to show (either all done or still waiting on a valid speed)
-    if (totalSeconds <= 0 || !Number.isFinite(totalSeconds)) {
+    if (pending.length === 0) {
       return null;
+    }
+
+    // nothing to show (either all done or still waiting on a valid speed)
+    if (totalSeconds === 0 || totalSeconds > 60 * 60 * 4) {
+      return (
+        <div className="flex pb-3 px-4 text-white text-sm">
+          <span>Estimating time remaining</span>
+        </div>
+      );
     }
 
     return (
       <div className="flex pb-3 px-4 text-white text-sm">
-        {formatSecondTimeReadable(Math.ceil(totalSeconds))} remaining
+        {totalSeconds < 60
+          ? "Less than a minute"
+          : formatSecondTimeReadable(Math.ceil(totalSeconds))}{" "}
+        remaining
       </div>
+    );
+  };
+
+  const handleCancelClik = async (fileDetails: FileDetails) => {
+    fileDetails.uploader.cancel();
+    setUploads(
+      uploads.map((file: FileDetails) => {
+        if (file.id === fileDetails.id) {
+          file.status = FILE_UPLOAD_STATUS.CANCELLED;
+          return file;
+        }
+        return file;
+      }),
     );
   };
 
@@ -372,34 +388,39 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
           <div
             className={`flex gap-2 m-2 mr-0 rounded w-10 h-10 items-center justify-center ${getCheckIconColor()}`}
           >
-            {allFiles.some((f) =>
+            {uploads.some((f) =>
               [
                 FILE_UPLOAD_STATUS.IN_PROGRESS,
                 FILE_UPLOAD_STATUS.SCHEDULED,
               ].includes(f.status),
             ) ? (
-              <RefreshCcw className="text-neutral-200 w-5 h-5" />
+              <RefreshCcw className="text-neutral-200 w-5 h-5 animate-spin" />
             ) : (
               <CheckIcon className="text-neutral-200 w-5 h-5" />
             )}
           </div>
           <div className="flex-1 p-2">
             <span className="text-white text-xs font-semibold">
-              {allFiles.every((f) => f.status !== FILE_UPLOAD_STATUS.COMPLETED)
-                ? allFiles.every((f) =>
-                    [
-                      FILE_UPLOAD_STATUS.FAILED,
-                      FILE_UPLOAD_STATUS.CANCELLED,
-                    ].includes(f.status),
-                  )
-                  ? "Upload cancelled"
-                  : "Uploading your files"
-                : "Upload successful!"}
+              {uploads.every(
+                (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
+              ) && "Upload successful!"}
+              {uploads.some((f) =>
+                [
+                  FILE_UPLOAD_STATUS.IN_PROGRESS,
+                  FILE_UPLOAD_STATUS.SCHEDULED,
+                ].includes(f.status),
+              ) && "Uploading your files"}
+              {uploads.some((f) =>
+                [
+                  FILE_UPLOAD_STATUS.FAILED,
+                  FILE_UPLOAD_STATUS.CANCELLED,
+                ].includes(f.status),
+              ) && "Upload cancelled"}
             </span>
             <p className="text-[10px] text-white">
-              {allFiles.filter((f) => f.progress > 99.99).length} of{" "}
+              {uploads.filter((f) => f.progress > 99.99).length} of{" "}
               {
-                allFiles.filter((f) => f.status !== FILE_UPLOAD_STATUS.FAILED)
+                uploads.filter((f) => f.status !== FILE_UPLOAD_STATUS.FAILED)
                   .length
               }{" "}
               uploads complete
