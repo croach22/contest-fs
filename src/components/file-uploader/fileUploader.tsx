@@ -37,8 +37,6 @@ import { useToast } from "@/hooks/use-toast";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
-const MIN_FILE_DURATION_SECONDS = 4; // 4 Seconds
-const MAX_FILE_DURATION_SECONDS = 2 * 60 * 60; // 2 Hours
 
 const ALLOWED_CONTENT_TYPES = [
   "video/mp4",
@@ -244,6 +242,7 @@ const FileUploader = forwardRef<
   };
 
   const extractThumbnail = (videoFile: File): Promise<string> => {
+    console.log("Started extracting thumbnail", new Date());
     return new Promise((resolve, reject) => {
       const videoElement = document.createElement("video");
       const canvas = document.createElement("canvas");
@@ -342,38 +341,12 @@ const FileUploader = forwardRef<
     if (!isDuplicate) {
       let status: FILE_UPLOAD_STATUS = FILE_UPLOAD_STATUS.SCHEDULED;
       let errorMessage: string = "";
-      const videoElement = document.createElement("video");
-
-      videoElement.src = URL.createObjectURL(file);
-
-      videoElement.onloadedmetadata = async () => {
-        const videoDuration = Math.floor(videoElement.duration);
-        if (!Number.isNaN(videoDuration)) {
-          if (
-            videoDuration > MAX_FILE_DURATION_SECONDS ||
-            videoDuration < MIN_FILE_DURATION_SECONDS ||
-            file.size > MAX_FILE_SIZE
-          ) {
-            status = FILE_UPLOAD_STATUS.CANCELLED;
-            if (videoDuration > MAX_FILE_DURATION_SECONDS) {
-              errorMessage = `File duration cannot be greater than ${MAX_FILE_DURATION_SECONDS / (60 * 60)} Hours`;
-            }
-            if (videoDuration < MIN_FILE_DURATION_SECONDS) {
-              errorMessage = `File duration must be greater than ${MIN_FILE_DURATION_SECONDS} seconds`;
-            }
-            if (file.size > MAX_FILE_SIZE) {
-              errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
-            }
-          }
-        }
-        const thumbnail = await extractThumbnail(file);
-        const getAccessToken = await fetch("/api/get-token");
-        if (!getAccessToken) return;
-
-        await uploadFileAndTrackProgress(file, thumbnail, status, errorMessage);
-
-        URL.revokeObjectURL(videoElement.src);
-      };
+      if (file.size > MAX_FILE_SIZE) {
+        status = FILE_UPLOAD_STATUS.FAILED;
+        errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
+      }
+      const thumbnail = await extractThumbnail(file);
+      await uploadFileAndTrackProgress(file, thumbnail, status, errorMessage);
     }
   };
 
@@ -382,11 +355,11 @@ const FileUploader = forwardRef<
   ) => {
     event.preventDefault();
     const selectedFiles = event.target.files;
-    if (selectedFiles !== null) {
-      for (const file of selectedFiles) {
-        await uploadFile(file);
-      }
+    const filePromises: Promise<void>[] = [];
+    for (const file of selectedFiles ?? []) {
+      filePromises.push(uploadFile(file));
     }
+    await Promise.all(filePromises);
     event.target.value = null as unknown as string;
   };
 
