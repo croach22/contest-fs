@@ -43,7 +43,9 @@ export const UploadContext = createContext<IUploadContext>(
 
 const SIMULTANEOUS_UPLOADS = 1;
 
-const getUploadLimit = (uploads: FileDetails[]) => {
+// Function to get the upload limit based on the number of in-progress uploads
+// This will limit the number of concurrent uploads to SIMULTANEOUS_UPLOADS
+const getUploadAvailability = (uploads: FileDetails[]) => {
   const inProgressUploads = uploads.filter(
     (upload) => upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS,
   );
@@ -100,7 +102,7 @@ export default function UploadProvider({
   };
 
   useEffect(() => {
-    const uploadLimit = getUploadLimit(uploads);
+    const uploadLimit = getUploadAvailability(uploads);
     if (uploadLimit > 0) {
       const nextUpload = uploads.find(
         (upload) => upload.status === FILE_UPLOAD_STATUS.SCHEDULED,
