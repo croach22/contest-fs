@@ -1,7 +1,7 @@
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { Asset } from "@/types/asset";
 
-const MAX_EXPECTED_TIME = 5 * 60 * 1_000; // 10 min
+const MAX_EXPECTED_TIME = 10 * 60 * 1_000; // 10 min
 
 export function getAverageProcessingProgress(assets: Asset[]): number {
   if (!assets.length) return 0;
