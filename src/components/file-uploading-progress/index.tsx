@@ -19,6 +19,7 @@ import { usePathname } from "next/navigation";
 export type PropTypes = {
   allFiles: FileDetails[];
   onCancelUpload: (file: FileDetails) => Promise<void>;
+  speed: number;
 };
 
 const getBarAndCheckIconColor = [
@@ -34,7 +35,7 @@ export type FileFilters =
   | "Failed"
   | "Fetching";
 function FileUploadingProgress(props: Readonly<PropTypes>) {
-  const { allFiles, onCancelUpload } = props;
+  const { allFiles, onCancelUpload, speed } = props;
 
   const pathname = usePathname();
   const [showDetails, setShowDetails] = useState<boolean>(true);
@@ -202,26 +203,43 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
   if (!showProgressBar) return null;
 
   const renderTotalTimeRemaining = () => {
-    const filteredFiles = allFiles
-      .filter(
-        (file) =>
-          file.timeLeft > 0 && file.status !== FILE_UPLOAD_STATUS.CANCELLED,
-      )
-      .filter((file) => file.status !== FILE_UPLOAD_STATUS.FAILED);
-
-    const totalTimeLeft = filteredFiles.reduce(
-      (acc, file) => acc + file.timeLeft,
-      0,
+    const pending = allFiles.filter(
+      (f) =>
+        f.progress < 100 &&
+        f.status !== FILE_UPLOAD_STATUS.CANCELLED &&
+        f.status !== FILE_UPLOAD_STATUS.FAILED,
     );
 
-    if (totalTimeLeft > 0) {
-      return (
-        <div className="flex pb-3 px-4 text-white text-sm">
-          {formatSecondTimeReadable(totalTimeLeft)} remaining
-        </div>
-      );
+    let totalSeconds = 0;
+
+    for (const file of pending) {
+      // if uploader gave us an explicit timeLeft (in seconds), trust that
+      if (file.timeLeft != null && !Number.isNaN(file.timeLeft)) {
+        totalSeconds += file.timeLeft;
+        continue;
+      }
+
+      // otherwise fall back to speed-based estimate
+      // guard: speed must be > 0
+      if (speed > 0) {
+        const remainingBytes =
+          file.fileMetadata.size * (1 - file.progress / 100);
+        // uploader.speed is bytes/sec, so seconds = bytes / bytes/sec
+        totalSeconds += remainingBytes / speed;
+      }
+      // if speed is zero, skip this file until we get a real measurement
     }
-    return null;
+
+    // nothing to show (either all done or still waiting on a valid speed)
+    if (totalSeconds <= 0 || !Number.isFinite(totalSeconds)) {
+      return null;
+    }
+
+    return (
+      <div className="flex pb-3 px-4 text-white text-sm">
+        {formatSecondTimeReadable(Math.ceil(totalSeconds))} remaining
+      </div>
+    );
   };
 
   if (pathname.includes("refinery")) {
@@ -290,10 +308,9 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                           ? "Uploaded "
                           : [
                                 FILE_UPLOAD_STATUS.FAILED,
-
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
-                            ? "Cancelled Uploading "
+                            ? "Cancelled Uploading: " + fileDetails.errorMessage
                             : FILE_UPLOAD_STATUS.SCHEDULED ===
                                 fileDetails.status
                               ? "Preparing to upload "
