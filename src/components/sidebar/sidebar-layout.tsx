@@ -112,7 +112,7 @@ export function SidebarLayout({
 export const Logo = () => {
   return (
     <Link
-      href="/dashboard"
+      href="/projects"
       className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
     >
       <motion.span
@@ -129,7 +129,7 @@ export const Logo = () => {
 export const LogoIcon = () => {
   return (
     <Link
-      href="/dashboard"
+      href="/projects"
       className="font-normal flex space-x-2 items-center text-sm text-black py-1 relative z-20"
     >
       <motion.span
@@ -160,7 +160,7 @@ const SidebarFooter = () => {
             organizationPreviewAvatarBox: "w-6 h-6",
           },
         }}
-        afterSelectOrganizationUrl={"/dashboard"}
+        afterSelectOrganizationUrl={"/projects"}
       />
       <Dialog>
         <DialogTrigger asChild>
