@@ -8,6 +8,7 @@ import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
 import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
+import Image from "next/image";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -20,6 +21,7 @@ interface ClipSearchCardProps {
   variants: Asset["variants"];
   isViewing: boolean;
   setIsViewing: (playing: boolean) => void;
+  thumbnail?: string;
 }
 
 export default function ClipSearchCard({
@@ -33,6 +35,7 @@ export default function ClipSearchCard({
   variants,
   isViewing,
   setIsViewing,
+  thumbnail,
 }: Readonly<ClipSearchCardProps>) {
   const [{ isDragging }, dragRef] = useDrag({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
@@ -46,6 +49,7 @@ export default function ClipSearchCard({
   const [duration, setDuration] = useState(0);
   const [hover, setHover] = useState(false);
   const [cursorPct, setCursorPct] = useState(0); // 0-1
+  const [isSeeking, setIsSeeking] = useState(false);
 
   const clipDuration = endTime - startTime;
   const opacity = isDragging ? 0.5 : 1;
@@ -54,6 +58,7 @@ export default function ClipSearchCard({
   // Scrub on hover by seeking, not playing
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!playerRef.current || isViewing) return;
+    setIsSeeking(true);
     const rect = e.currentTarget.getBoundingClientRect();
     const fraction = (e.clientX - rect.left) / rect.width;
     const time = startTime + clipDuration * fraction;
@@ -62,6 +67,7 @@ export default function ClipSearchCard({
   const handleMouseLeave = () => {
     if (!playerRef.current || isViewing) return;
     playerRef.current.seekTo(startTime, "seconds");
+    setIsSeeking(false);
   };
 
   // Enter full view and start playing
@@ -146,20 +152,28 @@ export default function ClipSearchCard({
         onPointerLeave={() => setHover(false)}
         onPointerMove={onMove}
       >
-        <ReactPlayer
-          ref={playerRef}
-          url={url}
-          playing={isViewing}
-          muted={!isViewing}
-          controls={false}
-          width="100%"
-          height="100%"
-          className="absolute inset-0 object-cover"
-          config={{ file: { attributes: { preload: "metadata" } } }}
-          onProgress={handleProgress}
-          onEnded={handleEnded}
-          onDuration={setDuration}
-        />
+        {isSeeking || isViewing ? (
+          <ReactPlayer
+            ref={playerRef}
+            url={url}
+            playing={isViewing}
+            muted={!isViewing}
+            controls={false}
+            width="100%"
+            height="100%"
+            className="absolute inset-0 object-cover"
+            config={{ file: { attributes: { preload: "metadata" } } }}
+            onProgress={handleProgress}
+            onEnded={handleEnded}
+            onDuration={setDuration}
+          />
+        ) : (
+          <Image
+            src={thumbnail ?? ""}
+            alt={title}
+            className="absolute inset-0 object-cover"
+          />
+        )}
 
         {!isViewing && (
           <>
