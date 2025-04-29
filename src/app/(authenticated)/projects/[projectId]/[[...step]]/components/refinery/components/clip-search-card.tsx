@@ -49,7 +49,6 @@ export default function ClipSearchCard({
   const [duration, setDuration] = useState(0);
   const [hover, setHover] = useState(false);
   const [cursorPct, setCursorPct] = useState(0); // 0-1
-  const [isSeeking, setIsSeeking] = useState(false);
 
   const clipDuration = endTime - startTime;
   const opacity = isDragging ? 0.5 : 1;
@@ -58,7 +57,6 @@ export default function ClipSearchCard({
   // Scrub on hover by seeking, not playing
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!playerRef.current || isViewing) return;
-    setIsSeeking(true);
     const rect = e.currentTarget.getBoundingClientRect();
     const fraction = (e.clientX - rect.left) / rect.width;
     const time = startTime + clipDuration * fraction;
@@ -67,7 +65,6 @@ export default function ClipSearchCard({
   const handleMouseLeave = () => {
     if (!playerRef.current || isViewing) return;
     playerRef.current.seekTo(startTime, "seconds");
-    setIsSeeking(false);
   };
 
   // Enter full view and start playing
@@ -81,13 +78,13 @@ export default function ClipSearchCard({
 
   const onMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!playerRef.current || duration === 0) return;
+      if (!playerRef.current || duration === 0 || isViewing) return;
       const { left, width } = e.currentTarget.getBoundingClientRect();
       const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1); // clamp 0‑1
       playerRef.current.seekTo(pct, "fraction");
       setCursorPct(pct);
     },
-    [duration],
+    [duration, isViewing],
   );
 
   // Update progress in full view
@@ -152,7 +149,7 @@ export default function ClipSearchCard({
         onPointerLeave={() => setHover(false)}
         onPointerMove={onMove}
       >
-        {isSeeking || isViewing ? (
+        {hover || isViewing ? (
           <ReactPlayer
             ref={playerRef}
             url={url}
@@ -172,6 +169,8 @@ export default function ClipSearchCard({
             src={thumbnail ?? ""}
             alt={title}
             className="absolute inset-0 object-cover"
+            fill
+            sizes="(max-width: 768px) 100vw, 300px"
           />
         )}
 
