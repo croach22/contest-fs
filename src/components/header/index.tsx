@@ -99,7 +99,7 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
       >
         {isHidden() && (
           <Link
-            href="/dashboard"
+            href="/projects"
             className="flex items-center gap-2 mr-auto md:hidden"
           >
             <div className="w-auto cursor-pointer">
@@ -140,10 +140,7 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
         }`}
       >
         {isHidden() ? (
-          <Link
-            href="/dashboard"
-            className="items-center gap-2 hidden md:block"
-          >
+          <Link href="/projects" className="items-center gap-2 hidden md:block">
             <div className="w-auto cursor-pointer">
               <Image src={ClikLogo} alt="clik-logo" />
             </div>

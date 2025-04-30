@@ -17,7 +17,7 @@ const Home = observer(() => {
       user?.organizationMemberships &&
       user.organizationMemberships.length > 0
     ) {
-      router.push("/dashboard");
+      router.push("/projects");
     } else {
       router.push("/create-organization");
     }

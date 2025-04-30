@@ -49,7 +49,7 @@ export default function ProjectListItem({
   });
 
   return (
-    <div className="group flex items-center rounded-md w-full bg-neutral-900 hover:bg-neutral-800 transition-colors">
+    <div className="group flex items-center rounded-md w-full bg-neutral-800 hover:bg-neutral-700 transition-colors">
       <Link
         href="/projects/[id]"
         as={`/projects/${project.id}`}
@@ -71,49 +71,44 @@ export default function ProjectListItem({
           </p>
         </div>
         <div className="col-span-2 flex justify-end">
-          <div className="px-4" onClick={(e) => e.preventDefault()}>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  className="p-2 rounded-full hover:bg-neutral-700 text-white focus:outline-none"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <Icon
-                    icon="heroicons:ellipsis-vertical"
-                    className="w-5 h-5"
-                  />
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                className="bg-neutral-800 text-white border-neutral-700"
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="rounded-full hover:bg-neutral-700 text-white focus:outline-none"
                 onClick={(e) => e.stopPropagation()}
               >
-                <DropdownMenuItem
-                  className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    setIsRenaming(true);
-                  }}
-                >
-                  <Icon icon="heroicons:pencil" className="w-4 h-4 mr-2" />
-                  Rename
-                </DropdownMenuItem>
+                <Icon icon="heroicons:ellipsis-vertical" className="size-5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="bg-neutral-800 text-white border-neutral-700"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <DropdownMenuItem
+                className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setIsRenaming(true);
+                }}
+              >
+                <Icon icon="heroicons:pencil" className="w-4 h-4 mr-2" />
+                Rename
+              </DropdownMenuItem>
 
-                <DropdownMenuItem
-                  className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    e.preventDefault();
-                    setShowDeleteDialog(true);
-                  }}
-                >
-                  <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
-                  Delete
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
+              <DropdownMenuItem
+                className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setShowDeleteDialog(true);
+                }}
+              >
+                <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </Link>
 
