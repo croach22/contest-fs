@@ -26,7 +26,9 @@ export default function NewVideoItem({
   useScrub = false,
 }: Readonly<Props>) {
   // Only use sprite if scrubbing is enabled
-  const { sprite } = useSpriteMeta(useScrub ? asset?.variants?.hls?.trickplay?.video_url : '');
+  const { sprite } = useSpriteMeta(
+    useScrub ? asset?.variants?.hls?.trickplay?.video_url : "",
+  );
 
   // State
   const [hover, setHover] = useState(false);
@@ -65,7 +67,6 @@ export default function NewVideoItem({
     [sprite],
   );
 
-
   /* hover move → update cursorPct */
   const onMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -97,7 +98,7 @@ export default function NewVideoItem({
         <div className="absolute inset-0 bg-black z-0" />
 
         {/* Static thumbnail */}
-        {!hover &&
+        {!hover && (
           <Image
             src={placeholder}
             alt={asset.display_name ?? asset.filename}
@@ -105,7 +106,7 @@ export default function NewVideoItem({
             className="object-cover rounded-t-md"
             sizes="(max-width:640px) 100vw, (max-width:768px) 50vw, 33vw"
           />
-        }
+        )}
 
         {/* Sprite for scrubbing */}
         {hover && sprite && (

@@ -36,17 +36,17 @@ export default function ClipSearchCard({
   isViewing,
   setIsViewing,
 }: Readonly<ClipSearchCardProps>) {
-  /* ─────────── drag-n-drop */
+  // drag-n-drop
   const [{ isDragging }, dragRef] = useDrag({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
     item: { assetId, startTime, endTime, overview },
     collect: (m) => ({ isDragging: m.isDragging() }),
   });
 
-  /* ─────────── sprite sheet meta */
+  // sprite sheet meta
   const { sprite } = useSpriteMeta(variants.hls?.trickplay.video_url);
 
-  /* ─────────── component state */
+  // component state
   const [hoverPct, setHoverPct] = useState(0); // 0-1 across card
   const [isHover, setIsHover] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -57,7 +57,7 @@ export default function ClipSearchCard({
   const clipDuration = endTime - startTime;
   const opacity = isDragging ? 0.5 : 1;
 
-  /* ─────────── helper: compute bg-style for a given time (s) */
+  // helper: compute bg-style for a given time (s)
   const bgStyleForTime = useCallback(
     (t: number) => {
       if (!sprite) return {};
@@ -80,11 +80,11 @@ export default function ClipSearchCard({
     [sprite],
   );
 
-  /* ─────────── derived styles */
+  // derived styles
   const baseTime = isHover ? startTime + hoverPct * clipDuration : startTime;
   const spriteStyle = sprite ? bgStyleForTime(baseTime) : {};
 
-  /* ─────────── hover handler */
+  // hover handler
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!sprite) return;
     const { left, width } = e.currentTarget.getBoundingClientRect();
@@ -92,14 +92,14 @@ export default function ClipSearchCard({
     setHoverPct(pct);
   };
 
-  /* ─────────── full-view progress */
+  // full-view progress
   const handleProgress = ({ playedSeconds }: { playedSeconds: number }) => {
     if (!isViewing) return;
     const pct = ((playedSeconds - startTime) / clipDuration) * 100;
     setProgress(Math.max(0, Math.min(100, pct)));
   };
 
-  /* ─────────── controls */
+  // controls
   const handlePlayPause = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsPlaying((p) => !p);
@@ -119,7 +119,6 @@ export default function ClipSearchCard({
     setProgress(0);
   };
 
-  /* ─────────── JSX */
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
@@ -139,10 +138,10 @@ export default function ClipSearchCard({
           setIsPlaying(true);
         }}
       >
-        {/* ─────────── thumbnail & hover scrub */}
+        {/* thumbnail & hover scrub */}
         {!isViewing && <div className="w-full" style={spriteStyle} />}
 
-        {/* ─────────── full-view player */}
+        {/* full-view player */}
         {isViewing && (
           <ReactPlayer
             ref={playerRef}
@@ -160,7 +159,7 @@ export default function ClipSearchCard({
           />
         )}
 
-        {/* ─────────── title + time code */}
+        {/* title + time code */}
         {!isViewing && (
           <>
             <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/50 px-2 py-4 z-20">
@@ -182,7 +181,7 @@ export default function ClipSearchCard({
           </>
         )}
 
-        {/* ─────────── full-view controls */}
+        {/* full-view controls */}
         {isViewing && (
           <>
             <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 p-2 z-10">
