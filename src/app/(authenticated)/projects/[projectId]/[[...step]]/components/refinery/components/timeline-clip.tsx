@@ -5,6 +5,8 @@ import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
+import { SpriteMeta } from '@/utils/trickplay';
+import { useSpriteMeta } from '@/hooks/use-sprites';
 
 interface TimelineClipProps {
   clip: ProjectClip;
@@ -61,6 +63,8 @@ export default function TimelineClip({
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
   const clipDuration = clip.end_time - clip.start_time;
   const widthPx = clipDuration * pixelsPerSecond;
+  const { sprite } = useSpriteMeta(asset?.variants?.hls?.trickplay?.video_url);
+
 
   // One keyframe per second
   const frameCount = Math.max(1, Math.ceil(clipDuration));
@@ -145,20 +149,14 @@ export default function TimelineClip({
       </div>
 
       <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden">
-        {asset?.variants?.p720?.video_url &&
-          keyframeTimes.map((time, idx) => (
-            <div key={idx} className="flex-1 h-full overflow-hidden">
-              <video
-                src={asset.variants.p720?.video_url}
-                muted
-                preload="metadata"
-                className="object-cover w-full h-full"
-                onLoadedMetadata={(e) => {
-                  (e.currentTarget as HTMLVideoElement).currentTime = time;
-                }}
-              />
-            </div>
-          ))}
+      {sprite && keyframeTimes.map((time, idx) => (
+        <KeyframeTile
+          key={idx}
+          sprite={sprite}
+          time={time}     // seconds into the clip
+          className="flex-1 h-full"
+        />
+      ))}
       </div>
 
       <div
@@ -172,3 +170,37 @@ export default function TimelineClip({
     </div>
   );
 }
+
+function KeyframeTile({
+  sprite,
+  time,
+  className,
+}: {
+  sprite: SpriteMeta
+  time: number
+  className?: string
+}) {
+  const index = Math.floor(time / sprite.interval);
+  const col   = index % sprite.cols;
+  const row   = Math.floor(index / sprite.cols);
+
+  /* percentage step that works with any padding */
+  const stepX = 100 / (sprite.cols - 1);
+  const stepY = 100 / (sprite.rows - 1);
+  const isPortrait = sprite.h > sprite.w;
+
+  return (
+    <div
+      className={cn("relative overflow-hidden", className)}
+      style={{
+        backgroundImage:    `url(${sprite.url})`,
+        backgroundSize:     `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+        backgroundPosition: `${col * stepX}% ${row * stepY}%`,
+        backgroundRepeat:   "no-repeat",
+        height: `${isPortrait ? "100%" : "35%"}`,
+      }}
+    />
+  );
+}
+
+

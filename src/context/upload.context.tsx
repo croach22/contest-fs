@@ -109,7 +109,6 @@ export default function UploadProvider({
       const nextUpload = uploads.find(
         (upload) => upload.status === FILE_UPLOAD_STATUS.SCHEDULED,
       );
-      console.log("nextUpload", nextUpload);
 
       if (nextUpload) {
         nextUpload.uploader.start(

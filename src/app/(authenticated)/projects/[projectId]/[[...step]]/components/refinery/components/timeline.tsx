@@ -181,15 +181,14 @@ const Timeline: FC<TimelineProps> = ({
         for (let i = 0; i < clips.length; i++) {
           const clip = clips[i];
           const clipDur = clip.end_time - clip.start_time;
-
+          const clipWidthPx = clipDur * effectivePixelsPerSecond;
+          const startClips = clips.slice(0, i);
           const clipStartPx =
-            clips
-              .slice(0, i)
-              .reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
-            effectivePixelsPerSecond;
-          const clipEndPx = clipStartPx + clipDur * effectivePixelsPerSecond;
+          startClips.reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
+            effectivePixelsPerSecond ;
+          const clipEndPx = clipStartPx + clipWidthPx;
 
-          if (adjustedX >= clipStartPx && adjustedX <= clipEndPx) {
+          if (adjustedX >= clipStartPx + 20 && adjustedX <= clipEndPx - 20) {
             insertMode = InsertMode.REPLACE;
             targetClipId = clip.id;
             insertPositionPx = clipStartPx;
@@ -693,7 +692,7 @@ const Timeline: FC<TimelineProps> = ({
                       .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
 
                     const clipStartPos =
-                      previousClipsDuration * effectivePixelsPerSecond;
+                      previousClipsDuration * effectivePixelsPerSecond + TIMELINE_PADDING;
                     const clipEndPos = clipStartPos + clipWidthPx;
 
                     const isNearLeft =

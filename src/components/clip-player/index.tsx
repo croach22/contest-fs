@@ -1,4 +1,6 @@
 /* eslint-disable react-hooks/exhaustive-deps */
+"use client";
+
 import React, {
   forwardRef,
   useCallback,
@@ -7,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import ReactPlayer from "react-player";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import { getAssetUrl } from "@/lib/utils";
@@ -31,8 +34,8 @@ export interface MultiClipPlayerHandle {
 const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
   ({ clips, assets, autoPlay = false, onProgress, className }, ref) => {
     // Refs and state
-    const mainRef = useRef<HTMLVideoElement>(null);
-    const nextRef = useRef<HTMLVideoElement>(null);
+    const mainRef = useRef<ReactPlayer>(null);
+    const nextRef = useRef<ReactPlayer>(null);
 
     const [active, setActive] = useState<"main" | "next">("main");
     const [idx, setIdx] = useState(0);
@@ -45,12 +48,20 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     const cur = clips[idx];
     const nxt = clips[idx + 1];
 
+    // Tiny helper: map a clip to its absolute URL
+    const clipUrl = (clip?: ProjectClip) =>
+      clip ? getAssetUrl(clip.asset_id, assets) : "";
+
+    // Grab the underlying <video> element from ReactPlayer
+    const videoFrom = (p: ReactPlayer | null) =>
+      p?.getInternalPlayer() as HTMLVideoElement | null;
+
     const activeEl = useCallback(
-      () => (active === "main" ? mainRef.current : nextRef.current),
+      () => videoFrom(active === "main" ? mainRef.current : nextRef.current),
       [active],
     );
     const preloadEl = useCallback(
-      () => (active === "main" ? nextRef.current : mainRef.current),
+      () => videoFrom(active === "main" ? nextRef.current : mainRef.current),
       [active],
     );
 
@@ -100,8 +111,10 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
         setVolume: (vol: number) => {
           vol = Math.min(Math.max(vol, 0), 1);
           setVolume(vol);
-          if (mainRef.current) mainRef.current.volume = vol;
-          if (nextRef.current) nextRef.current.volume = vol;
+          const a = activeEl();
+          const b = preloadEl();
+          if (a) a.volume = vol;
+          if (b) b.volume = vol;
         },
       }),
       [total, activeEl, clips, idx],
@@ -114,8 +127,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       if (!curEl) return;
 
       setTransitioning(true);
-      const src = getAssetUrl(cur.asset_id, assets);
-      if (!src) return;
+
       const onCanPlay = () => {
         setTransitioning(false);
         if (playing) curEl.play().catch(console.error);
@@ -123,21 +135,12 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       };
       curEl.addEventListener("canplay", onCanPlay);
 
-      if (curEl.src !== src) {
-        curEl.src = src;
-        curEl.load();
-      }
       curEl.currentTime = cur.start_time;
       curEl.volume = volume;
 
       if (nxt && preEl) {
-        const nSrc = getAssetUrl(nxt.asset_id, assets);
-        if (nSrc) {
-          preEl.src = nSrc;
-          preEl.currentTime = nxt.start_time;
-          preEl.volume = volume;
-          preEl.load();
-        }
+        preEl.currentTime = nxt.start_time;
+        preEl.volume = volume;
       }
     }, [idx, clips, assets, activeEl, preloadEl]);
 
@@ -153,7 +156,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     }, [activeEl, playing, transitioning]);
 
     // Transition to the next clip
-    const doTransition = useCallback(() => {
+    const doTransition = useCallback((remainingTime: number) => {
       if (!nxt) return;
       const curEl = activeEl();
       const nextEl = preloadEl();
@@ -172,7 +175,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
         setActive(active === "main" ? "next" : "main");
         setIdx((i) => i + 1);
         setTransitioning(false);
-      }, 300);
+      }, remainingTime * 1000);
     }, [nxt]);
 
     // Update progress
@@ -198,16 +201,16 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
         return;
       }
 
-      // near clip end – transition
       if (nxt && v.currentTime >= cur.end_time - 0.5 && !transitioning) {
-        doTransition();
+        const remainingTime = cur.end_time - v.currentTime;
+        doTransition(remainingTime);
       }
     }, [
       activeEl,
       clips,
       idx,
-      cur.start_time,
-      cur.end_time,
+      cur?.start_time,
+      cur?.end_time,
       total,
       onProgress,
       playing,
@@ -216,19 +219,35 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       doTransition,
     ]);
 
+    useEffect(() => {
+      const v = activeEl();
+      if (!v) return;
+      v.addEventListener("timeupdate", onUpdate);
+      return () => v.removeEventListener("timeupdate", onUpdate);
+    }, [activeEl, onUpdate]);
+
+    // JSX – only the `url` props are new .................................
     return (
       <div className={className ?? "relative w-full h-full bg-black"}>
-        <video
+        <ReactPlayer
           ref={mainRef}
-          className="absolute inset-0 w-full h-full object-contain transition-opacity duration-200"
+          url={clipUrl(active === "main" ? cur : nxt)}
+          playing={false}
+          width="100%"
+          height="100%"
+          className="absolute inset-0 w-full h-full object-contain"
           style={{ opacity: active === "main" ? 1 : 0 }}
-          onTimeUpdate={onUpdate}
+          config={{ file: { attributes: { preload: "auto", crossOrigin: "anonymous" } } }}
         />
-        <video
+        <ReactPlayer
           ref={nextRef}
-          className="absolute inset-0 w-full h-full object-contain transition-opacity duration-200"
+          url={clipUrl(active === "next" ? cur : nxt)}
+          playing={false}
+          width="100%"
+          height="100%"
+          className="absolute inset-0 w-full h-full object-contain"
           style={{ opacity: active === "next" ? 1 : 0 }}
-          onTimeUpdate={onUpdate}
+          config={{ file: { attributes: { preload: "auto", crossOrigin: "anonymous" } } }}
         />
       </div>
     );
