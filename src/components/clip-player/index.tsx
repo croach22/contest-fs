@@ -13,6 +13,7 @@ import ReactPlayer from "react-player";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import { getAssetUrl } from "@/lib/utils";
+import KeyframeStill from './keyframe-still';
 
 export interface MultiClipPlayerProps {
   clips: ProjectClip[];
@@ -20,6 +21,7 @@ export interface MultiClipPlayerProps {
   autoPlay?: boolean;
   onProgress?: (time: number, total: number) => void;
   className?: string;
+  scrubTime: number | undefined;
 }
 
 export interface MultiClipPlayerHandle {
@@ -32,7 +34,7 @@ export interface MultiClipPlayerHandle {
 }
 
 const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
-  ({ clips, assets, autoPlay = false, onProgress, className }, ref) => {
+  ({ clips, assets, autoPlay = false, onProgress, className, scrubTime }, ref) => {
     // Refs and state
     const mainRef = useRef<ReactPlayer>(null);
     const nextRef = useRef<ReactPlayer>(null);
@@ -58,11 +60,11 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
 
     const activeEl = useCallback(
       () => videoFrom(active === "main" ? mainRef.current : nextRef.current),
-      [active],
+      [active, mainRef.current, nextRef.current],
     );
     const preloadEl = useCallback(
       () => videoFrom(active === "main" ? nextRef.current : mainRef.current),
-      [active],
+      [active, mainRef.current, nextRef.current],
     );
 
     // Imperative API
@@ -73,10 +75,8 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
           // restart if at end
           if (lastTick.current >= total - 0.05) {
             setIdx(0);
-            setTimeout(() => {
-              const v = activeEl();
-              if (v) v.currentTime = clips[0].start_time;
-            }, 0);
+            const v = activeEl();
+            if (v) v.currentTime = clips[0].start_time;
           }
           setPlaying(true);
         },
@@ -229,6 +229,13 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     // JSX – only the `url` props are new .................................
     return (
       <div className={className ?? "relative w-full h-full bg-black"}>
+        {scrubTime && !playing && (
+          <KeyframeStill
+            clips={clips}
+            assets={assets}
+            scrubTime={scrubTime}
+          />
+        )}
         <ReactPlayer
           ref={mainRef}
           url={clipUrl(active === "main" ? cur : nxt)}

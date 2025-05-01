@@ -22,12 +22,13 @@ export default function RefineryPage({
   folder,
   setFolder,
 }: Readonly<RefineryProps>) {
+  const [hasWindow, setHasWindow] = useState(false);
   const autosaveTimeout = useRef<NodeJS.Timeout | null>(null);
-  const [currentPlaybackTime, setCurrentPlaybackTime] = useState(0);
-  const [currentTimelineTime, setCurrentTimelineTime] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
   const [playbackState, setPlaybackState] = useState<boolean>(false);
 
   const [selectedClip, setSelectedClip] = useState<ProjectClip | null>(null);
+  const [scrubTime, setScrubTime] = useState<number | undefined>(undefined);
 
   const projectAssets = useMemo(() => {
     const folderAssets = folder.photos ?? [];
@@ -46,13 +47,9 @@ export default function RefineryPage({
     );
   }, [project.project_clips]);
 
-  const handleClipSelection = useCallback(
-    (clip: ProjectClip | null) => {
-      setSelectedClip(clip);
-      setCurrentPlaybackTime(currentTimelineTime);
-    },
-    [currentTimelineTime],
-  );
+  const handleClipSelection = (clip: ProjectClip | null) => {
+    setSelectedClip(clip);
+  }
 
   // Playback controls
   const handlePlayPause = useCallback(() => {
@@ -60,25 +57,25 @@ export default function RefineryPage({
   }, []);
 
   const handleSeek = useCallback((time: number) => {
-    setCurrentPlaybackTime(time);
-    setCurrentTimelineTime(time);
+    console.log("seek", time);
+    
+    setCurrentTime(time);
   }, []);
 
   const handleNextClip = useCallback(() => {
     let accumulatedTime = 0;
     for (const element of project.project_clips) {
       const clipDuration = element.end_time - element.start_time;
-      if (accumulatedTime + clipDuration > currentTimelineTime) {
+      if (accumulatedTime + clipDuration > currentTime) {
         const nextClipStart = accumulatedTime + clipDuration;
         if (nextClipStart < totalDuration) {
-          setCurrentPlaybackTime(nextClipStart);
-          setCurrentTimelineTime(nextClipStart);
+          setCurrentTime(nextClipStart);
         }
         break;
       }
       accumulatedTime += clipDuration;
     }
-  }, [project.project_clips, currentTimelineTime, totalDuration]);
+  }, [project.project_clips, currentTime, totalDuration]);
 
   const setProjectClips = (newClips: ProjectClip[]) => {
     setProject({ ...project, project_clips: newClips });
@@ -104,6 +101,9 @@ export default function RefineryPage({
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined") {
+      setHasWindow(true);
+    }
     return () => {
       if (autosaveTimeout.current) {
         clearTimeout(autosaveTimeout.current);
@@ -116,25 +116,23 @@ export default function RefineryPage({
     for (let i = 0; i < project.project_clips.length; i++) {
       const clipDuration =
         project.project_clips[i].end_time - project.project_clips[i].start_time;
-      if (accumulatedTime + clipDuration > currentTimelineTime) {
+      if (accumulatedTime + clipDuration > currentTime) {
         if (i > 0) {
           const updatedTime =
             accumulatedTime -
             (project.project_clips[i - 1].end_time -
               project.project_clips[i - 1].start_time);
-          setCurrentPlaybackTime(updatedTime);
-          setCurrentTimelineTime(updatedTime);
+          setCurrentTime(updatedTime);
         } else {
-          setCurrentPlaybackTime(0);
-          setCurrentTimelineTime(0);
+          setCurrentTime(0);
         }
         break;
       }
       accumulatedTime += clipDuration;
     }
-  }, [project.project_clips, currentTimelineTime]);
+  }, [project.project_clips, currentTime]);
 
-  return (
+  return hasWindow && (
     <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-neutral-900 overflow-hidden">
       <div className="flex-grow flex min-h-0 overflow-hidden">
         <div className="flex-1 border-r border-neutral-500 overflow-hidden">
@@ -153,14 +151,13 @@ export default function RefineryPage({
           <PreviewPlayer
             clips={project.project_clips}
             assets={projectAssets}
-            currentTime={currentPlaybackTime}
+            currentTime={currentTime}
             onTimeUpdate={handleSeek}
             playbackState={playbackState}
             onPlayPause={handlePlayPause}
-            setClips={setProjectClips}
             onNextClip={handleNextClip}
             onPreviousClip={handlePreviousClip}
-            selectedClip={selectedClip}
+            scrubTime={scrubTime}
           />
         </div>
       </div>
@@ -170,12 +167,14 @@ export default function RefineryPage({
           clips={project.project_clips.sort((a, b) => a.position - b.position)}
           setClips={setProjectClips}
           assets={projectAssets}
-          currentTime={currentTimelineTime}
+          currentTime={currentTime}
           duration={totalDuration}
           onSeek={handleSeek}
           playbackState={playbackState}
-          onClipSelection={handleClipSelection}
           setPlaybackState={setPlaybackState}
+          onClipSelection={handleClipSelection}
+          scrubTime={scrubTime}
+          setScrubTime={setScrubTime}
         />
       </div>
     </div>

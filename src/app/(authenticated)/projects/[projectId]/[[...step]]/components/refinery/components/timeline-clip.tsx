@@ -13,7 +13,7 @@ interface TimelineClipProps {
   index: number;
   title: string;
   moveClip: (dragIndex: number, hoverIndex: number) => void;
-  updateClipTimes: (clipId: number, newStart: number, newEnd: number) => void;
+  updateClipTimes: (clipId: number, newStart: number, newEnd: number, side?: "start" | "end") => void;
   assets: Asset[];
   pixelsPerSecond: number;
   isSelected: boolean;
@@ -22,6 +22,7 @@ interface TimelineClipProps {
   isHighlighted?: boolean;
   isDropTargetLeft?: boolean;
   isDropTargetRight?: boolean;
+  onMouseUpDrag: (e: React.MouseEvent) => void;
 }
 
 export default function TimelineClip({
@@ -38,6 +39,7 @@ export default function TimelineClip({
   isHighlighted,
   isDropTargetLeft,
   isDropTargetRight,
+  onMouseUpDrag,
 }: TimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [{ isDragging }, drag] = useDrag({
@@ -83,12 +85,15 @@ export default function TimelineClip({
       let newStart = Math.max(0, initialStart + deltaSec);
       const safeEnd = Math.min(clip.end_time, totalDurationSec);
       newStart = Math.min(newStart, safeEnd - 0.1);
-      updateClipTimes(clip.id, newStart, clip.end_time);
+      updateClipTimes(clip.id, newStart, clip.end_time, "start");
     };
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener(
       "mouseup",
-      () => document.removeEventListener("mousemove", onMouseMove),
+      () => {
+        onMouseUpDrag(e);
+        document.removeEventListener("mousemove", onMouseMove)
+      },
       { once: true },
     );
   };
@@ -102,12 +107,15 @@ export default function TimelineClip({
       const deltaSec = (moveEvent.clientX - startX) / pixelsPerSecond;
       let newEnd = Math.min(totalDurationSec, initialEnd + deltaSec);
       newEnd = Math.max(newEnd, clip.start_time + 0.1);
-      updateClipTimes(clip.id, clip.start_time, newEnd);
+      updateClipTimes(clip.id, clip.start_time, newEnd, "end");
     };
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener(
       "mouseup",
-      () => document.removeEventListener("mousemove", onMouseMove),
+      () => {
+        onMouseUpDrag(e);
+        document.removeEventListener("mousemove", onMouseMove)
+      },
       { once: true },
     );
   };

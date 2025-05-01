@@ -26,7 +26,6 @@ export function useSpriteMeta(
   });
 
   useEffect(() => {
-    console.log(`useSpriteMeta(${trickUrl})`);
     if (!trickUrl) return;         // nothing to do yet
 
     let promise = spriteCache.get(trickUrl);
@@ -37,8 +36,6 @@ export function useSpriteMeta(
 
     promise
       .then((meta) => {
-        console.log(meta)
-        
         setState({ status: "ready", sprite: meta, error: null })
       })
       .catch((err) =>

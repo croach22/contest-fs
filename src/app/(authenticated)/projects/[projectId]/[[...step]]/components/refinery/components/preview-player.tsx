@@ -28,8 +28,7 @@ interface PreviewPlayerProps {
   onPlayPause: () => void;
   onNextClip: () => void;
   onPreviousClip: () => void;
-  selectedClip: ProjectClip | null;
-  setClips: (newClips: ProjectClip[]) => void;
+  scrubTime: number | undefined;
 }
 
 const PreviewPlayer: FC<PreviewPlayerProps> = ({
@@ -41,6 +40,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPlayPause,
   onNextClip,
   onPreviousClip,
+  scrubTime,
 }) => {
   // Refs and state
   const playerRef = useRef<MultiClipPlayerHandle>(null);
@@ -64,11 +64,11 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     }
   }, [playbackState]);
 
-  // Sync external seek every 250ms
-  const SEEK_TOLERANCE = 0.25; // seconds
+  // Sync external seek every 100ms
+  const SEEK_TOLERANCE = 0.10; // seconds
   useEffect(() => {
     if (
-      Math.abs(currentTime - lastTimeFromPlayer.current) < SEEK_TOLERANCE ||
+      (Math.abs(currentTime - lastTimeFromPlayer.current) < SEEK_TOLERANCE) ||
       !playerRef.current
     ) {
       return;
@@ -98,7 +98,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
-  /* ───────── JSX ───────── */
   return (
     <div className="w-full h-full flex flex-col bg-neutral-900 overflow-hidden">
       {/* video surface */}
@@ -109,9 +108,12 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           assets={assets}
           className="absolute inset-0"
           onProgress={(t) => {
+            console.log("onProgress", t);
+            
             lastTimeFromPlayer.current = t;
             onTimeUpdate(t);
           }}
+          scrubTime={scrubTime}
         />
       </div>
 
