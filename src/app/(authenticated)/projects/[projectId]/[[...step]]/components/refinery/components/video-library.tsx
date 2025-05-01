@@ -115,7 +115,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                   overview={searchTerm}
                   className="w-44"
                   variants={result.variants}
-                  thumbnail={result.thumbnailUrl}
                   isViewing={playingIndex === result.externalId}
                   setIsViewing={(isPlaying) => {
                     if (isPlaying) {

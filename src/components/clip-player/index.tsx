@@ -21,7 +21,7 @@ export interface MultiClipPlayerProps {
   autoPlay?: boolean;
   onProgress?: (time: number, total: number) => void;
   className?: string;
-  scrubTime: number | undefined;
+  scrubTime?: number;
 }
 
 export interface MultiClipPlayerHandle {
