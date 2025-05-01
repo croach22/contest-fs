@@ -1,11 +1,11 @@
 // utils/trickplay.ts
 export interface SpriteMeta {
-  url: string; // .../tiles_00001.jpg
-  cols: number; // TileWidth   (10)
-  rows: number; // TileHeight  (10)
-  interval: number; // ThumbnailInterval (2 s)
-  w: number; // ThumbnailWidth  (320)
-  h: number; // ThumbnailHeight (180)
+  url: string; // ThumbnailUrl
+  cols: number; // TileWidth
+  rows: number; // TileHeight
+  interval: number; // ThumbnailInterval
+  w: number; // ThumbnailWidth
+  h: number; // ThumbnailHeight
 }
 
 /** fetches .../trickplay.m3u8 and extracts the first tile + meta */

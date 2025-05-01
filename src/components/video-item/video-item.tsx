@@ -25,10 +25,10 @@ export default function NewVideoItem({
   children,
   useScrub = false,
 }: Readonly<Props>) {
-  /* sprite meta */
-  const { sprite } = useSpriteMeta(asset?.variants?.hls?.trickplay?.video_url);
+  // Only use sprite if scrubbing is enabled
+  const { sprite } = useSpriteMeta(useScrub ? asset?.variants?.hls?.trickplay?.video_url : '');
 
-  /* local state */
+  // State
   const [hover, setHover] = useState(false);
   const [cursorPct, setCursorPct] = useState(0); // 0-1 across card
   const containerRef = useRef<HTMLDivElement>(null);
@@ -65,8 +65,6 @@ export default function NewVideoItem({
     [sprite],
   );
 
-  /* thumbnail = sprite at t=0  (fallback to placeholder) */
-  const thumbStyle = sprite ? bgStyle(0) : {};
 
   /* hover move → update cursorPct */
   const onMove = useCallback(
@@ -95,24 +93,21 @@ export default function NewVideoItem({
           heightCls,
         )}
       >
-        {/* 1) black reserve bg */}
+        {/* fallback background  */}
         <div className="absolute inset-0 bg-black z-0" />
 
-        {/* 2) static thumb OR sprite at t=0 */}
+        {/* Static thumbnail */}
         {!hover &&
-          (sprite ? (
-            <div className="absolute inset-0" style={thumbStyle} />
-          ) : (
-            <Image
-              src={placeholder}
-              alt={asset.display_name ?? asset.filename}
-              fill
-              className="object-cover rounded-t-md"
-              sizes="(max-width:640px) 100vw, (max-width:768px) 50vw, 33vw"
-            />
-          ))}
+          <Image
+            src={placeholder}
+            alt={asset.display_name ?? asset.filename}
+            fill
+            className="object-cover rounded-t-md"
+            sizes="(max-width:640px) 100vw, (max-width:768px) 50vw, 33vw"
+          />
+        }
 
-        {/* 3) sprite hover preview */}
+        {/* Sprite for scrubbing */}
         {hover && sprite && (
           <div
             className="absolute inset-0 transition-opacity duration-75"
@@ -120,7 +115,7 @@ export default function NewVideoItem({
           />
         )}
 
-        {/* 4) blue hover cursor */}
+        {/* Hover scrub line */}
         {hover && sprite && (
           <div
             className="absolute top-0 bottom-0 w-[2px] bg-sky-500 pointer-events-none"

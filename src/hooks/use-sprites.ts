@@ -1,4 +1,3 @@
-/* hooks/useSpriteMeta.ts --------------------------------------------------- */
 import { SpriteMeta, loadSpriteMeta } from "@/utils/trickplay";
 import { useEffect, useState } from "react";
 
@@ -10,10 +9,7 @@ interface SpriteState {
   error: Error | null;
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
-   A tiny in-memory cache keyed by the *main* HLS url (or asset ID)
-   This avoids duplicate network fetches while the tab is open.
-   ────────────────────────────────────────────────────────────────────────── */
+// This avoids duplicate network fetches while the tab is open
 const spriteCache = new Map<string, Promise<SpriteMeta>>();
 
 export function useSpriteMeta(trickUrl: string | undefined): SpriteState {
@@ -24,7 +20,7 @@ export function useSpriteMeta(trickUrl: string | undefined): SpriteState {
   });
 
   useEffect(() => {
-    if (!trickUrl) return; // nothing to do yet
+    if (!trickUrl) return;
 
     let promise = spriteCache.get(trickUrl);
     if (!promise) {
