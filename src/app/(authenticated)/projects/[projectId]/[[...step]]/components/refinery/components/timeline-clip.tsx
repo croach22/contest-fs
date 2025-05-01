@@ -5,15 +5,20 @@ import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
-import { SpriteMeta } from '@/utils/trickplay';
-import { useSpriteMeta } from '@/hooks/use-sprites';
+import { SpriteMeta } from "@/utils/trickplay";
+import { useSpriteMeta } from "@/hooks/use-sprites";
 
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
   title: string;
   moveClip: (dragIndex: number, hoverIndex: number) => void;
-  updateClipTimes: (clipId: number, newStart: number, newEnd: number, side?: "start" | "end") => void;
+  updateClipTimes: (
+    clipId: number,
+    newStart: number,
+    newEnd: number,
+    side?: "start" | "end",
+  ) => void;
   assets: Asset[];
   pixelsPerSecond: number;
   isSelected: boolean;
@@ -67,7 +72,6 @@ export default function TimelineClip({
   const widthPx = clipDuration * pixelsPerSecond;
   const { sprite } = useSpriteMeta(asset?.variants?.hls?.trickplay?.video_url);
 
-
   // One keyframe per second
   const frameCount = Math.max(1, Math.ceil(clipDuration));
   const keyframeTimes = useMemo(
@@ -92,7 +96,7 @@ export default function TimelineClip({
       "mouseup",
       () => {
         onMouseUpDrag(e);
-        document.removeEventListener("mousemove", onMouseMove)
+        document.removeEventListener("mousemove", onMouseMove);
       },
       { once: true },
     );
@@ -114,7 +118,7 @@ export default function TimelineClip({
       "mouseup",
       () => {
         onMouseUpDrag(e);
-        document.removeEventListener("mousemove", onMouseMove)
+        document.removeEventListener("mousemove", onMouseMove);
       },
       { once: true },
     );
@@ -157,14 +161,15 @@ export default function TimelineClip({
       </div>
 
       <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden">
-      {sprite && keyframeTimes.map((time, idx) => (
-        <KeyframeTile
-          key={idx}
-          sprite={sprite}
-          time={time}     // seconds into the clip
-          className="flex-1 h-full"
-        />
-      ))}
+        {sprite &&
+          keyframeTimes.map((time, idx) => (
+            <KeyframeTile
+              key={idx}
+              sprite={sprite}
+              time={time} // seconds into the clip
+              className="flex-1 h-full"
+            />
+          ))}
       </div>
 
       <div
@@ -184,13 +189,13 @@ function KeyframeTile({
   time,
   className,
 }: {
-  sprite: SpriteMeta
-  time: number
-  className?: string
+  sprite: SpriteMeta;
+  time: number;
+  className?: string;
 }) {
   const index = Math.floor(time / sprite.interval);
-  const col   = index % sprite.cols;
-  const row   = Math.floor(index / sprite.cols);
+  const col = index % sprite.cols;
+  const row = Math.floor(index / sprite.cols);
 
   /* percentage step that works with any padding */
   const stepX = 100 / (sprite.cols - 1);
@@ -201,14 +206,12 @@ function KeyframeTile({
     <div
       className={cn("relative overflow-hidden", className)}
       style={{
-        backgroundImage:    `url(${sprite.url})`,
-        backgroundSize:     `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+        backgroundImage: `url(${sprite.url})`,
+        backgroundSize: `${sprite.cols * 100}% ${sprite.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
-        backgroundRepeat:   "no-repeat",
+        backgroundRepeat: "no-repeat",
         height: `${isPortrait ? "100%" : "35%"}`,
       }}
     />
   );
 }
-
-

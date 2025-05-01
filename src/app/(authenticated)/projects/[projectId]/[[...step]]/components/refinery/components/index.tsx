@@ -49,7 +49,7 @@ export default function RefineryPage({
 
   const handleClipSelection = (clip: ProjectClip | null) => {
     setSelectedClip(clip);
-  }
+  };
 
   // Playback controls
   const handlePlayPause = useCallback(() => {
@@ -58,7 +58,7 @@ export default function RefineryPage({
 
   const handleSeek = useCallback((time: number) => {
     console.log("seek", time);
-    
+
     setCurrentTime(time);
   }, []);
 
@@ -132,51 +132,55 @@ export default function RefineryPage({
     }
   }, [project.project_clips, currentTime]);
 
-  return hasWindow && (
-    <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-neutral-900 overflow-hidden">
-      <div className="flex-grow flex min-h-0 overflow-hidden">
-        <div className="flex-1 border-r border-neutral-500 overflow-hidden">
-          <ActionPanel
-            project={project}
-            setClips={setProjectClips}
-            folder={folder}
-            setFolder={setFolder}
-            selectedClip={selectedClip}
-            onClipSelection={handleClipSelection}
-            setPlaybackState={setPlaybackState}
-            assets={projectAssets}
-          />
+  return (
+    hasWindow && (
+      <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-neutral-900 overflow-hidden">
+        <div className="flex-grow flex min-h-0 overflow-hidden">
+          <div className="flex-1 border-r border-neutral-500 overflow-hidden">
+            <ActionPanel
+              project={project}
+              setClips={setProjectClips}
+              folder={folder}
+              setFolder={setFolder}
+              selectedClip={selectedClip}
+              onClipSelection={handleClipSelection}
+              setPlaybackState={setPlaybackState}
+              assets={projectAssets}
+            />
+          </div>
+          <div className="w-1/3 overflow-hidden">
+            <PreviewPlayer
+              clips={project.project_clips}
+              assets={projectAssets}
+              currentTime={currentTime}
+              onTimeUpdate={handleSeek}
+              playbackState={playbackState}
+              onPlayPause={handlePlayPause}
+              onNextClip={handleNextClip}
+              onPreviousClip={handlePreviousClip}
+              scrubTime={scrubTime}
+            />
+          </div>
         </div>
-        <div className="w-1/3 overflow-hidden">
-          <PreviewPlayer
-            clips={project.project_clips}
+        <div className="border-t border-neutral-500 h-auto">
+          <Timeline
+            project={project}
+            clips={project.project_clips.sort(
+              (a, b) => a.position - b.position,
+            )}
+            setClips={setProjectClips}
             assets={projectAssets}
             currentTime={currentTime}
-            onTimeUpdate={handleSeek}
+            duration={totalDuration}
+            onSeek={handleSeek}
             playbackState={playbackState}
-            onPlayPause={handlePlayPause}
-            onNextClip={handleNextClip}
-            onPreviousClip={handlePreviousClip}
+            setPlaybackState={setPlaybackState}
+            onClipSelection={handleClipSelection}
             scrubTime={scrubTime}
+            setScrubTime={setScrubTime}
           />
         </div>
       </div>
-      <div className="border-t border-neutral-500 h-auto">
-        <Timeline
-          project={project}
-          clips={project.project_clips.sort((a, b) => a.position - b.position)}
-          setClips={setProjectClips}
-          assets={projectAssets}
-          currentTime={currentTime}
-          duration={totalDuration}
-          onSeek={handleSeek}
-          playbackState={playbackState}
-          setPlaybackState={setPlaybackState}
-          onClipSelection={handleClipSelection}
-          scrubTime={scrubTime}
-          setScrubTime={setScrubTime}
-        />
-      </div>
-    </div>
+    )
   );
 }

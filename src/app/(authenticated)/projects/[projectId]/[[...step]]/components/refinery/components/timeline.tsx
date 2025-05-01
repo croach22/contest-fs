@@ -85,7 +85,12 @@ const Timeline: FC<TimelineProps> = ({
   );
 
   const updateClipTimes = useCallback(
-    (clipId: number, newStart: number, newEnd: number, side?: "start" | "end") => {
+    (
+      clipId: number,
+      newStart: number,
+      newEnd: number,
+      side?: "start" | "end",
+    ) => {
       const clipIndex = clips.findIndex((c) => c.id === clipId);
       if (clipIndex === -1) return;
       const updated = clips.map((c) =>
@@ -94,13 +99,12 @@ const Timeline: FC<TimelineProps> = ({
 
       let totalTime = 0;
       // sum the total time of all clips
-      totalTime = updated.slice(0, clipIndex).reduce(
-        (acc, c) => acc + (c.end_time - c.start_time),
-        0,
-      );
-            
+      totalTime = updated
+        .slice(0, clipIndex)
+        .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
+
       if (side === "end") {
-        totalTime += newEnd - newStart - 0.10;
+        totalTime += newEnd - newStart - 0.1;
       }
       setClips(updated);
       setIsDraggingClip(true);
@@ -203,8 +207,10 @@ const Timeline: FC<TimelineProps> = ({
           const clipWidthPx = clipDur * effectivePixelsPerSecond;
           const startClips = clips.slice(0, i);
           const clipStartPx =
-          startClips.reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
-            effectivePixelsPerSecond ;
+            startClips.reduce(
+              (acc, c) => acc + (c.end_time - c.start_time),
+              0,
+            ) * effectivePixelsPerSecond;
           const clipEndPx = clipStartPx + clipWidthPx;
 
           if (adjustedX >= clipStartPx + 20 && adjustedX <= clipEndPx - 20) {
@@ -590,9 +596,7 @@ const Timeline: FC<TimelineProps> = ({
           style={{ width: timelineWidth }}
           onClick={handleTimelineClick}
         >
-          <div
-            className="h-8 border-b border-neutral-700 flex items-end relative"
-          >
+          <div className="h-8 border-b border-neutral-700 flex items-end relative">
             {/* Time markers */}
             <div
               className="absolute inset-x-0 bottom-0 flex"
@@ -711,7 +715,8 @@ const Timeline: FC<TimelineProps> = ({
                       .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
 
                     const clipStartPos =
-                      previousClipsDuration * effectivePixelsPerSecond + TIMELINE_PADDING;
+                      previousClipsDuration * effectivePixelsPerSecond +
+                      TIMELINE_PADDING;
                     const clipEndPos = clipStartPos + clipWidthPx;
 
                     const isNearLeft =
@@ -746,7 +751,7 @@ const Timeline: FC<TimelineProps> = ({
                         }
                         isDropTargetLeft={isNearLeft && index > 0}
                         isDropTargetRight={isNearRight}
-                        onMouseUpDrag={() => { 
+                        onMouseUpDrag={() => {
                           setTimeout(() => {
                             setIsDraggingClip(false);
                             setScrubTime(undefined);

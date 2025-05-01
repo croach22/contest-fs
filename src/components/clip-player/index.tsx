@@ -13,7 +13,7 @@ import ReactPlayer from "react-player";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import { getAssetUrl } from "@/lib/utils";
-import KeyframeStill from './keyframe-still';
+import KeyframeStill from "./keyframe-still";
 
 export interface MultiClipPlayerProps {
   clips: ProjectClip[];
@@ -34,7 +34,10 @@ export interface MultiClipPlayerHandle {
 }
 
 const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
-  ({ clips, assets, autoPlay = false, onProgress, className, scrubTime }, ref) => {
+  (
+    { clips, assets, autoPlay = false, onProgress, className, scrubTime },
+    ref,
+  ) => {
     // Refs and state
     const mainRef = useRef<ReactPlayer>(null);
     const nextRef = useRef<ReactPlayer>(null);
@@ -156,27 +159,30 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     }, [activeEl, playing, transitioning]);
 
     // Transition to the next clip
-    const doTransition = useCallback((remainingTime: number) => {
-      if (!nxt) return;
-      const curEl = activeEl();
-      const nextEl = preloadEl();
-      if (!curEl || !nextEl) return;
+    const doTransition = useCallback(
+      (remainingTime: number) => {
+        if (!nxt) return;
+        const curEl = activeEl();
+        const nextEl = preloadEl();
+        if (!curEl || !nextEl) return;
 
-      setTransitioning(true);
-      nextEl.currentTime = nxt.start_time;
-      nextEl.volume = volume;
+        setTransitioning(true);
+        nextEl.currentTime = nxt.start_time;
+        nextEl.volume = volume;
 
-      setTimeout(() => {
-        if (playing) {
-          nextEl.play().catch(console.error);
-        }
-        curEl.style.opacity = "0";
-        nextEl.style.opacity = "1";
-        setActive(active === "main" ? "next" : "main");
-        setIdx((i) => i + 1);
-        setTransitioning(false);
-      }, remainingTime * 1000);
-    }, [nxt]);
+        setTimeout(() => {
+          if (playing) {
+            nextEl.play().catch(console.error);
+          }
+          curEl.style.opacity = "0";
+          nextEl.style.opacity = "1";
+          setActive(active === "main" ? "next" : "main");
+          setIdx((i) => i + 1);
+          setTransitioning(false);
+        }, remainingTime * 1000);
+      },
+      [nxt],
+    );
 
     // Update progress
     const onUpdate = useCallback(() => {
@@ -230,11 +236,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     return (
       <div className={className ?? "relative w-full h-full bg-black"}>
         {scrubTime && !playing && (
-          <KeyframeStill
-            clips={clips}
-            assets={assets}
-            scrubTime={scrubTime}
-          />
+          <KeyframeStill clips={clips} assets={assets} scrubTime={scrubTime} />
         )}
         <ReactPlayer
           ref={mainRef}
@@ -244,7 +246,9 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
           height="100%"
           className="absolute inset-0 w-full h-full object-contain"
           style={{ opacity: active === "main" ? 1 : 0 }}
-          config={{ file: { attributes: { preload: "auto", crossOrigin: "anonymous" } } }}
+          config={{
+            file: { attributes: { preload: "auto", crossOrigin: "anonymous" } },
+          }}
         />
         <ReactPlayer
           ref={nextRef}
@@ -254,7 +258,9 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
           height="100%"
           className="absolute inset-0 w-full h-full object-contain"
           style={{ opacity: active === "next" ? 1 : 0 }}
-          config={{ file: { attributes: { preload: "auto", crossOrigin: "anonymous" } } }}
+          config={{
+            file: { attributes: { preload: "auto", crossOrigin: "anonymous" } },
+          }}
         />
       </div>
     );

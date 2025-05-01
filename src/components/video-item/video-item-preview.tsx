@@ -16,10 +16,13 @@ interface VideoItemProps {
   size: Size;
 }
 
-export default function VideoItemPreview({ asset, size }: Readonly<VideoItemProps>) {
+export default function VideoItemPreview({
+  asset,
+  size,
+}: Readonly<VideoItemProps>) {
   const [open, setOpen] = useState(false);
-  const videoRef        = useRef<ReactPlayer>(null);
-  const containerRef    = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<ReactPlayer>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   /* close on outside-click */
   useEffect(() => {

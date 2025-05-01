@@ -1,5 +1,5 @@
 /* hooks/useSpriteMeta.ts --------------------------------------------------- */
-import { SpriteMeta, loadSpriteMeta } from '@/utils/trickplay';
+import { SpriteMeta, loadSpriteMeta } from "@/utils/trickplay";
 import { useEffect, useState } from "react";
 
 type Status = "idle" | "loading" | "ready" | "error";
@@ -16,17 +16,15 @@ interface SpriteState {
    ────────────────────────────────────────────────────────────────────────── */
 const spriteCache = new Map<string, Promise<SpriteMeta>>();
 
-export function useSpriteMeta(
-  trickUrl: string | undefined,
-): SpriteState {
+export function useSpriteMeta(trickUrl: string | undefined): SpriteState {
   const [state, setState] = useState<SpriteState>({
     status: trickUrl ? "loading" : "idle",
     sprite: null,
-    error : null,
+    error: null,
   });
 
   useEffect(() => {
-    if (!trickUrl) return;         // nothing to do yet
+    if (!trickUrl) return; // nothing to do yet
 
     let promise = spriteCache.get(trickUrl);
     if (!promise) {
@@ -36,11 +34,9 @@ export function useSpriteMeta(
 
     promise
       .then((meta) => {
-        setState({ status: "ready", sprite: meta, error: null })
+        setState({ status: "ready", sprite: meta, error: null });
       })
-      .catch((err) =>
-        setState({ status: "error", sprite: null, error: err }),
-      );
+      .catch((err) => setState({ status: "error", sprite: null, error: err }));
   }, [trickUrl]);
 
   return state;

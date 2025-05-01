@@ -1,11 +1,7 @@
 /* app/components/ClipSearchCard.tsx */
 "use client";
 
-import React, {
-  useState,
-  useRef,
-  useCallback,
-} from "react";
+import React, { useState, useRef, useCallback } from "react";
 import ReactPlayer from "react-player";
 import { formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
@@ -13,7 +9,7 @@ import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
 import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
-import { useSpriteMeta } from '@/hooks/use-sprites';
+import { useSpriteMeta } from "@/hooks/use-sprites";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -51,34 +47,34 @@ export default function ClipSearchCard({
   const { sprite } = useSpriteMeta(variants.hls?.trickplay.video_url);
 
   /* ─────────── component state */
-  const [hoverPct, setHoverPct]   = useState(0);  // 0-1 across card
-  const [isHover, setIsHover]     = useState(false);
+  const [hoverPct, setHoverPct] = useState(0); // 0-1 across card
+  const [isHover, setIsHover] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress]   = useState(0);
+  const [progress, setProgress] = useState(0);
 
   const playerRef = useRef<ReactPlayer>(null);
 
   const clipDuration = endTime - startTime;
-  const opacity      = isDragging ? 0.5 : 1;
+  const opacity = isDragging ? 0.5 : 1;
 
   /* ─────────── helper: compute bg-style for a given time (s) */
   const bgStyleForTime = useCallback(
     (t: number) => {
       if (!sprite) return {};
       const isPortrait = sprite.h > sprite.w;
-      const idx   = Math.floor(t / sprite.interval);
-      const col   = idx % sprite.cols;
-      const row   = Math.floor(idx / sprite.cols);
+      const idx = Math.floor(t / sprite.interval);
+      const col = idx % sprite.cols;
+      const row = Math.floor(idx / sprite.cols);
 
       const stepX = 100 / (sprite.cols - 1);
       const stepY = 100 / (sprite.rows - 1);
 
       return {
-        backgroundImage:    `url(${sprite.url})`,
-        backgroundSize:     `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+        backgroundImage: `url(${sprite.url})`,
+        backgroundSize: `${sprite.cols * 100}% ${sprite.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
-        backgroundRepeat:   "no-repeat",
-        height:            isPortrait ? "100%" : "33%",
+        backgroundRepeat: "no-repeat",
+        height: isPortrait ? "100%" : "33%",
       } as const;
     },
     [sprite],
@@ -112,7 +108,7 @@ export default function ClipSearchCard({
   const handleSeekBar = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!playerRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const pct  = (e.clientX - rect.left) / rect.width;
+    const pct = (e.clientX - rect.left) / rect.width;
     playerRef.current.seekTo(startTime + pct * clipDuration, "seconds");
     setProgress(pct * 100);
   };
@@ -144,12 +140,7 @@ export default function ClipSearchCard({
         }}
       >
         {/* ─────────── thumbnail & hover scrub */}
-        {!isViewing && (
-          <div
-            className="w-full"
-            style={spriteStyle}
-          />
-        )}
+        {!isViewing && <div className="w-full" style={spriteStyle} />}
 
         {/* ─────────── full-view player */}
         {isViewing && (
@@ -161,7 +152,9 @@ export default function ClipSearchCard({
             width="100%"
             height="100%"
             className="absolute inset-0 object-cover"
-            config={{ file: { attributes: { preload: "auto", playsInline: true } } }}
+            config={{
+              file: { attributes: { preload: "auto", playsInline: true } },
+            }}
             onProgress={handleProgress}
             onEnded={handleEnded}
           />

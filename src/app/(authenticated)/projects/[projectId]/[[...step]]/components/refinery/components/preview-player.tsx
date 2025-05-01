@@ -65,10 +65,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   }, [playbackState]);
 
   // Sync external seek every 100ms
-  const SEEK_TOLERANCE = 0.10; // seconds
+  const SEEK_TOLERANCE = 0.1; // seconds
   useEffect(() => {
     if (
-      (Math.abs(currentTime - lastTimeFromPlayer.current) < SEEK_TOLERANCE) ||
+      Math.abs(currentTime - lastTimeFromPlayer.current) < SEEK_TOLERANCE ||
       !playerRef.current
     ) {
       return;
@@ -109,7 +109,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           className="absolute inset-0"
           onProgress={(t) => {
             console.log("onProgress", t);
-            
+
             lastTimeFromPlayer.current = t;
             onTimeUpdate(t);
           }}
