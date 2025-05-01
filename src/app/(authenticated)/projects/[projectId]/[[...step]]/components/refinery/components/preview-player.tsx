@@ -108,8 +108,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           assets={assets}
           className="absolute inset-0"
           onProgress={(t) => {
-            console.log("onProgress", t);
-
             lastTimeFromPlayer.current = t;
             onTimeUpdate(t);
           }}

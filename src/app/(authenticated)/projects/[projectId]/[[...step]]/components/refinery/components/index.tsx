@@ -57,8 +57,6 @@ export default function RefineryPage({
   }, []);
 
   const handleSeek = useCallback((time: number) => {
-    console.log("seek", time);
-
     setCurrentTime(time);
   }, []);
 
