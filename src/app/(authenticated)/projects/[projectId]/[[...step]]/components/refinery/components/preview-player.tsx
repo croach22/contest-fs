@@ -99,9 +99,9 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div className="w-full h-full flex flex-col bg-neutral-900 overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-neutral-900 items-center">
       {/* video surface */}
-      <div className="flex-1 relative bg-neutral-950">
+      <div className="flex relative bg-neutral-950 aspect-[9/16] h-full w-min">
         <MultiClipPlayer
           ref={playerRef}
           clips={playableClips}
@@ -116,7 +116,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       </div>
 
       {/* controls */}
-      <div className="p-4 bg-neutral-900">
+      <div className="p-4 bg-neutral-900 w-full border-t border-neutral-500">
         <div className="flex items-center justify-between">
           {/* volume */}
           <div className="flex items-center gap-2">
