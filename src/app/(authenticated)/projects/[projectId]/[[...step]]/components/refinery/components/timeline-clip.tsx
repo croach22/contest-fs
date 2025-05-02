@@ -5,9 +5,8 @@ import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
-import { SpriteMeta } from "@/utils/trickplay";
-import { useSpriteMeta } from "@/hooks/use-sprites";
-
+import { SpriteSheet, sheetForTime } from "@/utils/trickplay";
+import { useSpriteSheets } from "@/hooks/use-sprites";
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
@@ -70,7 +69,9 @@ export default function TimelineClip({
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
   const clipDuration = clip.end_time - clip.start_time;
   const widthPx = clipDuration * pixelsPerSecond;
-  const { sprite } = useSpriteMeta(asset?.variants?.hls?.trickplay?.video_url);
+  const { data: sheets } = useSpriteSheets(
+    asset?.variants?.hls?.trickplay?.video_url,
+  );
 
   // One keyframe per second
   const frameCount = Math.max(1, Math.ceil(clipDuration));
@@ -161,12 +162,12 @@ export default function TimelineClip({
       </div>
 
       <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden">
-        {sprite &&
+        {sheets &&
           keyframeTimes.map((time, idx) => (
             <KeyframeTile
               key={idx}
-              sprite={sprite}
-              time={time} // seconds into the clip
+              sheets={sheets}
+              time={time}
               className="flex-1 h-full"
             />
           ))}
@@ -185,29 +186,29 @@ export default function TimelineClip({
 }
 
 function KeyframeTile({
-  sprite,
+  sheets,
   time,
   className,
 }: {
-  sprite: SpriteMeta;
+  sheets: SpriteSheet[];
   time: number;
   className?: string;
 }) {
-  const index = Math.floor(time / sprite.interval);
-  const col = index % sprite.cols;
-  const row = Math.floor(index / sprite.cols);
+  /* pick the correct sheet for this timestamp */
+  const { sheet, idx } = sheetForTime(time, sheets);
 
-  /* percentage step that works with any padding */
-  const stepX = 100 / (sprite.cols - 1);
-  const stepY = 100 / (sprite.rows - 1);
-  const isPortrait = sprite.h > sprite.w;
+  const col = idx % sheet.cols;
+  const row = Math.floor(idx / sheet.cols);
+  const stepX = 100 / (sheet.cols - 1);
+  const stepY = 100 / (sheet.rows - 1);
+  const isPortrait = sheet.h > sheet.w;
 
   return (
     <div
       className={cn("relative overflow-hidden", className)}
       style={{
-        backgroundImage: `url(${sprite.url})`,
-        backgroundSize: `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+        backgroundImage: `url(${sheet.url})`,
+        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
         height: `${isPortrait ? "100%" : "35%"}`,

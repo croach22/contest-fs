@@ -1,28 +1,46 @@
 // utils/trickplay.ts
-export interface SpriteMeta {
-  url: string; // ThumbnailUrl
-  cols: number; // TileWidth
-  rows: number; // TileHeight
-  interval: number; // ThumbnailInterval
-  w: number; // ThumbnailWidth
-  h: number; // ThumbnailHeight
+export interface SpriteSheet {
+  url: string; // tiles_00001.jpg, tiles_00002.jpg …
+  cols: number;
+  rows: number;
+  interval: number; // seconds between thumbs
+  w: number;
+  h: number;
+  start: number; // first second covered by this sheet
+  end: number; // last  second (non-inclusive)
 }
 
-/** fetches .../trickplay.m3u8 and extracts the first tile + meta */
-export async function loadSpriteMeta(
-  imageManifestUrl: string,
-): Promise<SpriteMeta> {
-  const txt = await fetch(imageManifestUrl).then((r) => r.text());
-  const tilesLine = txt.split("\n").find((l) => l.startsWith("#EXT-X-TILES"));
-  // #EXT-X-TILES:RESOLUTION=320x180,LAYOUT=10x10,DURATION=2
-  const [, res, layout, duration] = RegExp(
-    /RESOLUTION=(\d+x\d+),LAYOUT=(\d+x\d+),DURATION=(\d+)/,
-  ).exec(tilesLine!)!;
-  const [tw, th] = res.split("x").map(Number);
-  const [cols, rows] = layout.split("x").map(Number);
-  const imgUrl = new URL(
-    txt.split("\n").find((l) => !l.startsWith("#"))!,
-    imageManifestUrl,
-  ).toString();
-  return { url: imgUrl, cols, rows, interval: +duration, w: tw, h: th };
+export async function loadSpriteSheets(
+  manifestUrl: string,
+): Promise<SpriteSheet[]> {
+  const txt = await fetch(manifestUrl).then((r) => r.text());
+  const lines = txt.trim().split("\n");
+
+  const sheets: SpriteSheet[] = [];
+  let cur: Partial<SpriteSheet & { duration: number }> = {};
+
+  for (const l of lines) {
+    if (l.startsWith("#EXT-X-TILES")) {
+      const [, res, layout, dur] = RegExp(
+        /RESOLUTION=(\d+x\d+),LAYOUT=(\d+x\d+),DURATION=(\d+)/,
+      ).exec(l)!;
+      const [w, h] = res.split("x").map(Number);
+      const [cols, rows] = layout.split("x").map(Number);
+      cur = { w, h, cols, rows, interval: +dur, duration: cols * rows * +dur };
+    } else if (!l.startsWith("#") && l.trim()) {
+      const url = new URL(l, manifestUrl).toString();
+      const start = sheets.length ? sheets.at(-1)!.end : 0;
+      const end = start + (cur.duration ?? 0);
+      sheets.push({ ...(cur as SpriteSheet), url, start, end });
+    }
+  }
+  return sheets;
+}
+
+/* given t (s) → correct sheet + localIndex */
+export function sheetForTime(t: number, sheets: SpriteSheet[]) {
+  const s = sheets.find((s) => t >= s.start && t < s.end) ?? sheets.at(-1)!;
+  const local = t - s.start;
+  const idx = Math.floor(local / s.interval);
+  return { sheet: s, idx };
 }

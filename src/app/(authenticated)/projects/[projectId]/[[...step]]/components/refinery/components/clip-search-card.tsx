@@ -9,7 +9,8 @@ import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
 import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
-import { useSpriteMeta } from "@/hooks/use-sprites";
+import { sheetForTime } from "@/utils/trickplay";
+import { useSpriteSheets } from "@/hooks/use-sprites";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -36,15 +37,15 @@ export default function ClipSearchCard({
   isViewing,
   setIsViewing,
 }: Readonly<ClipSearchCardProps>) {
-  // drag-n-drop
+  /* dnd */
   const [{ isDragging }, dragRef] = useDrag({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
     item: { assetId, startTime, endTime, overview },
     collect: (m) => ({ isDragging: m.isDragging() }),
   });
 
-  // sprite sheet meta
-  const { sprite } = useSpriteMeta(variants.hls?.trickplay.video_url);
+  /* multi-sheet meta */
+  const { data: sheets } = useSpriteSheets(variants.hls?.trickplay?.video_url);
 
   // component state
   const [hoverPct, setHoverPct] = useState(0); // 0-1 across card
@@ -60,52 +61,49 @@ export default function ClipSearchCard({
   // helper: compute bg-style for a given time (s)
   const bgStyleForTime = useCallback(
     (t: number) => {
-      if (!sprite) return {};
-      const isPortrait = sprite.h > sprite.w;
-      const idx = Math.floor(t / sprite.interval);
-      const col = idx % sprite.cols;
-      const row = Math.floor(idx / sprite.cols);
-
-      const stepX = 100 / (sprite.cols - 1);
-      const stepY = 100 / (sprite.rows - 1);
+      if (!sheets) return {};
+      const { sheet, idx } = sheetForTime(t, sheets);
+      const isPortrait = sheet.h > sheet.w;
+      const col = idx % sheet.cols;
+      const row = Math.floor(idx / sheet.cols);
+      const stepX = 100 / (sheet.cols - 1);
+      const stepY = 100 / (sheet.rows - 1);
 
       return {
-        backgroundImage: `url(${sprite.url})`,
-        backgroundSize: `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+        backgroundImage: `url(${sheet.url})`,
+        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
         height: isPortrait ? "100%" : "33%",
       } as const;
     },
-    [sprite],
+    [sheets],
   );
 
   // derived styles
   const baseTime = isHover ? startTime + hoverPct * clipDuration : startTime;
-  const spriteStyle = sprite ? bgStyleForTime(baseTime) : {};
+  const spriteStyle = sheets ? bgStyleForTime(baseTime) : {};
 
   // hover handler
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!sprite) return;
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!sheets) return;
     const { left, width } = e.currentTarget.getBoundingClientRect();
     const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1);
     setHoverPct(pct);
   };
 
-  // full-view progress
-  const handleProgress = ({ playedSeconds }: { playedSeconds: number }) => {
+  const onProgress = ({ playedSeconds }: { playedSeconds: number }) => {
     if (!isViewing) return;
     const pct = ((playedSeconds - startTime) / clipDuration) * 100;
     setProgress(Math.max(0, Math.min(100, pct)));
   };
 
-  // controls
-  const handlePlayPause = (e: React.MouseEvent) => {
+  const onPlayPause = (e: React.MouseEvent) => {
     e.stopPropagation();
     setIsPlaying((p) => !p);
   };
 
-  const handleSeekBar = (e: React.MouseEvent<HTMLDivElement>) => {
+  const onSeekBar = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!playerRef.current) return;
     const rect = e.currentTarget.getBoundingClientRect();
     const pct = (e.clientX - rect.left) / rect.width;
@@ -113,7 +111,7 @@ export default function ClipSearchCard({
     setProgress(pct * 100);
   };
 
-  const handleEnded = () => {
+  const onEnded = () => {
     setIsPlaying(false);
     setIsViewing(false);
     setProgress(0);
@@ -131,7 +129,7 @@ export default function ClipSearchCard({
         className="relative w-full aspect-[9/16] cursor-pointer flex items-center justify-center bg-black"
         onPointerEnter={() => setIsHover(true)}
         onPointerLeave={() => setIsHover(false)}
-        onPointerMove={handlePointerMove}
+        onPointerMove={onPointerMove}
         onClick={(e) => {
           e.stopPropagation();
           setIsViewing(true);
@@ -154,8 +152,8 @@ export default function ClipSearchCard({
             config={{
               file: { attributes: { preload: "auto", playsInline: true } },
             }}
-            onProgress={handleProgress}
-            onEnded={handleEnded}
+            onProgress={onProgress}
+            onEnded={onEnded}
           />
         )}
 
@@ -187,7 +185,7 @@ export default function ClipSearchCard({
             <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 p-2 z-10">
               <Button
                 size="icon"
-                onClick={handlePlayPause}
+                onClick={onPlayPause}
                 className="w-8 h-8 flex items-center justify-center bg-white/20 rounded-full hover:bg-white/30 transition-colors"
               >
                 {isPlaying ? (
@@ -212,7 +210,7 @@ export default function ClipSearchCard({
 
               <div
                 className="mt-2 h-1 bg-neutral-600 rounded cursor-pointer"
-                onClick={handleSeekBar}
+                onClick={onSeekBar}
               >
                 <div
                   className="h-full bg-white rounded"

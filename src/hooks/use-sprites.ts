@@ -1,39 +1,55 @@
-import { SpriteMeta, loadSpriteMeta } from "@/utils/trickplay";
+import { SpriteSheet, loadSpriteSheets } from "@/utils/trickplay";
 import { useEffect, useState } from "react";
 
 type Status = "idle" | "loading" | "ready" | "error";
 
-interface SpriteState {
+interface SheetState<T> {
   status: Status;
-  sprite: SpriteMeta | null;
+  data: T | null;
   error: Error | null;
 }
 
 // This avoids duplicate network fetches while the tab is open
-const spriteCache = new Map<string, Promise<SpriteMeta>>();
+const sheetCache = new Map<string, Promise<SpriteSheet[]>>();
 
-export function useSpriteMeta(trickUrl: string | undefined): SpriteState {
-  const [state, setState] = useState<SpriteState>({
+// Multi-sheet hook
+export function useSpriteSheets(
+  trickUrl: string | undefined,
+): SheetState<SpriteSheet[]> {
+  const [state, setState] = useState<SheetState<SpriteSheet[]>>({
     status: trickUrl ? "loading" : "idle",
-    sprite: null,
+    data: null,
     error: null,
   });
 
   useEffect(() => {
     if (!trickUrl) return;
 
-    let promise = spriteCache.get(trickUrl);
-    if (!promise) {
-      promise = loadSpriteMeta(trickUrl);
-      spriteCache.set(trickUrl, promise);
+    let p = sheetCache.get(trickUrl);
+    if (!p) {
+      p = loadSpriteSheets(trickUrl);
+      sheetCache.set(trickUrl, p);
     }
 
-    promise
-      .then((meta) => {
-        setState({ status: "ready", sprite: meta, error: null });
-      })
-      .catch((err) => setState({ status: "error", sprite: null, error: err }));
+    p.then((sheets) =>
+      setState({ status: "ready", data: sheets, error: null }),
+    ).catch((err) => setState({ status: "error", data: null, error: err }));
   }, [trickUrl]);
 
   return state;
 }
+
+// Legacy single-sheet hook – returns the FIRST sheet
+export function useSpriteMeta(
+  trickUrl: string | undefined,
+): SheetState<SpriteSheet> {
+  const { status, data, error } = useSpriteSheets(trickUrl);
+
+  return {
+    status,
+    data: data ? data[0] : null, // first sheet = legacy SpriteMeta
+    error,
+  };
+}
+
+export type SpriteMeta = SpriteSheet;
