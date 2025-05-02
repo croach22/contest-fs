@@ -4,7 +4,8 @@ import Image from "next/image";
 import { cn, formatDate, formatFileSize } from "@/lib/utils";
 import placeholder from "../../app/assets/images/PlaceHolder-image.svg";
 import type { Asset } from "@/types/asset";
-import { useSpriteMeta } from "@/hooks/use-sprites";
+import { useSpriteSheets } from "@/hooks/use-sprites";
+import { sheetForTime } from "@/utils/trickplay";
 
 /* sizes for the card container */
 export const sizes = ["small", "medium", "large"] as const;
@@ -25,8 +26,8 @@ export default function NewVideoItem({
   children,
   useScrub = false,
 }: Readonly<Props>) {
-  // Only use sprite if scrubbing is enabled
-  const { sprite } = useSpriteMeta(
+  // Only use sprite sheets if scrubbing is enabled
+  const { data: sheets } = useSpriteSheets(
     useScrub ? asset?.variants?.hls?.trickplay?.video_url : "",
   );
 
@@ -40,23 +41,25 @@ export default function NewVideoItem({
   const heightCls =
     size === "small" ? "h-28" : size === "medium" ? "h-36" : "h-64";
 
+  /* total seconds covered by sprite sheets */
   const totalSec =
     (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000 ||
-    (sprite !== null ? sprite.cols * sprite.rows * sprite.interval : 1);
+    (sheets ? sheets.at(-1)!.end : 1);
 
+  /* background style for any second */
   const bgStyle = useCallback(
     (t: number) => {
-      if (!sprite) return {};
-      const isPortrait = sprite.h > sprite.w;
-      const idx = Math.floor(t / sprite.interval);
-      const col = idx % sprite.cols;
-      const row = Math.floor(idx / sprite.cols);
-      const stepX = 100 / (sprite.cols - 1);
-      const stepY = 100 / (sprite.rows - 1);
+      if (!sheets) return {};
+      const { sheet, idx } = sheetForTime(t, sheets);
+      const isPortrait = sheet.h > sheet.w;
+      const col = idx % sheet.cols;
+      const row = Math.floor(idx / sheet.cols);
+      const stepX = 100 / (sheet.cols - 1);
+      const stepY = 100 / (sheet.rows - 1);
 
       return {
-        backgroundImage: `url(${sprite.url})`,
-        backgroundSize: `${sprite.cols * 100}% ${sprite.rows * 100}%`,
+        backgroundImage: `url(${sheet.url})`,
+        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
         width: !isPortrait ? "100%" : "40%",
@@ -64,18 +67,18 @@ export default function NewVideoItem({
         transform: isPortrait ? "translateX(-50%)" : "none",
       } as const;
     },
-    [sprite],
+    [sheets],
   );
 
   /* hover move → update cursorPct */
   const onMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!sprite) return;
+      if (!sheets) return;
       const { left, width } = e.currentTarget.getBoundingClientRect();
       const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1);
       setCursorPct(pct);
     },
-    [sprite],
+    [sheets],
   );
 
   return (
@@ -108,8 +111,8 @@ export default function NewVideoItem({
           />
         )}
 
-        {/* Sprite for scrubbing */}
-        {hover && sprite && (
+        {/* Sprite sheets for scrubbing */}
+        {hover && sheets && (
           <div
             className="absolute inset-0 transition-opacity duration-75"
             style={bgStyle(totalSec * cursorPct)}
@@ -117,7 +120,7 @@ export default function NewVideoItem({
         )}
 
         {/* Hover scrub line */}
-        {hover && sprite && (
+        {hover && sheets && (
           <div
             className="absolute top-0 bottom-0 w-[2px] bg-sky-500 pointer-events-none"
             style={{ left: `${cursorPct * 100}%` }}
