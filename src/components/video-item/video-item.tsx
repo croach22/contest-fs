@@ -1,95 +1,126 @@
 "use client";
 import React, { useRef, useState, useCallback } from "react";
 import Image from "next/image";
-import ReactPlayer from "react-player";
 import { cn, formatDate, formatFileSize } from "@/lib/utils";
 import placeholder from "../../app/assets/images/PlaceHolder-image.svg";
 import type { Asset } from "@/types/asset";
+import { useSpriteSheets } from "@/hooks/use-sprites";
+import { sheetForTime } from "@/utils/trickplay";
+
+/* sizes for the card container */
+export const sizes = ["small", "medium", "large"] as const;
+export type Size = (typeof sizes)[number];
 
 interface Props {
   asset: Asset;
   size: Size;
   onClick?: () => void;
   children?: React.ReactNode;
-  scrubbing?: boolean;
+  useScrub?: boolean;
 }
-export const sizes = ["small", "medium", "large"] as const;
-export type Size = (typeof sizes)[number];
 
 export default function NewVideoItem({
   asset,
   size,
   onClick,
   children,
-  scrubbing = false,
+  useScrub = false,
 }: Readonly<Props>) {
-  // State and refs
-  const [hover, setHover] = useState(false);
-  const [duration, setDuration] = useState(0);
-  const [cursorPct, setCursorPct] = useState(0); // 0‑1
-  const playerRef = useRef<ReactPlayer>(null);
+  // Only use sprite sheets if scrubbing is enabled
+  const { data: sheets } = useSpriteSheets(
+    useScrub ? asset?.variants?.hls?.trickplay?.video_url : "",
+  );
 
-  // Size classes
-  const width = size === "small" ? "w-44" : size === "medium" ? "w-56" : "w-64";
-  const height =
+  // State
+  const [hover, setHover] = useState(false);
+  const [cursorPct, setCursorPct] = useState(0); // 0-1 across card
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const widthCls =
+    size === "small" ? "w-44" : size === "medium" ? "w-56" : "w-64";
+  const heightCls =
     size === "small" ? "h-28" : size === "medium" ? "h-36" : "h-64";
 
+  /* total seconds covered by sprite sheets */
+  const totalSec =
+    (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000 ||
+    (sheets ? sheets.at(-1)!.end : 1);
+
+  /* background style for any second */
+  const bgStyle = useCallback(
+    (t: number) => {
+      if (!sheets) return {};
+      const { sheet, idx } = sheetForTime(t, sheets);
+      const isPortrait = sheet.h > sheet.w;
+      const col = idx % sheet.cols;
+      const row = Math.floor(idx / sheet.cols);
+      const stepX = 100 / (sheet.cols - 1);
+      const stepY = 100 / (sheet.rows - 1);
+
+      return {
+        backgroundImage: `url(${sheet.url})`,
+        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
+        backgroundPosition: `${col * stepX}% ${row * stepY}%`,
+        backgroundRepeat: "no-repeat",
+        width: !isPortrait ? "100%" : "40%",
+        left: isPortrait ? "50%" : "0",
+        transform: isPortrait ? "translateX(-50%)" : "none",
+      } as const;
+    },
+    [sheets],
+  );
+
+  /* hover move → update cursorPct */
   const onMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      if (!playerRef.current || duration === 0) return;
+      if (!sheets) return;
       const { left, width } = e.currentTarget.getBoundingClientRect();
-      const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1); // clamp 0‑1
-      playerRef.current.seekTo(pct, "fraction");
+      const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1);
       setCursorPct(pct);
     },
-    [duration],
+    [sheets],
   );
 
   return (
     <div
-      className={cn("relative shadow-xl h-fit", width)}
+      ref={containerRef}
+      className={cn("relative shadow-xl h-fit", widthCls)}
       onClick={onClick}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-      onPointerMove={onMove}
+      onPointerEnter={() => useScrub && setHover(true)}
+      onPointerLeave={() => useScrub && setHover(false)}
+      onPointerMove={useScrub ? onMove : undefined}
     >
-      {/* thumbnail wrapper */}
+      {/* thumbnail / scrub wrapper */}
       <div
-        className={cn("relative w-full rounded-t-md overflow-hidden", height)}
+        className={cn(
+          "relative w-full rounded-t-md overflow-hidden",
+          heightCls,
+        )}
       >
-        {/* 1) solid black bg to reserve space */}
+        {/* fallback background  */}
         <div className="absolute inset-0 bg-black z-0" />
 
-        {/* 2) placeholder image (fades when hovering) */}
-        <Image
-          src={asset?.variants?.p1080?.thumbnail_url ?? placeholder}
-          alt={asset.display_name ?? asset.filename}
-          fill
-          className={cn(
-            "object-cover rounded-t-md transition-opacity duration-100",
-            hover ? "opacity-0" : "opacity-100",
-          )}
-          sizes="(max-width:640px) 100vw, (max-width:768px) 50vw, 33vw"
-        />
-
-        {/* 3) video preview (mounted only on hover) */}
-        {hover && scrubbing && (
-          <ReactPlayer
-            ref={playerRef}
-            url={asset?.variants?.p720?.video_url}
-            playing={false}
-            muted
-            controls={false}
-            width="100%"
-            height="100%"
-            style={{ pointerEvents: "none" }}
-            onDuration={setDuration}
-            className="absolute inset-0 rounded-t-md object-cover transition-opacity duration-100"
+        {/* Static thumbnail */}
+        {!hover && (
+          <Image
+            src={placeholder}
+            alt={asset.display_name ?? asset.filename}
+            fill
+            className="object-cover rounded-t-md"
+            sizes="(max-width:640px) 100vw, (max-width:768px) 50vw, 33vw"
           />
         )}
 
-        {/* 4) blue cursor bar */}
-        {hover && scrubbing && (
+        {/* Sprite sheets for scrubbing */}
+        {hover && sheets && (
+          <div
+            className="absolute inset-0 transition-opacity duration-75"
+            style={bgStyle(totalSec * cursorPct)}
+          />
+        )}
+
+        {/* Hover scrub line */}
+        {hover && sheets && (
           <div
             className="absolute top-0 bottom-0 w-[2px] bg-sky-500 pointer-events-none"
             style={{ left: `${cursorPct * 100}%` }}

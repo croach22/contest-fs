@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/exhaustive-deps */
 "use client";
 
 import type React from "react";
@@ -43,6 +44,8 @@ interface TimelineProps {
   playbackState: boolean;
   onClipSelection: (clip: ProjectClip | null) => void;
   setPlaybackState: (playbackState: boolean) => void;
+  scrubTime: number | undefined;
+  setScrubTime: (time: number | undefined) => void;
 }
 
 const Timeline: FC<TimelineProps> = ({
@@ -56,15 +59,15 @@ const Timeline: FC<TimelineProps> = ({
   playbackState,
   onClipSelection,
   setPlaybackState,
+  scrubTime,
+  setScrubTime,
 }) => {
   const [zoom, setZoom] = useState(100);
   const [timelineSelectedClipId, setTimelineSelectedClipId] = useState<
     number | null
   >(null);
-  const [isScrubbing, setIsScrubbing] = useState(false);
+  const [isDraggingClip, setIsDraggingClip] = useState(false);
 
-  const timelineRulerRef = useRef<HTMLDivElement>(null);
-  const clipsAreaRef = useRef<HTMLDivElement>(null);
   const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
 
   const moveClip = useCallback(
@@ -82,11 +85,31 @@ const Timeline: FC<TimelineProps> = ({
   );
 
   const updateClipTimes = useCallback(
-    (clipId: number, newStart: number, newEnd: number) => {
+    (
+      clipId: number,
+      newStart: number,
+      newEnd: number,
+      side?: "start" | "end",
+    ) => {
+      const clipIndex = clips.findIndex((c) => c.id === clipId);
+      if (clipIndex === -1) return;
       const updated = clips.map((c) =>
         c.id === clipId ? { ...c, start_time: newStart, end_time: newEnd } : c,
       );
+
+      let totalTime = 0;
+      // sum the total time of all clips
+      totalTime = updated
+        .slice(0, clipIndex)
+        .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
+
+      if (side === "end") {
+        totalTime += newEnd - newStart - 0.1;
+      }
       setClips(updated);
+      setIsDraggingClip(true);
+      setScrubTime(totalTime);
+      onSeek(totalTime);
     },
     [clips, setClips],
   );
@@ -132,7 +155,7 @@ const Timeline: FC<TimelineProps> = ({
   };
 
   const handleTimelineClick = (e: React.MouseEvent) => {
-    if (!timelineRef.current || !containerRef.current) return;
+    if (!timelineRef.current || !containerRef.current || isDraggingClip) return;
 
     const rect = timelineRef.current.getBoundingClientRect();
     const clickX = e.clientX - rect.left - TIMELINE_PADDING;
@@ -181,15 +204,16 @@ const Timeline: FC<TimelineProps> = ({
         for (let i = 0; i < clips.length; i++) {
           const clip = clips[i];
           const clipDur = clip.end_time - clip.start_time;
-
+          const clipWidthPx = clipDur * effectivePixelsPerSecond;
+          const startClips = clips.slice(0, i);
           const clipStartPx =
-            clips
-              .slice(0, i)
-              .reduce((acc, c) => acc + (c.end_time - c.start_time), 0) *
-            effectivePixelsPerSecond;
-          const clipEndPx = clipStartPx + clipDur * effectivePixelsPerSecond;
+            startClips.reduce(
+              (acc, c) => acc + (c.end_time - c.start_time),
+              0,
+            ) * effectivePixelsPerSecond;
+          const clipEndPx = clipStartPx + clipWidthPx;
 
-          if (adjustedX >= clipStartPx && adjustedX <= clipEndPx) {
+          if (adjustedX >= clipStartPx + 20 && adjustedX <= clipEndPx - 20) {
             insertMode = InsertMode.REPLACE;
             targetClipId = clip.id;
             insertPositionPx = clipStartPx;
@@ -500,22 +524,23 @@ const Timeline: FC<TimelineProps> = ({
   // Scrubbing handlers
   const startScrub = (e: React.MouseEvent) => {
     e.stopPropagation();
+    e.preventDefault();
     const time = getTimeFromClientX(e.clientX);
     setPlaybackState(false);
+    setScrubTime(time);
     onSeek(time);
-    setIsScrubbing(true);
   };
 
   useEffect(() => {
-    if (!isScrubbing) return;
+    if (scrubTime === undefined) return;
     const onMouseMove = (e: MouseEvent) => {
+      if (isDraggingClip) return;
       const time = getTimeFromClientX(e.clientX);
       onSeek(time);
+      setScrubTime(time);
     };
-    const onMouseUp = (e: MouseEvent) => {
-      const time = getTimeFromClientX(e.clientX);
-      onSeek(time);
-      setIsScrubbing(false);
+    const onMouseUp = () => {
+      setScrubTime(undefined);
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseup", onMouseUp);
     };
@@ -525,7 +550,7 @@ const Timeline: FC<TimelineProps> = ({
       document.removeEventListener("mousemove", onMouseMove);
       document.removeEventListener("mouseup", onMouseUp);
     };
-  }, [isScrubbing, effectivePixelsPerSecond, onSeek, duration]);
+  }, [scrubTime, effectivePixelsPerSecond, onSeek, duration, isDraggingClip]);
 
   return (
     <div className="h-full flex flex-col bg-neutral-900">
@@ -571,10 +596,7 @@ const Timeline: FC<TimelineProps> = ({
           style={{ width: timelineWidth }}
           onClick={handleTimelineClick}
         >
-          <div
-            ref={timelineRulerRef}
-            className="h-8 border-b border-neutral-700 flex items-end relative"
-          >
+          <div className="h-8 border-b border-neutral-700 flex items-end relative">
             {/* Time markers */}
             <div
               className="absolute inset-x-0 bottom-0 flex"
@@ -681,7 +703,7 @@ const Timeline: FC<TimelineProps> = ({
                     />
                   )}
 
-                <div className="flex flex-row gap-2" ref={clipsAreaRef}>
+                <div className="flex flex-row gap-2">
                   {clips.map((clip, index) => {
                     const clipWidthPx =
                       (clip.end_time - clip.start_time) *
@@ -693,7 +715,8 @@ const Timeline: FC<TimelineProps> = ({
                       .reduce((acc, c) => acc + (c.end_time - c.start_time), 0);
 
                     const clipStartPos =
-                      previousClipsDuration * effectivePixelsPerSecond;
+                      previousClipsDuration * effectivePixelsPerSecond +
+                      TIMELINE_PADDING;
                     const clipEndPos = clipStartPos + clipWidthPx;
 
                     const isNearLeft =
@@ -728,6 +751,12 @@ const Timeline: FC<TimelineProps> = ({
                         }
                         isDropTargetLeft={isNearLeft && index > 0}
                         isDropTargetRight={isNearRight}
+                        onMouseUpDrag={() => {
+                          setTimeout(() => {
+                            setIsDraggingClip(false);
+                            setScrubTime(undefined);
+                          }, 10);
+                        }}
                       />
                     );
                   })}

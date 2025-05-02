@@ -5,13 +5,19 @@ import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
-
+import { SpriteSheet, sheetForTime } from "@/utils/trickplay";
+import { useSpriteSheets } from "@/hooks/use-sprites";
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
   title: string;
   moveClip: (dragIndex: number, hoverIndex: number) => void;
-  updateClipTimes: (clipId: number, newStart: number, newEnd: number) => void;
+  updateClipTimes: (
+    clipId: number,
+    newStart: number,
+    newEnd: number,
+    side?: "start" | "end",
+  ) => void;
   assets: Asset[];
   pixelsPerSecond: number;
   isSelected: boolean;
@@ -20,6 +26,7 @@ interface TimelineClipProps {
   isHighlighted?: boolean;
   isDropTargetLeft?: boolean;
   isDropTargetRight?: boolean;
+  onMouseUpDrag: (e: React.MouseEvent) => void;
 }
 
 export default function TimelineClip({
@@ -36,6 +43,7 @@ export default function TimelineClip({
   isHighlighted,
   isDropTargetLeft,
   isDropTargetRight,
+  onMouseUpDrag,
 }: TimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [{ isDragging }, drag] = useDrag({
@@ -61,6 +69,9 @@ export default function TimelineClip({
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
   const clipDuration = clip.end_time - clip.start_time;
   const widthPx = clipDuration * pixelsPerSecond;
+  const { data: sheets } = useSpriteSheets(
+    asset?.variants?.hls?.trickplay?.video_url,
+  );
 
   // One keyframe per second
   const frameCount = Math.max(1, Math.ceil(clipDuration));
@@ -79,12 +90,15 @@ export default function TimelineClip({
       let newStart = Math.max(0, initialStart + deltaSec);
       const safeEnd = Math.min(clip.end_time, totalDurationSec);
       newStart = Math.min(newStart, safeEnd - 0.1);
-      updateClipTimes(clip.id, newStart, clip.end_time);
+      updateClipTimes(clip.id, newStart, clip.end_time, "start");
     };
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener(
       "mouseup",
-      () => document.removeEventListener("mousemove", onMouseMove),
+      () => {
+        onMouseUpDrag(e);
+        document.removeEventListener("mousemove", onMouseMove);
+      },
       { once: true },
     );
   };
@@ -98,12 +112,15 @@ export default function TimelineClip({
       const deltaSec = (moveEvent.clientX - startX) / pixelsPerSecond;
       let newEnd = Math.min(totalDurationSec, initialEnd + deltaSec);
       newEnd = Math.max(newEnd, clip.start_time + 0.1);
-      updateClipTimes(clip.id, clip.start_time, newEnd);
+      updateClipTimes(clip.id, clip.start_time, newEnd, "end");
     };
     document.addEventListener("mousemove", onMouseMove);
     document.addEventListener(
       "mouseup",
-      () => document.removeEventListener("mousemove", onMouseMove),
+      () => {
+        onMouseUpDrag(e);
+        document.removeEventListener("mousemove", onMouseMove);
+      },
       { once: true },
     );
   };
@@ -145,19 +162,14 @@ export default function TimelineClip({
       </div>
 
       <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden">
-        {asset?.variants?.p720?.video_url &&
+        {sheets &&
           keyframeTimes.map((time, idx) => (
-            <div key={idx} className="flex-1 h-full overflow-hidden">
-              <video
-                src={asset.variants.p720?.video_url}
-                muted
-                preload="metadata"
-                className="object-cover w-full h-full"
-                onLoadedMetadata={(e) => {
-                  (e.currentTarget as HTMLVideoElement).currentTime = time;
-                }}
-              />
-            </div>
+            <KeyframeTile
+              key={idx}
+              sheets={sheets}
+              time={time}
+              className="flex-1 h-full"
+            />
           ))}
       </div>
 
@@ -170,5 +182,37 @@ export default function TimelineClip({
         onMouseDown={handleRightDrag}
       />
     </div>
+  );
+}
+
+function KeyframeTile({
+  sheets,
+  time,
+  className,
+}: {
+  sheets: SpriteSheet[];
+  time: number;
+  className?: string;
+}) {
+  /* pick the correct sheet for this timestamp */
+  const { sheet, idx } = sheetForTime(time, sheets);
+
+  const col = idx % sheet.cols;
+  const row = Math.floor(idx / sheet.cols);
+  const stepX = 100 / (sheet.cols - 1);
+  const stepY = 100 / (sheet.rows - 1);
+  const isPortrait = sheet.h > sheet.w;
+
+  return (
+    <div
+      className={cn("relative overflow-hidden", className)}
+      style={{
+        backgroundImage: `url(${sheet.url})`,
+        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
+        backgroundPosition: `${col * stepX}% ${row * stepY}%`,
+        backgroundRepeat: "no-repeat",
+        height: `${isPortrait ? "100%" : "35%"}`,
+      }}
+    />
   );
 }

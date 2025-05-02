@@ -267,7 +267,6 @@ export default function AlternateTakes({
                 endTime={take.endTime}
                 overview={chapter.overview ?? ""}
                 variants={take.variants}
-                thumbnail={take.thumbnail}
                 onReplace={() => {
                   handleReplace(take);
                 }}

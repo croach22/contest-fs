@@ -28,8 +28,7 @@ interface PreviewPlayerProps {
   onPlayPause: () => void;
   onNextClip: () => void;
   onPreviousClip: () => void;
-  selectedClip: ProjectClip | null;
-  setClips: (newClips: ProjectClip[]) => void;
+  scrubTime: number | undefined;
 }
 
 const PreviewPlayer: FC<PreviewPlayerProps> = ({
@@ -41,6 +40,7 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onPlayPause,
   onNextClip,
   onPreviousClip,
+  scrubTime,
 }) => {
   // Refs and state
   const playerRef = useRef<MultiClipPlayerHandle>(null);
@@ -64,8 +64,8 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     }
   }, [playbackState]);
 
-  // Sync external seek every 250ms
-  const SEEK_TOLERANCE = 0.25; // seconds
+  // Sync external seek every 100ms
+  const SEEK_TOLERANCE = 0.1; // seconds
   useEffect(() => {
     if (
       Math.abs(currentTime - lastTimeFromPlayer.current) < SEEK_TOLERANCE ||
@@ -98,11 +98,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
 
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
-  /* ───────── JSX ───────── */
   return (
-    <div className="w-full h-full flex flex-col bg-neutral-900 overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-neutral-900 items-center">
       {/* video surface */}
-      <div className="flex-1 relative bg-neutral-950">
+      <div className="flex relative bg-neutral-950 aspect-[9/16] h-full w-min">
         <MultiClipPlayer
           ref={playerRef}
           clips={playableClips}
@@ -112,11 +111,12 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
             lastTimeFromPlayer.current = t;
             onTimeUpdate(t);
           }}
+          scrubTime={scrubTime}
         />
       </div>
 
       {/* controls */}
-      <div className="p-4 bg-neutral-900">
+      <div className="p-4 bg-neutral-900 w-full border-t border-neutral-500">
         <div className="flex items-center justify-between">
           {/* volume */}
           <div className="flex items-center gap-2">
