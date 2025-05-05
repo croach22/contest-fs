@@ -1,13 +1,13 @@
 "use client";
 
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
-import Timeline from "./timeline";
 import PreviewPlayer from "./preview-player";
 import ActionPanel from "./action-panel";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
 import projectsService from "@/services/projects.service";
+import Timeline from "./timeline";
 
 interface RefineryProps {
   project: Project;

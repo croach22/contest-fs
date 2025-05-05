@@ -1,12 +1,12 @@
 import React, { useMemo, useRef } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
-import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
 import { GripVertical, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { SpriteSheet, sheetForTime } from "@/utils/trickplay";
 import { useSpriteSheets } from "@/hooks/use-sprites";
+import { DRAG_TYPE_TIMELINE_CLIP } from "../../types/dnd-types";
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
