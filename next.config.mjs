@@ -11,6 +11,15 @@ const nextConfig = {
       "mixpeek-api.s3.amazonaws.com",
     ],
   },
+  async headers() {
+    return [{
+      source: "/:path*",
+      headers: [{
+        key: "Document-Policy",
+        value: "js-profiling",
+      }, ],
+    }, ];
+  },
 };
 
 export default withSentryConfig(nextConfig, {
