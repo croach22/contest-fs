@@ -117,7 +117,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
               {Array.from({
                 length: totalDuration + 1,
               }).map((_, i) => {
-                const label = `${Math.floor(i / 10)}:${(Math.floor(i) % 10)
+                const label = `${Math.floor(i / 60)}:${(Math.floor(i) % 60)
                   .toString()
                   .padStart(2, "0")}`;
 

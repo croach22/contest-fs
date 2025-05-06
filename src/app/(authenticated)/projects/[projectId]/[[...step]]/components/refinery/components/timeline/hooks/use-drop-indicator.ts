@@ -59,7 +59,7 @@ export function useDropIndicator(
         const { position, mode, targetClipId } = calculateInsertPosition(
           clientOffset.x,
         );
-        let insertTime = position / (effectivePixelsPerSecond - 2); // Add 2px for the border
+        const insertTime = position / (effectivePixelsPerSecond - 2); // Add 2px for the border
 
         if (mode === InsertMode.REPLACE && targetClipId !== undefined) {
           const targetIndex = clips.findIndex(
@@ -70,8 +70,8 @@ export function useDropIndicator(
               case DRAG_TYPE_LIBRARY_ITEM: {
                 const libraryItem = item as LibraryItemDragObject;
                 const defaultDuration = Math.min(
-                  libraryItem.durationSec || 10,
-                  10,
+                  libraryItem.durationSec || 5,
+                  5,
                 );
                 const newClip: ProjectClip = {
                   id: clips[targetIndex].id,
@@ -108,21 +108,19 @@ export function useDropIndicator(
         }
 
         if (mode === InsertMode.NORMAL) {
-          let insertIndex = 0;
-
-          if (clips.length === 0) {
-            insertTime = 0;
-          } else {
-            let accumulatedTime = 0;
-            for (let i = 0; i < clips.length; i++) {
-              const clipDuration = clips[i].end_time - clips[i].start_time;
-              if (accumulatedTime + clipDuration > insertTime) {
-                insertIndex = i;
-                break;
-              }
-              accumulatedTime += clipDuration;
-              insertIndex = i + 1;
+          let accumulatedTime = 0;
+          let insertIndex = clips.findIndex((clip) => {
+            const clipDuration = clip.end_time - clip.start_time;
+            if (accumulatedTime + clipDuration > insertTime) {
+              return true;
             }
+            accumulatedTime += clipDuration;
+            return false;
+          });
+
+          // If no suitable index is found, set insertIndex to the end of the array
+          if (insertIndex === -1) {
+            insertIndex = clips.length;
           }
 
           const newClipId =
@@ -139,8 +137,8 @@ export function useDropIndicator(
               const newClip: ProjectClip = {
                 id: newClipId,
                 asset_id: libraryItem.assetId,
-                start_time: insertTime,
-                end_time: insertTime + defaultDuration,
+                start_time: 0,
+                end_time: defaultDuration,
                 position: insertIndex,
               };
 
@@ -154,13 +152,11 @@ export function useDropIndicator(
             case DRAG_TYPE_CLIP_SEARCH_CARD: {
               const searchClip = item as ClipSearchCardDragObject;
 
-              const duration = searchClip.endTime - (searchClip.startTime || 0);
-
               const newClip: ProjectClip = {
                 id: newClipId,
                 asset_id: searchClip.assetId,
-                start_time: insertTime,
-                end_time: insertTime + duration,
+                start_time: searchClip.startTime,
+                end_time: searchClip.endTime,
                 position: insertIndex,
                 overview: searchClip.overview,
               };

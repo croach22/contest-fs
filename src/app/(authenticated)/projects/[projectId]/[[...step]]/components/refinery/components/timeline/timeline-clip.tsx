@@ -146,7 +146,7 @@ export default function TimelineClip({
         isDropTargetLeft && "bg-gradient-to-l from-current to-blue-500",
         isDropTargetRight && "bg-gradient-to-r from-current to-blue-500",
       )}
-      style={{ width: `${widthPx - 8}px`, opacity: isDragging ? 0.4 : 1 }}
+      style={{ width: `${widthPx - 4}px`, opacity: isDragging ? 0.4 : 1 }}
       onClick={handleClipClick}
     >
       {isSelected && (
