@@ -145,13 +145,13 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
                   key={`${i}-dot-container`}
                   className="absolute top-[50%] flex justify-around"
                   style={{
-                    paddingLeft: 10,
+                    paddingLeft: 16,
                     width: `${effectivePixelsPerSecond}px`,
                     minWidth: `${effectivePixelsPerSecond}px`,
                     left: `${i * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                   }}
                 >
-                  {Array.from({ length: Math.ceil(zoom / 100) - 1 }).map(
+                  {Array.from({ length: Math.ceil(zoom / 100) }).map(
                     (__, j) => (
                       <div
                         key={`${i}-${j}-dot`}
