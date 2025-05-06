@@ -174,6 +174,9 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
           if (playing) {
             nextEl.play().catch(console.error);
           }
+          curEl.currentTime = cur.end_time;
+          curEl.volume = 0;
+          curEl.pause();
           curEl.style.opacity = "0";
           nextEl.style.opacity = "1";
           setActive(active === "main" ? "next" : "main");

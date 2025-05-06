@@ -1,16 +1,15 @@
 import React, { useMemo, useRef } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
-import { DRAG_TYPE_TIMELINE_CLIP } from "../types/dnd-types";
-import { GripVertical, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { SpriteSheet, sheetForTime } from "@/utils/trickplay";
 import { useSpriteSheets } from "@/hooks/use-sprites";
+import { DRAG_TYPE_TIMELINE_CLIP } from "../../types/dnd-types";
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
-  title: string;
   moveClip: (dragIndex: number, hoverIndex: number) => void;
   updateClipTimes: (
     clipId: number,
@@ -27,12 +26,12 @@ interface TimelineClipProps {
   isDropTargetLeft?: boolean;
   isDropTargetRight?: boolean;
   onMouseUpDrag: (e: React.MouseEvent) => void;
+  zoom: number;
 }
 
 export default function TimelineClip({
   clip,
   index,
-  title,
   moveClip,
   updateClipTimes,
   assets,
@@ -44,6 +43,7 @@ export default function TimelineClip({
   isDropTargetLeft,
   isDropTargetRight,
   onMouseUpDrag,
+  zoom,
 }: TimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [{ isDragging }, drag] = useDrag({
@@ -76,8 +76,12 @@ export default function TimelineClip({
   // One keyframe per second
   const frameCount = Math.max(1, Math.ceil(clipDuration));
   const keyframeTimes = useMemo(
-    () => Array.from({ length: frameCount }, (_, i) => clip.start_time + i),
-    [clip.start_time, frameCount],
+    () =>
+      Array.from(
+        { length: Math.ceil((frameCount * zoom) / 100) },
+        (_, i) => clip.start_time + i,
+      ),
+    [clip.start_time, frameCount, zoom],
   );
 
   const handleLeftDrag = (e: React.MouseEvent) => {
@@ -135,13 +139,12 @@ export default function TimelineClip({
     <div
       ref={ref}
       className={cn(
-        "group relative flex flex-col h-28 p-2 border rounded-md overflow-hidden transition-colors duration-200",
-        isSelected
-          ? "bg-neutral-600 border-white"
-          : "border-neutral-700 bg-neutral-800",
-        isHighlighted && "ring-2 ring-yellow-500",
-        isDropTargetLeft && "border-l-4 border-blue-500",
-        isDropTargetRight && "border-r-4 border-blue-500",
+        "group relative flex flex-col h-20 p-0.5 rounded-md overflow-hidden transition-colors duration-200",
+        isSelected ? "bg-white" : "bg-neutral-700",
+        isHighlighted && "ring-2 ring-blue-500",
+        // bg only on the left/right side with gradient
+        isDropTargetLeft && "bg-gradient-to-l from-current to-blue-500",
+        isDropTargetRight && "bg-gradient-to-r from-current to-blue-500",
       )}
       style={{ width: `${widthPx - 8}px`, opacity: isDragging ? 0.4 : 1 }}
       onClick={handleClipClick}
@@ -156,12 +159,7 @@ export default function TimelineClip({
         </button>
       )}
 
-      <div className="flex items-center gap-2 mb-1">
-        <GripVertical className="w-4 h-4 text-white/70 cursor-move" />
-        <div className="text-xs font-medium text-white truncate">{title}</div>
-      </div>
-
-      <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden">
+      <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden rounded">
         {sheets &&
           keyframeTimes.map((time, idx) => (
             <KeyframeTile
@@ -174,11 +172,11 @@ export default function TimelineClip({
       </div>
 
       <div
-        className="absolute left-0 top-0 bottom-0 w-1 bg-white/20 cursor-col-resize hover:bg-white/40 group-hover:bg-white/30"
+        className="absolute left-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-white/40"
         onMouseDown={handleLeftDrag}
       />
       <div
-        className="absolute right-0 top-0 bottom-0 w-1 bg-white/20 cursor-col-resize hover:bg-white/40 group-hover:bg-white/30"
+        className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-white/40"
         onMouseDown={handleRightDrag}
       />
     </div>
