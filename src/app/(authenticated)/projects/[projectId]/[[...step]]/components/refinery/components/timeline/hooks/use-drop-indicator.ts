@@ -11,7 +11,6 @@ import {
   LibraryItemDragObject,
   ClipSearchCardDragObject,
 } from "../../../types/dnd-types";
-import { TIMELINE_PADDING } from "../constants";
 import { InsertMode } from "../types";
 
 export function useDropIndicator(
@@ -60,7 +59,7 @@ export function useDropIndicator(
         const { position, mode, targetClipId } = calculateInsertPosition(
           clientOffset.x,
         );
-        let insertTime = position / effectivePixelsPerSecond;
+        let insertTime = position / (effectivePixelsPerSecond - 2); // Add 2px for the border
 
         if (mode === InsertMode.REPLACE && targetClipId !== undefined) {
           const targetIndex = clips.findIndex(
@@ -155,10 +154,7 @@ export function useDropIndicator(
             case DRAG_TYPE_CLIP_SEARCH_CARD: {
               const searchClip = item as ClipSearchCardDragObject;
 
-              const duration =
-                clips.length === 0
-                  ? searchClip.endTime - (searchClip.startTime || 0)
-                  : searchClip.endTime - insertTime;
+              const duration = searchClip.endTime - (searchClip.startTime || 0);
 
               const newClip: ProjectClip = {
                 id: newClipId,
@@ -197,7 +193,7 @@ export function useDropIndicator(
       const timelineRect = timelineRef.current.getBoundingClientRect();
       const relativeX = clientX - timelineRect.left;
 
-      const adjustedX = Math.max(0, relativeX - TIMELINE_PADDING);
+      const adjustedX = Math.max(0, relativeX);
 
       let insertPositionPx = adjustedX;
       let insertMode: InsertMode = InsertMode.NORMAL;

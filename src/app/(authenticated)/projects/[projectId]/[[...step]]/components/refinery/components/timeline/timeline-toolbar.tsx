@@ -11,7 +11,7 @@ interface Props {
 }
 
 const TimelineToolbar: FC<Props> = ({ zoom, setZoom }) => (
-  <div className="h-10 border-b border-neutral-700 flex items-center px-4">
+  <div className="h-10 mb-3 flex items-center">
     <Button
       variant="ghost"
       size="icon"

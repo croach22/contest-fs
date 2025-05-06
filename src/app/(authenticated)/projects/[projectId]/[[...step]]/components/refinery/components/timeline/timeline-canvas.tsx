@@ -15,6 +15,7 @@ import { useScrubbing } from "./hooks/use-scrubbing";
 
 interface TimelineCanvasProps extends TimelineProps {
   effectivePixelsPerSecond: number;
+  zoom: number;
 }
 
 const TimelineCanvas: FC<TimelineCanvasProps> = ({
@@ -31,6 +32,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
   scrubTime,
   setScrubTime,
   effectivePixelsPerSecond,
+  zoom,
 }) => {
   const timelineRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -105,50 +107,68 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
         style={{ width: timelineWidth }}
         onClick={handleTimelineClick}
       >
-        <div className="h-8 border-b border-neutral-700 flex items-end relative">
+        <div className="border-neutral-700 flex items-start relative">
           {/* Time markers */}
-          <div
-            className="absolute inset-x-0 bottom-0 flex"
-            style={{ paddingLeft: TIMELINE_PADDING }}
-          >
-            {Array.from({ length: Math.ceil(totalDuration) + 1 }).map(
+          <div className="relative">
+            <div
+              className="flex items-end"
+              style={{ paddingLeft: TIMELINE_PADDING }}
+            >
+              {Array.from({
+                length: totalDuration + 1,
+              }).map((_, i) => {
+                const label = `${Math.floor(i / 10)}:${(Math.floor(i) % 10)
+                  .toString()
+                  .padStart(2, "0")}`;
+
+                return (
+                  <div
+                    key={i}
+                    className="relative flex flex-col items-start"
+                    style={{
+                      width: `${effectivePixelsPerSecond}px`,
+                      minWidth: `${effectivePixelsPerSecond}px`,
+                    }}
+                  >
+                    <div className="text-[10px] leading-3 text-neutral-100 z-0">
+                      {label}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Dots between major marks */}
+            {Array.from({ length: Math.ceil(totalDuration) }).flatMap(
               (_, i) => (
                 <div
-                  key={i}
-                  className="flex flex-col items-start select-none"
+                  key={`${i}-dot-container`}
+                  className="absolute top-[50%] flex justify-around"
                   style={{
+                    paddingLeft: 10,
                     width: `${effectivePixelsPerSecond}px`,
                     minWidth: `${effectivePixelsPerSecond}px`,
+                    left: `${i * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                   }}
                 >
-                  <div className="w-px h-3 bg-neutral-600" />
-                  <div
-                    className="text-[10px] text-neutral-400 mb-1"
-                    style={{ transform: "translateX(-50%)" }}
-                  >
-                    {`${Math.floor(i / 60)}:${(i % 60).toString().padStart(2, "0")}`}
-                  </div>
+                  {Array.from({ length: Math.ceil(zoom / 100) - 1 }).map(
+                    (__, j) => (
+                      <div
+                        key={`${i}-${j}-dot`}
+                        className=" w-0.5 h-0.5 rounded-full bg-neutral-400"
+                      />
+                    ),
+                  )}
                 </div>
               ),
             )}
           </div>
         </div>
 
-        {/* Progress bar */}
-        <div className="h-2 bg-neutral-800 relative">
-          <div
-            className="absolute h-full bg-neutral-200"
-            style={{
-              left: TIMELINE_PADDING,
-              width: `${currentTime * effectivePixelsPerSecond}px`,
-            }}
-          />
-        </div>
-
         {/* Clips area */}
         <div
           ref={dropRef}
-          className="flex-1 relative"
+          className="flex-1 relative pt-6"
           style={{
             padding: TIMELINE_PADDING,
             paddingBottom: TIMELINE_PADDING,
@@ -176,7 +196,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
           ) : (
             <>
               <div
-                className="absolute top-[-44px] bottom-0 w-px bg-neutral-100/50 z-10 "
+                className="absolute top-0 bottom-0 w-px bg-red-300 z-10 "
                 style={{
                   left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                 }}
@@ -185,7 +205,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
                 style={{
                   left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                 }}
-                className="absolute top-[-42px] z-20 cursor-ew-resize -translate-x-1/2 select-none"
+                className="absolute -top-[2px] z-20 cursor-ew-resize -translate-x-1/2 select-none"
                 onMouseDown={startScrub}
               >
                 <TimelineDrag />
@@ -212,7 +232,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
                   />
                 )}
 
-              <div className="flex flex-row gap-2">
+              <div className="flex flex-row gap-1">
                 {clips.map((clip, index) => {
                   const clipWidthPx =
                     (clip.end_time - clip.start_time) *
@@ -242,10 +262,10 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
 
                   return (
                     <TimelineClip
+                      zoom={zoom}
                       key={clip.id}
                       clip={clip}
                       index={index}
-                      title={`Chapter ${index + 1}`}
                       moveClip={moveClip}
                       updateClipTimes={updateClipTimes}
                       assets={assets}

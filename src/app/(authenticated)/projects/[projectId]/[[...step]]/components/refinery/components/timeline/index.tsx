@@ -15,6 +15,7 @@ const Timeline: React.FC<TimelineProps> = (props) => {
       <TimelineCanvas
         {...props}
         effectivePixelsPerSecond={effectivePixelsPerSecond}
+        zoom={zoom}
       />
     </div>
   );
