@@ -49,6 +49,7 @@
 /* Handle */
 .custom-scroll::-webkit-scrollbar-thumb {
   background: #3c3b3a;
+  border-radius: 10px;
 }
 
 /* Handle on hover */
@@ -109,9 +110,6 @@
 .segments-scrollbar::-webkit-scrollbar {
   width: 8px;
   padding-left: 10px;
-}
-
-::-webkit-scrollbar-thumb {
 }
 
 .segments-scrollbar::-webkit-scrollbar-track {

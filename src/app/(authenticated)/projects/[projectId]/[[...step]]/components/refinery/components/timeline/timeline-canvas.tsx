@@ -98,7 +98,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)]"
+      className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)] custom-scroll"
       onScroll={handleContainerScroll}
     >
       <div
@@ -107,7 +107,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
         style={{ width: timelineWidth }}
         onClick={handleTimelineClick}
       >
-        <div className="border-neutral-700 flex items-start relative">
+        <div className="border-neutral-700 flex items-start relative pt-4">
           {/* Time markers */}
           <div className="relative">
             <div
@@ -168,10 +168,12 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
         {/* Clips area */}
         <div
           ref={dropRef}
-          className="flex-1 relative pt-6"
+          className="flex-1 relative"
           style={{
-            padding: TIMELINE_PADDING,
-            paddingBottom: TIMELINE_PADDING,
+            paddingTop: "24px",
+            paddingBottom: `${TIMELINE_PADDING}px`,
+            paddingLeft: `${TIMELINE_PADDING}px`,
+            paddingRight: `${TIMELINE_PADDING}px`,
           }}
         >
           {isOver && (
