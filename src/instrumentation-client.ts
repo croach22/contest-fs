@@ -11,7 +11,7 @@ Sentry.init({
   integrations: [
     Sentry.replayIntegration(),
     Sentry.browserTracingIntegration(),
-    Sentry.browserProfilingIntegration()
+    Sentry.browserProfilingIntegration(),
   ],
 
   // Define how likely Replay events are sampled.

@@ -12,13 +12,17 @@ const nextConfig = {
     ],
   },
   async headers() {
-    return [{
-      source: "/:path*",
-      headers: [{
-        key: "Document-Policy",
-        value: "js-profiling",
-      }, ],
-    }, ];
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          {
+            key: "Document-Policy",
+            value: "js-profiling",
+          },
+        ],
+      },
+    ];
   },
 };
 
