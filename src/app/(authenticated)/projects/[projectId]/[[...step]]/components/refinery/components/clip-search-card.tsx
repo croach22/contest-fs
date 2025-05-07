@@ -123,7 +123,10 @@ export default function ClipSearchCard({
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className={cn(`bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700`, className ?? "")}
+      className={cn(
+        `bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700`,
+        className ?? "",
+      )}
       style={{ opacity }}
     >
       <div
@@ -138,7 +141,9 @@ export default function ClipSearchCard({
         }}
       >
         {/* thumbnail & hover scrub */}
-        {!isViewing && <div className="w-full rounded-md" style={spriteStyle} />}
+        {!isViewing && (
+          <div className="w-full rounded-md" style={spriteStyle} />
+        )}
 
         {/* full-view player */}
         {isViewing && (

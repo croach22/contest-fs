@@ -4,13 +4,7 @@ import React, { FC, useRef, useEffect, useState, useCallback } from "react";
 import type { Asset } from "@/types/asset";
 import type { ProjectClip } from "@/types/project";
 import { Button } from "@/components/ui/button";
-import {
-  Play,
-  Pause,
-  Volume2,
-  Volume1,
-  VolumeX,
-} from "lucide-react";
+import { Play, Pause, Volume2, Volume1, VolumeX } from "lucide-react";
 import { Slider } from "@/components/ui/slider";
 import MultiClipPlayer, {
   MultiClipPlayerHandle,
@@ -129,17 +123,13 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           {/* transport */}
           <div className="flex gap-1 font-semibold">
             <span className="text-sm text-red-400">
-            {formatSecondsToPlaybackTime(currentTime)}
+              {formatSecondsToPlaybackTime(currentTime)}
             </span>
-            <span className="text-sm text-neutral-400">
-              /
-            </span>
+            <span className="text-sm text-neutral-400">/</span>
             <span className="text-sm text-neutral-100">
-            {formatSecondsToPlaybackTime(totalDuration)}
+              {formatSecondsToPlaybackTime(totalDuration)}
             </span>
           </div>
-
-
         </div>
       </div>
     </div>

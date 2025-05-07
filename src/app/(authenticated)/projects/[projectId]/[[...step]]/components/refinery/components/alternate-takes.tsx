@@ -1,22 +1,14 @@
 "use client";
 
-import {
-  FC,
-  useState,
-  useEffect,
-  useMemo,
-  useCallback,
-} from "react";
+import { FC, useState, useEffect, useMemo, useCallback } from "react";
 import { Pencil, Trash, GripVertical } from "lucide-react";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
-import searchService, {
-  ClipResult,
-} from "@/services/search.service";
+import searchService, { ClipResult } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import { Confidence } from "@/enums/confidence";
-import ClipSearchCard from './clip-search-card';
-import { Button } from '@/components/ui/button';
+import ClipSearchCard from "./clip-search-card";
+import { Button } from "@/components/ui/button";
 
 // Types
 interface AlternateTake {
@@ -178,11 +170,10 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
       thumbnail: currentTake.thumbnail_url ?? "",
       startTime: chapter.start_time,
       endTime: chapter.end_time,
-      confidence: 'high',
+      confidence: "high",
       variants: asset.variants ?? {},
     };
-  }
-  , [assets, chapter]);
+  }, [assets, chapter]);
 
   if (!chapter || chapterNumber < 1) {
     return (
@@ -199,10 +190,13 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
         <header className="flex items-baseline justify-between">
           <div className="flex items-baseline gap-3">
             <GripVertical className="size-3.5 text-neutral-400" />
-            <div className='flex flex-col'>
-              <span className="text-neutral-100 uppercase font-bold">Chapter {chapterNumber}</span>
+            <div className="flex flex-col">
+              <span className="text-neutral-100 uppercase font-bold">
+                Chapter {chapterNumber}
+              </span>
               <p className="text-sm text-neutral-400 font-semibold">
-                {chapter.start_time.toFixed(2)} – {chapter.end_time.toFixed(2)} seconds
+                {chapter.start_time.toFixed(2)} – {chapter.end_time.toFixed(2)}{" "}
+                seconds
               </p>
             </div>
           </div>
@@ -271,9 +265,9 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
       <section className="flex flex-1 flex-col overflow-hidden">
         {/* Labels */}
         <div className="flex gap-4 px-4 py-4 text-sm font-bold">
-          <span className='w-44'>Current Take</span>
+          <span className="w-44">Current Take</span>
           <span>
-            Alternate Takes {' '}
+            Alternate Takes{" "}
             {alternateTakes.length > 0 && `(${alternateTakes.length})`}
           </span>
         </div>
@@ -282,23 +276,23 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
         <div className="flex gap-4 px-4 pb-4 items-start">
           {/* Current take first (green ring) */}
           {currentTake && (
-              <ClipSearchCard
-                className="ring-2 ring-green-500 w-44 min-w-44"
-                assetId={currentTake.assetId}
-                title={currentTake.title}
-                startTime={currentTake.startTime}
-                endTime={currentTake.endTime}
-                overview={chapter.overview ?? ""}
-                variants={currentTake.variants}
-                isViewing={playingId === currentTake.id}
-                draggable={false}
-                setIsViewing={(playing) => {
-                  if (playing) {
-                    setPlayingId(currentTake.id);
-                    setPlaybackState(false);
-                  } else setPlayingId(null);
-                }}
-              />
+            <ClipSearchCard
+              className="ring-2 ring-green-500 w-44 min-w-44"
+              assetId={currentTake.assetId}
+              title={currentTake.title}
+              startTime={currentTake.startTime}
+              endTime={currentTake.endTime}
+              overview={chapter.overview ?? ""}
+              variants={currentTake.variants}
+              isViewing={playingId === currentTake.id}
+              draggable={false}
+              setIsViewing={(playing) => {
+                if (playing) {
+                  setPlayingId(currentTake.id);
+                  setPlaybackState(false);
+                } else setPlayingId(null);
+              }}
+            />
           )}
 
           {/* Alternate takes */}
@@ -306,28 +300,28 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
             <div className="flex items-center justify-center w-full h-full">
               <div className="size-12 animate-spin rounded-full border-2 border-t-transparent border-neutral-400" />
             </div>
-            ) : (
+          ) : (
             <div className="flex overflow-x-auto whitespace-nowrap gap-4 custom-scroll pb-2">
               {alternateTakes.length ? (
                 alternateTakes.map((take) => (
-                    <ClipSearchCard
-                      key={take.id}
-                      className="w-44 min-w-44"
-                      assetId={take.assetId}
-                      title={take.title}
-                      startTime={take.startTime}
-                      endTime={take.endTime}
-                      overview={chapter.overview ?? ""}
-                      variants={take.variants}
-                      onReplace={() => handleReplace(take)}
-                      isViewing={playingId === take.id}
-                      setIsViewing={(playing) => {
-                        if (playing) {
-                          setPlayingId(take.id);
-                          setPlaybackState(false);
-                        } else setPlayingId(null);
-                      }}
-                    />
+                  <ClipSearchCard
+                    key={take.id}
+                    className="w-44 min-w-44"
+                    assetId={take.assetId}
+                    title={take.title}
+                    startTime={take.startTime}
+                    endTime={take.endTime}
+                    overview={chapter.overview ?? ""}
+                    variants={take.variants}
+                    onReplace={() => handleReplace(take)}
+                    isViewing={playingId === take.id}
+                    setIsViewing={(playing) => {
+                      if (playing) {
+                        setPlayingId(take.id);
+                        setPlaybackState(false);
+                      } else setPlayingId(null);
+                    }}
+                  />
                 ))
               ) : (
                 <div className="flex items-center text-sm text-neutral-400">

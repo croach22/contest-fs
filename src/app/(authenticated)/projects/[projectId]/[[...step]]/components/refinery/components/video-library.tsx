@@ -11,9 +11,9 @@ import searchService, {
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
-import { Input } from '@/components/ui/input';
-import { SearchIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Input } from "@/components/ui/input";
+import { SearchIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 25;
 
@@ -37,7 +37,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const { organizationDetails } = useAuthContext();
-  const [playingIndex, setPlayingIndex] = useState<string | null | number>(null);
+  const [playingIndex, setPlayingIndex] = useState<string | null | number>(
+    null,
+  );
 
   const filteredVideos = useMemo(() => {
     const filtered = [
@@ -138,7 +140,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                     assetId={video.id}
                     title={video.display_name ?? video.filename}
                     startTime={0}
-                    endTime={(video.variants?.p1080?.duration_in_ms ?? 0) / 1000}
+                    endTime={
+                      (video.variants?.p1080?.duration_in_ms ?? 0) / 1000
+                    }
                     overview={video.filename}
                     className="w-44"
                     variants={video.variants}
@@ -167,9 +171,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
       onClick={() => {}}
     >
       <Icon icon="icon-park-outline:upload-two" className="text-4xl" />
-      <p className="text-sm font-bold">
-        Add Media
-      </p>
+      <p className="text-sm font-bold">Add Media</p>
     </Button>
   );
 
@@ -186,14 +188,14 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
               onKeyDown={handleKeyDown}
               className="w-full h-10 pl-3 pr-8 border border-neutral-400 bg-transparent rounded-full text-sm"
             />
-              <Button
-                onClick={handleSearch}
-                className="absolute right-1 top-1/2 -translate-y-1/2 bg-white rounded-full p-0 size-8 text-neutral-900 hover:text-neutral-700 transition-colors disabled:opacity-50"
-                aria-label="Search"
-                disabled={!searchTerm || isLoading}
-              >
-                <SearchIcon className='size-4' />
-              </Button>
+            <Button
+              onClick={handleSearch}
+              className="absolute right-1 top-1/2 -translate-y-1/2 bg-white rounded-full p-0 size-8 text-neutral-900 hover:text-neutral-700 transition-colors disabled:opacity-50"
+              aria-label="Search"
+              disabled={!searchTerm || isLoading}
+            >
+              <SearchIcon className="size-4" />
+            </Button>
           </div>
           <FileUploader
             folder={folder}
