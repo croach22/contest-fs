@@ -205,7 +205,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
         </div>
       </div>
       {/* Content area */}
-      <div className="overflow-y-auto flex-1 segments-scrollbar">
+      <div className="overflow-y-auto flex-1 custom-scroll">
         {isLoading ? (
           <div className="flex justify-center items-center h-32">
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
