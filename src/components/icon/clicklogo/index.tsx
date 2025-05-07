@@ -1,8 +1,9 @@
+import { cn } from "@/lib/utils";
 import React from "react";
 
-const ClikLogo: React.FC = () => {
+const ClikLogo: React.FC<{ className?: string }> = ({ className }) => {
   return (
-    <svg viewBox="0 0 1396 533" className="h-full w-full">
+    <svg viewBox="0 0 1396 533" className={cn("h-full w-full", className)}>
       <defs>
         <linearGradient
           id="linear-gradient"

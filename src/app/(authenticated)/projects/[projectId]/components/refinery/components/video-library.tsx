@@ -1,7 +1,5 @@
 import React, { FC, useMemo, useState } from "react";
-import { useDrag } from "react-dnd";
 import { Asset } from "@/types/asset";
-import { DRAG_TYPE_LIBRARY_ITEM } from "../types/dnd-types";
 import { Project, ProjectClip } from "@/types/project";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { Album } from "@/types/album";
@@ -13,8 +11,9 @@ import searchService, {
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
-import { cn } from "@/lib/utils";
-import VideoItemPreview from "@/components/video-item/video-item-preview";
+import { Input } from "@/components/ui/input";
+import { SearchIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const PAGE_SIZE = 25;
 
@@ -38,7 +37,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
   const { organizationDetails } = useAuthContext();
-  const [playingIndex, setPlayingIndex] = useState<string | null>(null);
+  const [playingIndex, setPlayingIndex] = useState<string | null | number>(
+    null,
+  );
 
   const filteredVideos = useMemo(() => {
     const filtered = [
@@ -93,12 +94,6 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     }
   };
 
-  const handleClearSearch = () => {
-    setSearchTerm("");
-    setShowSearchResults(false);
-    setSearchResults([]);
-  };
-
   const renderContent = () => {
     return (
       <div className="flex gap-4 flex-wrap">
@@ -140,18 +135,29 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
             {filteredVideos.map(
               (video, index) =>
                 video && (
-                  <LibraryItem
-                    key={index}
-                    video={video}
-                    setPlaybackState={setPlaybackState}
+                  <ClipSearchCard
+                    key={`video-${index}-${video.id}`}
+                    assetId={video.id}
+                    title={video.display_name ?? video.filename}
+                    startTime={0}
+                    endTime={
+                      (video.variants?.p1080?.duration_in_ms ?? 0) / 1000
+                    }
+                    overview={video.filename}
+                    className="w-44"
+                    variants={video.variants}
+                    isViewing={playingIndex === video.id}
+                    setIsViewing={(isPlaying) => {
+                      if (isPlaying) {
+                        setPlayingIndex(video.id);
+                        setPlaybackState(false);
+                      } else {
+                        setPlayingIndex(null);
+                      }
+                    }}
                   />
                 ),
             )}
-            <FileUploader
-              folder={folder}
-              onUpload={onUpload}
-              dialogTrigger={renderFileUploadTrigger}
-            />
           </>
         )}
       </div>
@@ -159,40 +165,47 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   };
 
   const renderFileUploadTrigger = (
-    <div className="w-44 h-[174px] cursor-pointer border-2 flex flex-col items-center justify-center gap-2 border-dashed border-neutral-300 rounded p-4 hover:bg-neutral-700 bg-neutral-800 text-neutral-200 hover:text-neutral-100 transition-all">
+    <Button
+      variant="outline"
+      className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-900 hover:bg-neutral-800 transition-colors border-white px-6"
+      onClick={() => {}}
+    >
       <Icon icon="icon-park-outline:upload-two" className="text-4xl" />
-      <p className="text-lg">Add Media</p>
-    </div>
+      <p className="text-sm font-bold">Add Media</p>
+    </Button>
   );
 
   return (
     <div className="p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
-        <h3 className="font-semibold">Your Media</h3>
-        <div className="flex items-center gap-3">
-          <div className="relative w-64">
-            <input
+        <div className="flex items-center gap-3 w-full">
+          <div className="relative w-full">
+            <Input
               type="text"
-              placeholder="What are you looking for?"
+              placeholder="Describe the moment you want to pull into your project"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full p-2 pl-3 pr-8 border border-neutral-300 bg-transparent rounded-full text-sm"
+              className="w-full h-10 pl-3 pr-8 border border-neutral-400 bg-transparent rounded-full text-sm"
             />
-            {searchTerm && !isLoading && (
-              <button
-                onClick={handleClearSearch}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-200 transition-colors"
-                aria-label="Clear search"
-              >
-                <Icon icon="mdi:close" className="text-sm" />
-              </button>
-            )}
+            <Button
+              onClick={handleSearch}
+              className="absolute right-1 top-1/2 -translate-y-1/2 bg-white rounded-full p-0 size-8 text-neutral-900 hover:text-neutral-700 transition-colors disabled:opacity-50"
+              aria-label="Search"
+              disabled={!searchTerm || isLoading}
+            >
+              <SearchIcon className="size-4" />
+            </Button>
           </div>
+          <FileUploader
+            folder={folder}
+            onUpload={onUpload}
+            dialogTrigger={renderFileUploadTrigger}
+          />
         </div>
       </div>
       {/* Content area */}
-      <div className="overflow-y-auto flex-1 segments-scrollbar">
+      <div className="overflow-y-auto flex-1 custom-scroll">
         {isLoading ? (
           <div className="flex justify-center items-center h-32">
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
@@ -206,47 +219,3 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
 };
 
 export default VideoLibrary;
-
-/**
- * a`
- * "My Library" item - the entire asset is used when dropped on the timeline
- */
-const LibraryItem: FC<{
-  video: Asset;
-  setPlaybackState: (playing: boolean) => void;
-}> = ({ video, setPlaybackState }) => {
-  const durationMs = video?.variants?.p1080?.duration_in_ms ?? 0;
-  const durationSec = durationMs / 1000;
-
-  // Create a DRAG SOURCE
-  const [{ isDragging }, dragRef] = useDrag({
-    type: DRAG_TYPE_LIBRARY_ITEM,
-    item: {
-      assetId: video.id,
-      // entire clip
-      startSec: 0,
-      endSec: durationSec,
-      durationSec,
-    },
-    collect: (monitor) => ({
-      isDragging: monitor.isDragging(),
-    }),
-  });
-
-  const opacity = isDragging ? 0.5 : 1;
-
-  const handleClick = () => {
-    setPlaybackState(false);
-  };
-
-  return (
-    <div
-      ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className={cn("cursor-pointer")}
-      style={{ opacity }}
-      onClick={handleClick}
-    >
-      <VideoItemPreview asset={video} size="small" />
-    </div>
-  );
-};
