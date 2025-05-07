@@ -60,21 +60,6 @@ export default function RefineryPage({
     setCurrentTime(time);
   }, []);
 
-  const handleNextClip = useCallback(() => {
-    let accumulatedTime = 0;
-    for (const element of project.project_clips) {
-      const clipDuration = element.end_time - element.start_time;
-      if (accumulatedTime + clipDuration > currentTime) {
-        const nextClipStart = accumulatedTime + clipDuration;
-        if (nextClipStart < totalDuration) {
-          setCurrentTime(nextClipStart);
-        }
-        break;
-      }
-      accumulatedTime += clipDuration;
-    }
-  }, [project.project_clips, currentTime, totalDuration]);
-
   const setProjectClips = (newClips: ProjectClip[]) => {
     setProject({ ...project, project_clips: newClips });
     resetAutosaveTimer(newClips);
@@ -109,27 +94,6 @@ export default function RefineryPage({
     };
   }, []);
 
-  const handlePreviousClip = useCallback(() => {
-    let accumulatedTime = 0;
-    for (let i = 0; i < project.project_clips.length; i++) {
-      const clipDuration =
-        project.project_clips[i].end_time - project.project_clips[i].start_time;
-      if (accumulatedTime + clipDuration > currentTime) {
-        if (i > 0) {
-          const updatedTime =
-            accumulatedTime -
-            (project.project_clips[i - 1].end_time -
-              project.project_clips[i - 1].start_time);
-          setCurrentTime(updatedTime);
-        } else {
-          setCurrentTime(0);
-        }
-        break;
-      }
-      accumulatedTime += clipDuration;
-    }
-  }, [project.project_clips, currentTime]);
-
   return (
     hasWindow && (
       <div className="flex flex-col h-full w-full border-l border-neutral-500 bg-neutral-900 overflow-hidden">
@@ -146,19 +110,15 @@ export default function RefineryPage({
               assets={projectAssets}
             />
           </div>
-          <div className="w-1/3 overflow-hidden">
-            <PreviewPlayer
-              clips={project.project_clips}
-              assets={projectAssets}
-              currentTime={currentTime}
-              onTimeUpdate={handleSeek}
-              playbackState={playbackState}
-              onPlayPause={handlePlayPause}
-              onNextClip={handleNextClip}
-              onPreviousClip={handlePreviousClip}
-              scrubTime={scrubTime}
-            />
-          </div>
+          <PreviewPlayer
+            clips={project.project_clips}
+            assets={projectAssets}
+            currentTime={currentTime}
+            onTimeUpdate={handleSeek}
+            playbackState={playbackState}
+            onPlayPause={handlePlayPause}
+            scrubTime={scrubTime}
+          />
         </div>
         <div className="border-t border-neutral-500 h-auto">
           <Timeline

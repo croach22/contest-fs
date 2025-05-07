@@ -5,8 +5,6 @@ import type { Asset } from "@/types/asset";
 import type { ProjectClip } from "@/types/project";
 import { Button } from "@/components/ui/button";
 import {
-  SkipBack,
-  SkipForward,
   Play,
   Pause,
   Volume2,
@@ -26,8 +24,6 @@ interface PreviewPlayerProps {
   onTimeUpdate: (time: number) => void;
   playbackState: boolean;
   onPlayPause: () => void;
-  onNextClip: () => void;
-  onPreviousClip: () => void;
   scrubTime: number | undefined;
 }
 
@@ -38,8 +34,6 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
   onTimeUpdate,
   playbackState,
   onPlayPause,
-  onNextClip,
-  onPreviousClip,
   scrubTime,
 }) => {
   // Refs and state
@@ -86,20 +80,10 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
     [setVolume],
   );
 
-  const handlePrev = () => {
-    playerRef.current?.prevClip();
-    onPreviousClip();
-  };
-
-  const handleNext = () => {
-    playerRef.current?.nextClip();
-    onNextClip();
-  };
-
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
-    <div className="w-full h-full flex flex-col bg-neutral-900 items-center">
+    <div className="w-full h-full flex flex-col bg-neutral-900 items-center max-w-[550px]">
       {/* video surface */}
       <div className="flex relative bg-neutral-950 aspect-[9/16] h-full w-min">
         <MultiClipPlayer
@@ -116,16 +100,23 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
       </div>
 
       {/* controls */}
-      <div className="p-4 bg-neutral-900 w-full border-t border-neutral-500">
+      <div className="p-4 bg-neutral-900 w-full">
         <div className="flex items-center justify-between">
           {/* volume */}
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" onClick={onPlayPause}>
+              {playbackState ? (
+                <Pause className="size-5 fill-white" />
+              ) : (
+                <Play className="size-5 fill-white" />
+              )}
+            </Button>
             <Button
               variant="ghost"
               size="icon"
               onClick={() => handleVolume([volume === 0 ? 100 : 0])}
             >
-              <VolumeIcon className="h-4 w-4" />
+              <VolumeIcon className="size-5 fill-white" />
             </Button>
             <Slider
               value={[volume * 100]}
@@ -136,38 +127,19 @@ const PreviewPlayer: FC<PreviewPlayerProps> = ({
           </div>
 
           {/* transport */}
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handlePrev}
-              disabled={playableClips.length === 1}
-            >
-              <SkipBack className="h-4 w-4" />
-            </Button>
-
-            <Button variant="ghost" size="icon" onClick={onPlayPause}>
-              {playbackState ? (
-                <Pause className="h-4 w-4" />
-              ) : (
-                <Play className="h-4 w-4" />
-              )}
-            </Button>
-
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleNext}
-              disabled={playableClips.length === 1}
-            >
-              <SkipForward className="h-4 w-4" />
-            </Button>
+          <div className="flex gap-1 font-semibold">
+            <span className="text-sm text-red-400">
+            {formatSecondsToPlaybackTime(currentTime)}
+            </span>
+            <span className="text-sm text-neutral-400">
+              /
+            </span>
+            <span className="text-sm text-neutral-100">
+            {formatSecondsToPlaybackTime(totalDuration)}
+            </span>
           </div>
 
-          <span className="text-sm text-neutral-400">
-            {formatSecondsToPlaybackTime(currentTime)} /{" "}
-            {formatSecondsToPlaybackTime(totalDuration)}
-          </span>
+
         </div>
       </div>
     </div>
