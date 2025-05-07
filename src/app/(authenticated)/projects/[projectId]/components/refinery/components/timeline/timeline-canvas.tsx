@@ -98,7 +98,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-6rem)] custom-scroll"
+      className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-1rem)] custom-scroll"
       onScroll={handleContainerScroll}
     >
       <div

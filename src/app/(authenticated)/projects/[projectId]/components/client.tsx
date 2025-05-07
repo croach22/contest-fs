@@ -13,20 +13,18 @@ import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { ProjectStep } from "../types/project-step";
-import { useRouter } from "next/navigation";
+import ClikLogo from "@/components/icon/clicklogo";
+import { ChevronLeft } from "lucide-react";
 
 interface ProjectClientProps {
   project: Project;
   folder: Album;
-  step?: ProjectStep;
 }
 
 export default function ProjectClient({
   project: initialProject,
   folder: initialFolder,
-  step,
 }: Readonly<ProjectClientProps>) {
-  const router = useRouter();
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
   const [isExporting, setIsExporting] = useState(false);
@@ -44,10 +42,6 @@ export default function ProjectClient({
       console.error("Failed to update project step:", error);
     }
   };
-
-  useEffect(() => {
-    router.replace(`/projects/${project.id}/${project.step}`);
-  }, [step, project.step]);
 
   useEffect(() => {
     // timeout 5 seconds to let the autosave complete
@@ -128,10 +122,13 @@ export default function ProjectClient({
     <div className="bg-neutral-900 h-full">
       <div className="flex flex-col h-full text-white overflow-auto">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-700 px-7 py-5">
+        <div className="flex items-center justify-between border-b border-neutral-700 px-6 py-5">
           {/* Left: Breadcrumb */}
-          <div className="flex items-center gap-2">
-            {project.step === "media" ? (
+          <Link className="flex items-baseline gap-2" href={"/projects"}>
+            <ChevronLeft className="size-5 text-neutral-100" />
+            <ClikLogo className="h-7 w-20" />
+          </Link>
+          {/* {project.step === "media" ? (
               <>
                 <Link
                   href={"/projects"}
@@ -163,18 +160,16 @@ export default function ProjectClient({
                 </button>
                 <Icon icon="bi:chevron-left" className="text-neutral-400" />
                 <span className="font-semibold">Refine Your Outline</span>
-                <div className="text-xs items-center text-neutral-500 flex gap-2 ml-8">
-                  <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
-                  Auto saved on{" "}
-                  {new Date(project.modified_time).toLocaleString()}
-                </div>
               </>
-            )}
-          </div>
+            )} */}
 
           {/* Right: Export button and status */}
           <div className="flex items-center gap-3">
-            <div className="font-semibold text-white">{project.name}</div>
+            <div className="text-xs items-center text-neutral-500 flex gap-2 ml-8">
+              <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
+              Auto saved on {new Date(project.modified_time).toLocaleString()}
+            </div>
+            <h3 className="font-semibold text-white">{project.name}</h3>
 
             {project.step === "refinery" && (
               <div className="flex flex-col items-start gap-2">

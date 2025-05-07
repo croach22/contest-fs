@@ -24,7 +24,7 @@ interface AlternateTake {
 
 interface AlternateTakesProps {
   project: Project;
-  chapter: ProjectClip | null;
+  chapter: ProjectClip;
   assets: Asset[];
   setClips: (clips: ProjectClip[]) => void;
   setChapter: (chapter: ProjectClip) => void;
@@ -77,7 +77,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   // Fetch alternate takes
   useEffect(() => {
     const fetch = async () => {
-      if (!chapter || !organizationDetails?.id) return;
+      if (!organizationDetails?.id) return;
 
       if (!chapter.overview) {
         setAlternateTakes([]);
@@ -104,7 +104,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
 
     fetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter]);
+  }, [chapter.overview]);
 
   // Replace take
   const handleReplace = useCallback(
