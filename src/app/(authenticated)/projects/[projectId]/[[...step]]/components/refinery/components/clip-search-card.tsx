@@ -3,7 +3,7 @@
 
 import React, { useState, useRef, useCallback } from "react";
 import ReactPlayer from "react-player";
-import { formatTimeSecond } from "@/lib/utils";
+import { cn, formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
 import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
 import type { Asset } from "@/types/asset";
@@ -23,6 +23,7 @@ interface ClipSearchCardProps {
   variants: Asset["variants"];
   isViewing: boolean;
   setIsViewing: (playing: boolean) => void;
+  draggable?: boolean;
 }
 
 export default function ClipSearchCard({
@@ -36,12 +37,14 @@ export default function ClipSearchCard({
   variants,
   isViewing,
   setIsViewing,
+  draggable = true,
 }: Readonly<ClipSearchCardProps>) {
   /* dnd */
   const [{ isDragging }, dragRef] = useDrag({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
     item: { assetId, startTime, endTime, overview },
     collect: (m) => ({ isDragging: m.isDragging() }),
+    canDrag: () => draggable,
   });
 
   /* multi-sheet meta */
@@ -120,9 +123,7 @@ export default function ClipSearchCard({
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
-      className={`bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 ${
-        className ?? ""
-      }`}
+      className={cn(`bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700`, className ?? "")}
       style={{ opacity }}
     >
       <div
@@ -137,7 +138,7 @@ export default function ClipSearchCard({
         }}
       >
         {/* thumbnail & hover scrub */}
-        {!isViewing && <div className="w-full" style={spriteStyle} />}
+        {!isViewing && <div className="w-full rounded-md" style={spriteStyle} />}
 
         {/* full-view player */}
         {isViewing && (
@@ -148,7 +149,7 @@ export default function ClipSearchCard({
             muted={false}
             width="100%"
             height="100%"
-            className="absolute inset-0 object-cover"
+            className="absolute inset-0 object-cover rounded-md"
             config={{
               file: { attributes: { preload: "auto", playsInline: true } },
             }}
@@ -160,13 +161,13 @@ export default function ClipSearchCard({
         {/* title + time code */}
         {!isViewing && (
           <>
-            <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/50 px-2 py-4 z-20">
+            <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
+              <span className="text-white text-xs">
+                {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
+              </span>
               <h3 className="text-white font-medium text-xs line-clamp-1">
                 {title.length > 12 ? `${title.slice(0, 10)}…` : title}
               </h3>
-              <div className="text-white text-xs">
-                {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
-              </div>
             </div>
 
             {/* blue cursor line */}
@@ -182,7 +183,7 @@ export default function ClipSearchCard({
         {/* full-view controls */}
         {isViewing && (
           <>
-            <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 p-2 z-10">
+            <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
               <Button
                 size="icon"
                 onClick={onPlayPause}
@@ -227,7 +228,7 @@ export default function ClipSearchCard({
             {/* close button */}
             <Button
               variant="ghost"
-              className="absolute top-2 left-2 z-10 text-white"
+              className="absolute top-2 left-0 z-10 text-white"
               onClick={(e) => {
                 e.stopPropagation();
                 setIsViewing(false);

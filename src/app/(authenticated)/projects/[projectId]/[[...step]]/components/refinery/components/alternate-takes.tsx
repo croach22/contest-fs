@@ -1,18 +1,24 @@
 "use client";
 
-import { useState, useEffect, useMemo, useCallback } from "react";
+import {
+  FC,
+  useState,
+  useEffect,
+  useMemo,
+  useCallback,
+} from "react";
+import { Pencil, Trash, GripVertical } from "lucide-react";
 import type { Project, ProjectClip } from "@/types/project";
+import type { Asset } from "@/types/asset";
 import searchService, {
   ClipResult,
-  MixpeekClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
-import ClipSearchCard from "./clip-search-card";
 import { Confidence } from "@/enums/confidence";
-import { Pencil } from "lucide-react";
+import ClipSearchCard from './clip-search-card';
+import { Button } from '@/components/ui/button';
 
-import { Asset } from "@/types/asset";
-
+// Types
 interface AlternateTake {
   id: string;
   assetId: number;
@@ -27,28 +33,29 @@ interface AlternateTake {
 interface AlternateTakesProps {
   project: Project;
   chapter: ProjectClip | null;
-  setClips: (newClips: ProjectClip[]) => void;
-  setChapter: (chapter: ProjectClip) => void;
   assets: Asset[];
+  setClips: (clips: ProjectClip[]) => void;
+  setChapter: (chapter: ProjectClip) => void;
   setPlaybackState: (state: boolean) => void;
+  onChapterDelete: (chapterId: number) => void; // NEW
 }
 
 const PAGE_SIZE = 25;
 
+// Helper function to transform search results into takes
 const transformResultsToTakes = (
   results: ClipResult[],
   chapter: ProjectClip,
-): AlternateTake[] => {
-  // Filter out current chapter from results
-  return results
+): AlternateTake[] =>
+  results
     .filter(
       (item) =>
         item.fileId !== chapter.asset_id ||
         item.start !== chapter.start_time ||
         item.end !== chapter.end_time,
     )
-    .map((item, index) => ({
-      id: `take-${index}-${item.fileId}`,
+    .map((item, idx) => ({
+      id: `take-${idx}-${item.fileId}`,
       assetId: item.fileId,
       title: item.filename,
       thumbnail: item.thumbnailUrl,
@@ -57,240 +64,282 @@ const transformResultsToTakes = (
       confidence: item.confidence,
       variants: item.variants,
     }));
-};
 
-export default function AlternateTakes({
+const AlternateTakes: FC<AlternateTakesProps> = ({
   project,
   chapter,
-  setClips,
-  setPlaybackState,
-  setChapter,
   assets,
-}: Readonly<AlternateTakesProps>) {
+  setClips,
+  setChapter,
+  setPlaybackState,
+  onChapterDelete,
+}) => {
+  const { organizationDetails } = useAuthContext();
+
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
-  const [isEditingChapterOverview, setIsEditingChapterOverview] =
-    useState(false);
+  const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
-  const { organizationDetails } = useAuthContext();
-  const [playingIndex, setPlayingIndex] = useState<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
 
+  // Fetch alternate takes
   useEffect(() => {
-    const fetchAlternateTakes = async () => {
-      if (chapter && organizationDetails?.id) {
-        setIsLoading(true);
+    const fetch = async () => {
+      if (!chapter || !organizationDetails?.id) return;
 
-        const query = chapter.overview;
-        if (!query) {
-          setAlternateTakes([]);
-          setIsLoading(false);
-          return;
-        }
-        try {
-          await searchService
-            .getMixpeekClipSearchResults(
-              query,
-              "visual",
-              organizationDetails.id,
-              PAGE_SIZE,
-              assets.map((asset) => asset.id) ?? [],
-            )
-            .then((response: MixpeekClipSearchResponse | undefined) => {
-              // Transform the search results into AlternateTake format
-              const takes: AlternateTake[] = transformResultsToTakes(
-                response?.results ?? [],
-                chapter,
-              );
-              setAlternateTakes(takes);
-              setIsLoading(false);
-            })
-            .catch((error) => {
-              // Handle failure
-              console.error("Error fetching alternate takes:", error);
-              setAlternateTakes([]);
-              setIsLoading(false);
-            });
-        } catch (error) {
-          console.error("Error in Mixpeek search request:", error);
-          setAlternateTakes([]);
-          setIsLoading(false);
-        }
+      if (!chapter.overview) {
+        setAlternateTakes([]);
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const res = await searchService.getMixpeekClipSearchResults(
+          chapter.overview,
+          "visual",
+          organizationDetails.id,
+          PAGE_SIZE,
+          assets.map((a) => a.id),
+        );
+
+        setAlternateTakes(transformResultsToTakes(res?.results ?? [], chapter));
+      } catch (err) {
+        console.error("Error fetching alternate takes →", err);
+      } finally {
+        setIsLoading(false);
       }
     };
-    fetchAlternateTakes();
+
+    fetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chapter]);
 
+  // Replace take
   const handleReplace = useCallback(
     (take: AlternateTake) => {
       if (!chapter) return;
 
-      const chapterIndex = project.project_clips.findIndex(
-        (clip) => clip.id === chapter.id,
-      );
-      if (chapterIndex === -1) return;
+      const idx = project.project_clips.findIndex((c) => c.id === chapter.id);
+      if (idx === -1) return;
 
-      const newClip: ProjectClip = {
+      const updated: ProjectClip = {
         ...chapter,
         asset_id: take.assetId,
         start_time: take.startTime,
         end_time: take.endTime,
-        overview: chapter.overview, // Preserve the original overview for future searches
       };
 
-      const updatedClips = [...project.project_clips];
-      updatedClips[chapterIndex] = newClip;
+      const newClips = [...project.project_clips];
+      newClips[idx] = updated;
 
-      setClips(updatedClips);
+      setClips(newClips);
+      setChapter(updated);
     },
-    [chapter, project, setClips],
+    [chapter, project, setClips, setChapter],
   );
 
-  const handleUpdateOverview = useCallback(async () => {
+  // Edit overview
+  const saveOverview = useCallback(() => {
     if (!chapter || !newOverview.trim()) return;
 
-    const chapterIndex = project.project_clips.findIndex(
-      (clip) => clip.id === chapter.id,
-    );
-    if (chapterIndex === -1) return;
+    const idx = project.project_clips.findIndex((c) => c.id === chapter.id);
+    if (idx === -1) return;
 
-    const updatedClip: ProjectClip = {
-      ...chapter,
-      overview: newOverview.trim(),
-    };
+    const updated = { ...chapter, overview: newOverview.trim() };
 
-    const updatedClips = [...project.project_clips];
-    updatedClips[chapterIndex] = updatedClip;
+    const newClips = [...project.project_clips];
+    newClips[idx] = updated;
 
-    setClips(updatedClips);
-    setChapter(updatedClip);
-    setIsEditingChapterOverview(false);
+    setClips(newClips);
+    setChapter(updated);
+    setIsEditingOverview(false);
   }, [chapter, newOverview, project, setClips, setChapter]);
 
-  const chapterNumber = useMemo(() => {
-    return (
-      project.project_clips.findIndex((clip) => clip.id === chapter?.id) + 1
-    );
-  }, [project.project_clips, chapter?.id]);
+  // currentTake and chapterNumber
+  const chapterNumber = useMemo(
+    () =>
+      chapter
+        ? project.project_clips.findIndex((c) => c.id === chapter.id) + 1
+        : -1,
+    [project.project_clips, chapter],
+  );
 
-  // If no chapter is selected or chapter isn't found in the project clips which can happen on chapter delete
+  const currentTake: AlternateTake | null = useMemo(() => {
+    const asset = assets.find((a) => a.id === chapter?.asset_id);
+    if (!asset || !chapter) return null;
+
+    const currentTake = asset.variants?.p1080;
+    if (!currentTake) return null;
+
+    return {
+      id: `current-${asset.id}`,
+      assetId: asset.id,
+      title: `Current Take`,
+      thumbnail: currentTake.thumbnail_url ?? "",
+      startTime: chapter.start_time,
+      endTime: chapter.end_time,
+      confidence: 'high',
+      variants: asset.variants ?? {},
+    };
+  }
+  , [assets, chapter]);
+
   if (!chapter || chapterNumber < 1) {
     return (
-      <div className="flex items-center justify-center h-full bg-neutral-900 text-neutral-400">
-        <p>No chapter selected</p>
+      <div className="flex h-full items-center justify-center bg-neutral-900 text-neutral-400">
+        No chapter selected
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden bg-neutral-900">
-      <div className="p-4 border-b border-neutral-700">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <h2 className="text-lg font-medium text-white">
-            Chapter {chapterNumber}
-          </h2>
-        </div>
-        <div className="flex items-center gap-2">
-          {isEditingChapterOverview ? (
-            <div className="flex-1 flex gap-2">
-              <input
-                type="text"
-                value={newOverview}
-                onChange={(e) => setNewOverview(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    handleUpdateOverview();
-                  }
-                }}
-                className="flex-1 px-2 py-1 bg-neutral-800 text-white text-xs rounded border border-neutral-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Enter chapter overview"
-                autoFocus
-              />
-              <button
-                onClick={handleUpdateOverview}
-                className="text-xs bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded"
-              >
-                Save
-              </button>
+    <div className="flex w-full overflow-hidden rounded-lg bg-neutral-800 text-white">
+      {/* ───────────── Left rail (chapter meta) ───────────── */}
+      <aside className="flex w-64 flex-col gap-4 border-r border-neutral-700 p-4">
+        <header className="flex items-baseline justify-between">
+          <div className="flex items-baseline gap-3">
+            <GripVertical className="size-3.5 text-neutral-400" />
+            <div className='flex flex-col'>
+              <span className="text-neutral-100 uppercase font-bold">Chapter {chapterNumber}</span>
+              <p className="text-sm text-neutral-400 font-semibold">
+                {chapter.start_time.toFixed(2)} – {chapter.end_time.toFixed(2)} seconds
+              </p>
+            </div>
+          </div>
+
+          <Button
+            variant="link"
+            onClick={() => onChapterDelete(chapter.id)}
+            title="Delete chapter"
+            className="rounded-full p-0 h-auto text-neutral-400 hover:text-red-400 transition-colors"
+          >
+            <Trash className="size-4" />
+          </Button>
+        </header>
+
+        {/* Description block */}
+        <section className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="font-medium">Description</span>
+
+            {!isEditingOverview && (
               <button
                 onClick={() => {
-                  setIsEditingChapterOverview(false);
+                  setIsEditingOverview(true);
                   setNewOverview(chapter.overview ?? "");
                 }}
-                className="text-xs px-2 py-1 bg-neutral-700 text-white rounded hover:bg-neutral-600"
+                className="rounded-full p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
               >
-                Cancel
+                <Pencil className="h-4 w-4" />
               </button>
+            )}
+          </div>
+
+          {isEditingOverview ? (
+            <div className="flex flex-col gap-2">
+              <textarea
+                autoFocus
+                value={newOverview}
+                onChange={(e) => setNewOverview(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && saveOverview()}
+                className="rounded bg-neutral-800 px-2 py-1 text-sm outline-none ring-blue-500 focus:ring-2"
+              />
+              <div className="flex gap-2">
+                <button
+                  onClick={saveOverview}
+                  className="rounded bg-blue-600 px-2 py-1 text-sm hover:bg-blue-700"
+                >
+                  Save
+                </button>
+                <button
+                  onClick={() => setIsEditingOverview(false)}
+                  className="rounded bg-neutral-700 px-2 py-1 text-sm hover:bg-neutral-600"
+                >
+                  Cancel
+                </button>
+              </div>
             </div>
           ) : (
-            <>
-              <p className="text-sm text-neutral-400 flex-1">
-                <span className="text-white">
-                  {chapter.overview ?? `Chapter ${chapter.asset_id}`}
-                </span>
-              </p>
-              {chapter.overview && (
-                <button
-                  onClick={() => {
-                    setIsEditingChapterOverview(true);
-                    setNewOverview(chapter.overview ?? "");
-                  }}
-                  className="p-1 text-neutral-400 hover:text-white rounded-full hover:bg-neutral-800"
-                >
-                  <Pencil className="w-4 h-4 text-white/70" />
-                </button>
-              )}
-            </>
+            <p className="text-sm text-neutral-300">
+              {chapter.overview ?? "—"}
+            </p>
           )}
-        </div>
-      </div>
+        </section>
+      </aside>
 
-      {/* Alternate Takes Grid */}
-      <div className="p-4 flex-grow overflow-y-auto">
-        {isLoading ? (
-          <div className="flex justify-center items-center h-32">
-            <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
-          </div>
-        ) : alternateTakes.length > 0 ? (
-          <div
-            className="grid gap-4"
-            style={{
-              gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            }}
-          >
-            {alternateTakes.map((take) => (
+      {/* ───────────── Right pane (takes) ───────────── */}
+      <section className="flex flex-1 flex-col overflow-hidden">
+        {/* Labels */}
+        <div className="flex gap-4 px-4 py-4 text-sm font-bold">
+          <span className='w-44'>Current Take</span>
+          <span>
+            Alternate Takes {' '}
+            {alternateTakes.length > 0 && `(${alternateTakes.length})`}
+          </span>
+        </div>
+
+        {/* Scrollable row */}
+        <div className="flex gap-4 px-4 pb-4 items-start">
+          {/* Current take first (green ring) */}
+          {currentTake && (
               <ClipSearchCard
-                key={take.id}
-                assetId={take.assetId}
-                title={take.title}
-                startTime={take.startTime}
-                endTime={take.endTime}
+                className="ring-2 ring-green-500 w-44 min-w-44"
+                assetId={currentTake.assetId}
+                title={currentTake.title}
+                startTime={currentTake.startTime}
+                endTime={currentTake.endTime}
                 overview={chapter.overview ?? ""}
-                variants={take.variants}
-                onReplace={() => {
-                  handleReplace(take);
-                }}
-                isViewing={playingIndex === take.id}
-                setIsViewing={(isPlaying) => {
-                  if (isPlaying) {
-                    setPlayingIndex(take.id);
+                variants={currentTake.variants}
+                isViewing={playingId === currentTake.id}
+                draggable={false}
+                setIsViewing={(playing) => {
+                  if (playing) {
+                    setPlayingId(currentTake.id);
                     setPlaybackState(false);
-                  } else {
-                    setPlayingIndex(null);
-                  }
+                  } else setPlayingId(null);
                 }}
               />
-            ))}
-          </div>
-        ) : (
-          <div className="text-center text-neutral-400 py-8">
-            <p>No alternate takes found</p>
-            <p className="text-sm mt-2">
-              Try changing the search provider or selecting a different chapter
-            </p>
-          </div>
-        )}
-      </div>
+          )}
+
+          {/* Alternate takes */}
+          {isLoading ? (
+            <div className="flex items-center justify-center w-full h-full">
+              <div className="size-12 animate-spin rounded-full border-2 border-t-transparent border-neutral-400" />
+            </div>
+            ) : (
+            <div className="flex overflow-x-auto whitespace-nowrap gap-4 custom-scroll pb-2">
+              {alternateTakes.length ? (
+                alternateTakes.map((take) => (
+                    <ClipSearchCard
+                      key={take.id}
+                      className="w-44 min-w-44"
+                      assetId={take.assetId}
+                      title={take.title}
+                      startTime={take.startTime}
+                      endTime={take.endTime}
+                      overview={chapter.overview ?? ""}
+                      variants={take.variants}
+                      onReplace={() => handleReplace(take)}
+                      isViewing={playingId === take.id}
+                      setIsViewing={(playing) => {
+                        if (playing) {
+                          setPlayingId(take.id);
+                          setPlaybackState(false);
+                        } else setPlayingId(null);
+                      }}
+                    />
+                ))
+              ) : (
+                <div className="flex items-center text-sm text-neutral-400">
+                  No alternate takes found, try updating the description.
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
     </div>
   );
-}
+};
+
+export default AlternateTakes;
