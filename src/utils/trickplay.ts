@@ -24,9 +24,18 @@ export async function loadSpriteSheets(
       const [, res, layout, dur] = RegExp(
         /RESOLUTION=(\d+x\d+),LAYOUT=(\d+x\d+),DURATION=(\d+)/,
       ).exec(l)!;
+
+      const actualDuration = +dur / 2;
       const [w, h] = res.split("x").map(Number);
       const [cols, rows] = layout.split("x").map(Number);
-      cur = { w, h, cols, rows, interval: +dur, duration: cols * rows * +dur };
+      cur = {
+        w,
+        h,
+        cols,
+        rows,
+        interval: actualDuration,
+        duration: cols * rows * actualDuration,
+      };
     } else if (!l.startsWith("#") && l.trim()) {
       const url = new URL(l, manifestUrl).toString();
       const start = sheets.length ? sheets.at(-1)!.end : 0;

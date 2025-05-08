@@ -165,7 +165,7 @@ export default function TimelineClip({
             <KeyframeTile
               key={idx}
               sheets={sheets}
-              time={time}
+              time={Math.round(time / (zoom / 100))}
               className="flex-1 h-full"
             />
           ))}

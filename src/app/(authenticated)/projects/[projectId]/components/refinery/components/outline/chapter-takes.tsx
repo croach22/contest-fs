@@ -4,14 +4,13 @@ import { FC, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Pencil, Trash, GripVertical } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
-import searchService, { ClipResult } from "@/services/search.service";
-import { useAuthContext } from "@/context/auth.context";
-import { Confidence } from "@/enums/confidence";
+import searchService from "@/services/search.service";
 import ClipSearchCard from "../clip-search-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useDrag, useDrop } from "react-dnd";
 import { cn } from "@/lib/utils";
+import { AlternateTake, transformResultsToTakes } from "./helper";
 
 const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
 
@@ -19,18 +18,6 @@ interface ChapterDragItem {
   index: number;
   id: string;
   type: typeof DRAG_TYPE_OUTLINE_CHAPTER;
-}
-
-// Types
-interface AlternateTake {
-  id: string;
-  assetId: number;
-  title: string;
-  thumbnail: string;
-  startTime: number;
-  endTime: number;
-  confidence: Confidence;
-  variants: Asset["variants"];
 }
 
 interface ChapterTakesProps {
@@ -42,32 +29,10 @@ interface ChapterTakesProps {
   onChapterDelete: (chapterId: number) => void;
   moveChapter: (dragIndex: number, hoverIndex: number) => void;
   onDrop: (index: number) => void;
+  organizationId: string;
 }
 
 const PAGE_SIZE = 25;
-
-// Helper function to transform search results into takes
-const transformResultsToTakes = (
-  results: ClipResult[],
-  chapter: ProjectClip,
-): AlternateTake[] =>
-  results
-    .filter(
-      (item) =>
-        item.fileId !== chapter.asset_id ||
-        item.start !== chapter.start_time ||
-        item.end !== chapter.end_time,
-    )
-    .map((item, idx) => ({
-      id: `take-${idx}-${item.fileId}`,
-      assetId: item.fileId,
-      title: item.filename,
-      thumbnail: item.thumbnailUrl,
-      startTime: item.start,
-      endTime: item.end,
-      confidence: item.confidence,
-      variants: item.variants,
-    }));
 
 const ChapterTakes: FC<ChapterTakesProps> = ({
   chapter,
@@ -78,8 +43,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
   moveChapter,
   onDrop,
   index,
+  organizationId,
 }) => {
-  const { organizationDetails } = useAuthContext();
   const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -137,37 +102,48 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
 
   drag(drop(ref));
 
+  const assetIds = useMemo(() => {
+    return assets.map((a) => a.id);
+  }, [assets]);
+
   // Fetch alternate takes
   useEffect(() => {
     const fetch = async () => {
-      if (!organizationDetails?.id) return;
+      if (!organizationId) return;
 
       if (!chapter.overview) {
         setAlternateTakes([]);
         return;
       }
 
+      if (isLoading) return;
       setIsLoading(true);
-      try {
-        const res = await searchService.getMixpeekClipSearchResults(
-          chapter.overview,
-          "visual",
-          organizationDetails.id,
-          PAGE_SIZE,
-          assets.map((a) => a.id),
-        );
-
-        setAlternateTakes(transformResultsToTakes(res?.results ?? [], chapter));
-      } catch (err) {
-        console.error("Error fetching alternate takes →", err);
-      } finally {
-        setIsLoading(false);
-      }
+      setTimeout(
+        async () => {
+          try {
+            const res = await searchService.getMixpeekClipSearchResults(
+              chapter.overview!,
+              "visual",
+              organizationId,
+              PAGE_SIZE,
+              assetIds,
+            );
+            setAlternateTakes(
+              transformResultsToTakes(res?.results ?? [], chapter),
+            );
+          } catch (err) {
+            console.error("Error fetching alternate takes →", err);
+          } finally {
+            setIsLoading(false);
+          }
+        },
+        (chapter.position + 1) * 3000,
+      );
     };
 
     fetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter.overview, assets, organizationDetails?.id]);
+  }, [chapter.overview]);
 
   // Replace take
   const handleReplace = useCallback(
@@ -325,7 +301,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
         {/* Scrollable row */}
         <div className="flex gap-4 px-4 pb-4 items-start">
           {/* Current take first (green ring) */}
-          {currentTake && (
+          {currentTake ? (
             <ClipSearchCard
               className="ring-2 ring-green-500 w-44 min-w-44"
               assetId={currentTake.assetId}
@@ -343,6 +319,10 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
                 } else setPlayingId(null);
               }}
             />
+          ) : (
+            <div className="rounded-md flex justify-center items-center ring-2 ring-green-500 w-44 min-w-44 aspect-[9/16] text-neutral-500 text-sm">
+              No current take
+            </div>
           )}
 
           {/* Alternate takes */}
