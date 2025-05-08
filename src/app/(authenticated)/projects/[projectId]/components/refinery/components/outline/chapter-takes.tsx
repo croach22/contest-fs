@@ -1,14 +1,25 @@
 "use client";
 
-import { FC, useState, useEffect, useMemo, useCallback } from "react";
+import { FC, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Pencil, Trash, GripVertical } from "lucide-react";
-import type { Project, ProjectClip } from "@/types/project";
+import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import searchService, { ClipResult } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import { Confidence } from "@/enums/confidence";
-import ClipSearchCard from "./clip-search-card";
+import ClipSearchCard from "../clip-search-card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useDrag, useDrop } from "react-dnd";
+import { cn } from "@/lib/utils";
+
+const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
+
+interface ChapterDragItem {
+  index: number;
+  id: string;
+  type: typeof DRAG_TYPE_OUTLINE_CHAPTER;
+}
 
 // Types
 interface AlternateTake {
@@ -22,14 +33,15 @@ interface AlternateTake {
   variants: Asset["variants"];
 }
 
-interface AlternateTakesProps {
-  project: Project;
+interface ChapterTakesProps {
   chapter: ProjectClip;
+  index: number;
   assets: Asset[];
-  setClips: (clips: ProjectClip[]) => void;
   setChapter: (chapter: ProjectClip) => void;
   setPlaybackState: (state: boolean) => void;
-  onChapterDelete: (chapterId: number) => void; // NEW
+  onChapterDelete: (chapterId: number) => void;
+  moveChapter: (dragIndex: number, hoverIndex: number) => void;
+  onDrop: (index: number) => void;
 }
 
 const PAGE_SIZE = 25;
@@ -57,22 +69,73 @@ const transformResultsToTakes = (
       variants: item.variants,
     }));
 
-const AlternateTakes: FC<AlternateTakesProps> = ({
-  project,
+const ChapterTakes: FC<ChapterTakesProps> = ({
   chapter,
   assets,
-  setClips,
   setChapter,
   setPlaybackState,
   onChapterDelete,
+  moveChapter,
+  onDrop,
+  index,
 }) => {
   const { organizationDetails } = useAuthContext();
-
+  const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
   const [playingId, setPlayingId] = useState<string | null>(null);
+
+  const [{ isDragging }, drag] = useDrag({
+    type: DRAG_TYPE_OUTLINE_CHAPTER,
+    item: { type: DRAG_TYPE_OUTLINE_CHAPTER, index, id: `chapter-${index}` },
+    collect: (monitor) => ({
+      isDragging: monitor.isDragging(),
+    }),
+  });
+
+  const [, drop] = useDrop({
+    accept: DRAG_TYPE_OUTLINE_CHAPTER,
+    hover(item: ChapterDragItem, monitor) {
+      if (!ref.current) {
+        return;
+      }
+
+      const dragIndex = item.index;
+      const hoverIndex = index;
+
+      if (dragIndex === hoverIndex) {
+        return;
+      }
+
+      const hoverBoundingRect = ref.current?.getBoundingClientRect();
+
+      const hoverMiddleY =
+        (hoverBoundingRect.bottom - hoverBoundingRect.top) / 2;
+
+      const clientOffset = monitor.getClientOffset();
+
+      const hoverClientY = clientOffset!.y - hoverBoundingRect.top;
+
+      if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) {
+        return;
+      }
+
+      if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) {
+        return;
+      }
+
+      moveChapter(dragIndex, hoverIndex);
+
+      item.index = hoverIndex;
+    },
+    drop: () => {
+      onDrop(index);
+    },
+  });
+
+  drag(drop(ref));
 
   // Fetch alternate takes
   useEffect(() => {
@@ -104,15 +167,12 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
 
     fetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter.overview]);
+  }, [chapter.overview, assets, organizationDetails?.id]);
 
   // Replace take
   const handleReplace = useCallback(
     (take: AlternateTake) => {
       if (!chapter) return;
-
-      const idx = project.project_clips.findIndex((c) => c.id === chapter.id);
-      if (idx === -1) return;
 
       const updated: ProjectClip = {
         ...chapter,
@@ -121,40 +181,23 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
         end_time: take.endTime,
       };
 
-      const newClips = [...project.project_clips];
-      newClips[idx] = updated;
-
-      setClips(newClips);
       setChapter(updated);
     },
-    [chapter, project, setClips, setChapter],
+    [chapter, setChapter],
   );
 
   // Edit overview
   const saveOverview = useCallback(() => {
     if (!chapter || !newOverview.trim()) return;
 
-    const idx = project.project_clips.findIndex((c) => c.id === chapter.id);
-    if (idx === -1) return;
-
     const updated = { ...chapter, overview: newOverview.trim() };
 
-    const newClips = [...project.project_clips];
-    newClips[idx] = updated;
-
-    setClips(newClips);
     setChapter(updated);
     setIsEditingOverview(false);
-  }, [chapter, newOverview, project, setClips, setChapter]);
+  }, [chapter, newOverview, setChapter]);
 
   // currentTake and chapterNumber
-  const chapterNumber = useMemo(
-    () =>
-      chapter
-        ? project.project_clips.findIndex((c) => c.id === chapter.id) + 1
-        : -1,
-    [project.project_clips, chapter],
-  );
+  const chapterNumber = chapter.position + 1;
 
   const currentTake: AlternateTake | null = useMemo(() => {
     const asset = assets.find((a) => a.id === chapter?.asset_id);
@@ -184,11 +227,16 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   }
 
   return (
-    <div className="flex w-full overflow-hidden rounded-lg bg-neutral-800 text-white">
-      {/* ───────────── Left rail (chapter meta) ───────────── */}
-      <aside className="flex w-64 flex-col gap-4 border-r border-neutral-700 p-4">
-        <header className="flex items-baseline justify-between">
-          <div className="flex items-baseline gap-3">
+    <div
+      ref={ref}
+      className={cn(
+        "flex flex-col w-full overflow-hidden rounded-lg bg-neutral-800 text-white",
+        isDragging && "border-green-500 opacity-50",
+      )}
+    >
+      <section className="flex flex-col gap-4 border-b border-neutral-700 p-4">
+        <header className="flex items-baseline">
+          <div className="flex items-baseline gap-3 min-w-48">
             <GripVertical className="size-3.5 text-neutral-400" />
             <div className="flex flex-col">
               <span className="text-neutral-100 uppercase font-bold">
@@ -200,71 +248,73 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
               </p>
             </div>
           </div>
+          {/* Description block */}
+          <section className="flex flex-col w-full">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Description</span>
 
-          <Button
-            variant="link"
-            onClick={() => onChapterDelete(chapter.id)}
-            title="Delete chapter"
-            className="rounded-full p-0 h-auto text-neutral-400 hover:text-red-400 transition-colors"
-          >
-            <Trash className="size-4" />
-          </Button>
-        </header>
-
-        {/* Description block */}
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-medium">Description</span>
-
-            {!isEditingOverview && (
-              <button
-                onClick={() => {
-                  setIsEditingOverview(true);
-                  setNewOverview(chapter.overview ?? "");
-                }}
-                className="rounded-full p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          {isEditingOverview ? (
-            <div className="flex flex-col gap-2">
-              <textarea
-                autoFocus
-                value={newOverview}
-                onChange={(e) => setNewOverview(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && saveOverview()}
-                className="rounded bg-neutral-800 px-2 py-1 text-sm outline-none ring-blue-500 focus:ring-2"
-              />
-              <div className="flex gap-2">
-                <button
-                  onClick={saveOverview}
-                  className="rounded bg-blue-600 px-2 py-1 text-sm hover:bg-blue-700"
+              <div className="flex items-center gap-2">
+                {!isEditingOverview && (
+                  <button
+                    onClick={() => {
+                      setIsEditingOverview(true);
+                      setNewOverview(chapter.overview ?? "");
+                    }}
+                    className="rounded-full p-1 text-neutral-200 hover:bg-neutral-800 hover:text-white"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                )}
+                <Button
+                  variant="link"
+                  onClick={() => onChapterDelete(chapter.id)}
+                  title="Delete chapter"
+                  className="rounded-full p-0 h-auto text-neutral-200 hover:text-red-400 transition-colors"
                 >
-                  Save
-                </button>
-                <button
-                  onClick={() => setIsEditingOverview(false)}
-                  className="rounded bg-neutral-700 px-2 py-1 text-sm hover:bg-neutral-600"
-                >
-                  Cancel
-                </button>
+                  <Trash className="size-4" />
+                </Button>
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-neutral-300">
-              {chapter.overview ?? "—"}
-            </p>
-          )}
-        </section>
-      </aside>
+
+            {isEditingOverview ? (
+              <div className="flex gap-2">
+                <Input
+                  autoFocus
+                  value={newOverview}
+                  onChange={(e) => setNewOverview(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && saveOverview()}
+                  className="rounded bg-neutral-800 text-xs md:text-xs h-8 outline-none border-neutral-400 focus:border-neutral-200"
+                />
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={saveOverview}
+                    className="rounded bg-green-500 hover:bg-green-700"
+                  >
+                    Save
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setIsEditingOverview(false)}
+                    className="rounded bg-neutral-700 hover:bg-neutral-600"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-neutral-300">
+                {chapter.overview ?? "—"}
+              </p>
+            )}
+          </section>
+        </header>
+      </section>
 
       {/* ───────────── Right pane (takes) ───────────── */}
       <section className="flex flex-1 flex-col overflow-hidden">
         {/* Labels */}
-        <div className="flex gap-4 px-4 py-4 text-sm font-bold">
+        <div className="flex gap-4 p-4 text-sm font-bold">
           <span className="w-44">Current Take</span>
           <span>
             Alternate Takes{" "}
@@ -336,4 +386,4 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   );
 };
 
-export default AlternateTakes;
+export default ChapterTakes;

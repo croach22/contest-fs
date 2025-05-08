@@ -1,0 +1,86 @@
+"use client";
+
+import { FC, useEffect, useState } from "react";
+import type { ProjectClip } from "@/types/project";
+import type { Asset } from "@/types/asset";
+import ChapterTakes from "./chapter-takes";
+
+interface AlternateTakesProps {
+  assets: Asset[];
+  clips: ProjectClip[];
+  setClips: (clips: ProjectClip[]) => void;
+  setPlaybackState: (state: boolean) => void;
+}
+
+const AlternateTakes: FC<AlternateTakesProps> = ({
+  clips,
+  assets,
+  setClips,
+  setPlaybackState,
+}) => {
+  const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
+  const handleChapterDelete = async (clipId: number) => {
+    const updatedClips = clips.filter((c) => c.id !== clipId);
+    const reindexed = updatedClips.map((clip, index) => ({
+      ...clip,
+      position: index,
+    }));
+    setClips(reindexed);
+    const newClips = clips.filter((clip) => clip.id !== clipId);
+    setClips(newClips);
+  };
+
+  useEffect(() => {
+    setReorderedClips(clips);
+  }, [clips]);
+
+  const handleChapterUpdate = (updatedChapter: ProjectClip) => {
+    const newClips = clips.map((clip) =>
+      clip.id === updatedChapter.id ? updatedChapter : clip,
+    );
+    setClips(newClips);
+  };
+
+  const moveChapter = (dragIndex: number, hoverIndex: number) => {
+    const draggedClip = clips[dragIndex];
+    const updatedClips = [...clips];
+
+    updatedClips.splice(dragIndex, 1);
+    updatedClips.splice(hoverIndex, 0, draggedClip);
+
+    setReorderedClips(
+      updatedClips.map((clip, index) => ({
+        ...clip,
+        position: index,
+      })),
+    );
+  };
+
+  const onDrop = () => {
+    if (reorderedClips === clips) {
+      return;
+    }
+    setClips(reorderedClips);
+  };
+
+  return (
+    <div className="flex flex-col gap-2 p-4">
+      {reorderedClips.map((clip, index) => (
+        <div key={clip.id}>
+          <ChapterTakes
+            chapter={clip}
+            index={index}
+            assets={assets}
+            setChapter={handleChapterUpdate}
+            setPlaybackState={setPlaybackState}
+            onChapterDelete={handleChapterDelete}
+            moveChapter={moveChapter}
+            onDrop={onDrop}
+          />
+        </div>
+      ))}
+    </div>
+  );
+};
+
+export default AlternateTakes;

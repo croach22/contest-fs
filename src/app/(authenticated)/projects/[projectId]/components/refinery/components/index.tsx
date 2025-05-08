@@ -75,7 +75,11 @@ export default function RefineryPage({
 
   const autosave = (clips: ProjectClip[]) => {
     projectsService
-      .updateProject(project.id, { project_clips: clips })
+      .replaceProject(project.id, {
+        ...project,
+        project_clips: clips,
+        project_assets: project.project_assets ?? [],
+      })
       .then((updatedProject) => {
         if (updatedProject) {
           setProject(updatedProject);

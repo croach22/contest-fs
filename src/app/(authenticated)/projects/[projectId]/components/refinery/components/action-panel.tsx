@@ -1,13 +1,15 @@
-import { createElement, useState } from "react";
+import { createElement, useRef, useState } from "react";
 import VideoLibrary from "./video-library";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
-import AlternateTakes from "./alternate-takes";
+import AlternateTakes from "./outline/alternate-takes";
 import { Asset } from "@/types/asset";
-import { FilmIcon, ImagesIcon } from "lucide-react";
+import { FilmIcon, ImagesIcon, SparkleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ChatPage } from "../chat";
+import { useDndScrolling } from "react-dnd-scrolling";
 
-type Tab = "project-media" | "alternate-takes";
+type Tab = "assistant" | "project-media" | "alternate-takes";
 
 interface ActionPanelProps {
   project: Project;
@@ -30,20 +32,10 @@ export default function ActionPanel({
   setPlaybackState,
   assets,
 }: Readonly<ActionPanelProps>) {
+  const ref = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<Tab>("alternate-takes");
   const handlePlaybackStateChange = (state: boolean) => {
     setPlaybackState(state);
-  };
-
-  const handleChapterUpdate = (updatedChapter: ProjectClip) => {
-    onClipSelection(updatedChapter);
-  };
-
-  const handleChapterDelete = (chapterId: number) => {
-    const newClips = project.project_clips.filter(
-      (clip) => clip.id !== chapterId,
-    );
-    setClips(newClips);
   };
 
   const renderTabButton = (tab: Tab, T: React.ElementType, label: string) => {
@@ -62,32 +54,40 @@ export default function ActionPanel({
     );
   };
 
+  useDndScrolling(ref);
+
   return (
-    <div className="flex border-r h-full border-neutral-500 overflow-hidden">
+    <div
+      className="flex border-r h-full border-neutral-500 overflow-hidden"
+      ref={ref}
+    >
       <div className="w-24 border-r border-neutral-500 flex flex-col p-3 space-y-2">
+        {renderTabButton("assistant", SparkleIcon, "Assistant")}
         {renderTabButton("alternate-takes", FilmIcon, "Outline")}
         {renderTabButton("project-media", ImagesIcon, "Media")}
       </div>
 
       <div className="flex-1 overflow-auto custom-scroll">
         <div
-          className={cn(
-            "p-4 flex flex-col gap-3",
-            activeTab !== "alternate-takes" && "hidden",
-          )}
+          className={cn("w-full h-full", activeTab !== "assistant" && "hidden")}
         >
-          {project.project_clips.map((clip) => (
-            <AlternateTakes
-              key={clip.id}
-              project={project}
-              chapter={clip}
-              assets={assets}
-              setClips={setClips}
-              setPlaybackState={handlePlaybackStateChange}
-              setChapter={handleChapterUpdate}
-              onChapterDelete={handleChapterDelete}
-            />
-          ))}
+          <ChatPage
+            project={project}
+            setClips={setClips}
+            nextStep={() => {
+              setActiveTab("alternate-takes");
+            }}
+            folder={folder}
+          />
+        </div>
+
+        <div className={cn(activeTab !== "alternate-takes" && "hidden")}>
+          <AlternateTakes
+            assets={assets}
+            clips={project.project_clips}
+            setClips={setClips}
+            setPlaybackState={handlePlaybackStateChange}
+          />
         </div>
 
         {activeTab === "project-media" && (
