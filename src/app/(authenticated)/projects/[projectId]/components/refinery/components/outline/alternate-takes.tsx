@@ -68,7 +68,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
 
   return (
     <div className="flex flex-col gap-1 p-4">
-      {organizationDetails.id &&
+      {organizationDetails?.id &&
         reorderedClips.map((clip, index) => (
           <div key={clip.id}>
             <ChapterTakes
