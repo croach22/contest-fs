@@ -16,19 +16,16 @@ export const getMixpeekSearchResults = async (
   filter?: string,
   groupByAsset: boolean = false,
 ) => {
-  const url = encodeParameters(
-    `${API_PATHS.SEARCH}/mixpeek/${searchparamsCV}`,
-    {
-      q: query,
-      queryType: queryType,
-      organizationId: organizationId,
-      pageSize: String(pageSize),
-      page: String(page ?? 1),
-      filter: filter ?? "",
-      fileIds: fileIds ? fileIds.join(",") : "",
-      groupByAsset: String(groupByAsset),
-    },
-  );
+  const url = encodeParameters(`${API_PATHS.SEARCH}/${searchparamsCV}`, {
+    q: query,
+    queryType: queryType,
+    organizationId: organizationId,
+    pageSize: String(pageSize),
+    page: String(page ?? 1),
+    filter: filter ?? "",
+    fileIds: fileIds ? fileIds.join(",") : "",
+    groupByAsset: String(groupByAsset),
+  });
 
   await handleProtectedApiCall(
     url,

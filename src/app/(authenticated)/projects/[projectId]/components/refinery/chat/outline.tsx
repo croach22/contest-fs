@@ -17,7 +17,9 @@ const Outline: React.FC<EditableOutlineProps> = ({ outline }) => {
       </p>
 
       <ol className="space-y-4 list-decimal list-inside text-sm">
-        {outline.clips?.map((clip) => <li key={clip.id}>{clip.overview}</li>)}
+        {outline.clips?.map((clip, index) => (
+          <li key={`outline-clip-${index}`}>{clip.overview}</li>
+        ))}
       </ol>
     </div>
   );

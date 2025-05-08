@@ -99,6 +99,9 @@ export default function ClipSearchCard({
     if (!isViewing) return;
     const pct = ((playedSeconds - startTime) / clipDuration) * 100;
     setProgress(Math.max(0, Math.min(100, pct)));
+    if (progress >= 100) {
+      onEnded();
+    }
   };
 
   const onPlayPause = (e: React.MouseEvent) => {
@@ -159,6 +162,9 @@ export default function ClipSearchCard({
               file: { attributes: { preload: "auto", playsInline: true } },
             }}
             onProgress={onProgress}
+            onReady={(player) => {
+              player.seekTo(startTime, "seconds");
+            }}
             onEnded={onEnded}
           />
         )}

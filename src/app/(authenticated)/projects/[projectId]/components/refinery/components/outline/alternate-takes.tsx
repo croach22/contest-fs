@@ -4,6 +4,8 @@ import { FC, useEffect, useState } from "react";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import ChapterTakes from "./chapter-takes";
+import { AddChapterSection } from "./add-chapter";
+import { useAuthContext } from "@/context/auth.context";
 
 interface AlternateTakesProps {
   assets: Asset[];
@@ -18,6 +20,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   setClips,
   setPlaybackState,
 }) => {
+  const { organizationDetails } = useAuthContext();
   const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
   const handleChapterDelete = async (clipId: number) => {
     const updatedClips = clips.filter((c) => c.id !== clipId);
@@ -64,21 +67,33 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-2 p-4">
-      {reorderedClips.map((clip, index) => (
-        <div key={clip.id}>
-          <ChapterTakes
-            chapter={clip}
-            index={index}
-            assets={assets}
-            setChapter={handleChapterUpdate}
-            setPlaybackState={setPlaybackState}
-            onChapterDelete={handleChapterDelete}
-            moveChapter={moveChapter}
-            onDrop={onDrop}
-          />
-        </div>
-      ))}
+    <div className="flex flex-col gap-1 p-4">
+      {organizationDetails.id &&
+        reorderedClips.map((clip, index) => (
+          <div key={clip.id}>
+            <ChapterTakes
+              chapter={clip}
+              index={index}
+              assets={assets}
+              setChapter={handleChapterUpdate}
+              setPlaybackState={setPlaybackState}
+              onChapterDelete={handleChapterDelete}
+              moveChapter={moveChapter}
+              onDrop={onDrop}
+              organizationId={organizationDetails.id}
+            />
+            <AddChapterSection
+              onAddChapter={(newClip) => {
+                const updatedClips = [...clips];
+                updatedClips.splice(index + 1, 0, newClip);
+                setClips(updatedClips);
+              }}
+              position={index + 1}
+              organizationId={organizationDetails.id}
+              assetIds={assets.map((asset) => asset.id)}
+            />
+          </div>
+        ))}
     </div>
   );
 };
