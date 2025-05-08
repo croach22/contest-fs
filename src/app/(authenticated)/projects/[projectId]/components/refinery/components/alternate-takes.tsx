@@ -9,6 +9,7 @@ import { useAuthContext } from "@/context/auth.context";
 import { Confidence } from "@/enums/confidence";
 import ClipSearchCard from "./clip-search-card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 
 // Types
 interface AlternateTake {
@@ -184,11 +185,11 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   }
 
   return (
-    <div className="flex w-full overflow-hidden rounded-lg bg-neutral-800 text-white">
+    <div className="flex flex-col w-full overflow-hidden rounded-lg bg-neutral-800 text-white">
       {/* ───────────── Left rail (chapter meta) ───────────── */}
-      <aside className="flex w-64 flex-col gap-4 border-r border-neutral-700 p-4">
-        <header className="flex items-baseline justify-between">
-          <div className="flex items-baseline gap-3">
+      <aside className="flex flex-col gap-4 border-b border-neutral-700 p-4">
+        <header className="flex items-baseline">
+          <div className="flex items-baseline gap-3 min-w-48">
             <GripVertical className="size-3.5 text-neutral-400" />
             <div className="flex flex-col">
               <span className="text-neutral-100 uppercase font-bold">
@@ -200,71 +201,73 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
               </p>
             </div>
           </div>
+          {/* Description block */}
+          <section className="flex flex-col w-full">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Description</span>
 
-          <Button
-            variant="link"
-            onClick={() => onChapterDelete(chapter.id)}
-            title="Delete chapter"
-            className="rounded-full p-0 h-auto text-neutral-400 hover:text-red-400 transition-colors"
-          >
-            <Trash className="size-4" />
-          </Button>
-        </header>
-
-        {/* Description block */}
-        <section className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="font-medium">Description</span>
-
-            {!isEditingOverview && (
-              <button
-                onClick={() => {
-                  setIsEditingOverview(true);
-                  setNewOverview(chapter.overview ?? "");
-                }}
-                className="rounded-full p-1 text-neutral-400 hover:bg-neutral-800 hover:text-white"
-              >
-                <Pencil className="h-4 w-4" />
-              </button>
-            )}
-          </div>
-
-          {isEditingOverview ? (
-            <div className="flex flex-col gap-2">
-              <textarea
-                autoFocus
-                value={newOverview}
-                onChange={(e) => setNewOverview(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && saveOverview()}
-                className="rounded bg-neutral-800 px-2 py-1 text-sm outline-none ring-blue-500 focus:ring-2"
-              />
-              <div className="flex gap-2">
-                <button
-                  onClick={saveOverview}
-                  className="rounded bg-blue-600 px-2 py-1 text-sm hover:bg-blue-700"
+              <div className="flex items-center gap-2">
+                {!isEditingOverview && (
+                  <button
+                    onClick={() => {
+                      setIsEditingOverview(true);
+                      setNewOverview(chapter.overview ?? "");
+                    }}
+                    className="rounded-full p-1 text-neutral-200 hover:bg-neutral-800 hover:text-white"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                )}
+                <Button
+                  variant="link"
+                  onClick={() => onChapterDelete(chapter.id)}
+                  title="Delete chapter"
+                  className="rounded-full p-0 h-auto text-neutral-200 hover:text-red-400 transition-colors"
                 >
-                  Save
-                </button>
-                <button
-                  onClick={() => setIsEditingOverview(false)}
-                  className="rounded bg-neutral-700 px-2 py-1 text-sm hover:bg-neutral-600"
-                >
-                  Cancel
-                </button>
+                  <Trash className="size-4" />
+                </Button>
               </div>
             </div>
-          ) : (
-            <p className="text-sm text-neutral-300">
-              {chapter.overview ?? "—"}
-            </p>
-          )}
-        </section>
+
+            {isEditingOverview ? (
+              <div className="flex gap-2">
+                <Input
+                  autoFocus
+                  value={newOverview}
+                  onChange={(e) => setNewOverview(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && saveOverview()}
+                  className="rounded bg-neutral-800 text-xs md:text-xs h-8 outline-none border-neutral-400 focus:border-neutral-200"
+                />
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={saveOverview}
+                    className="rounded bg-green-500 hover:bg-green-700"
+                  >
+                    Save
+                  </Button>
+                  <Button
+                    size="sm"
+                    onClick={() => setIsEditingOverview(false)}
+                    className="rounded bg-neutral-700 hover:bg-neutral-600"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="text-sm text-neutral-300">
+                {chapter.overview ?? "—"}
+              </p>
+            )}
+          </section>
+        </header>
       </aside>
 
       {/* ───────────── Right pane (takes) ───────────── */}
       <section className="flex flex-1 flex-col overflow-hidden">
         {/* Labels */}
-        <div className="flex gap-4 px-4 py-4 text-sm font-bold">
+        <div className="flex gap-4 p-4 text-sm font-bold">
           <span className="w-44">Current Take</span>
           <span>
             Alternate Takes{" "}
