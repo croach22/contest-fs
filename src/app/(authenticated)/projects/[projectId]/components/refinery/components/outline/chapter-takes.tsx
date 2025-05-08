@@ -1,15 +1,25 @@
 "use client";
 
-import { FC, useState, useEffect, useMemo, useCallback } from "react";
+import { FC, useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Pencil, Trash, GripVertical } from "lucide-react";
-import type { Project, ProjectClip } from "@/types/project";
+import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import searchService, { ClipResult } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import { Confidence } from "@/enums/confidence";
-import ClipSearchCard from "./clip-search-card";
+import ClipSearchCard from "../clip-search-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDrag, useDrop } from "react-dnd";
+import { cn } from "@/lib/utils";
+
+const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
+
+interface ChapterDragItem {
+  index: number;
+  id: string;
+  type: typeof DRAG_TYPE_OUTLINE_CHAPTER;
+}
 
 // Types
 interface AlternateTake {
@@ -23,14 +33,15 @@ interface AlternateTake {
   variants: Asset["variants"];
 }
 
-interface AlternateTakesProps {
-  project: Project;
+interface ChapterTakesProps {
   chapter: ProjectClip;
+  index: number;
   assets: Asset[];
-  setClips: (clips: ProjectClip[]) => void;
   setChapter: (chapter: ProjectClip) => void;
   setPlaybackState: (state: boolean) => void;
-  onChapterDelete: (chapterId: number) => void; // NEW
+  onChapterDelete: (chapterId: number) => void;
+  moveChapter: (dragIndex: number, hoverIndex: number) => void;
+  onDrop: (index: number) => void;
 }
 
 const PAGE_SIZE = 25;
@@ -58,22 +69,73 @@ const transformResultsToTakes = (
       variants: item.variants,
     }));
 
-const AlternateTakes: FC<AlternateTakesProps> = ({
-  project,
+const ChapterTakes: FC<ChapterTakesProps> = ({
   chapter,
   assets,
-  setClips,
   setChapter,
   setPlaybackState,
   onChapterDelete,
+  moveChapter,
+  onDrop,
+  index,
 }) => {
   const { organizationDetails } = useAuthContext();
-
+  const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
   const [playingId, setPlayingId] = useState<string | null>(null);
+
+  const [{ isDragging }, drag] = useDrag({
+    type: DRAG_TYPE_OUTLINE_CHAPTER,
+    item: { type: DRAG_TYPE_OUTLINE_CHAPTER, index, id: `chapter-${index}` },
+    collect: (monitor) => ({
+      isDragging: monitor.isDragging(),
+    }),
+  });
+
+  const [, drop] = useDrop({
+    accept: DRAG_TYPE_OUTLINE_CHAPTER,
+    hover(item: ChapterDragItem, monitor) {
+      if (!ref.current) {
+        return;
+      }
+
+      const dragIndex = item.index;
+      const hoverIndex = index;
+
+      if (dragIndex === hoverIndex) {
+        return;
+      }
+
+      const hoverBoundingRect = ref.current?.getBoundingClientRect();
+
+      const hoverMiddleY =
+        (hoverBoundingRect.bottom - hoverBoundingRect.top) / 2;
+
+      const clientOffset = monitor.getClientOffset();
+
+      const hoverClientY = clientOffset!.y - hoverBoundingRect.top;
+
+      if (dragIndex < hoverIndex && hoverClientY < hoverMiddleY) {
+        return;
+      }
+
+      if (dragIndex > hoverIndex && hoverClientY > hoverMiddleY) {
+        return;
+      }
+
+      moveChapter(dragIndex, hoverIndex);
+
+      item.index = hoverIndex;
+    },
+    drop: () => {
+      onDrop(index);
+    },
+  });
+
+  drag(drop(ref));
 
   // Fetch alternate takes
   useEffect(() => {
@@ -105,15 +167,12 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
 
     fetch();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter.overview]);
+  }, [chapter.overview, assets, organizationDetails?.id]);
 
   // Replace take
   const handleReplace = useCallback(
     (take: AlternateTake) => {
       if (!chapter) return;
-
-      const idx = project.project_clips.findIndex((c) => c.id === chapter.id);
-      if (idx === -1) return;
 
       const updated: ProjectClip = {
         ...chapter,
@@ -122,40 +181,23 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
         end_time: take.endTime,
       };
 
-      const newClips = [...project.project_clips];
-      newClips[idx] = updated;
-
-      setClips(newClips);
       setChapter(updated);
     },
-    [chapter, project, setClips, setChapter],
+    [chapter, setChapter],
   );
 
   // Edit overview
   const saveOverview = useCallback(() => {
     if (!chapter || !newOverview.trim()) return;
 
-    const idx = project.project_clips.findIndex((c) => c.id === chapter.id);
-    if (idx === -1) return;
-
     const updated = { ...chapter, overview: newOverview.trim() };
 
-    const newClips = [...project.project_clips];
-    newClips[idx] = updated;
-
-    setClips(newClips);
     setChapter(updated);
     setIsEditingOverview(false);
-  }, [chapter, newOverview, project, setClips, setChapter]);
+  }, [chapter, newOverview, setChapter]);
 
   // currentTake and chapterNumber
-  const chapterNumber = useMemo(
-    () =>
-      chapter
-        ? project.project_clips.findIndex((c) => c.id === chapter.id) + 1
-        : -1,
-    [project.project_clips, chapter],
-  );
+  const chapterNumber = chapter.position + 1;
 
   const currentTake: AlternateTake | null = useMemo(() => {
     const asset = assets.find((a) => a.id === chapter?.asset_id);
@@ -185,9 +227,14 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   }
 
   return (
-    <div className="flex flex-col w-full overflow-hidden rounded-lg bg-neutral-800 text-white">
-      {/* ───────────── Left rail (chapter meta) ───────────── */}
-      <aside className="flex flex-col gap-4 border-b border-neutral-700 p-4">
+    <div
+      ref={ref}
+      className={cn(
+        "flex flex-col w-full overflow-hidden rounded-lg bg-neutral-800 text-white",
+        isDragging && "border-green-500 opacity-50",
+      )}
+    >
+      <section className="flex flex-col gap-4 border-b border-neutral-700 p-4">
         <header className="flex items-baseline">
           <div className="flex items-baseline gap-3 min-w-48">
             <GripVertical className="size-3.5 text-neutral-400" />
@@ -262,7 +309,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
             )}
           </section>
         </header>
-      </aside>
+      </section>
 
       {/* ───────────── Right pane (takes) ───────────── */}
       <section className="flex flex-1 flex-col overflow-hidden">
@@ -339,4 +386,4 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   );
 };
 
-export default AlternateTakes;
+export default ChapterTakes;

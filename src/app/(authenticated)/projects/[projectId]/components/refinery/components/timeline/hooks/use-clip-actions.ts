@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Project, ProjectClip } from "@/types/project";
-import projectsService from "@/services/projects.service";
 
 export function useClipActions(
   clips: ProjectClip[],
@@ -72,7 +71,6 @@ export function useClipActions(
         ...clip,
         position: index,
       }));
-      await projectsService.deleteProjectClips(project.id, [clipId]);
       setClips(reindexed);
 
       // Select the next clip if available, otherwise null
@@ -96,7 +94,6 @@ export function useClipActions(
     },
     [
       clips,
-      project.id,
       setClips,
       timelineSelectedClipId,
       setTimelineSelectedClipId,

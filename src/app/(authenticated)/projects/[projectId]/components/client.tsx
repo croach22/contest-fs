@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery/components";
 import Link from "next/link";
-import { ChatPage } from "./chat";
 import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
@@ -128,41 +127,6 @@ export default function ProjectClient({
             <ChevronLeft className="size-5 text-neutral-100" />
             <ClikLogo className="h-7 w-20" />
           </Link>
-          {/* {project.step === "media" ? (
-              <>
-                <Link
-                  href={"/projects"}
-                  className="text-neutral-400 hover:text-neutral-200"
-                >
-                  My Projects
-                </Link>
-                <Icon icon="bi:chevron-left" className="text-neutral-400" />
-                <span className="font-semibold">{project.name}</span>
-              </>
-            ) : project.step === "conversation" ? (
-              <>
-                <button
-                  onClick={() => updateStep("media")}
-                  className="text-neutral-400 hover:text-neutral-200"
-                >
-                  Add Your Media
-                </button>
-                <Icon icon="bi:chevron-left" className="text-neutral-400" />
-                <span className="font-semibold">Create Your Outline</span>
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => updateStep("conversation")}
-                  className="text-neutral-400 hover:text-neutral-200"
-                >
-                  Outline
-                </button>
-                <Icon icon="bi:chevron-left" className="text-neutral-400" />
-                <span className="font-semibold">Refine Your Outline</span>
-              </>
-            )} */}
-
           {/* Right: Export button and status */}
           <div className="flex items-center gap-3">
             <div className="text-xs items-center text-neutral-500 flex gap-2 ml-8">
@@ -217,15 +181,7 @@ export default function ProjectClient({
             folder={folder}
             setProject={setProject}
             setFolder={setFolder}
-            nextStep={() => updateStep("conversation")}
-          />
-        )}
-        {project.step === "conversation" && (
-          <ChatPage
-            project={project}
-            setProject={setProject}
             nextStep={() => updateStep("refinery")}
-            folder={folder}
           />
         )}
         {project.step === "refinery" && (
