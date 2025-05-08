@@ -3,7 +3,7 @@
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/loader/dotLoader";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import conversationService, {
@@ -15,7 +15,17 @@ import { Project, ProjectClip } from "@/types/project";
 import { Album } from "@/types/album";
 import { useAuthContext } from "@/context/auth.context";
 import Outline from "./outline";
-import { FilmIcon } from "lucide-react";
+import { ArrowUp, FilmIcon } from "lucide-react";
+import {
+  AlertDialogHeader,
+  AlertDialogFooter,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ChatPageProps {
   nextStep?: () => void;
@@ -29,6 +39,9 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   setClips,
   nextStep,
 }) => {
+  const [isAssistantWarningOpen, setIsAssistantWarningOpen] = useState(false);
+  const [isAssistantWarningConfirmed, setIsAssistantWarningConfirmed] =
+    useState(false);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -36,6 +49,41 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   const [conversation, setConversation] = useState<Conversation | undefined>();
 
   const { organizationDetails } = useAuthContext();
+
+  const isOutlineGenerated = useMemo(() => {
+    // check if the last message outline is equal to project.project_clips
+    if (messages.length === 0) return false;
+    const lastMessage = messages[messages.length - 1];
+    if (lastMessage.role !== "assistant" || !lastMessage.outline) return false;
+    const outline = lastMessage.outline as VideoOutline;
+    const clips = outline.clips.map((clip) => ({
+      start_time: clip.start_time,
+      end_time: clip.end_time,
+      overview: clip.overview,
+    }));
+    const projectClips = project.project_clips.map((clip) => ({
+      start_time: clip.start_time,
+      end_time: clip.end_time,
+      overview: clip.overview,
+    }));
+    console.log(JSON.stringify(clips) !== JSON.stringify(projectClips));
+
+    return JSON.stringify(clips) !== JSON.stringify(projectClips);
+  }, [messages, project.project_clips]);
+
+  const handleSend = () => {
+    if (isOutlineGenerated && !isAssistantWarningConfirmed) {
+      setIsAssistantWarningOpen(true);
+    } else {
+      handleSubmit();
+    }
+  };
+
+  const handleContinue = () => {
+    setIsAssistantWarningOpen(false);
+    setIsAssistantWarningConfirmed(true);
+    handleSubmit();
+  };
 
   useEffect(() => {
     if (!organizationDetails?.id) return;
@@ -92,8 +140,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     setInput(val);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (!input.trim() || isLoading || !conversation) return;
 
     const userMessage: ConversationMessage = { role: "user", content: input };
@@ -215,26 +262,70 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         )}
       </div>
 
-      <div className="border-t border-[#393939] p-4">
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
+      <div className="p-4">
+        <div className="flex flex-col gap-2 relative">
           <textarea
             value={input}
             onChange={(e) => handleInputChange(e.target.value)}
-            placeholder="Type your message..."
+            placeholder="Enter your outline or prompt here..."
             className="w-full bg-[#242424] border border-[#393939] text-white placeholder:text-gray-400 rounded-md p-2 resize-y min-h-[80px]"
             rows={3}
           />
-          <div className="flex justify-end">
-            <Button
-              type="submit"
-              disabled={isLoading || !conversation}
-              className="bg-white text-black hover:bg-gray-200"
-            >
-              Send
-            </Button>
-          </div>
-        </form>
+          <Button
+            onClick={handleSend}
+            disabled={isLoading || !conversation}
+            className="bg-white text-black hover:bg-gray-200 absolute bottom-2 right-4 rounded-full size-8"
+          >
+            <ArrowUp className="size-5" />
+          </Button>
+        </div>
+        <AssistantWarning
+          open={isAssistantWarningOpen}
+          setOpen={setIsAssistantWarningOpen}
+          handleContinue={handleContinue}
+        />
       </div>
     </div>
   );
 };
+
+function AssistantWarning({
+  open,
+  setOpen,
+  handleContinue,
+}: {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  handleContinue: () => void;
+}) {
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogContent className="bg-neutral-900 max-w-3xl border-none rounded-lg">
+        <AlertDialogHeader className="space-y-4">
+          <AlertDialogTitle className="text-white text-2xl font-normal">
+            Re-prompting your outline will overwrite manual edits.
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-white">
+            I noticed you made some edits to your outline. Are you sure you want
+            me to re-generate a new outline for you? This will overwrite your
+            edits.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter className="sm:justify-center gap-2">
+          <AlertDialogCancel
+            onClick={() => setOpen(false)}
+            className="rounded-full bg-neutral-100 text-black font-bold px-6 hover:bg-neutral-200"
+          >
+            Never mind, I’ll make manual edits
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleContinue}
+            className="rounded-full bg-blue-500 text-white font-bold px-6 hover:bg-blue-600"
+          >
+            Continue
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
