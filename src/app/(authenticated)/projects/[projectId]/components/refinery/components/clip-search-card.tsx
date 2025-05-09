@@ -137,7 +137,7 @@ export default function ClipSearchCard({
       style={{ opacity }}
     >
       {isProcessing ? (
-        <div className="absolute inset-0 bg-neutral-900/50 flex items-center justify-center">
+        <div className="w-full aspect-[9/16] bg-neutral-900/50 flex items-center justify-center animate-pulse">
           <span className="text-white text-xs">Processing {title}...</span>
         </div>
       ) : (
