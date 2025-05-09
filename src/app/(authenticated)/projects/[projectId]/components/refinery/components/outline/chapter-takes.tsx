@@ -22,6 +22,7 @@ interface ChapterDragItem {
 
 interface ChapterTakesProps {
   chapter: ProjectClip;
+  seconds: string;
   index: number;
   assets: Asset[];
   setChapter: (chapter: ProjectClip) => void;
@@ -36,6 +37,7 @@ const PAGE_SIZE = 25;
 
 const ChapterTakes: FC<ChapterTakesProps> = ({
   chapter,
+  seconds,
   assets,
   setChapter,
   setPlaybackState,
@@ -212,15 +214,14 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     >
       <section className="flex flex-col gap-4 border-b border-neutral-700 p-4">
         <header className="flex items-baseline">
-          <div className="flex items-baseline gap-3 min-w-48">
+          <div className="flex items-baseline gap-3 min-w-52">
             <GripVertical className="size-3.5 text-neutral-400" />
             <div className="flex flex-col">
               <span className="text-neutral-100 uppercase font-bold">
                 Chapter {chapterNumber}
               </span>
               <p className="text-sm text-neutral-400 font-semibold">
-                {chapter.start_time.toFixed(2)} – {chapter.end_time.toFixed(2)}{" "}
-                seconds
+                {seconds}
               </p>
             </div>
           </div>
