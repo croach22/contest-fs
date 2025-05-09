@@ -5,7 +5,7 @@ import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
 import { useEffect, useRef, useState } from "react";
 import ProjectMediaPage from "./media-page";
-import RefineryPage from "./refinery/components";
+import RefineryPage from "./refinery";
 import Link from "next/link";
 import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
@@ -174,16 +174,14 @@ export default function ProjectClient({
           </div>
         </div>
 
-        {/* Content */}
-        {project.step === "media" && (
-          <ProjectMediaPage
-            project={project}
-            folder={folder}
-            setProject={setProject}
-            setFolder={setFolder}
-            nextStep={() => updateStep("refinery")}
-          />
-        )}
+        <ProjectMediaPage
+          project={project}
+          folder={folder}
+          setProject={setProject}
+          setFolder={setFolder}
+          nextStep={() => updateStep("refinery")}
+          visible={project.step === "media"}
+        />
         {project.step === "refinery" && (
           <RefineryPage
             project={project}

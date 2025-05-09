@@ -31,6 +31,7 @@ interface ProjectMediaPageProps {
   folder: Album;
   setFolder: Dispatch<SetStateAction<Album>>;
   nextStep?: () => void;
+  visible: boolean;
 }
 
 export default function ProjectMediaPage({
@@ -39,6 +40,7 @@ export default function ProjectMediaPage({
   folder,
   setFolder,
   nextStep,
+  visible,
 }: Readonly<ProjectMediaPageProps>) {
   const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
 
@@ -227,6 +229,8 @@ export default function ProjectMediaPage({
     };
   }, [sortedAssets, refreshAlbum]);
 
+  if (!visible) return null;
+
   return (
     <div className="flex flex-col h-full">
       <div className="flex flex-col md:flex-row p-4 gap-4 md:gap-8">
@@ -294,6 +298,7 @@ export default function ProjectMediaPage({
         project={project}
         folder={folder}
         nextStep={handleNextStep}
+        showIfCompleted
       />
     </div>
   );

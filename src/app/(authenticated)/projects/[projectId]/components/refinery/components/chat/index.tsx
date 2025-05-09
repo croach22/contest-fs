@@ -12,7 +12,6 @@ import conversationService, {
   VideoOutline,
 } from "@/services/conversation.service";
 import { Project, ProjectClip } from "@/types/project";
-import { Album } from "@/types/album";
 import { useAuthContext } from "@/context/auth.context";
 import Outline from "./outline";
 import { ArrowUp, FilmIcon } from "lucide-react";
@@ -31,20 +30,22 @@ interface ChatPageProps {
   nextStep?: () => void;
   project: Project;
   setClips: (clips: ProjectClip[]) => void;
-  folder: Album;
+  isRefreshing: boolean;
+  setIsRefreshing: (isRefreshing: boolean) => void;
 }
 
 export const ChatPage: React.FC<ChatPageProps> = ({
   project,
   setClips,
   nextStep,
+  isRefreshing,
+  setIsRefreshing,
 }) => {
   const [isAssistantWarningOpen, setIsAssistantWarningOpen] = useState(false);
   const [isAssistantWarningConfirmed, setIsAssistantWarningConfirmed] =
     useState(false);
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [conversation, setConversation] = useState<Conversation | undefined>();
 
@@ -141,7 +142,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   };
 
   const handleSubmit = async () => {
-    if (!input.trim() || isLoading || !conversation) return;
+    if (!input.trim() || !conversation) return;
 
     const userMessage: ConversationMessage = { role: "user", content: input };
     const updatedMessages = [...messages, userMessage];
@@ -149,7 +150,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     setInput("");
 
     try {
-      setIsLoading(true);
+      setIsRefreshing(true);
       await conversationService
         .createConversationMessage(conversation.id, updatedMessages)
         .then((response: ConversationMessage | undefined) => {
@@ -173,10 +174,10 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             },
           ]);
         })
-        .finally(() => setIsLoading(false));
+        .finally(() => setIsRefreshing(false));
     } catch (error) {
       console.error("Chat error:", error);
-      setIsLoading(false);
+      setIsRefreshing(false);
     }
   };
 
@@ -199,7 +200,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           <DotLoader fullHeight />
         ) : (
           <>
-            {messages.length === 0 && !isInitialLoading && !isLoading && (
+            {messages.length === 0 && !isInitialLoading && !isRefreshing && (
               <div className="text-center text-white flex items-center justify-center flex-col h-full gap-4">
                 <h2 className="text-2xl font-bold">Let&apos;s get started!</h2>
                 <p className="w-1/2 text-center">
@@ -253,9 +254,13 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                 </div>
               </div>
             ))}
-            {isLoading && (
-              <div className="flex w-full justify-start my-2">
-                <DotLoader dotClassName="h-2 w-2" />
+            {isRefreshing && (
+              <div className="flex items-baseline gap-0.5 max-w-[80%] overflow-clip rounded-2xl px-4 py-4 bg-[#242424] text-white rounded-tl-none animate-pulse text-sm">
+                I&apos;m on it. Generating the outline
+                <DotLoader
+                  dotClassName="size-0.5 bg-neutral-100"
+                  className="gap-0.5"
+                />
               </div>
             )}
           </>
@@ -273,7 +278,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           />
           <Button
             onClick={handleSend}
-            disabled={isLoading || !conversation}
+            disabled={isRefreshing || !conversation}
             className="bg-white text-black hover:bg-gray-200 absolute bottom-2 right-4 rounded-full size-8"
           >
             <ArrowUp className="size-5" />
