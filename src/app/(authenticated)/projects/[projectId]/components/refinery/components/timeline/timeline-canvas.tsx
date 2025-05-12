@@ -85,20 +85,15 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
     onSeek(Math.max(0, Math.min(duration, time)));
   };
 
-  const totalDuration = Math.max(
-    duration,
-    clips.reduce((acc, clip) => Math.max(acc, clip.end_time), 0),
-  );
-
   const timelineWidth =
     clips.length === 0
       ? "100%"
-      : totalDuration * effectivePixelsPerSecond + TIMELINE_PADDING * 2 + "px";
+      : duration * effectivePixelsPerSecond + TIMELINE_PADDING + "px";
 
   return (
     <div
       ref={containerRef}
-      className="flex-1 overflow-x-auto overflow-y-hidden max-w-[calc(100vw-1rem)] custom-scroll"
+      className="flex-1 overflow-x-auto overflow-y-hidden max-w-full custom-scroll"
       onScroll={handleContainerScroll}
     >
       <div
@@ -115,7 +110,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
               style={{ paddingLeft: TIMELINE_PADDING }}
             >
               {Array.from({
-                length: totalDuration + 1,
+                length: duration + 1,
               }).map((_, i) => {
                 const label = `${Math.floor(i / 60)}:${(Math.floor(i) % 60)
                   .toString()
@@ -139,29 +134,25 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
             </div>
 
             {/* Dots between major marks */}
-            {Array.from({ length: Math.ceil(totalDuration) }).flatMap(
-              (_, i) => (
-                <div
-                  key={`${i}-dot-container`}
-                  className="absolute top-[50%] flex justify-around"
-                  style={{
-                    paddingLeft: 16,
-                    width: `${effectivePixelsPerSecond}px`,
-                    minWidth: `${effectivePixelsPerSecond}px`,
-                    left: `${i * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
-                  }}
-                >
-                  {Array.from({ length: Math.ceil(zoom / 100) }).map(
-                    (__, j) => (
-                      <div
-                        key={`${i}-${j}-dot`}
-                        className=" w-0.5 h-0.5 rounded-full bg-neutral-400"
-                      />
-                    ),
-                  )}
-                </div>
-              ),
-            )}
+            {Array.from({ length: Math.ceil(duration) }).flatMap((_, i) => (
+              <div
+                key={`${i}-dot-container`}
+                className="absolute top-[50%] flex justify-around"
+                style={{
+                  paddingLeft: 16,
+                  width: `${effectivePixelsPerSecond}px`,
+                  minWidth: `${effectivePixelsPerSecond}px`,
+                  left: `${i * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
+                }}
+              >
+                {Array.from({ length: Math.ceil(zoom / 100) }).map((__, j) => (
+                  <div
+                    key={`${i}-${j}-dot`}
+                    className=" w-0.5 h-0.5 rounded-full bg-neutral-400"
+                  />
+                ))}
+              </div>
+            ))}
           </div>
         </div>
 
@@ -180,7 +171,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
             <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
           )}
           {clips.length === 0 ? (
-            <div className="flex flex-row gap-2 h-72 items-center">
+            <div className="flex flex-row gap-2 h-28 items-center">
               <div className="text-neutral-400 text-center w-full">
                 Drag and drop clips from the library to create your video
               </div>
@@ -198,7 +189,7 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
           ) : (
             <>
               <div
-                className="absolute top-0 bottom-0 w-px bg-red-300 z-10 "
+                className="absolute top-0 bottom-0 w-px bg-red-300 z-10"
                 style={{
                   left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                 }}

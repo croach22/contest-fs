@@ -14,6 +14,7 @@ import ClipSearchCard from "./clip-search-card";
 import { Input } from "@/components/ui/input";
 import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 
 const PAGE_SIZE = 25;
 
@@ -146,6 +147,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                     overview={video.filename}
                     className="w-44"
                     variants={video.variants}
+                    isProcessing={
+                      video.upload_status != ASSET_UPLOAD_STATUS.COMPLETED
+                    }
                     isViewing={playingIndex === video.id}
                     setIsViewing={(isPlaying) => {
                       if (isPlaying) {

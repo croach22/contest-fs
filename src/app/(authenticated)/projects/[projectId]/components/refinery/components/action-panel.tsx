@@ -6,7 +6,7 @@ import AlternateTakes from "./outline/alternate-takes";
 import { Asset } from "@/types/asset";
 import { FilmIcon, ImagesIcon, SparkleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ChatPage } from "../chat";
+import { ChatPage } from "./chat";
 import { useDndScrolling } from "react-dnd-scrolling";
 
 type Tab = "assistant" | "project-media" | "alternate-takes";
@@ -20,6 +20,8 @@ interface ActionPanelProps {
   onClipSelection: (clip: ProjectClip | null) => void;
   setPlaybackState: (state: boolean) => void;
   assets: Asset[];
+  isRefreshing: boolean;
+  setIsRefreshing: (state: boolean) => void;
 }
 
 export default function ActionPanel({
@@ -31,6 +33,8 @@ export default function ActionPanel({
   onClipSelection,
   setPlaybackState,
   assets,
+  isRefreshing,
+  setIsRefreshing,
 }: Readonly<ActionPanelProps>) {
   const ref = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<Tab>("alternate-takes");
@@ -41,12 +45,15 @@ export default function ActionPanel({
   const renderTabButton = (tab: Tab, T: React.ElementType, label: string) => {
     return (
       <button
-        className={`w-full p-3 flex flex-col items-center gap-1 rounded-md transition-all ${
+        className={cn(
+          `w-full p-3 flex flex-col items-center gap-1 rounded-md transition-all disabled:hover:bg-inherit`,
           activeTab === tab
             ? "bg-neutral-700"
-            : "bg-neutral-900 hover:bg-neutral-700"
-        }`}
+            : "bg-neutral-900 hover:bg-neutral-700",
+          isRefreshing && tab != "assistant" && "animate-pulse",
+        )}
         onClick={() => setActiveTab(tab)}
+        disabled={isRefreshing}
       >
         {createElement(T, { className: "size-4 text-neutral-200" })}
         <span className="text-neutral-200 text-xs font-medium">{label}</span>
@@ -77,7 +84,8 @@ export default function ActionPanel({
             nextStep={() => {
               setActiveTab("alternate-takes");
             }}
-            folder={folder}
+            isRefreshing={isRefreshing}
+            setIsRefreshing={setIsRefreshing}
           />
         </div>
 

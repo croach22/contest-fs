@@ -6,6 +6,7 @@ import type { Asset } from "@/types/asset";
 import ChapterTakes from "./chapter-takes";
 import { AddChapterSection } from "./add-chapter";
 import { useAuthContext } from "@/context/auth.context";
+import { formatTimeSecond } from "@/lib/utils";
 
 interface AlternateTakesProps {
   assets: Asset[];
@@ -13,6 +14,24 @@ interface AlternateTakesProps {
   setClips: (clips: ProjectClip[]) => void;
   setPlaybackState: (state: boolean) => void;
 }
+
+const calculateRelativeTimeRange = (
+  clips: ProjectClip[],
+  index: number,
+): string => {
+  const previousClipsDuration = clips
+    .slice(0, index)
+    .reduce(
+      (total, prevClip) => total + (prevClip.end_time - prevClip.start_time),
+      0,
+    );
+
+  const relativeStartTime = previousClipsDuration;
+  const relativeEndTime =
+    relativeStartTime + (clips[index].end_time - clips[index].start_time);
+
+  return `${formatTimeSecond(relativeStartTime)} - ${formatTimeSecond(relativeEndTime)} seconds`;
+};
 
 const AlternateTakes: FC<AlternateTakesProps> = ({
   clips,
@@ -73,6 +92,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
           <div key={clip.id}>
             <ChapterTakes
               chapter={clip}
+              seconds={calculateRelativeTimeRange(reorderedClips, index)}
               index={index}
               assets={assets}
               setChapter={handleChapterUpdate}

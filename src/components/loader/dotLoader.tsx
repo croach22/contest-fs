@@ -13,13 +13,9 @@ export function DotLoader({
 }: DotLoaderProps) {
   return (
     <div
-      className={cn(
-        "flex items-center justify-center",
-        fullHeight && "h-full",
-        className,
-      )}
+      className={cn("flex items-center justify-center", fullHeight && "h-full")}
     >
-      <div className="flex gap-2">
+      <div className={cn("flex gap-2", className)}>
         <div
           className={cn(
             "h-3 w-3 rounded-full bg-gray-500 animate-bounce [animation-delay:-0.3s]",

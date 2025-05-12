@@ -1,5 +1,5 @@
 "use client";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
 import { Button } from "@/components/ui/button";
@@ -16,12 +16,14 @@ interface ProcessingStatusProps {
   project: Project;
   folder: Album;
   nextStep?: () => void;
+  showIfCompleted?: boolean;
 }
 
 export default function ProcessingStatus({
   project,
   folder,
   nextStep,
+  showIfCompleted = false,
 }: Readonly<ProcessingStatusProps>) {
   const { uploads, hiddenUploadIds } = useUploadContext();
 
@@ -46,10 +48,6 @@ export default function ProcessingStatus({
       albumUploads.length === 0
     );
   }, [project?.project_assets, folder.photos, albumUploads]);
-
-  const handleNextStep = useCallback(() => {
-    nextStep?.();
-  }, [nextStep]);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -78,42 +76,45 @@ export default function ProcessingStatus({
     return () => clearInterval(interval);
   }, [project.project_assets, folder.photos, folderUploads, hiddenUploadIds]);
 
+  if (
+    !showIfCompleted &&
+    (isEmpty || processingProgress === 100 || processingProgress === 0)
+  ) {
+    return null;
+  }
+
   return (
-    <div className="p-4 mt-auto relative">
-      {/* PROCESSING BAR */}
+    <div className="mt-auto relative w-full h-16 min-h-16">
       {!isEmpty ? (
-        <>
-          <div className="fixed max-w-[calc(100vw-8rem)] h-20 bottom-0 flex items-center gap-4 w-full pl-4 bg-neutral-900 justify-between z-30">
-            <div className="text-white font-semibold mb-1">
-              {processingProgress === 100
-                ? "Processing complete!"
-                : "Processing"}
+        <div className="fixed h-16 bottom-0 flex items-center gap-4 w-full px-4 bg-neutral-900 justify-between z-30">
+          <div className="text-white font-semibold mb-1">
+            {processingProgress === 100 ? "Processing complete!" : "Processing"}
+          </div>
+          {processingProgress !== 100 && (
+            <div className="w-full bg-neutral-700 rounded-full h-4">
+              <div
+                className="bg-green-500 h-4 rounded-full transition-all duration-500 ease-in-out"
+                style={{ width: `${processingProgress}%` }}
+              />
             </div>
-            {processingProgress !== 100 && (
-              <div className="w-full bg-neutral-700 rounded-full h-4">
-                <div
-                  className="bg-green-500 h-4 rounded-full transition-all duration-500 ease-in-out"
-                  style={{ width: `${processingProgress}%` }}
-                />
-              </div>
-            )}
-            {timeLeft > 0 ? (
-              <div className="text-neutral-600 text-sm min-w-36">
-                {formatSecondTimeReadable(timeLeft)} remaining
-              </div>
-            ) : (
+          )}
+          {timeLeft > 0 ? (
+            <div className="text-neutral-600 text-sm min-w-36">
+              {formatSecondTimeReadable(timeLeft)} remaining
+            </div>
+          ) : (
+            nextStep && (
               <Button
                 className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
-                onClick={handleNextStep}
+                onClick={nextStep}
                 type="button"
                 disabled={folderUploads.length > 0}
               >
                 Continue
               </Button>
-            )}
-          </div>
-          <div className="absolute top-0 left-0 w-full h-20" />
-        </>
+            )
+          )}
+        </div>
       ) : (
         <div className="w-full">
           <div className="text-center">
