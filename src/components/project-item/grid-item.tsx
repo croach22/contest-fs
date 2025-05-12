@@ -33,6 +33,8 @@ export default function ProjectGridItem({
   onProjectRenamed,
 }: Readonly<ProjectGridItemProps>) {
   const {
+    actionsOpen,
+    setActionsOpen,
     isRenaming,
     setIsRenaming,
     showDeleteDialog,
@@ -69,7 +71,7 @@ export default function ProjectGridItem({
         </Link>
 
         <div className="absolute top-1/2 -translate-y-1/2 right-2">
-          <DropdownMenu>
+          <DropdownMenu open={actionsOpen} onOpenChange={setActionsOpen}>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
@@ -85,14 +87,20 @@ export default function ProjectGridItem({
             <DropdownMenuContent className="bg-neutral-800 text-white border-neutral-700">
               <DropdownMenuItem
                 className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
-                onClick={() => setIsRenaming(true)}
+                onClick={() => {
+                  setIsRenaming(true);
+                  setActionsOpen(false);
+                }}
               >
                 <Icon icon="heroicons:pencil" className="w-4 h-4 mr-2" />
                 Rename
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"
-                onClick={() => setShowDeleteDialog(true)}
+                onClick={() => {
+                  setShowDeleteDialog(true);
+                  setActionsOpen(false);
+                }}
               >
                 <Icon icon="heroicons:trash" className="w-4 h-4 mr-2" />
                 Delete
