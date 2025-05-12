@@ -33,8 +33,8 @@ class Uploader {
   private readonly startTimestamp = Date.now();
 
   constructor(options: IUploaderOptions) {
-    this.chunkSize = options.chunkSize ?? 100 * 1024 * 1024; // Default 100MB chunk size
-    this.threadsQuantity = options.threadsQuantity ?? 6; // Default 6 parallel uploads
+    this.chunkSize = options.chunkSize ?? 5 * 1024 * 1024; // Default 5MB chunk size
+    this.threadsQuantity = options.threadsQuantity ?? 2; // Default 6 parallel uploads
     this.file = options.file;
     this.uploadedParts = [];
     this.parts = [];

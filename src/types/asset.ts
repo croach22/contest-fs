@@ -17,6 +17,7 @@ export interface Asset {
       master: VideoVariant;
       full: VideoVariant;
       p720: VideoVariant;
+      trickplay: VideoVariant;
     };
   };
   exif: any | null;

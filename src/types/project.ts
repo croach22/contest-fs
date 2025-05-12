@@ -18,16 +18,6 @@ interface ProjectAsset {
   asset_id: number;
   photos?: Asset;
 }
-
-export interface ProjectClip {
-  id: number;
-  asset_id: number;
-  start_time: number;
-  end_time: number;
-  position: number;
-  overview?: string;
-}
-
 export interface UpdateProject {
   id: number;
   name: string;

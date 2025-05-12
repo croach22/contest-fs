@@ -256,15 +256,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
     );
   };
 
-  if (pathname.includes("refinery")) {
-    return null;
-  }
-
   return (
     <div
       className={cn(
         "fixed right-6 bottom-6 bg-[#1a1918] w-full max-w-[440px] rounded-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]",
-        pathname.includes("media") && "bottom-24",
+        pathname.includes("projects/") && "bottom-24",
       )}
     >
       {showDetails ? (
