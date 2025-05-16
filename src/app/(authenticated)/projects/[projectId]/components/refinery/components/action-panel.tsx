@@ -22,6 +22,7 @@ interface ActionPanelProps {
   assets: Asset[];
   isRefreshing: boolean;
   setIsRefreshing: (state: boolean) => void;
+  currentTime: number;
 }
 
 export default function ActionPanel({
@@ -35,6 +36,7 @@ export default function ActionPanel({
   assets,
   isRefreshing,
   setIsRefreshing,
+  currentTime,
 }: Readonly<ActionPanelProps>) {
   const ref = useRef<HTMLDivElement>(null);
   const [activeTab, setActiveTab] = useState<Tab>("alternate-takes");
@@ -95,6 +97,7 @@ export default function ActionPanel({
             clips={project.project_clips}
             setClips={setClips}
             setPlaybackState={handlePlaybackStateChange}
+            currentTime={currentTime}
           />
         </div>
 
