@@ -33,6 +33,8 @@ export default function ProjectListItem({
   onProjectRenamed,
 }: Readonly<ProjectListItemProps>) {
   const {
+    actionsOpen,
+    setActionsOpen,
     isRenaming,
     setIsRenaming,
     showDeleteDialog,
@@ -71,24 +73,26 @@ export default function ProjectListItem({
           </p>
         </div>
         <div className="col-span-2 flex justify-end">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className="rounded-full hover:bg-neutral-700 text-white focus:outline-none"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <Icon icon="heroicons:ellipsis-vertical" className="size-5" />
-              </button>
+          <DropdownMenu open={actionsOpen} onOpenChange={setActionsOpen}>
+            <DropdownMenuTrigger
+              asChild
+              className="rounded-full hover:bg-neutral-700 text-white focus:outline-none"
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
+            >
+              <Icon icon="heroicons:ellipsis-vertical" className="size-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className="bg-neutral-800 text-white border-neutral-700"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+              }}
             >
               <DropdownMenuItem
                 className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
+                onClick={() => {
+                  setActionsOpen(false);
                   setIsRenaming(true);
                 }}
               >
@@ -98,9 +102,8 @@ export default function ProjectListItem({
 
               <DropdownMenuItem
                 className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
+                onClick={() => {
+                  setActionsOpen(false);
                   setShowDeleteDialog(true);
                 }}
               >
@@ -112,43 +115,39 @@ export default function ProjectListItem({
         </div>
       </Link>
 
-      {/* Three dots menu */}
-
       {/* Rename dialog */}
-      {isRenaming && (
-        <Dialog open={isRenaming} onOpenChange={setIsRenaming}>
-          <DialogContent className="bg-neutral-900 text-white border-neutral-700">
-            <DialogHeader>
-              <DialogTitle>Rename Project</DialogTitle>
-            </DialogHeader>
-            <div className="py-4">
-              <input
-                type="text"
-                value={newName}
-                onChange={(e) => setNewName(e.target.value)}
-                className="w-full p-2 bg-neutral-800 border border-neutral-700 rounded text-white"
-                autoFocus
-              />
-            </div>
-            <div className="flex justify-end gap-2 mt-4">
-              <DialogClose asChild>
-                <Button
-                  variant="outline"
-                  className="bg-neutral-800 hover:bg-neutral-700 text-white"
-                >
-                  Cancel
-                </Button>
-              </DialogClose>
+      <Dialog open={isRenaming} onOpenChange={setIsRenaming}>
+        <DialogContent className="bg-neutral-900 text-white border-neutral-700">
+          <DialogHeader>
+            <DialogTitle>Rename Project</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <input
+              type="text"
+              value={newName}
+              onChange={(e) => setNewName(e.target.value)}
+              className="w-full p-2 bg-neutral-800 border border-neutral-700 rounded text-white"
+              autoFocus
+            />
+          </div>
+          <div className="flex justify-end gap-2 mt-4">
+            <DialogClose asChild>
               <Button
-                onClick={handleRename}
-                className="bg-blue-600 hover:bg-blue-700 text-white"
+                variant="outline"
+                className="bg-neutral-800 hover:bg-neutral-700 text-white"
               >
-                Save
+                Cancel
               </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
-      )}
+            </DialogClose>
+            <Button
+              onClick={handleRename}
+              className="bg-blue-600 hover:bg-blue-700 text-white"
+            >
+              Save
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Delete dialog */}
       <ConfirmDeleteDialog

@@ -116,6 +116,7 @@ export default function RefineryPage({
               assets={projectAssets}
               isRefreshing={isRefreshing}
               setIsRefreshing={setIsRefreshing}
+              currentTime={currentTime}
             />
           </div>
           {isRefreshing ? (

@@ -34,7 +34,7 @@ export const ConfirmDeleteDialog: React.FC<ConfirmDeleteDialogProps> = ({
 
     await onConfirm()
       .catch((error) => {
-        const errorMessage = error || "Unable to delete asset";
+        const errorMessage = error ?? "Unable to delete asset";
         setError(errorMessage);
       })
       .finally(() => {

@@ -302,7 +302,7 @@ const VideoItem = observer(
             open={showDeleteDialog}
             onOpenChange={setShowDeleteDialog}
             title="Delete Asset"
-            description={`Are you sure you want to delete ${asset.display_name || asset.filename}? This action cannot be undone.`}
+            description={`Are you sure you want to delete ${asset.display_name ?? asset.filename}? This action cannot be undone.`}
             onConfirm={handleDelete}
           />
         </div>

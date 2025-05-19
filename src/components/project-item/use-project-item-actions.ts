@@ -15,6 +15,8 @@ export function useProjectItemActions({
   onProjectRenamed,
 }: UseProjectItemActionsProps) {
   const { toast } = useToast();
+
+  const [actionsOpen, setActionsOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [name, setName] = useState(project.name);
@@ -91,6 +93,8 @@ export function useProjectItemActions({
   };
 
   return {
+    actionsOpen,
+    setActionsOpen,
     isRenaming,
     setIsRenaming,
     showDeleteDialog,
