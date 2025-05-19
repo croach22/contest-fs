@@ -25,7 +25,7 @@ export async function loadSpriteSheets(
         /RESOLUTION=(\d+x\d+),LAYOUT=(\d+x\d+),DURATION=(\d+)/,
       ).exec(l)!;
 
-      const actualDuration = +dur / 2;
+      const actualDuration = +dur;
       const [w, h] = res.split("x").map(Number);
       const [cols, rows] = layout.split("x").map(Number);
       cur = {
