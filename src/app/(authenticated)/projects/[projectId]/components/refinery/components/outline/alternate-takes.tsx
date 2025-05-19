@@ -96,7 +96,9 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
     });
 
     if (currentClip) {
-      const clipElement = document.getElementById(`outline-clip-${currentClip.id}`);
+      const clipElement = document.getElementById(
+        `outline-clip-${currentClip.id}`,
+      );
       if (clipElement) {
         clipElement.scrollIntoView({
           behavior: "smooth",
