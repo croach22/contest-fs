@@ -13,6 +13,7 @@ interface AlternateTakesProps {
   clips: ProjectClip[];
   setClips: (clips: ProjectClip[]) => void;
   setPlaybackState: (state: boolean) => void;
+  currentTime: number;
 }
 
 const calculateRelativeTimeRange = (
@@ -38,6 +39,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   assets,
   setClips,
   setPlaybackState,
+  currentTime,
 }) => {
   const { organizationDetails } = useAuthContext();
   const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
@@ -85,11 +87,33 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
     setClips(reorderedClips);
   };
 
+  useEffect(() => {
+    // Scroll to the chapter corresponding to the current time
+    let accumulatedTime = 0;
+    const currentClip = reorderedClips.find((clip) => {
+      accumulatedTime += clip.end_time - clip.start_time;
+      return currentTime < accumulatedTime;
+    });
+
+    if (currentClip) {
+      const clipElement = document.getElementById(
+        `outline-clip-${currentClip.id}`,
+      );
+      if (clipElement) {
+        clipElement.scrollIntoView({
+          behavior: "smooth",
+          block: "nearest",
+          inline: "center",
+        });
+      }
+    }
+  }, [currentTime, reorderedClips]);
+
   return (
     <div className="flex flex-col gap-1 p-4">
       {organizationDetails?.id &&
         reorderedClips.map((clip, index) => (
-          <div key={clip.id}>
+          <div key={clip.id} id={`outline-clip-${clip.id}`}>
             <ChapterTakes
               chapter={clip}
               seconds={calculateRelativeTimeRange(reorderedClips, index)}
