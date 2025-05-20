@@ -18,14 +18,14 @@ export async function loadSpriteSheets(
 
   const sheets: SpriteSheet[] = [];
   let cur: Partial<SpriteSheet & { duration: number }> = {};
-
+  
   for (const l of lines) {
     if (l.startsWith("#EXT-X-TILES")) {
       const [, res, layout, dur] = RegExp(
         /RESOLUTION=(\d+x\d+),LAYOUT=(\d+x\d+),DURATION=(\d+)/,
       ).exec(l)!;
 
-      const actualDuration = +dur;
+      const actualDuration = +dur > 1 ? +dur : +dur / 2;
       const [w, h] = res.split("x").map(Number);
       const [cols, rows] = layout.split("x").map(Number);
       cur = {
