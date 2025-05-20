@@ -15,4 +15,6 @@ Sentry.init({
   debug: false,
 
   environment: process.env.NEXT_PUBLIC_APP_ENVIRONMENT,
+
+  _experiments: { enableLogs: true },
 });
