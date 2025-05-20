@@ -199,7 +199,6 @@ function KeyframeTile({
   const row = Math.floor(idx / sheet.cols);
   const stepX = 100 / (sheet.cols - 1);
   const stepY = 100 / (sheet.rows - 1);
-  const isPortrait = sheet.h > sheet.w;
 
   return (
     <div
@@ -209,7 +208,7 @@ function KeyframeTile({
         backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
-        height: `${isPortrait ? "100%" : "35%"}`,
+        height: "100%",
       }}
     />
   );

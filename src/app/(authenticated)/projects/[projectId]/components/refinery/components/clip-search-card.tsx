@@ -70,7 +70,6 @@ export default function ClipSearchCard({
     (t: number) => {
       if (!sheets) return {};
       const { sheet, idx } = sheetForTime(t, sheets);
-      const isPortrait = sheet.h > sheet.w;
       const col = idx % sheet.cols;
       const row = Math.floor(idx / sheet.cols);
       const stepX = 100 / (sheet.cols - 1);
@@ -81,7 +80,7 @@ export default function ClipSearchCard({
         backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
-        height: isPortrait ? "100%" : "33%",
+        height: "100%",
       } as const;
     },
     [sheets],
