@@ -18,7 +18,7 @@ export async function loadSpriteSheets(
 
   const sheets: SpriteSheet[] = [];
   let cur: Partial<SpriteSheet & { duration: number }> = {};
-  
+
   for (const l of lines) {
     if (l.startsWith("#EXT-X-TILES")) {
       const [, res, layout, dur] = RegExp(
