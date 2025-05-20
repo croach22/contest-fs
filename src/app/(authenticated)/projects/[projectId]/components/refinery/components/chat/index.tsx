@@ -204,9 +204,8 @@ export const ChatPage: React.FC<ChatPageProps> = ({
               <div className="text-center text-white flex items-center justify-center flex-col h-full gap-4">
                 <h2 className="text-2xl font-bold">Let&apos;s get started!</h2>
                 <p className="w-1/2 text-center">
-                  Please share your video outline, or just explain what you want
-                  to create if you don&apos;t have an outline scripted. The more
-                  detail you share the better!
+                  Prompt your assistant with some details on your rough cut and
+                  you&apos;ll see a timeline populate here!
                 </p>
               </div>
             )}
