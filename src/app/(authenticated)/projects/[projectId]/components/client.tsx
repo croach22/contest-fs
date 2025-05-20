@@ -159,10 +159,16 @@ export default function ProjectClient({
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">
-                      <DropdownMenuItem className='hover:!bg-neutral-700' onClick={() => handleExport()}>
+                      <DropdownMenuItem
+                        className="hover:!bg-neutral-700"
+                        onClick={() => handleExport()}
+                      >
                         MP4
                       </DropdownMenuItem>
-                      <DropdownMenuItem className='hover:!bg-neutral-700' onClick={() => handleExport("xml")}>
+                      <DropdownMenuItem
+                        className="hover:!bg-neutral-700"
+                        onClick={() => handleExport("xml")}
+                      >
                         Premiere XML
                       </DropdownMenuItem>
                     </DropdownMenuContent>
