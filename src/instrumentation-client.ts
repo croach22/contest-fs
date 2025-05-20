@@ -37,7 +37,7 @@ Sentry.init({
   profilesSampleRate: 1.0,
 
   environment: process.env.NEXT_PUBLIC_APP_ENVIRONMENT,
-  
+
   _experiments: { enableLogs: true },
 });
 

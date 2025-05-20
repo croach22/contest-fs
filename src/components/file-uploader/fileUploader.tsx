@@ -315,7 +315,7 @@ const FileUploader = forwardRef<
         status = FILE_UPLOAD_STATUS.FAILED;
         errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
       }
-      await uploadFileAndTrackProgress(file, '', status, errorMessage);
+      await uploadFileAndTrackProgress(file, "", status, errorMessage);
     }
   };
 
