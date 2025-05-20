@@ -39,7 +39,7 @@ export default function ActionPanel({
   currentTime,
 }: Readonly<ActionPanelProps>) {
   const ref = useRef<HTMLDivElement>(null);
-  const [activeTab, setActiveTab] = useState<Tab>("alternate-takes");
+  const [activeTab, setActiveTab] = useState<Tab>("assistant");
   const handlePlaybackStateChange = (state: boolean) => {
     setPlaybackState(state);
   };
