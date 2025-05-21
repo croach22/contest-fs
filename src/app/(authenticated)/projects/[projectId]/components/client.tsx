@@ -75,7 +75,11 @@ export default function ProjectClient({
           const status = await exportService.getExportStatus(exportId);
           setProgress(status.progress);
 
-          if (status.status === "completed" && status.downloadUrl && exportInterval.current) {
+          if (
+            status.status === "completed" &&
+            status.downloadUrl &&
+            exportInterval.current
+          ) {
             clearInterval(exportInterval.current);
             setDownloadUrl(status.downloadUrl);
             // download file directly
