@@ -173,7 +173,8 @@ const TimelineCanvas: FC<TimelineCanvasProps> = ({
           {clips.length === 0 ? (
             <div className="flex flex-row gap-2 h-28 items-center">
               <div className="text-neutral-400 text-center w-full">
-                Drag and drop clips from the library to create your video
+                Prompt your assistant with some details on your rough cut and
+                you&apos;ll see a timeline populate here!
               </div>
 
               {dropIndicator.show && (

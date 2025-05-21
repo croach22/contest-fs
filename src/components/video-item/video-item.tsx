@@ -51,7 +51,6 @@ export default function NewVideoItem({
     (t: number) => {
       if (!sheets) return {};
       const { sheet, idx } = sheetForTime(t, sheets);
-      const isPortrait = sheet.h > sheet.w;
       const col = idx % sheet.cols;
       const row = Math.floor(idx / sheet.cols);
       const stepX = 100 / (sheet.cols - 1);
@@ -62,9 +61,9 @@ export default function NewVideoItem({
         backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
-        width: !isPortrait ? "100%" : "40%",
-        left: isPortrait ? "50%" : "0",
-        transform: isPortrait ? "translateX(-50%)" : "none",
+        width: "40%",
+        left: "50%",
+        transform: "translateX(-50%)",
       } as const;
     },
     [sheets],

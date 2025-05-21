@@ -10,10 +10,16 @@ import Link from "next/link";
 import projectsService from "@/services/projects.service";
 import exportService from "@/services/export.service";
 import { toast } from "@/hooks/use-toast";
-import { Button } from "@/components/ui/button";
 import { ProjectStep } from "../types/project-step";
 import ClikLogo from "@/components/icon/clicklogo";
-import { ChevronLeft } from "lucide-react";
+import { ChevronDown, ChevronLeft } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
 
 interface ProjectClientProps {
   project: Project;
@@ -52,7 +58,7 @@ export default function ProjectClient({
     }, 5000);
   }, [project.project_clips]);
 
-  const handleExport = async () => {
+  const handleExport = async (format: string = "mp4") => {
     setIsExporting(true);
     setProgress(0);
     setDownloadUrl(null);
@@ -60,7 +66,7 @@ export default function ProjectClient({
     try {
       const exportId = await exportService.startExport({
         projectId: project.id,
-        format: "mp4",
+        format: format,
         quality: "high",
       });
 
@@ -69,8 +75,12 @@ export default function ProjectClient({
           const status = await exportService.getExportStatus(exportId);
           setProgress(status.progress);
 
-          if (status.status === "completed" && status.downloadUrl) {
-            clearInterval(exportInterval.current!);
+          if (
+            status.status === "completed" &&
+            status.downloadUrl &&
+            exportInterval.current
+          ) {
+            clearInterval(exportInterval.current);
             setDownloadUrl(status.downloadUrl);
             // download file directly
             const a = document.createElement("a");
@@ -78,7 +88,7 @@ export default function ProjectClient({
             a.target = "_blank";
             a.rel = "noopener noreferrer";
             a.style.display = "none";
-            a.download = `${project.name}.mp4`;
+            a.download = "true";
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
@@ -138,17 +148,35 @@ export default function ProjectClient({
             {project.step === "refinery" && (
               <div className="flex flex-col items-start gap-2">
                 {!isExporting && !downloadUrl && (
-                  <Button
-                    size="sm"
-                    className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
-                    onClick={handleExport}
-                  >
-                    <Icon
-                      icon="bi:file-earmark-arrow-down"
-                      className="size-4"
-                    />
-                    Export
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger>
+                      <Button
+                        size="sm"
+                        className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
+                      >
+                        <Icon
+                          icon="bi:file-earmark-arrow-down"
+                          className="size-4"
+                        />
+                        Export
+                        <ChevronDown className="size-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">
+                      <DropdownMenuItem
+                        className="hover:!bg-neutral-700"
+                        onClick={() => handleExport()}
+                      >
+                        MP4
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="hover:!bg-neutral-700"
+                        onClick={() => handleExport("xml")}
+                      >
+                        Premiere XML
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 )}
 
                 {isExporting && (

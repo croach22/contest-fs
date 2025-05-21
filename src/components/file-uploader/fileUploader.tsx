@@ -241,36 +241,6 @@ const FileUploader = forwardRef<
     }
   };
 
-  const extractThumbnail = (videoFile: File): Promise<string> => {
-    console.log("Started extracting thumbnail", new Date());
-    return new Promise((resolve, reject) => {
-      const videoElement = document.createElement("video");
-      const canvas = document.createElement("canvas");
-      const context = canvas.getContext("2d");
-
-      if (!context) {
-        reject(new Error("Could not get canvas context"));
-        return;
-      }
-
-      videoElement.src = URL.createObjectURL(videoFile);
-
-      videoElement.onloadeddata = () => {
-        videoElement.currentTime = 2;
-      };
-
-      videoElement.onseeked = () => {
-        canvas.width = videoElement.videoWidth;
-        canvas.height = videoElement.videoHeight;
-        context.drawImage(videoElement, 0, 0, canvas.width, canvas.height);
-        const thumbnailUrl = canvas.toDataURL();
-        resolve(thumbnailUrl);
-      };
-
-      videoElement.onerror = () => reject(new Error("Video loading error"));
-    });
-  };
-
   const uploadFileAndTrackProgress = async (
     file: File,
     thumbnail: string,
@@ -345,8 +315,7 @@ const FileUploader = forwardRef<
         status = FILE_UPLOAD_STATUS.FAILED;
         errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
       }
-      const thumbnail = await extractThumbnail(file);
-      await uploadFileAndTrackProgress(file, thumbnail, status, errorMessage);
+      await uploadFileAndTrackProgress(file, "", status, errorMessage);
     }
   };
 
