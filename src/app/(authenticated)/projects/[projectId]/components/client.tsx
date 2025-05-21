@@ -75,8 +75,8 @@ export default function ProjectClient({
           const status = await exportService.getExportStatus(exportId);
           setProgress(status.progress);
 
-          if (status.status === "completed" && status.downloadUrl) {
-            clearInterval(exportInterval.current!);
+          if (status.status === "completed" && status.downloadUrl && exportInterval.current) {
+            clearInterval(exportInterval.current);
             setDownloadUrl(status.downloadUrl);
             // download file directly
             const a = document.createElement("a");
@@ -84,7 +84,7 @@ export default function ProjectClient({
             a.target = "_blank";
             a.rel = "noopener noreferrer";
             a.style.display = "none";
-            a.download = `${project.name}.mp4`;
+            a.download = "true";
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
