@@ -3,13 +3,11 @@
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery";
 import Link from "next/link";
 import projectsService from "@/services/projects.service";
-import exportService from "@/services/export.service";
-import { toast } from "@/hooks/use-toast";
 import { ProjectStep } from "../types/project-step";
 import ClikLogo from "@/components/icon/clicklogo";
 import { ChevronDown, ChevronLeft } from "lucide-react";
@@ -20,6 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
+import useExport from "./refinery/hooks/use-export";
 
 interface ProjectClientProps {
   project: Project;
@@ -32,10 +31,8 @@ export default function ProjectClient({
 }: Readonly<ProjectClientProps>) {
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
-  const [isExporting, setIsExporting] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
-  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
-  const exportInterval = useRef<NodeJS.Timeout | null>(null);
+  const { isExporting, downloadUrl, progress, handleExport } =
+    useExport(project);
 
   const updateStep = async (step: ProjectStep) => {
     try {
@@ -45,85 +42,6 @@ export default function ProjectClient({
       setProject(updatedProject || { ...project, step });
     } catch (error) {
       console.error("Failed to update project step:", error);
-    }
-  };
-
-  useEffect(() => {
-    // timeout 5 seconds to let the autosave complete
-    setTimeout(() => {
-      setDownloadUrl(null);
-      setProgress(null);
-      setIsExporting(false);
-      exportInterval.current = null;
-    }, 5000);
-  }, [project.project_clips]);
-
-  const handleExport = async (format: string = "mp4") => {
-    setIsExporting(true);
-    setProgress(0);
-    setDownloadUrl(null);
-
-    try {
-      const exportId = await exportService.startExport({
-        projectId: project.id,
-        format: format,
-        quality: "high",
-      });
-
-      exportInterval.current = setInterval(async () => {
-        try {
-          const status = await exportService.getExportStatus(exportId);
-          setProgress(status.progress);
-
-          if (
-            status.status === "completed" &&
-            status.downloadUrl &&
-            exportInterval.current
-          ) {
-            clearInterval(exportInterval.current);
-            setDownloadUrl(status.downloadUrl);
-            // download file directly
-            const a = document.createElement("a");
-            a.href = status.downloadUrl;
-            a.target = "_blank";
-            a.rel = "noopener noreferrer";
-            a.style.display = "none";
-            a.download = "true";
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            toast({
-              title: "Export completed",
-              description: "Your project has been exported successfully.",
-            });
-            setIsExporting(false);
-          } else if (status.status === "failed") {
-            clearInterval(exportInterval.current!);
-            setIsExporting(false);
-            toast({
-              title: "Export failed",
-              description: "There was an error exporting your project.",
-            });
-          }
-        } catch (err) {
-          clearInterval(exportInterval.current!);
-          setIsExporting(false);
-          toast({
-            title: "Export status check failed",
-            description: "There was an error checking the export status.",
-          });
-          console.error(
-            `Failed to check export status: ${err instanceof Error ? err.message : "Unknown error"}`,
-          );
-        }
-      }, 3000);
-    } catch (error) {
-      console.error("Error on init export:", error);
-      toast({
-        title: "Export initialization failed",
-        description: "There was an error initializing the export.",
-      });
-      setIsExporting(false);
     }
   };
 

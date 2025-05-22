@@ -1,5 +1,5 @@
 import { RefObject, useEffect } from "react";
-import { TIMELINE_PADDING } from "../constants";
+import { TIMELINE_PADDING } from "../components/timeline/constants";
 
 export function useScrubbing(
   timelineRef: RefObject<HTMLDivElement>,

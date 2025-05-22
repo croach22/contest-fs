@@ -4,14 +4,14 @@ import { ProjectClip } from "@/types/project";
 
 import { useDrop } from "react-dnd";
 import {
-  DRAG_TYPE_LIBRARY_ITEM,
-  DRAG_TYPE_CLIP_SEARCH_CARD,
-  DRAG_TYPE_TIMELINE_CLIP,
-  TimelineDragObject,
-  LibraryItemDragObject,
   ClipSearchCardDragObject,
-} from "../../../types/dnd-types";
-import { InsertMode } from "../types";
+  DRAG_TYPE_CLIP_SEARCH_CARD,
+  DRAG_TYPE_LIBRARY_ITEM,
+  DRAG_TYPE_TIMELINE_CLIP,
+  LibraryItemDragObject,
+  TimelineDragObject,
+} from "../types/dnd-types";
+import { InsertMode } from "../components/timeline/types";
 
 export function useDropIndicator(
   clips: ProjectClip[],

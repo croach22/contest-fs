@@ -4,7 +4,6 @@ import { ExportInfo } from "@/utils/export.helpers";
 export interface ExportParams {
   projectId: number;
   format: string;
-  quality: string;
   projectName?: string;
   hash?: string;
   clips?: ProjectClip[];
@@ -58,7 +57,6 @@ class ExportService {
         `projects/${params.projectId}/export`,
         {
           format: params.format,
-          quality: params.quality,
         },
       );
 
