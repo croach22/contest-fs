@@ -62,12 +62,12 @@ export default function ProjectClient({
     setIsExporting(true);
     setProgress(0);
     setDownloadUrl(null);
+    exportInterval.current = null;
 
     try {
       const exportId = await exportService.startExport({
         projectId: project.id,
         format: format,
-        quality: "high",
       });
 
       exportInterval.current = setInterval(async () => {
@@ -81,6 +81,7 @@ export default function ProjectClient({
             exportInterval.current
           ) {
             clearInterval(exportInterval.current);
+            exportInterval.current = null;
             setDownloadUrl(status.downloadUrl);
             // download file directly
             const a = document.createElement("a");
@@ -97,8 +98,9 @@ export default function ProjectClient({
               description: "Your project has been exported successfully.",
             });
             setIsExporting(false);
-          } else if (status.status === "failed") {
-            clearInterval(exportInterval.current!);
+          } else if (status.status === "failed" && exportInterval.current) {
+            clearInterval(exportInterval.current);
+            exportInterval.current = null;
             setIsExporting(false);
             toast({
               title: "Export failed",
@@ -107,7 +109,10 @@ export default function ProjectClient({
           }
         } catch (err) {
           clearInterval(exportInterval.current!);
+          exportInterval.current = null;
           setIsExporting(false);
+          setProgress(null);
+          setDownloadUrl(null);
           toast({
             title: "Export status check failed",
             description: "There was an error checking the export status.",
