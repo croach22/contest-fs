@@ -1,5 +1,5 @@
 import { RefObject, useCallback, useEffect, useRef, useState } from "react";
-import { TIMELINE_PADDING } from "../constants";
+import { TIMELINE_PADDING } from "../components/timeline/constants";
 
 export function useScrollSync(
   containerRef: RefObject<HTMLDivElement>,

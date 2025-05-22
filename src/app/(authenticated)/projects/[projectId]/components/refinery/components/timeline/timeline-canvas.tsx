@@ -7,11 +7,11 @@ import { type FC, useRef } from "react";
 import TimelineClip from "./timeline-clip";
 import TimelineDrag from "@/components/icon/timeline-drag";
 import { InsertMode, TimelineProps } from "./types";
-import { useClipActions } from "./hooks/use-clip-actions";
 import { TIMELINE_PADDING } from "./constants";
-import { useDropIndicator } from "./hooks/use-drop-indicator";
-import { useScrollSync } from "./hooks/use-scroll-sync";
-import { useScrubbing } from "./hooks/use-scrubbing";
+import { useClipActions } from "../../hooks/use-clip-actions";
+import { useDropIndicator } from "../../hooks/use-drop-indicator";
+import { useScrollSync } from "../../hooks/use-scroll-sync";
+import { useScrubbing } from "../../hooks/use-scrubbing";
 
 interface TimelineCanvasProps extends TimelineProps {
   effectivePixelsPerSecond: number;
