@@ -75,12 +75,8 @@ export default function ProjectClient({
           const status = await exportService.getExportStatus(exportId);
           setProgress(status.progress);
 
-          if (
-            status.status === "completed" &&
-            status.downloadUrl &&
-            exportInterval.current
-          ) {
-            clearInterval(exportInterval.current);
+          if (status.status === "completed" && status.downloadUrl) {
+            clearInterval(exportInterval.current!);
             exportInterval.current = null;
             setDownloadUrl(status.downloadUrl);
             // download file directly
@@ -98,8 +94,8 @@ export default function ProjectClient({
               description: "Your project has been exported successfully.",
             });
             setIsExporting(false);
-          } else if (status.status === "failed" && exportInterval.current) {
-            clearInterval(exportInterval.current);
+          } else if (status.status === "failed") {
+            clearInterval(exportInterval.current!);
             exportInterval.current = null;
             setIsExporting(false);
             toast({
