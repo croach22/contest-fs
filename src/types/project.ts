@@ -1,4 +1,4 @@
-import { ProjectStep } from '@/app/(authenticated)/projects/[projectId]/types/project-step';
+import { ProjectStep } from "@/app/(authenticated)/projects/[projectId]/types/project-step";
 import { Asset } from "./asset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */

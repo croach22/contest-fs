@@ -19,7 +19,15 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import useExport from "./refinery/hooks/use-export";
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ProjectClientProps {
   project: Project;
@@ -73,35 +81,35 @@ export default function ProjectClient({
 
             {project.step === "refinery" && (
               <div className="flex flex-col items-start gap-2">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger>
-                      <Button
-                        size="sm"
-                        className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
-                      >
-                        <Icon
-                          icon="bi:file-earmark-arrow-down"
-                          className="size-4"
-                        />
-                        Export
-                        <ChevronDown className="size-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">
-                      <DropdownMenuItem
-                        className="hover:!bg-neutral-700"
-                        onClick={() => handleExport()}
-                      >
-                        MP4
-                      </DropdownMenuItem>
-                      <DropdownMenuItem
-                        className="hover:!bg-neutral-700"
-                        onClick={() => handleExport("xml")}
-                      >
-                        Premiere XML
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                <DropdownMenu>
+                  <DropdownMenuTrigger>
+                    <Button
+                      size="sm"
+                      className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
+                    >
+                      <Icon
+                        icon="bi:file-earmark-arrow-down"
+                        className="size-4"
+                      />
+                      Export
+                      <ChevronDown className="size-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">
+                    <DropdownMenuItem
+                      className="hover:!bg-neutral-700"
+                      onClick={() => handleExport()}
+                    >
+                      MP4
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="hover:!bg-neutral-700"
+                      onClick={() => handleExport("xml")}
+                    >
+                      Premiere XML
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             )}
           </div>
@@ -114,41 +122,38 @@ export default function ProjectClient({
               <AlertDialogDescription>
                 This might take a while depending on the size of your project.
               </AlertDialogDescription>
-
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <div className='flex flex-col items-center gap-4 w-full'>
-              <div className="w-full bg-neutral-800 rounded-full h-2.5">
-                <div
-                  className="bg-blue-500 h-2.5 rounded-full transition-all"
-                  style={{
-                    width: `${progress !== null ? progress : 0}%`,
-                  }}
-                ></div>
-              </div>
-              {!downloadUrl && (
-                <AlertDialogCancel onClick={cancelExport}>
+              <div className="flex flex-col items-center gap-4 w-full">
+                <div className="w-full bg-neutral-800 rounded-full h-2.5">
+                  <div
+                    className="bg-blue-500 h-2.5 rounded-full transition-all"
+                    style={{
+                      width: `${progress !== null ? progress : 0}%`,
+                    }}
+                  ></div>
+                </div>
+                {!downloadUrl && (
+                  <AlertDialogCancel onClick={cancelExport}>
                     Cancel
-                </AlertDialogCancel>
-              )}
-              {downloadUrl && (
-                <>
-                <span className="text-sm text-neutral-400">
-                  Download didn&apos;t start automatically?{" "}
-                  <Link
-                    className="text-blue-400 hover:underline"
-                    href={downloadUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    Download
-                  </Link>
-                </span>
-                <AlertDialogCancel>
-                  Close
-                </AlertDialogCancel>
-                </>
-              )}
+                  </AlertDialogCancel>
+                )}
+                {downloadUrl && (
+                  <>
+                    <span className="text-sm text-neutral-400">
+                      Download didn&apos;t start automatically?{" "}
+                      <Link
+                        className="text-blue-400 hover:underline"
+                        href={downloadUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Download
+                      </Link>
+                    </span>
+                    <AlertDialogCancel>Close</AlertDialogCancel>
+                  </>
+                )}
               </div>
             </AlertDialogFooter>
           </AlertDialogContent>
