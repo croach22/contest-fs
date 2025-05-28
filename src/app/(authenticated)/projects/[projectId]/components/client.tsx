@@ -3,7 +3,7 @@
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery";
 import Link from "next/link";
@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import useExport from "./refinery/hooks/use-export";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 
 interface ProjectClientProps {
   project: Project;
@@ -31,7 +32,8 @@ export default function ProjectClient({
 }: Readonly<ProjectClientProps>) {
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
-  const { isExporting, downloadUrl, progress, handleExport } =
+  const [exportModalOpen, setExportModalOpen] = useState(false);
+  const { isExporting, downloadUrl, progress, handleExport, cancelExport } =
     useExport(project);
 
   const updateStep = async (step: ProjectStep) => {
@@ -44,6 +46,12 @@ export default function ProjectClient({
       console.error("Failed to update project step:", error);
     }
   };
+
+  useEffect(() => {
+    if (isExporting) {
+      setExportModalOpen(true);
+    }
+  }, [isExporting]);
 
   return (
     <div className="bg-neutral-900 h-full">
@@ -65,7 +73,6 @@ export default function ProjectClient({
 
             {project.step === "refinery" && (
               <div className="flex flex-col items-start gap-2">
-                {!isExporting && !downloadUrl && (
                   <DropdownMenu>
                     <DropdownMenuTrigger>
                       <Button
@@ -95,30 +102,57 @@ export default function ProjectClient({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                )}
-
-                {isExporting && (
-                  <span className="text-xs text-gray-400">
-                    {progress !== null
-                      ? `Processing: ${progress}%`
-                      : "Preparing export..."}
-                  </span>
-                )}
-
-                {downloadUrl && (
-                  <a
-                    href={downloadUrl}
-                    download
-                    className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"
-                  >
-                    <Icon icon="bi:download" className="size-4" />
-                    Download
-                  </a>
-                )}
               </div>
             )}
           </div>
         </div>
+
+        <AlertDialog open={exportModalOpen} onOpenChange={setExportModalOpen}>
+          <AlertDialogContent className="bg-neutral-900 text-white max-w-lg mx-auto border-none">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Exporting project...</AlertDialogTitle>
+              <AlertDialogDescription>
+                This might take a while depending on the size of your project.
+              </AlertDialogDescription>
+
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <div className='flex flex-col items-center gap-4 w-full'>
+              <div className="w-full bg-neutral-800 rounded-full h-2.5">
+                <div
+                  className="bg-blue-500 h-2.5 rounded-full transition-all"
+                  style={{
+                    width: `${progress !== null ? progress : 0}%`,
+                  }}
+                ></div>
+              </div>
+              {!downloadUrl && (
+                <AlertDialogCancel onClick={cancelExport}>
+                    Cancel
+                </AlertDialogCancel>
+              )}
+              {downloadUrl && (
+                <>
+                <span className="text-sm text-neutral-400">
+                  Download didn&apos;t start automatically?{" "}
+                  <Link
+                    className="text-blue-400 hover:underline"
+                    href={downloadUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Download
+                  </Link>
+                </span>
+                <AlertDialogCancel>
+                  Close
+                </AlertDialogCancel>
+                </>
+              )}
+              </div>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
 
         <ProjectMediaPage
           project={project}

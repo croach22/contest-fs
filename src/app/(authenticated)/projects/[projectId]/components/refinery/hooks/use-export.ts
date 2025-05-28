@@ -102,6 +102,14 @@ const useExport = (project: Project) => {
     [project.id],
   );
 
+  const cancelExport = useCallback(() => {
+    stopPolling();
+    setIsExporting(false);
+    setProgress(null);
+    setDownloadUrl(null);
+    inFlight.current = false;
+  }, []);
+
   useEffect(() => {
     // timeout 5 seconds to let the autosave complete
     setTimeout(() => {
@@ -115,7 +123,7 @@ const useExport = (project: Project) => {
   // make sure there’s no orphan timer if component unmounts
   useEffect(() => stopPolling, []);
 
-  return { handleExport, isExporting, progress, downloadUrl };
+  return { handleExport, isExporting, progress, downloadUrl, cancelExport };
 };
 
 export default useExport;
