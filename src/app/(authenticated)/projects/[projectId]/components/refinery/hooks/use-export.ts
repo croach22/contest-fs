@@ -9,6 +9,7 @@ const useExport = (project: Project) => {
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef(false); // prevents overlapping requests
+  const initialLoaded = useRef(false);
 
   // clear helper
   const stopPolling = () => {
@@ -112,6 +113,10 @@ const useExport = (project: Project) => {
 
   useEffect(() => {
     // timeout 5 seconds to let the autosave complete
+    if (!initialLoaded.current) {
+      initialLoaded.current = true;
+      return;
+    }
     setTimeout(() => {
       setDownloadUrl(null);
       setProgress(null);
