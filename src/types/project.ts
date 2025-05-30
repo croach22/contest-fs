@@ -36,6 +36,7 @@ export interface ProjectClip {
   start_time: number;
   end_time: number;
   position: number;
+  search_mode: "conversation" | "visual";
   overview?: string;
   photos?: Asset;
 }

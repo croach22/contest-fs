@@ -1,7 +1,7 @@
 "use client";
 
 import { FC, useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { Pencil, Trash, GripVertical } from "lucide-react";
+import { Pencil, Trash, GripVertical, Eye, Speech } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import searchService from "@/services/search.service";
@@ -123,9 +123,9 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       setTimeout(
         async () => {
           try {
-            const res = await searchService.getMixpeekClipSearchResults(
+            const res = await searchService.getClipSearchResults(
               chapter.overview!,
-              "visual",
+              chapter.search_mode,
               organizationId,
               PAGE_SIZE,
               assetIds,
@@ -228,7 +228,18 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
           {/* Description block */}
           <section className="flex flex-col w-full">
             <div className="flex items-center justify-between">
-              <span className="font-medium">Description</span>
+              {chapter.search_mode === "visual" && (
+                <span className="font-medium flex items-center gap-2">
+                  <Eye className="size-6" />
+                  Visual Description
+                </span>
+              )}
+              {chapter.search_mode === "conversation" && (
+                <span className="font-medium flex items-center gap-2">
+                  <Speech className="size-6" />
+                  Target Dialogue
+                </span>
+              )}
 
               <div className="flex items-center gap-2">
                 {!isEditingOverview && (
@@ -310,6 +321,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
               startTime={currentTake.startTime}
               endTime={currentTake.endTime}
               overview={chapter.overview ?? ""}
+              searchMode={chapter.search_mode}
+              transcript={currentTake.transcript}
               variants={currentTake.variants}
               isViewing={playingId === currentTake.id}
               draggable={false}
@@ -343,6 +356,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
                     startTime={take.startTime}
                     endTime={take.endTime}
                     overview={chapter.overview ?? ""}
+                    searchMode={chapter.search_mode}
+                    transcript={take.transcript}
                     variants={take.variants}
                     onReplace={() => handleReplace(take)}
                     isViewing={playingId === take.id}

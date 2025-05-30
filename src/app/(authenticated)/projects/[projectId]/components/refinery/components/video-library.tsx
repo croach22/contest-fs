@@ -7,7 +7,7 @@ import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
 import searchService, {
   ClipResult,
-  MixpeekClipSearchResponse,
+  ClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
@@ -67,13 +67,13 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     if (searchTerm.length > 0) {
       setIsLoading(true);
       await searchService
-        .getMixpeekClipSearchResults(
+        .getClipSearchResults(
           searchTerm,
           "visual",
           organizationDetails.id,
           PAGE_SIZE,
         )
-        .then((response: MixpeekClipSearchResponse | undefined) => {
+        .then((response: ClipSearchResponse | undefined) => {
           setSearchResults(response?.results ?? []);
           setIsLoading(false);
           setShowSearchResults(true);

@@ -40,7 +40,7 @@ export const AddChapterSection = ({
     };
     try {
       setIsLoading(true);
-      const res = await searchService.getMixpeekClipSearchResults(
+      const res = await searchService.getClipSearchResults(
         overview,
         "visual",
         organizationId,

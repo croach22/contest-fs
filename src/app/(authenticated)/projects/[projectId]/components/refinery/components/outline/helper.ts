@@ -7,6 +7,7 @@ export interface AlternateTake {
   id: string;
   assetId: number;
   title: string;
+  transcript: string;
   thumbnail: string;
   startTime: number;
   endTime: number;
@@ -30,6 +31,7 @@ export const transformResultsToTakes = (
       id: `take-${idx}-${item.fileId}`,
       assetId: item.fileId,
       title: item.filename,
+      transcript: item.text,
       thumbnail: item.thumbnailUrl,
       startTime: item.start,
       endTime: item.end,
