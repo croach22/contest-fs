@@ -106,7 +106,7 @@ class SearchService {
       organizationId,
       pageSize: String(pageSize),
       page: String(page ?? 1),
-      filter: filter ?? "",
+      filter,
       groupByAsset: String(groupByAsset),
       fileIds: fileIds,
     };
