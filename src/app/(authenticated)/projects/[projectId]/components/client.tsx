@@ -40,6 +40,7 @@ export default function ProjectClient({
 }: Readonly<ProjectClientProps>) {
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
+  const [exportSelectOpen, setExportSelectOpen] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const { isExporting, downloadUrl, progress, handleExport, cancelExport } =
     useExport(project);
@@ -81,7 +82,10 @@ export default function ProjectClient({
 
             {project.step === "refinery" && (
               <div className="flex flex-col items-start gap-2">
-                <DropdownMenu>
+                <DropdownMenu
+                  open={exportSelectOpen}
+                  onOpenChange={setExportSelectOpen}
+                >
                   <DropdownMenuTrigger>
                     <Button
                       size="sm"
@@ -98,13 +102,19 @@ export default function ProjectClient({
                   <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
-                      onClick={() => handleExport()}
+                      onClick={() => {
+                        handleExport();
+                        setExportSelectOpen(false);
+                      }}
                     >
                       MP4
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
-                      onClick={() => handleExport("xml")}
+                      onClick={() => {
+                        handleExport("xml");
+                        setExportSelectOpen(false);
+                      }}
                     >
                       Premiere XML
                     </DropdownMenuItem>
