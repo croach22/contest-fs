@@ -3,7 +3,7 @@
 import { Album } from "@/types/album";
 import { Project } from "@/types/project";
 import { Icon } from "@iconify/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import ProjectMediaPage from "./media-page";
 import RefineryPage from "./refinery";
 import Link from "next/link";
@@ -41,9 +41,14 @@ export default function ProjectClient({
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
   const [exportSelectOpen, setExportSelectOpen] = useState(false);
-  const [exportModalOpen, setExportModalOpen] = useState(false);
-  const { isExporting, downloadUrl, progress, handleExport, cancelExport } =
-    useExport(project);
+  const {
+    downloadUrl,
+    progress,
+    handleExport,
+    cancelExport,
+    exportModalOpen,
+    setExportModalOpen,
+  } = useExport(project);
 
   const updateStep = async (step: ProjectStep) => {
     try {
@@ -55,12 +60,6 @@ export default function ProjectClient({
       console.error("Failed to update project step:", error);
     }
   };
-
-  useEffect(() => {
-    if (isExporting) {
-      setExportModalOpen(true);
-    }
-  }, [isExporting]);
 
   return (
     <div className="bg-neutral-900 h-full">
