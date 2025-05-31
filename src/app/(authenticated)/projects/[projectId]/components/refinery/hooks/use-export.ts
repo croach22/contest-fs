@@ -70,6 +70,7 @@ const useExport = (project: Project) => {
             } else if (status === "failed") {
               stopPolling();
               setIsExporting(false);
+              setExportModalOpen(false);
               toast({
                 title: "Export failed",
                 description: "There was an error exporting your project.",
