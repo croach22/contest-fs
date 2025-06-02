@@ -1,3 +1,4 @@
+import { ProjectStep } from "@/app/(authenticated)/projects/[projectId]/types/project-step";
 import { Asset } from "./asset";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -10,7 +11,7 @@ export interface Project {
   project_clips: ProjectClip[];
   created_time: string;
   modified_time: string;
-  step: "media" | "conversation" | "refinery";
+  step: ProjectStep;
 }
 
 interface ProjectAsset {
@@ -27,7 +28,7 @@ export interface UpdateProject {
   project_clips: Partial<ProjectClip>[];
   created_time: string;
   modified_time: string;
-  step: "media" | "conversation" | "refinery";
+  step: ProjectStep;
 }
 
 export interface ProjectClip {

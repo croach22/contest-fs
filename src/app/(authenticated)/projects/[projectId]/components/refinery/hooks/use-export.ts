@@ -7,14 +7,22 @@ const useExport = (project: Project) => {
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const pollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef(false); // prevents overlapping requests
+  const initialLoaded = useRef(false);
 
   // clear helper
   const stopPolling = () => {
     if (pollTimer.current) clearTimeout(pollTimer.current);
     pollTimer.current = null;
   };
+
+  useEffect(() => {
+    if (isExporting) {
+      setExportModalOpen(true);
+    }
+  }, [isExporting]);
 
   const handleExport = useCallback(
     async (format: string = "mp4") => {
@@ -62,6 +70,7 @@ const useExport = (project: Project) => {
             } else if (status === "failed") {
               stopPolling();
               setIsExporting(false);
+              setExportModalOpen(false);
               toast({
                 title: "Export failed",
                 description: "There was an error exporting your project.",
@@ -75,6 +84,7 @@ const useExport = (project: Project) => {
             setIsExporting(false);
             setProgress(null);
             setDownloadUrl(null);
+            setExportModalOpen(false);
             toast({
               title: "Export status check failed",
               description: "There was an error checking the export status.",
@@ -102,8 +112,20 @@ const useExport = (project: Project) => {
     [project.id],
   );
 
+  const cancelExport = useCallback(() => {
+    stopPolling();
+    setIsExporting(false);
+    setProgress(null);
+    setDownloadUrl(null);
+    inFlight.current = false;
+  }, []);
+
   useEffect(() => {
     // timeout 5 seconds to let the autosave complete
+    if (!initialLoaded.current) {
+      initialLoaded.current = true;
+      return;
+    }
     setTimeout(() => {
       setDownloadUrl(null);
       setProgress(null);
@@ -115,7 +137,15 @@ const useExport = (project: Project) => {
   // make sure there’s no orphan timer if component unmounts
   useEffect(() => stopPolling, []);
 
-  return { handleExport, isExporting, progress, downloadUrl };
+  return {
+    handleExport,
+    isExporting,
+    progress,
+    downloadUrl,
+    cancelExport,
+    exportModalOpen,
+    setExportModalOpen,
+  };
 };
 
 export default useExport;
