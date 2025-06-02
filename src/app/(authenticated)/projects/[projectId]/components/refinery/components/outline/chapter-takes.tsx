@@ -108,6 +108,10 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     return assets.map((a) => a.id);
   }, [assets]);
 
+  const clipSearchCardsSize = useMemo(() => {
+    return chapter.search_mode === "conversation" ? "w-96 min-w-96" : "w-44 min-w-44";
+  }, [chapter.search_mode]);
+
   // Fetch alternate takes
   useEffect(() => {
     const fetch = async () => {
@@ -192,6 +196,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       startTime: chapter.start_time,
       endTime: chapter.end_time,
       confidence: "high",
+      searchMode: chapter.search_mode,
+      transcript: "",
       variants: asset.variants ?? {},
     };
   }, [assets, chapter]);
@@ -315,7 +321,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
           {/* Current take first (green ring) */}
           {currentTake ? (
             <ClipSearchCard
-              className="ring-2 ring-green-500 w-44 min-w-44"
+              className={`ring-2 ring-green-500 w-44 min-w-44`}
               assetId={currentTake.assetId}
               title={currentTake.title}
               startTime={currentTake.startTime}
@@ -350,7 +356,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
                 alternateTakes.map((take) => (
                   <ClipSearchCard
                     key={take.id}
-                    className="w-44 min-w-44"
+                    className={`${clipSearchCardsSize}`}
                     assetId={take.assetId}
                     title={take.title}
                     startTime={take.startTime}

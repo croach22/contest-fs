@@ -252,11 +252,7 @@ export default function ClipSearchCard({
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
       className={cn(
-        `bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 relative flex`,
-        searchMode === 'conversation' && transcript?.length > 0
-          ? 'w-96 min-w-96 flex-row'
-          : 'w-44 min-w-44 flex-col',
-        'aspect-[9/16]',
+        `bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 relative`,
         className ?? "",
       )}
       style={{ opacity }}
@@ -266,22 +262,22 @@ export default function ClipSearchCard({
           <span className="text-white text-xs">Processing {title}...</span>
         </div>
       ) : (searchMode === 'conversation' && transcript?.length > 0) ? (
-        <>
+        <div className="flex flex-row items-stretch">
           {/* Left: Video content */}
-          <div className="flex flex-col items-center justify-center flex-shrink-0 w-1/2 h-full">
-            {renderVideoContent('w-full h-full')}
+          <div className="flex-shrink-0 w-44">
+            {renderVideoContent()}
           </div>
           {/* Divider */}
-          <div className="w-px bg-neutral-600 h-4/5 self-center" />
+          <div className="w-px bg-neutral-600 self-stretch" />
           {/* Right: Transcript */}
-          <div className="flex-1 flex items-center justify-center min-w-0 h-full">
-            <div className="w-full h-full px-2 py-2 overflow-y-auto text-white text-xs text-center">
-              <span className="whitespace-pre-line">{transcript}</span>
+          <div className="flex-1 min-w-0 bg-neutral-600">
+            <div className="flex h-full px-2 py-2 overflow-y-auto items-center text-white text-small">
+              <span className="whitespace-pre-line">&quot;{transcript}&quot;</span>
             </div>
           </div>
-        </>
+        </div>
       ) : (
-        renderVideoContent('w-full h-full')
+        renderVideoContent()
       )}
     </div>
   );
