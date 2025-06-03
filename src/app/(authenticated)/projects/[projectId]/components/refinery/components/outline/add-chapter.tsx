@@ -25,7 +25,9 @@ export const AddChapterSection = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [searchMode, setSearchMode] = useState<"visual" | "conversation">("visual");
+  const [searchMode, setSearchMode] = useState<"visual" | "conversation">(
+    "visual",
+  );
   const inputRef = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const handleClick = () => {
@@ -34,10 +36,12 @@ export const AddChapterSection = ({
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as HTMLElement
-      if (sectionRef.current && 
-          !sectionRef.current.contains(target) && 
-          !target.closest('[role="menuitem"]')) {
+      const target = event.target as HTMLElement;
+      if (
+        sectionRef.current &&
+        !sectionRef.current.contains(target) &&
+        !target.closest('[role="menuitem"]')
+      ) {
         if (inputValue.trim() === "") {
           setIsAdding(false);
         }
@@ -122,13 +126,19 @@ export const AddChapterSection = ({
         </Button>
       )}
       {isAdding && (
-        <div ref={sectionRef} className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between my-2">
+        <div
+          ref={sectionRef}
+          className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between my-2"
+        >
           <div className="flex items-center">
             <AudioVisualToggle
               value={searchMode}
-              onChange={(value: "visual" | "conversation", e?: React.MouseEvent) => {
-                e?.stopPropagation()
-                setSearchMode(value)
+              onChange={(
+                value: "visual" | "conversation",
+                e?: React.MouseEvent,
+              ) => {
+                e?.stopPropagation();
+                setSearchMode(value);
               }}
             />
           </div>

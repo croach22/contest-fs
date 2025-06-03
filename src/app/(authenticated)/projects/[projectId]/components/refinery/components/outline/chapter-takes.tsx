@@ -109,7 +109,9 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
   }, [assets]);
 
   const clipSearchCardsSize = useMemo(() => {
-    return chapter.search_mode === "conversation" ? "w-96 min-w-96" : "w-44 min-w-44";
+    return chapter.search_mode === "conversation"
+      ? "w-96 min-w-96"
+      : "w-44 min-w-44";
   }, [chapter.search_mode]);
 
   // Fetch alternate takes

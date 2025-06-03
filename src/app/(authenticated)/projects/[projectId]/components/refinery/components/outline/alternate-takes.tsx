@@ -128,19 +128,19 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
             />
             <AddChapterSection
               onAddChapter={(newClip) => {
-                const updatedClips = [...clips]
+                const updatedClips = [...clips];
                 updatedClips.splice(index + 1, 0, {
                   ...newClip,
-                  position: index + 1
-                })
+                  position: index + 1,
+                });
                 // Update positions of all subsequent clips
                 for (let i = index + 2; i < updatedClips.length; i++) {
                   updatedClips[i] = {
                     ...updatedClips[i],
-                    position: i
-                  }
+                    position: i,
+                  };
                 }
-                setClips(updatedClips)
+                setClips(updatedClips);
               }}
               position={index + 1}
               organizationId={organizationDetails.id}

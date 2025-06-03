@@ -1,19 +1,19 @@
-"use client"
+"use client";
 
-import { ChevronDown, Eye, Speech } from "lucide-react"
+import { ChevronDown, Eye, Speech } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 interface AudioVisualToggleProps {
-  value: "visual" | "conversation"
-  onChange: (value: "visual" | "conversation") => void
-  className?: string
+  value: "visual" | "conversation";
+  onChange: (value: "visual" | "conversation") => void;
+  className?: string;
 }
 
 export function AudioVisualToggle({
@@ -27,7 +27,10 @@ export function AudioVisualToggle({
         <Button
           variant="ghost"
           size="icon"
-          className={cn("h-8 w-8 flex items-center gap-1 text-white", className)}
+          className={cn(
+            "h-8 w-8 flex items-center gap-1 text-white",
+            className,
+          )}
         >
           {value === "visual" ? (
             <Eye className="h-4 w-4" />
@@ -38,15 +41,21 @@ export function AudioVisualToggle({
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="center" className="text-white bg-neutral-900">
-        <DropdownMenuItem onClick={() => onChange("visual")} className="text-white">
+        <DropdownMenuItem
+          onClick={() => onChange("visual")}
+          className="text-white"
+        >
           <Eye className="h-4 w-4 mr-2" />
           Visual
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => onChange("conversation")} className="text-white">
+        <DropdownMenuItem
+          onClick={() => onChange("conversation")}
+          className="text-white"
+        >
           <Speech className="h-4 w-4 mr-2" />
           Conversation
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  )
+  );
 }

@@ -42,7 +42,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const [playingIndex, setPlayingIndex] = useState<string | null | number>(
     null,
   );
-  const [searchMode, setSearchMode] = useState<"visual" | "conversation">("visual");
+  const [searchMode, setSearchMode] = useState<"visual" | "conversation">(
+    "visual",
+  );
   const filteredVideos = useMemo(() => {
     const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
@@ -84,7 +86,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
           mode,
           organizationDetails.id,
           PAGE_SIZE,
-          assetsIds
+          assetsIds,
         )
         .then((response: ClipSearchResponse | undefined) => {
           setSearchResults(response?.results ?? []);
@@ -124,7 +126,11 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                   overview={searchTerm}
                   searchMode={searchMode}
                   transcript={result.text}
-                  className={searchMode === "conversation" ? "w-96 min-w-96" : "w-44 min-w-44"}
+                  className={
+                    searchMode === "conversation"
+                      ? "w-96 min-w-96"
+                      : "w-44 min-w-44"
+                  }
                   variants={result.variants}
                   isViewing={playingIndex === result.externalId}
                   setIsViewing={(isPlaying) => {
@@ -217,7 +223,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
               className="w-full h-10 pl-16 pr-8 border border-neutral-400 bg-transparent rounded-full text-sm"
             />
             <Button
-              onClick={() => handleSearch(searchMode) }
+              onClick={() => handleSearch(searchMode)}
               className="absolute right-1 top-1/2 -translate-y-1/2 bg-white rounded-full p-0 size-8 text-neutral-900 hover:text-neutral-700 transition-colors disabled:opacity-50"
               aria-label="Search"
               disabled={!searchTerm || isLoading}

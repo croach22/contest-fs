@@ -135,21 +135,19 @@ export default function ClipSearchCard({
     <div
       className={cn(
         "relative w-full aspect-[9/16] cursor-pointer flex items-center justify-center bg-black",
-        containerClass
+        containerClass,
       )}
       onPointerEnter={() => setIsHover(true)}
       onPointerLeave={() => setIsHover(false)}
       onPointerMove={onPointerMove}
       onClick={(e) => {
-        e.stopPropagation()
-        setIsViewing(true)
-        setIsPlaying(true)
+        e.stopPropagation();
+        setIsViewing(true);
+        setIsPlaying(true);
       }}
     >
       {/* thumbnail & hover scrub */}
-      {!isViewing && (
-        <div className="w-full rounded-md" style={spriteStyle} />
-      )}
+      {!isViewing && <div className="w-full rounded-md" style={spriteStyle} />}
       {/* full-view player */}
       {isViewing && (
         <ReactPlayer
@@ -165,7 +163,7 @@ export default function ClipSearchCard({
           }}
           onProgress={onProgress}
           onReady={(player) => {
-            player.seekTo(startTime, "seconds")
+            player.seekTo(startTime, "seconds");
           }}
           onEnded={onEnded}
         />
@@ -210,8 +208,8 @@ export default function ClipSearchCard({
                 size="sm"
                 className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80 h-8"
                 onClick={(e) => {
-                  e.stopPropagation()
-                  onReplace()
+                  e.stopPropagation();
+                  onReplace();
                 }}
               >
                 Replace
@@ -236,9 +234,9 @@ export default function ClipSearchCard({
             variant="ghost"
             className="absolute top-2 left-0 z-10 text-white"
             onClick={(e) => {
-              e.stopPropagation()
-              setIsViewing(false)
-              setIsPlaying(false)
+              e.stopPropagation();
+              setIsViewing(false);
+              setIsPlaying(false);
             }}
           >
             <XIcon className="h-4 w-4" />
@@ -246,7 +244,7 @@ export default function ClipSearchCard({
         </>
       )}
     </div>
-  )
+  );
 
   return (
     <div
@@ -261,18 +259,20 @@ export default function ClipSearchCard({
         <div className="w-full h-full bg-neutral-900/50 flex items-center justify-center animate-pulse">
           <span className="text-white text-xs">Processing {title}...</span>
         </div>
-      ) : (searchMode === 'conversation' && transcript && transcript.length > 0) ? (
+      ) : searchMode === "conversation" &&
+        transcript &&
+        transcript.length > 0 ? (
         <div className="flex flex-row items-stretch">
           {/* Left: Video content */}
-          <div className="flex-shrink-0 w-44">
-            {renderVideoContent()}
-          </div>
+          <div className="flex-shrink-0 w-44">{renderVideoContent()}</div>
           {/* Divider */}
           <div className="w-px bg-neutral-600 self-stretch" />
           {/* Right: Transcript */}
           <div className="flex-1 min-w-0 bg-neutral-600">
             <div className="flex h-full px-2 py-2 overflow-y-auto items-center text-white text-small">
-              <span className="whitespace-pre-line">&quot;{transcript}&quot;</span>
+              <span className="whitespace-pre-line">
+                &quot;{transcript}&quot;
+              </span>
             </div>
           </div>
         </div>

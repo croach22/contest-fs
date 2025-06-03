@@ -113,10 +113,7 @@ class SearchService {
     };
 
     const endpoint = `${ENDPOINTS.SEARCH}/clip`;
-    const response = await apiService.get<ClipSearchResponse>(
-      endpoint,
-      params,
-    );
+    const response = await apiService.get<ClipSearchResponse>(endpoint, params);
 
     return response.data;
   }
