@@ -79,6 +79,7 @@ export function useDropIndicator(
                   start_time: clips[targetIndex].start_time,
                   end_time: clips[targetIndex].start_time + defaultDuration,
                   position: clips[targetIndex].position,
+                  search_mode: clips[targetIndex].search_mode,
                 };
                 const updatedClips = [...clips];
                 updatedClips[targetIndex] = newClip;
@@ -95,6 +96,7 @@ export function useDropIndicator(
                   end_time: searchClip.endTime,
                   position: clips[targetIndex].position,
                   overview: searchClip.overview,
+                  search_mode: searchClip.searchMode,
                 };
                 const updatedClips = [...clips];
                 updatedClips[targetIndex] = newClip;
@@ -140,6 +142,7 @@ export function useDropIndicator(
                 start_time: 0,
                 end_time: defaultDuration,
                 position: insertIndex,
+                search_mode: "visual",
               };
 
               const updated = [...clips];
@@ -159,6 +162,7 @@ export function useDropIndicator(
                 end_time: searchClip.endTime,
                 position: insertIndex,
                 overview: searchClip.overview,
+                search_mode: searchClip.searchMode,
               };
 
               const updated = [...clips];

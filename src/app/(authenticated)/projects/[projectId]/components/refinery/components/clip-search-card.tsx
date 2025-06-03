@@ -18,6 +18,8 @@ interface ClipSearchCardProps {
   startTime: number;
   endTime: number;
   overview: string;
+  searchMode: "conversation" | "visual";
+  transcript?: string;
   className?: string;
   onReplace?: () => void;
   variants: Asset["variants"];
@@ -33,6 +35,8 @@ export default function ClipSearchCard({
   startTime,
   endTime,
   overview,
+  searchMode,
+  transcript,
   className,
   onReplace,
   variants,
@@ -126,6 +130,122 @@ export default function ClipSearchCard({
     setProgress(0);
   };
 
+  // Extracted video content for reuse
+  const renderVideoContent = (containerClass = "") => (
+    <div
+      className={cn(
+        "relative w-full aspect-[9/16] cursor-pointer flex items-center justify-center bg-black",
+        containerClass,
+      )}
+      onPointerEnter={() => setIsHover(true)}
+      onPointerLeave={() => setIsHover(false)}
+      onPointerMove={onPointerMove}
+      onClick={(e) => {
+        e.stopPropagation();
+        setIsViewing(true);
+        setIsPlaying(true);
+      }}
+    >
+      {/* thumbnail & hover scrub */}
+      {!isViewing && <div className="w-full rounded-md" style={spriteStyle} />}
+      {/* full-view player */}
+      {isViewing && (
+        <ReactPlayer
+          ref={playerRef}
+          url={variants.hls?.p720?.video_url}
+          playing={isPlaying}
+          muted={false}
+          width="100%"
+          height="100%"
+          className="absolute inset-0 object-cover rounded-md"
+          config={{
+            file: { attributes: { preload: "auto", playsInline: true } },
+          }}
+          onProgress={onProgress}
+          onReady={(player) => {
+            player.seekTo(startTime, "seconds");
+          }}
+          onEnded={onEnded}
+        />
+      )}
+      {/* title + time code */}
+      {!isViewing && (
+        <>
+          <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
+            <span className="text-white text-xs">
+              {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
+            </span>
+            <h3 className="text-white font-medium text-xs line-clamp-1">
+              {title.length > 12 ? `${title.slice(0, 10)}…` : title}
+            </h3>
+          </div>
+          {/* blue cursor line */}
+          {isHover && (
+            <div
+              className="absolute top-0 bottom-0 w-[2px] bg-blue-300/50 pointer-events-none"
+              style={{ left: `${hoverPct * 100}%` }}
+            />
+          )}
+        </>
+      )}
+      {/* full-view controls */}
+      {isViewing && (
+        <>
+          <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
+            <Button
+              size="icon"
+              onClick={onPlayPause}
+              className="w-8 h-8 flex items-center justify-center bg-white/20 rounded-full hover:bg-white/30 transition-colors"
+            >
+              {isPlaying ? (
+                <PauseIcon className="h-4 w-4 text-white" />
+              ) : (
+                <PlayIcon className="h-4 w-4 text-white" />
+              )}
+            </Button>
+            {onReplace && (
+              <Button
+                size="sm"
+                className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80 h-8"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onReplace();
+                }}
+              >
+                Replace
+              </Button>
+            )}
+            <div
+              className="mt-2 h-1 bg-neutral-600 rounded cursor-pointer"
+              onClick={onSeekBar}
+            >
+              <div
+                className="h-full bg-white rounded"
+                style={{ width: `${progress}%` }}
+              />
+            </div>
+            <div className="flex justify-between text-xs text-white mt-1">
+              <span>{formatTimeSecond(startTime)}</span>
+              <span>{formatTimeSecond(endTime)}</span>
+            </div>
+          </div>
+          {/* close button */}
+          <Button
+            variant="ghost"
+            className="absolute top-2 left-0 z-10 text-white"
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsViewing(false);
+              setIsPlaying(false);
+            }}
+          >
+            <XIcon className="h-4 w-4" />
+          </Button>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
@@ -136,129 +256,28 @@ export default function ClipSearchCard({
       style={{ opacity }}
     >
       {isProcessing ? (
-        <div className="w-full aspect-[9/16] bg-neutral-900/50 flex items-center justify-center animate-pulse">
+        <div className="w-full h-full bg-neutral-900/50 flex items-center justify-center animate-pulse">
           <span className="text-white text-xs">Processing {title}...</span>
         </div>
-      ) : (
-        <div
-          className="relative w-full aspect-[9/16] cursor-pointer flex items-center justify-center bg-black"
-          onPointerEnter={() => setIsHover(true)}
-          onPointerLeave={() => setIsHover(false)}
-          onPointerMove={onPointerMove}
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsViewing(true);
-            setIsPlaying(true);
-          }}
-        >
-          {/* thumbnail & hover scrub */}
-          {!isViewing && (
-            <div className="w-full rounded-md" style={spriteStyle} />
-          )}
-
-          {/* full-view player */}
-          {isViewing && (
-            <ReactPlayer
-              ref={playerRef}
-              url={variants.hls?.p720?.video_url}
-              playing={isPlaying}
-              muted={false}
-              width="100%"
-              height="100%"
-              className="absolute inset-0 object-cover rounded-md"
-              config={{
-                file: { attributes: { preload: "auto", playsInline: true } },
-              }}
-              onProgress={onProgress}
-              onReady={(player) => {
-                player.seekTo(startTime, "seconds");
-              }}
-              onEnded={onEnded}
-            />
-          )}
-
-          {/* title + time code */}
-          {!isViewing && (
-            <>
-              <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
-                <span className="text-white text-xs">
-                  {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
-                </span>
-                <h3 className="text-white font-medium text-xs line-clamp-1">
-                  {title.length > 12 ? `${title.slice(0, 10)}…` : title}
-                </h3>
-              </div>
-
-              {/* blue cursor line */}
-              {isHover && (
-                <div
-                  className="absolute top-0 bottom-0 w-[2px] bg-blue-300/50 pointer-events-none"
-                  style={{ left: `${hoverPct * 100}%` }}
-                />
-              )}
-            </>
-          )}
-
-          {/* full-view controls */}
-          {isViewing && (
-            <>
-              <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
-                <Button
-                  size="icon"
-                  onClick={onPlayPause}
-                  className="w-8 h-8 flex items-center justify-center bg-white/20 rounded-full hover:bg-white/30 transition-colors"
-                >
-                  {isPlaying ? (
-                    <PauseIcon className="h-4 w-4 text-white" />
-                  ) : (
-                    <PlayIcon className="h-4 w-4 text-white" />
-                  )}
-                </Button>
-
-                {onReplace && (
-                  <Button
-                    size="sm"
-                    className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80 h-8"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onReplace();
-                    }}
-                  >
-                    Replace
-                  </Button>
-                )}
-
-                <div
-                  className="mt-2 h-1 bg-neutral-600 rounded cursor-pointer"
-                  onClick={onSeekBar}
-                >
-                  <div
-                    className="h-full bg-white rounded"
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-
-                <div className="flex justify-between text-xs text-white mt-1">
-                  <span>{formatTimeSecond(startTime)}</span>
-                  <span>{formatTimeSecond(endTime)}</span>
-                </div>
-              </div>
-
-              {/* close button */}
-              <Button
-                variant="ghost"
-                className="absolute top-2 left-0 z-10 text-white"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsViewing(false);
-                  setIsPlaying(false);
-                }}
-              >
-                <XIcon className="h-4 w-4" />
-              </Button>
-            </>
-          )}
+      ) : searchMode === "conversation" &&
+        transcript &&
+        transcript.length > 0 ? (
+        <div className="flex flex-row items-stretch">
+          {/* Left: Video content */}
+          <div className="flex-shrink-0 w-44">{renderVideoContent()}</div>
+          {/* Divider */}
+          <div className="w-px bg-neutral-600 self-stretch" />
+          {/* Right: Transcript */}
+          <div className="flex-1 min-w-0 bg-neutral-600">
+            <div className="flex h-full px-2 py-2 overflow-y-auto items-center text-white text-small">
+              <span className="whitespace-pre-line">
+                &quot;{transcript}&quot;
+              </span>
+            </div>
+          </div>
         </div>
+      ) : (
+        renderVideoContent()
       )}
     </div>
   );

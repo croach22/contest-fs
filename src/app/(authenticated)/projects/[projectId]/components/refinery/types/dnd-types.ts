@@ -18,6 +18,7 @@ export interface ClipSearchCardDragObject extends BaseDragItem {
   startTime: number;
   endTime: number;
   overview: string;
+  searchMode: "visual" | "conversation";
 }
 
 export interface TimelineClipDragObject extends BaseDragItem {

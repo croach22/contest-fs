@@ -7,7 +7,7 @@ import { Icon } from "@iconify/react";
 import foldersService from "@/services/folders.service";
 import searchService, {
   ClipResult,
-  MixpeekClipSearchResponse,
+  ClipSearchResponse,
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import ClipSearchCard from "./clip-search-card";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import { AudioVisualToggle } from "./audio-visual-toggle";
 
 const PAGE_SIZE = 25;
 
@@ -41,7 +42,9 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const [playingIndex, setPlayingIndex] = useState<string | null | number>(
     null,
   );
-
+  const [searchMode, setSearchMode] = useState<"visual" | "conversation">(
+    "visual",
+  );
   const filteredVideos = useMemo(() => {
     const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
@@ -54,6 +57,10 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     return uniqueVideos.filter((video) => video !== undefined) as Asset[];
   }, [project?.project_assets, folder.photos]);
 
+  const assetsIds = useMemo(() => {
+    return filteredVideos.map((a) => a.id);
+  }, [filteredVideos]);
+
   const onUpload = () => {
     setTimeout(() => {
       foldersService.getFolderById(folder.id).then((folder) => {
@@ -63,17 +70,25 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     }, 10000); // 10 second timeout to let the file reach the DB
   };
 
-  const handleSearch = async () => {
+  const handleSearchModeChange = (mode: "visual" | "conversation") => {
+    setSearchMode(mode);
+    if (searchTerm.length > 0) {
+      handleSearch(mode);
+    }
+  };
+
+  const handleSearch = async (mode: "visual" | "conversation") => {
     if (searchTerm.length > 0) {
       setIsLoading(true);
       await searchService
-        .getMixpeekClipSearchResults(
+        .getClipSearchResults(
           searchTerm,
-          "visual",
+          mode,
           organizationDetails.id,
           PAGE_SIZE,
+          assetsIds,
         )
-        .then((response: MixpeekClipSearchResponse | undefined) => {
+        .then((response: ClipSearchResponse | undefined) => {
           setSearchResults(response?.results ?? []);
           setIsLoading(false);
           setShowSearchResults(true);
@@ -91,7 +106,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      handleSearch();
+      handleSearch(searchMode);
     }
   };
 
@@ -109,7 +124,13 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                   startTime={result.start}
                   endTime={result.end}
                   overview={searchTerm}
-                  className="w-44"
+                  searchMode={searchMode}
+                  transcript={result.text}
+                  className={
+                    searchMode === "conversation"
+                      ? "w-96 min-w-96"
+                      : "w-44 min-w-44"
+                  }
                   variants={result.variants}
                   isViewing={playingIndex === result.externalId}
                   setIsViewing={(isPlaying) => {
@@ -145,6 +166,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
                       (video.variants?.p1080?.duration_in_ms ?? 0) / 1000
                     }
                     overview={video.filename}
+                    searchMode={searchMode}
                     className="w-44"
                     variants={video.variants}
                     isProcessing={
@@ -183,17 +205,25 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     <div className="p-4 h-full flex flex-col">
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-3 w-full">
-          <div className="relative w-full">
+          <div className="relative w-full flex items-center">
+            <div className="absolute left-4 z-10">
+              <AudioVisualToggle
+                value={searchMode}
+                onChange={(value) => {
+                  handleSearchModeChange(value);
+                }}
+              />
+            </div>
             <Input
               type="text"
               placeholder="Describe the moment you want to pull into your project"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full h-10 pl-3 pr-8 border border-neutral-400 bg-transparent rounded-full text-sm"
+              className="w-full h-10 pl-16 pr-8 border border-neutral-400 bg-transparent rounded-full text-sm"
             />
             <Button
-              onClick={handleSearch}
+              onClick={() => handleSearch(searchMode)}
               className="absolute right-1 top-1/2 -translate-y-1/2 bg-white rounded-full p-0 size-8 text-neutral-900 hover:text-neutral-700 transition-colors disabled:opacity-50"
               aria-label="Search"
               disabled={!searchTerm || isLoading}
