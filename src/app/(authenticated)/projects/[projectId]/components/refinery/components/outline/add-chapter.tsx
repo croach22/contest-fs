@@ -9,6 +9,7 @@ import searchService from "@/services/search.service";
 import { transformResultsToTakes } from "./helper";
 import { useToast } from "@/hooks/use-toast";
 import { AudioVisualToggle } from "../audio-visual-toggle";
+import { SearchMode } from "@/types/search";
 
 export const AddChapterSection = ({
   onAddChapter,
@@ -25,9 +26,7 @@ export const AddChapterSection = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [inputValue, setInputValue] = useState("");
-  const [searchMode, setSearchMode] = useState<"visual" | "conversation">(
-    "visual",
-  );
+  const [searchMode, setSearchMode] = useState<SearchMode>("visual");
   const inputRef = useRef<HTMLInputElement>(null);
   const sectionRef = useRef<HTMLDivElement>(null);
   const handleClick = () => {
@@ -133,10 +132,7 @@ export const AddChapterSection = ({
           <div className="flex items-center">
             <AudioVisualToggle
               value={searchMode}
-              onChange={(
-                value: "visual" | "conversation",
-                e?: React.MouseEvent,
-              ) => {
+              onChange={(value: SearchMode, e?: React.MouseEvent) => {
                 e?.stopPropagation();
                 setSearchMode(value);
               }}

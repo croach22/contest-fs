@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
 import { sheetForTime } from "@/utils/trickplay";
 import { useSpriteSheets } from "@/hooks/use-sprites";
+import { SearchMode } from "@/types/search";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -18,7 +19,7 @@ interface ClipSearchCardProps {
   startTime: number;
   endTime: number;
   overview: string;
-  searchMode: "conversation" | "visual";
+  searchMode: SearchMode;
   transcript?: string;
   className?: string;
   onReplace?: () => void;

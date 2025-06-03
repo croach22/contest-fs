@@ -3,6 +3,7 @@ import { getMixpeekSearchResults } from "@/app/api/services/search";
 import { SortOrder } from "@/enums/sort-order";
 import { Asset } from "@/types/asset";
 import { makeAutoObservable } from "mobx";
+import { SearchMode } from "@/types/search";
 
 class HeaderDataStore {
   audioVisualToggle: string = "visual";
@@ -37,7 +38,7 @@ class HeaderDataStore {
     this.currentPage = page;
   };
 
-  getQueryType = (): string =>
+  getQueryType = (): SearchMode =>
     this.audioVisualToggle === "Audio" ? "conversation" : "visual";
 
   fetchSearchResults = async (params: {

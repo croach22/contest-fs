@@ -16,6 +16,7 @@ import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { AudioVisualToggle } from "./audio-visual-toggle";
+import { SearchMode } from "@/types/search";
 
 const PAGE_SIZE = 25;
 
@@ -42,9 +43,7 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
   const [playingIndex, setPlayingIndex] = useState<string | null | number>(
     null,
   );
-  const [searchMode, setSearchMode] = useState<"visual" | "conversation">(
-    "visual",
-  );
+  const [searchMode, setSearchMode] = useState<SearchMode>("visual");
   const filteredVideos = useMemo(() => {
     const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
@@ -70,14 +69,14 @@ const VideoLibrary: FC<VideoLibraryProps> = ({
     }, 10000); // 10 second timeout to let the file reach the DB
   };
 
-  const handleSearchModeChange = (mode: "visual" | "conversation") => {
+  const handleSearchModeChange = (mode: SearchMode) => {
     setSearchMode(mode);
     if (searchTerm.length > 0) {
       handleSearch(mode);
     }
   };
 
-  const handleSearch = async (mode: "visual" | "conversation") => {
+  const handleSearch = async (mode: SearchMode) => {
     if (searchTerm.length > 0) {
       setIsLoading(true);
       await searchService
