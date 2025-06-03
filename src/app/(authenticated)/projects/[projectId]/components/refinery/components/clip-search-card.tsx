@@ -19,7 +19,7 @@ interface ClipSearchCardProps {
   endTime: number;
   overview: string;
   searchMode: "conversation" | "visual";
-  transcript: string;
+  transcript?: string;
   className?: string;
   onReplace?: () => void;
   variants: Asset["variants"];
@@ -261,7 +261,7 @@ export default function ClipSearchCard({
         <div className="w-full h-full bg-neutral-900/50 flex items-center justify-center animate-pulse">
           <span className="text-white text-xs">Processing {title}...</span>
         </div>
-      ) : (searchMode === 'conversation' && transcript?.length > 0) ? (
+      ) : (searchMode === 'conversation' && transcript && transcript.length > 0) ? (
         <div className="flex flex-row items-stretch">
           {/* Left: Video content */}
           <div className="flex-shrink-0 w-44">

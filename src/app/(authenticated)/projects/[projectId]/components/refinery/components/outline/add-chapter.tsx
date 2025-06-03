@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Plus, ArrowUp } from "lucide-react";
 import searchService from "@/services/search.service";
 import { transformResultsToTakes } from "./helper";
 import { useToast } from "@/hooks/use-toast";
+import { AudioVisualToggle } from "../audio-visual-toggle";
 
 export const AddChapterSection = ({
   onAddChapter,
@@ -24,10 +25,36 @@ export const AddChapterSection = ({
   const [isLoading, setIsLoading] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [inputValue, setInputValue] = useState("");
+  const [searchMode, setSearchMode] = useState<"visual" | "conversation">("visual");
   const inputRef = useRef<HTMLInputElement>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const handleClick = () => {
     setIsAdding(true);
   };
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as HTMLElement
+      if (sectionRef.current && 
+          !sectionRef.current.contains(target) && 
+          !target.closest('[role="menuitem"]')) {
+        if (inputValue.trim() === "") {
+          setIsAdding(false);
+        }
+        setTimeout(() => {
+          setInputValue("");
+        }, 1000);
+      }
+    };
+
+    if (isAdding) {
+      document.addEventListener("mousedown", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, [isAdding, inputValue]);
 
   const search = async (overview: string) => {
     const newClip: ProjectClip = {
@@ -37,12 +64,13 @@ export const AddChapterSection = ({
       id: -1,
       asset_id: -1,
       position,
+      search_mode: searchMode,
     };
     try {
       setIsLoading(true);
       const res = await searchService.getClipSearchResults(
         overview,
-        "visual",
+        searchMode,
         organizationId,
         1,
         assetIds,
@@ -94,7 +122,16 @@ export const AddChapterSection = ({
         </Button>
       )}
       {isAdding && (
-        <div className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between my-2">
+        <div ref={sectionRef} className="flex h-10 py-2 px-4 w-full border-white border text-xs rounded-lg justify-between my-2">
+          <div className="flex items-center">
+            <AudioVisualToggle
+              value={searchMode}
+              onChange={(value: "visual" | "conversation", e?: React.MouseEvent) => {
+                e?.stopPropagation()
+                setSearchMode(value)
+              }}
+            />
+          </div>
           <input
             type="text"
             disabled={isLoading}
@@ -109,18 +146,9 @@ export const AddChapterSection = ({
                 setIsAdding(false);
               }
             }}
-            onBlur={() => {
-              if (inputValue.trim() === "") {
-                setIsAdding(false);
-              }
-              // setTimeout to allow handleClipAdd to finish before clearing input
-              setTimeout(() => {
-                setInputValue("");
-              }, 1000);
-            }}
             autoFocus
             placeholder="Enter a prompt to add a section here..."
-            className="bg-transparent border border-none focus:outline-none text-neutral-400 px-0 py-3 rounded resize-none w-full"
+            className="bg-transparent border border-none focus:outline-none text-white placeholder:text-neutral-400 px-1 py-3 rounded resize-none w-full"
           />
           <Button
             disabled={isLoading}
