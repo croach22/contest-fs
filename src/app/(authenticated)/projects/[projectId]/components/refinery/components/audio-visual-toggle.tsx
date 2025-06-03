@@ -9,10 +9,11 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SearchMode } from "@/types/search";
 
 interface AudioVisualToggleProps {
-  value: "visual" | "conversation";
-  onChange: (value: "visual" | "conversation") => void;
+  value: SearchMode;
+  onChange: (value: SearchMode) => void;
   className?: string;
 }
 

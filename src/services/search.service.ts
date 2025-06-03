@@ -3,6 +3,7 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
 import { Asset } from "@/types/asset";
+import { SearchMode } from "@/types/search";
 
 export interface PaginationInfo {
   limitPerPage: number;
@@ -82,7 +83,7 @@ export interface ClipSearchResponse {
   pagination: PaginationInfo;
 }
 
-export type QueryType = "conversation" | "transcript" | "visual";
+export type QueryType = SearchMode | "transcript";
 export type FilterType = "old" | "new" | "a-z" | "z-a" | "";
 export type ConfidenceType = "low" | "medium" | "high";
 
@@ -92,7 +93,7 @@ class SearchService {
    */
   async getClipSearchResults(
     query: string,
-    queryType: "conversation" | "visual",
+    queryType: SearchMode,
     organizationId: string,
     pageSize: number,
     fileIds?: number[],

@@ -1,5 +1,6 @@
 import { ProjectStep } from "@/app/(authenticated)/projects/[projectId]/types/project-step";
 import { Asset } from "./asset";
+import { SearchMode } from "./search";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Project {
@@ -37,7 +38,7 @@ export interface ProjectClip {
   start_time: number;
   end_time: number;
   position: number;
-  search_mode: "conversation" | "visual";
+  search_mode: SearchMode;
   overview?: string;
   photos?: Asset;
 }
