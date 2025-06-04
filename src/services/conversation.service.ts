@@ -37,7 +37,7 @@ export type VideoOutlineClip = {
   end_time: number;
   overview: string;
   description: string;
-  search_mode: SearchMode;
+  searchMode: SearchMode;
   filename: string;
   variants: unknown;
   fileSizeBytes: number;
