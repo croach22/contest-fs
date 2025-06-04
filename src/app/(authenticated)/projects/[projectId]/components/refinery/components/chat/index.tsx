@@ -189,7 +189,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
       end_time: clip.end_time,
       position: index,
       overview: clip.overview,
-      search_mode: clip.searchMode
+      search_mode: clip.searchMode,
     }));
     setClips(updatedClips);
   };
