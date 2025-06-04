@@ -3,6 +3,7 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
 import { Asset } from "@/types/asset";
+import { SearchMode } from "@/types/search";
 
 export interface PaginationInfo {
   limitPerPage: number;
@@ -12,7 +13,7 @@ export interface PaginationInfo {
   prevPageToken: string | null;
 }
 
-export interface MixpeekPaginationInfo {
+export interface PaginationInfo {
   page: number;
   pageSize: number;
   totalPages: number;
@@ -77,12 +78,12 @@ export interface VideoSearchResponse {
   };
 }
 
-export interface MixpeekClipSearchResponse {
+export interface ClipSearchResponse {
   results: ClipResult[];
-  pagination: MixpeekPaginationInfo;
+  pagination: PaginationInfo;
 }
 
-export type QueryType = "conversation" | "transcript" | "visual";
+export type QueryType = SearchMode | "transcript";
 export type FilterType = "old" | "new" | "a-z" | "z-a" | "";
 export type ConfidenceType = "low" | "medium" | "high";
 
@@ -90,32 +91,30 @@ class SearchService {
   /**
    * Get Mixpeek clip-level search results
    */
-  async getMixpeekClipSearchResults(
+  async getClipSearchResults(
     query: string,
-    queryType: "conversation" | "visual",
+    queryType: SearchMode,
     organizationId: string,
     pageSize: number,
     fileIds?: number[],
     page?: number,
     filter?: FilterType,
     groupByAsset: boolean = false,
-  ): Promise<MixpeekClipSearchResponse | undefined> {
+  ): Promise<ClipSearchResponse | undefined> {
     const params: Record<string, any> = {
       q: query,
       queryType,
       organizationId,
       pageSize: String(pageSize),
       page: String(page ?? 1),
-      filter: filter ?? "",
+      filter,
       groupByAsset: String(groupByAsset),
       fileIds: fileIds,
+      searchProvider: queryType === "conversation" ? "pg" : "mixpeek",
     };
 
     const endpoint = `${ENDPOINTS.SEARCH}/clip`;
-    const response = await apiService.get<MixpeekClipSearchResponse>(
-      endpoint,
-      params,
-    );
+    const response = await apiService.get<ClipSearchResponse>(endpoint, params);
 
     return response.data;
   }

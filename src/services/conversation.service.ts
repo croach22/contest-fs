@@ -1,5 +1,6 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
+import { SearchMode } from "@/types/search";
 
 export type Conversation = {
   id: string;
@@ -36,6 +37,7 @@ export type VideoOutlineClip = {
   end_time: number;
   overview: string;
   description: string;
+  searchMode: SearchMode;
   filename: string;
   variants: unknown;
   fileSizeBytes: number;

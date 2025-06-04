@@ -1,3 +1,5 @@
+import { SearchMode } from "@/types/search";
+
 export const DRAG_TYPE_LIBRARY_ITEM = "DRAG_TYPE_LIBRARY_ITEM";
 export const DRAG_TYPE_TIMELINE_CLIP = "DRAG_TYPE_TIMELINE_CLIP";
 export const DRAG_TYPE_CLIP_SEARCH_CARD = "DRAG_TYPE_CLIP_SEARCH_CARD";
@@ -18,6 +20,7 @@ export interface ClipSearchCardDragObject extends BaseDragItem {
   startTime: number;
   endTime: number;
   overview: string;
+  searchMode: SearchMode;
 }
 
 export interface TimelineClipDragObject extends BaseDragItem {
