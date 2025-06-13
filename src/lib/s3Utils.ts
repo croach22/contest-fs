@@ -42,8 +42,15 @@ export const getPresignedURL = async <T extends PresignedUrlResponse>(
   );
 };
 
+const sanitizeNonAscii = (str: string) => {
+  return str
+    .replace(/[\u0000-\u001F\u007F]/g, "") // drop CTL + DEL
+    .replace(/[^\x20-\x7E]/g, "") // drop non-ASCII
+    .trim(); // no leading/trailing SP
+};
+
 const buildKey = (file: File, organizationId: string) => {
-  return `content-uploads/${organizationId}/${uuid()}_${file.name}`;
+  return `content-uploads/${organizationId}/${uuid()}_${sanitizeNonAscii(file.name)}`;
 };
 
 const buildMetadata = (
@@ -54,7 +61,7 @@ const buildMetadata = (
 ) => {
   return {
     displayable: "true",
-    filename: file.name,
+    filename: sanitizeNonAscii(file.name),
     organization_id: organizationId,
     album_id: albumId,
   };
