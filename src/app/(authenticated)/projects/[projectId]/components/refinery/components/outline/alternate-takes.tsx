@@ -50,8 +50,6 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
       position: index,
     }));
     setClips(reindexed);
-    const newClips = clips.filter((clip) => clip.id !== clipId);
-    setClips(newClips);
   };
 
   useEffect(() => {
