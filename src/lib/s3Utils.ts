@@ -44,9 +44,9 @@ export const getPresignedURL = async <T extends PresignedUrlResponse>(
 
 const sanitizeNonAscii = (str: string) => {
   return str
-    .replace(/[\u0000-\u001F\u007F]/g, "")   // drop CTL + DEL
-    .replace(/[^\x20-\x7E]/g, "")            // drop non-ASCII
-    .trim();                                 // no leading/trailing SP
+    .replace(/[\u0000-\u001F\u007F]/g, "") // drop CTL + DEL
+    .replace(/[^\x20-\x7E]/g, "") // drop non-ASCII
+    .trim(); // no leading/trailing SP
 };
 
 const buildKey = (file: File, organizationId: string) => {
