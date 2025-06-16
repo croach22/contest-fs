@@ -112,6 +112,7 @@ export default function RefineryPage({
               setFolder={setFolder}
               selectedClip={selectedClip}
               onClipSelection={handleClipSelection}
+              playbackState={playbackState}
               setPlaybackState={setPlaybackState}
               assets={projectAssets}
               isRefreshing={isRefreshing}
