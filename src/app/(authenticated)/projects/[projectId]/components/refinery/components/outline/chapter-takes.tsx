@@ -121,11 +121,11 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setHasBeenVisible(true);   // mark it as seen
-          observer.disconnect();     // stop observing – one-shot
+          setHasBeenVisible(true); // mark it as seen
+          observer.disconnect(); // stop observing – one-shot
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1 },
     );
 
     observer.observe(ref.current);
@@ -135,43 +135,44 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
 
   // Fetch alternate takes when the chapter becomes visible
   useEffect(() => {
-  // Only fetch if the chapter has been visible at least once
-  if (!hasBeenVisible) return;
+    // Only fetch if the chapter has been visible at least once
+    if (!hasBeenVisible) return;
 
-  let cancelled = false;
-  (async () => {
-    if (!organizationId || !chapter.overview) {
-      setAlternateTakes([]);
-      return;
-    }
-
-    if (isLoading) return;
-    setIsLoading(true);
-
-    try {
-      const res = await searchService.getClipSearchResults(
-        chapter.overview,
-        "visual",
-        organizationId,
-        PAGE_SIZE,
-        assetIds
-      );
-      if (!cancelled) {
-        setAlternateTakes(transformResultsToTakes(res?.results ?? [], chapter));
+    let cancelled = false;
+    (async () => {
+      if (!organizationId || !chapter.overview) {
+        setAlternateTakes([]);
+        return;
       }
-    } catch (err) {
-      console.error("Error fetching alternate takes →", err);
-    } finally {
-      if (!cancelled) setIsLoading(false);
-    }
-  })();
 
-  return () => {
-    cancelled = true;
-  };
-// eslint-disable-next-line react-hooks/exhaustive-deps
-}, [hasBeenVisible, chapter.overview]);
+      if (isLoading) return;
+      setIsLoading(true);
 
+      try {
+        const res = await searchService.getClipSearchResults(
+          chapter.overview,
+          "visual",
+          organizationId,
+          PAGE_SIZE,
+          assetIds,
+        );
+        if (!cancelled) {
+          setAlternateTakes(
+            transformResultsToTakes(res?.results ?? [], chapter),
+          );
+        }
+      } catch (err) {
+        console.error("Error fetching alternate takes →", err);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasBeenVisible, chapter.overview]);
 
   // Replace take
   const handleReplace = useCallback(
