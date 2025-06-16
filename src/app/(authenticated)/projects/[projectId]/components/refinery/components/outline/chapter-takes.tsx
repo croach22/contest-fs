@@ -151,7 +151,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       try {
         const res = await searchService.getClipSearchResults(
           chapter.overview,
-          "visual",
+          chapter.search_mode,
           organizationId,
           PAGE_SIZE,
           assetIds,
