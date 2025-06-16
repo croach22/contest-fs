@@ -62,6 +62,21 @@ export default function RefineryPage({
     setCurrentTime(time);
   }, []);
 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.code === "Space") {
+        event.preventDefault();
+        handlePlayPause();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }
+  , [handlePlayPause]);
+
   const setProjectClips = (newClips: ProjectClip[]) => {
     setProject({ ...project, project_clips: newClips });
     resetAutosaveTimer(newClips);
