@@ -74,8 +74,7 @@ export default function RefineryPage({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }
-  , [handlePlayPause]);
+  }, [handlePlayPause]);
 
   const setProjectClips = (newClips: ProjectClip[]) => {
     setProject({ ...project, project_clips: newClips });
