@@ -64,17 +64,23 @@ export default function RefineryPage({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.code === "Space") {
-        event.preventDefault();
-        handlePlayPause();
+      // Don't handle space if user is typing in an input or textarea
+      const activeElement = document.activeElement
+      if (activeElement?.tagName === 'INPUT' || activeElement?.tagName === 'TEXTAREA') {
+        return
       }
-    };
 
-    window.addEventListener("keydown", handleKeyDown);
+      if (event.code === "Space") {
+        event.preventDefault()
+        handlePlayPause()
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown)
     return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [handlePlayPause]);
+      window.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [handlePlayPause])
 
   const setProjectClips = (newClips: ProjectClip[]) => {
     setProject({ ...project, project_clips: newClips });
