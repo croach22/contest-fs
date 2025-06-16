@@ -53,6 +53,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
   const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
   const [playingId, setPlayingId] = useState<string | null>(null);
+  const [hasBeenVisible, setHasBeenVisible] = useState(false);
 
   const [{ isDragging }, drag] = useDrag({
     type: DRAG_TYPE_OUTLINE_CHAPTER,
@@ -114,44 +115,64 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       : "w-44 min-w-44";
   }, [chapter.search_mode]);
 
-  // Fetch alternate takes
   useEffect(() => {
-    const fetch = async () => {
-      if (!organizationId) return;
+    if (!ref.current) return;
 
-      if (!chapter.overview) {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasBeenVisible(true); // mark it as seen
+          observer.disconnect(); // stop observing – one-shot
+        }
+      },
+      { threshold: 0.1 },
+    );
+
+    observer.observe(ref.current);
+
+    return () => observer.disconnect();
+  }, []);
+
+  // Fetch alternate takes when the chapter becomes visible
+  useEffect(() => {
+    // Only fetch if the chapter has been visible at least once
+    if (!hasBeenVisible) return;
+
+    let cancelled = false;
+    (async () => {
+      if (!organizationId || !chapter.overview) {
         setAlternateTakes([]);
         return;
       }
 
       if (isLoading) return;
       setIsLoading(true);
-      setTimeout(
-        async () => {
-          try {
-            const res = await searchService.getClipSearchResults(
-              chapter.overview!,
-              chapter.search_mode,
-              organizationId,
-              PAGE_SIZE,
-              assetIds,
-            );
-            setAlternateTakes(
-              transformResultsToTakes(res?.results ?? [], chapter),
-            );
-          } catch (err) {
-            console.error("Error fetching alternate takes →", err);
-          } finally {
-            setIsLoading(false);
-          }
-        },
-        (chapter.position + 1) * 3000,
-      );
-    };
 
-    fetch();
+      try {
+        const res = await searchService.getClipSearchResults(
+          chapter.overview,
+          chapter.search_mode,
+          organizationId,
+          PAGE_SIZE,
+          assetIds,
+        );
+        if (!cancelled) {
+          setAlternateTakes(
+            transformResultsToTakes(res?.results ?? [], chapter),
+          );
+        }
+      } catch (err) {
+        console.error("Error fetching alternate takes →", err);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chapter.overview]);
+  }, [hasBeenVisible, chapter.overview]);
 
   // Replace take
   const handleReplace = useCallback(
