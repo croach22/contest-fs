@@ -49,7 +49,7 @@ export default function ClipSearchCard({
   /* dnd */
   const [{ isDragging }, dragRef] = useDrag({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
-    item: { assetId, startTime, endTime, overview },
+    item: { assetId, startTime, endTime, overview, searchMode },
     collect: (m) => ({ isDragging: m.isDragging() }),
     canDrag: () => draggable && !isProcessing,
   });

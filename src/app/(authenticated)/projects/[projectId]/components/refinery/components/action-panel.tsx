@@ -18,6 +18,7 @@ interface ActionPanelProps {
   setFolder: (folder: Album) => void;
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
+  playbackState: boolean;
   setPlaybackState: (state: boolean) => void;
   assets: Asset[];
   isRefreshing: boolean;
@@ -32,6 +33,7 @@ export default function ActionPanel({
   setFolder,
   selectedClip,
   onClipSelection,
+  playbackState,
   setPlaybackState,
   assets,
   isRefreshing,
@@ -96,6 +98,7 @@ export default function ActionPanel({
             assets={assets}
             clips={project.project_clips}
             setClips={setClips}
+            playbackState={playbackState}
             setPlaybackState={handlePlaybackStateChange}
             currentTime={currentTime}
           />
