@@ -64,6 +64,15 @@ export default function RefineryPage({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Don't handle space if user is typing in an input or textarea
+      const activeElement = document.activeElement;
+      if (
+        activeElement?.tagName === "INPUT" ||
+        activeElement?.tagName === "TEXTAREA"
+      ) {
+        return;
+      }
+
       if (event.code === "Space") {
         event.preventDefault();
         handlePlayPause();
