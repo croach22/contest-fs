@@ -27,7 +27,6 @@ import {
 import VideoClipper from "@/components/video-clipper";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
-import { Transcription } from "@/services/search.service";
 
 const VideoDetails = observer(() => {
   const router = useRouter();
