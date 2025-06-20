@@ -27,6 +27,7 @@ import {
 import VideoClipper from "@/components/video-clipper";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
+import { Transcription } from "@/services/search.service";
 
 const VideoDetails = observer(() => {
   const router = useRouter();
@@ -264,7 +265,7 @@ const VideoDetails = observer(() => {
                   <p className="text-base font-light text-[#4B4B4B]">
                     {videoDetailsData ? (
                       <>
-                        {videoDetailsData?.transcription?.words.map(
+                        {videoDetailsData?.transcription?.words?.map(
                           (word: Words, index: number) => {
                             const isInHighlightedRange =
                               playedSeconds >= word.start - 1 &&
@@ -324,7 +325,7 @@ const VideoDetails = observer(() => {
                     >
                       {videoDetailsData ? (
                         <>
-                          {videoDetailsData?.transcription?.words.map(
+                          {videoDetailsData?.transcription?.words?.map(
                             (word: Words, index: number) => {
                               const isInHighlightedRange =
                                 playedSeconds >= word.start - 1 &&
