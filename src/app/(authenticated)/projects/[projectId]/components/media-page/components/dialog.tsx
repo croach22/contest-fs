@@ -42,10 +42,11 @@ export default function ContentSelectionDialog({
   }, [organizationDetails]);
 
   const selectFolder = (folder: Album) => {
-    foldersService.getFolderById(folder.id).then((data) => {
-      if (!data) return;
-      setSelectedFolder(data);
-    });
+    if (folder?.id)
+      foldersService.getFolderById(folder.id).then((data) => {
+        if (!data) return;
+        setSelectedFolder(data);
+      });
   };
 
   const handleContinue = async () => {
