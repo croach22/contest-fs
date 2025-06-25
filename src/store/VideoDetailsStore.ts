@@ -47,12 +47,12 @@ class VideoDetailsStore {
     }
     if (this.videoDetails.transcription?.items) {
       return this.videoDetails.transcription.items
-      .filter((item: any) => item.type === "pronunciation")
-      .map((item: any) => ({
-        start: item.start_time,
-        end: item.end_time,
-        value: item.alternatives[0].content,
-      }));
+        .filter((item: any) => item.type === "pronunciation")
+        .map((item: any) => ({
+          start: item.start_time,
+          end: item.end_time,
+          value: item.alternatives[0].content,
+        }));
     }
     return [];
   };

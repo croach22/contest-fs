@@ -264,8 +264,9 @@ const VideoDetails = observer(() => {
                   <p className="text-base font-light text-[#4B4B4B]">
                     {videoDetailsData ? (
                       <>
-                        {videoDetailsStore.getWordsFromTranscription().map(
-                          (word: Words, index: number) => {
+                        {videoDetailsStore
+                          .getWordsFromTranscription()
+                          .map((word: Words, index: number) => {
                             const isInHighlightedRange =
                               playedSeconds >= word.start - 1 &&
                               playedSeconds <= word.end + 1;
@@ -282,8 +283,7 @@ const VideoDetails = observer(() => {
                                 {word.value}{" "}
                               </span>
                             );
-                          },
-                        )}
+                          })}
                       </>
                     ) : (
                       <p>No details found.</p>
@@ -324,8 +324,9 @@ const VideoDetails = observer(() => {
                     >
                       {videoDetailsData ? (
                         <>
-                          {videoDetailsStore.getWordsFromTranscription().map(
-                            (word: Words, index: number) => {
+                          {videoDetailsStore
+                            .getWordsFromTranscription()
+                            .map((word: Words, index: number) => {
                               const isInHighlightedRange =
                                 playedSeconds >= word.start - 1 &&
                                 playedSeconds <= word.end + 1;
@@ -342,8 +343,7 @@ const VideoDetails = observer(() => {
                                   {word.value}{" "}
                                 </span>
                               );
-                            },
-                          )}
+                            })}
                         </>
                       ) : (
                         <p>No details found.</p>
