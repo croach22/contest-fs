@@ -26,7 +26,6 @@ interface TimelineClipProps {
   isDropTargetLeft?: boolean;
   isDropTargetRight?: boolean;
   onMouseUpDrag: (e: React.MouseEvent) => void;
-  zoom: number;
 }
 
 export default function TimelineClip({
@@ -43,7 +42,6 @@ export default function TimelineClip({
   isDropTargetLeft,
   isDropTargetRight,
   onMouseUpDrag,
-  zoom,
 }: TimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [{ isDragging }, drag] = useDrag({
@@ -73,16 +71,22 @@ export default function TimelineClip({
     asset?.variants?.hls?.trickplay?.video_url,
   );
 
-  // One keyframe per second
-  const frameCount = Math.max(1, Math.ceil(clipDuration));
-  const keyframeTimes = useMemo(
-    () =>
-      Array.from(
-        { length: Math.ceil((frameCount * zoom) / 100) },
-        (_, i) => clip.start_time + i,
-      ),
-    [clip.start_time, frameCount, zoom],
-  );
+  // frameCount is based on: clipDuration and pixelPerSecond.
+  // each keyframe is 50px wide, so we calculate how many keyframes fit in the clip duration
+  // and then adjust based on zoom level.
+  const frameCount = Math.ceil((clipDuration * pixelsPerSecond) / 50);
+  // keyframe times are calculated based on the clip duration and the number of frames.
+  // each keyframe is spaced out by 50 pixels, so we calculate the time for each keyframe
+  // based on the clip's start time and the pixel per second rate.
+  const keyframeTimes = useMemo(() => {
+    const times: number[] = [];
+    if (frameCount <= 0 || clipDuration <= 0) return times;
+    for (let i = 0; i < frameCount; i++) {
+      const time = clip.start_time + (i * clipDuration) / frameCount;
+      times.push(time);
+    }
+    return times;
+  }, [frameCount, clipDuration, clip.start_time]);
 
   const handleLeftDrag = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -165,7 +169,7 @@ export default function TimelineClip({
             <KeyframeTile
               key={idx}
               sheets={sheets}
-              time={Math.round(time / (zoom / 100))}
+              time={time}
               className="flex-1 h-full"
             />
           ))}

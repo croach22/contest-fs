@@ -85,7 +85,7 @@ export default function ProjectClient({
                   open={exportSelectOpen}
                   onOpenChange={setExportSelectOpen}
                 >
-                  <DropdownMenuTrigger>
+                  <DropdownMenuTrigger asChild>
                     <Button
                       size="sm"
                       className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors"

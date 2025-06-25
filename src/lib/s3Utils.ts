@@ -38,6 +38,7 @@ export const getPresignedURL = async <T extends PresignedUrlResponse>(
     },
     (errorMessage) => {
       console.error("errorMessage =?", errorMessage);
+      throw new Error(errorMessage);
     },
   );
 };
@@ -95,6 +96,7 @@ export const completeUpload = async (
     },
     (errorMessage) => {
       console.error("errorMessage =?", errorMessage);
+      throw new Error(errorMessage);
     },
   );
 };

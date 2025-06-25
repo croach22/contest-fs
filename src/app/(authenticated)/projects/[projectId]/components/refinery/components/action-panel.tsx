@@ -4,12 +4,12 @@ import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import AlternateTakes from "./outline/alternate-takes";
 import { Asset } from "@/types/asset";
-import { FilmIcon, ImagesIcon, SparkleIcon } from "lucide-react";
+import { FilmIcon, SearchIcon, SparkleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatPage } from "./chat";
 import { useDndScrolling } from "react-dnd-scrolling";
 
-type Tab = "assistant" | "project-media" | "alternate-takes";
+type Tab = "assistant" | "project-search" | "alternate-takes";
 
 interface ActionPanelProps {
   project: Project;
@@ -75,7 +75,7 @@ export default function ActionPanel({
       <div className="w-24 border-r border-neutral-500 flex flex-col p-3 space-y-2">
         {renderTabButton("assistant", SparkleIcon, "Assistant")}
         {renderTabButton("alternate-takes", FilmIcon, "Outline")}
-        {renderTabButton("project-media", ImagesIcon, "Media")}
+        {renderTabButton("project-search", SearchIcon, "Search")}
       </div>
 
       <div className="flex-1 overflow-auto custom-scroll">
@@ -104,7 +104,7 @@ export default function ActionPanel({
           />
         </div>
 
-        {activeTab === "project-media" && (
+        {activeTab === "project-search" && (
           <VideoLibrary
             project={project}
             folder={folder}
