@@ -10,36 +10,16 @@ import { useDropIndicator } from "../../hooks/use-drop-indicator";
 import { useScrollSync } from "../../hooks/use-scroll-sync";
 import { useScrubbing } from "../../hooks/use-scrubbing";
 import { ProjectClip } from "@/types/project";
-
-// Helper constants & functions
-const DEFAULT_FPS = 30; // fallback when we cannot detect FPS from the project
+import { getSecondInterval } from "@/lib/project";
 
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
-
-/**
- * Calculate the number of frame‑ticks to show within each second depending on
- * the current zoom. We try to mimic CapCut‑style behaviour: when fully zoomed
- * in we show every 2 frames (so eight ticks per second @ 30 fps). As the user
- * zooms out we gradually hide intermediate ticks until we only show whole
- * seconds, and eventually whole minutes if extremely zoomed out.
- */
-const getSubSecondResolution = (
-  zoom: number,
-  fps: number = DEFAULT_FPS,
-): number => {
-  if (zoom >= 400) return fps / 4; // every 2 frames (8 ticks)
-  if (zoom >= 300) return fps / 2; // every 1 frame (30 ticks) would be noisy – stick to 15 ticks
-  if (zoom >= 200) return fps; // show each second w/ frame label
-  return 0; // seconds only
-};
 
 interface TimelineCanvasProps extends TimelineProps {
   effectivePixelsPerSecond: number;
   zoom: number;
   setZoom: (v: number | ((prev: number) => number)) => void;
   pushHistory: (clips: ProjectClip[]) => void;
-  fps?: number;
   onSplit: () => void;
 }
 
@@ -60,9 +40,8 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
   zoom,
   setZoom,
   pushHistory,
-  fps = DEFAULT_FPS,
 }) => {
-  /* ------------------------ refs & hooks --------------------------- */
+  // refs & hooks
   const timelineRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -108,7 +87,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     playbackState,
   );
 
-  /* ----------------------- cmd/ctrl + scroll zoom ------------------ */
+  // cmd/ctrl + scroll zoom
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -125,7 +104,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     return () => el.removeEventListener("wheel", handleWheel);
   }, [setZoom]);
 
-  /* ----------------------- click‑to‑seek --------------------------- */
+  // click‑to‑seek
   const handleTimelineClick = (e: React.MouseEvent) => {
     if (!timelineRef.current || isDraggingClip) return;
 
@@ -135,15 +114,15 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     onSeek(Math.max(0, Math.min(duration, time)));
   };
 
-  /* ----------------------- derived numbers ------------------------ */
+  // derived numbers
   const timelineWidth =
     clips.length === 0
       ? "100%"
       : `${duration * effectivePixelsPerSecond + TIMELINE_PADDING}px`;
 
-  const ticksPerSecond = getSubSecondResolution(zoom, fps);
+  const secondInterval = getSecondInterval(zoom);
 
-  /* ----------------------- JSX ------------------------------------ */
+  // JSX
   return (
     <div
       ref={containerRef}
@@ -157,53 +136,57 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
         onClick={handleTimelineClick}
       >
         {/* Time markers */}
-        <div className="border-neutral-700 flex items-start relative pt-4 select-none">
+        <div className="border-neutral-700 flex items-start relative pt-1 select-none">
           <div className="relative">
             {/* Major second marks */}
             <div
               className="flex items-end"
               style={{ paddingLeft: TIMELINE_PADDING }}
             >
-              {Array.from({ length: Math.ceil(duration) + 1 }).map((_, i) => {
-                const label = `${Math.floor(i / 60)}:${(i % 60).toString().padStart(2, "0")}`;
+              {Array.from({
+                length: Math.ceil(duration / secondInterval) + 1,
+              }).map((_, i) => {
+                const t = i * secondInterval; // absolute time in seconds
+                const fullSecs = Math.floor(t); // integer part (for mm:ss label)
+
                 return (
                   <div
                     key={i}
-                    className="relative flex flex-col items-start"
+                    className="relative flex gap-1 items-end"
                     style={{
-                      width: `${effectivePixelsPerSecond}px`,
-                      minWidth: `${effectivePixelsPerSecond}px`,
+                      width: `${effectivePixelsPerSecond * secondInterval}px`,
+                      minWidth: `${effectivePixelsPerSecond * secondInterval}px`,
                     }}
                   >
-                    <div className="text-[10px] leading-3 text-neutral-100 z-0">
-                      {label}
-                    </div>
+                    {/* vertical line (CapCut style) */}
+                    <div className="w-px h-5 bg-neutral-400" />
+
+                    {/* second label */}
+                    {(() => {
+                      const minutes = Math.floor(fullSecs / 60)
+                        .toString()
+                        .padStart(2, "0");
+                      const seconds = (fullSecs % 60)
+                        .toString()
+                        .padStart(2, "0");
+                      const millis = Math.round((t - fullSecs) * 1000);
+                      if (millis < 900 && millis > 100) {
+                        return (
+                          <span className="text-[10px] leading-3 text-neutral-400 mb-px">
+                            {`${minutes}:${seconds}.${millis.toString().padStart(3, "0")}`}
+                          </span>
+                        );
+                      }
+                      return (
+                        <div className="text-xs leading-3 text-neutral-100 mb-px">
+                          {`${minutes}:${seconds}`}
+                        </div>
+                      );
+                    })()}
                   </div>
                 );
               })}
             </div>
-
-            {/* Sub‑second ticks */}
-            {ticksPerSecond > 0 &&
-              Array.from({ length: Math.ceil(duration) }).flatMap((_, i) => (
-                <div
-                  key={`tick-container-${i}`}
-                  className="absolute top-[50%] flex justify-around"
-                  style={{
-                    paddingLeft: 16,
-                    width: `${effectivePixelsPerSecond}px`,
-                    minWidth: `${effectivePixelsPerSecond}px`,
-                    left: `${i * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
-                  }}
-                >
-                  {Array.from({ length: ticksPerSecond }).map((__, j) => (
-                    <div
-                      key={`tick-${i}-${j}`}
-                      className="w-0.5 h-0.5 rounded-full bg-neutral-400"
-                    />
-                  ))}
-                </div>
-              ))}
           </div>
         </div>
 
@@ -301,7 +284,6 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
 
                   return (
                     <TimelineClip
-                      zoom={zoom}
                       key={clip.id}
                       clip={clip}
                       index={index}

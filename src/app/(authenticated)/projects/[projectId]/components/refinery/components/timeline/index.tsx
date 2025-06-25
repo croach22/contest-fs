@@ -115,6 +115,8 @@ export const Timeline: React.FC<TimelineProps> = (props) => {
         onDeleteRight={deleteRight}
         onUndo={undo}
         onRedo={redo}
+        past={past.current}
+        future={future.current}
       />
 
       <TimelineCanvas
