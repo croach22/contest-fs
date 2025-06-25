@@ -58,6 +58,7 @@ const VideoItem = observer(
       const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
       const handleDeleteClick = async (e: React.MouseEvent) => {
+        setContextMenuOpen(false);
         e.stopPropagation();
         setShowDeleteDialog(true);
       };
@@ -143,6 +144,7 @@ const VideoItem = observer(
         }
         downloadVideoStore.setIsDownloading(asset.id, true); // Show the progress outside dropdown
         setLoading(true);
+        setContextMenuOpen(false);
 
         try {
           const videoUrl = asset?.variants?.full?.video_url;
