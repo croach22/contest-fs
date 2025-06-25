@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { getVideoDetails } from "@/app/api/services/photo";
-import { Asset } from "@/types/asset";
+import { Asset, Words } from "@/types/asset";
 import { makeAutoObservable } from "mobx";
 
 class VideoDetailsStore {
@@ -38,6 +38,23 @@ class VideoDetailsStore {
     } finally {
       this.loading = false;
     }
+  };
+
+  getWordsFromTranscription = (): Words[] => {
+    if (!this.videoDetails) return [];
+    if (this.videoDetails.transcription?.words) {
+      return this.videoDetails.transcription.words;
+    }
+    if (this.videoDetails.transcription?.items) {
+      return this.videoDetails.transcription.items
+      .filter((item: any) => item.type === "pronunciation")
+      .map((item: any) => ({
+        start: item.start_time,
+        end: item.end_time,
+        value: item.alternatives[0].content,
+      }));
+    }
+    return [];
   };
 }
 

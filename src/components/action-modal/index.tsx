@@ -45,13 +45,7 @@ const ActionModal = ({
   };
 
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          setFileName(initialFileName ?? "");
-        }
-      }}
-    >
+    <Dialog>
       <DialogTrigger
         asChild
         className={cn(

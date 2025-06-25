@@ -264,7 +264,7 @@ const VideoDetails = observer(() => {
                   <p className="text-base font-light text-[#4B4B4B]">
                     {videoDetailsData ? (
                       <>
-                        {videoDetailsData?.transcription?.words?.map(
+                        {videoDetailsStore.getWordsFromTranscription().map(
                           (word: Words, index: number) => {
                             const isInHighlightedRange =
                               playedSeconds >= word.start - 1 &&
@@ -324,7 +324,7 @@ const VideoDetails = observer(() => {
                     >
                       {videoDetailsData ? (
                         <>
-                          {videoDetailsData?.transcription?.words?.map(
+                          {videoDetailsStore.getWordsFromTranscription().map(
                             (word: Words, index: number) => {
                               const isInHighlightedRange =
                                 playedSeconds >= word.start - 1 &&
