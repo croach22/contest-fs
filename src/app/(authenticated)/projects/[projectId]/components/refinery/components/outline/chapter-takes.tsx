@@ -212,9 +212,14 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     const currentTake = asset.variants?.p1080;
     if (!currentTake) return null;
 
-    const transcript = chapter.search_mode === "conversation" && asset.transcription ? spliceTranscript(asset.transcription, chapter.start_time, chapter.end_time) : ""
-
-    console.log("Transcript", transcript);
+    const transcript =
+      chapter.search_mode === "conversation" && asset.transcription
+        ? spliceTranscript(
+            asset.transcription,
+            chapter.start_time,
+            chapter.end_time,
+          )
+        : "";
 
     return {
       id: `current-${asset.id}`,
