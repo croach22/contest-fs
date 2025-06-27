@@ -1,3 +1,5 @@
+import { Transcript } from "./transcript";
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export interface Asset {
   id: number;
@@ -29,7 +31,7 @@ export interface Asset {
   file_size_bytes: number;
   twelve_labs_id: string;
   upload_status: string;
-  transcription?: any;
+  transcription?: Transcript;
 }
 
 interface VideoVariant {
