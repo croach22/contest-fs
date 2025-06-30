@@ -12,14 +12,14 @@ const SplitRight: React.FC<{ className?: string }> = ({ className }) => {
     >
       <path
         d="M6.68848 6.54688H12.6412V29.456H6.68848"
-        stroke="#393939"
+        stroke="#FFFFFF"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       <path
         d="M18.1426 6V30"
-        stroke="#393939"
+        stroke="#FFFFFF"
         strokeWidth="2"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -27,7 +27,7 @@ const SplitRight: React.FC<{ className?: string }> = ({ className }) => {
       />
       <path
         d="M29.5967 6.54688H23.644V29.456H29.5967"
-        stroke="white"
+        stroke="#393939"
         strokeWidth="2.5"
         strokeLinecap="round"
         strokeLinejoin="round"

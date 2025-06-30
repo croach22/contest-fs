@@ -3,12 +3,13 @@
 import { FC, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
-import { ZoomIn, ZoomOut, Scissors, RotateCcw, RotateCw } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw, RotateCw } from "lucide-react";
 import { MIN_ZOOM, MAX_ZOOM } from "./constants";
 import SplitLeft from "@/components/icon/split-left";
 import SplitRight from "@/components/icon/split-right";
 import { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
+import Split from '@/components/icon/split';
 
 interface Props {
   zoom: number;
@@ -83,26 +84,24 @@ const TimelineToolbar: FC<Props> = ({
         <ZoomIn className="h-4 w-4" />
       </Button>
 
-      <div className="text-xs text-neutral-400 w-10 text-center">{zoom}%</div>
-
       {/* divider */}
       <div className="mx-2 h-4 w-px bg-neutral-700" />
 
       {/* split */}
-      <Button variant="ghost" size="icon" onClick={onSplit}>
-        <Scissors className="h-4 w-4" />
+      <Button variant="ghost" size="icon" onClick={onSplit} aria-label="Split">
+        <Split className="h-4 w-4 text-neutral-100" />
       </Button>
 
       {/* delete left */}
-      <Button variant="ghost" size="icon" onClick={onDeleteLeft}>
-        <SplitLeft className="h-4 w-4 text-neutral-500" />
+      <Button variant="ghost" size="icon" onClick={onDeleteLeft} aria-label="Cut Left">
+        <SplitLeft className="h-4 w-4 text-neutral-100" />
       </Button>
 
       {/* delete right */}
-      <Button variant="ghost" size="icon" onClick={onDeleteRight}>
+      <Button variant="ghost" size="icon" onClick={onDeleteRight} aria-label="Cut Right">
         <SplitRight className="h-4 w-4" />
       </Button>
-
+    
       {/* divider */}
       <div className="mx-2 h-4 w-px bg-neutral-700" />
 

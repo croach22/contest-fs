@@ -10,7 +10,7 @@ import { useDropIndicator } from "../../hooks/use-drop-indicator";
 import { useScrollSync } from "../../hooks/use-scroll-sync";
 import { useScrubbing } from "../../hooks/use-scrubbing";
 import { ProjectClip } from "@/types/project";
-import { getSecondInterval } from "@/lib/project";
+import { chooseNiceInterval, getSecondInterval } from "@/lib/project";
 
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
@@ -120,7 +120,16 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
       ? "100%"
       : `${duration * effectivePixelsPerSecond + TIMELINE_PADDING}px`;
 
-  const secondInterval = getSecondInterval(zoom);
+  const secondInterval = React.useMemo(() => {
+    // dynamic interval for the two low zoom stops
+    if (zoom === 25 || zoom === 50) {
+      const raw = 200 / effectivePixelsPerSecond; // “how many seconds give me 200 px?”
+      return chooseNiceInterval(raw); // snap to a readable value
+    }
+
+    // fall back to your table
+    return getSecondInterval(zoom);
+  }, [zoom, effectivePixelsPerSecond]);
 
   // JSX
   return (
