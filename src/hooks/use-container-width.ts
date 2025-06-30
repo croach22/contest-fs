@@ -1,8 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 
-const useContainerWidth = (
-  ref: React.RefObject<HTMLElement>,
-): number => {
+const useContainerWidth = (ref: React.RefObject<HTMLElement>): number => {
   const [w, setW] = useState(0);
 
   useLayoutEffect(() => {

@@ -7,7 +7,7 @@ import TimelineCanvas from "./timeline-canvas";
 import TimelineToolbar from "./timeline-toolbar";
 import type { ProjectClip } from "@/types/project";
 import { indexAndOffset } from "@/lib/project";
-import useContainerWidth from '@/hooks/use-container-width';
+import useContainerWidth from "@/hooks/use-container-width";
 
 export const Timeline: React.FC<TimelineProps> = (props) => {
   const [zoom, setZoom] = useState(100);
@@ -106,17 +106,17 @@ export const Timeline: React.FC<TimelineProps> = (props) => {
 
   const containerWidth = useContainerWidth(containerRef);
 
-
   // Calculate effective pixels per second based on zoom level
   const effectivePixelsPerSecond = React.useMemo(() => {
     if (!props.duration) return 0;
 
+    console.log(containerWidth);
 
-    console.log((containerWidth));
-    
     // “fit-to-viewport” logic for the two lowest zoom stops
-    if (zoom === 25) return (containerWidth * 0.5 - TIMELINE_PADDING) / props.duration;
-    if (zoom === 50) return (containerWidth * 1  - TIMELINE_PADDING) / props.duration;
+    if (zoom === 25)
+      return (containerWidth * 0.5 - TIMELINE_PADDING) / props.duration;
+    if (zoom === 50)
+      return (containerWidth * 1 - TIMELINE_PADDING) / props.duration;
 
     // default (unchanged) behaviour
     return (BASE_PX_PER_SECOND * zoom) / 100;

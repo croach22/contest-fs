@@ -47,10 +47,10 @@ export const getSecondInterval = (zoom: number): number => {
   }
 };
 
-
 export const chooseNiceInterval = (raw: number): number => {
-  const nice = [0.1,0.2,0.25,0.33,0.5,1,2,3,4,5,6,8,10,12,15];
-  return nice.reduce((best, n) =>
-    Math.abs(n - raw) < Math.abs(best - raw) ? n : best,
-  nice[0]);
+  const nice = [0.1, 0.2, 0.25, 0.33, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15];
+  return nice.reduce(
+    (best, n) => (Math.abs(n - raw) < Math.abs(best - raw) ? n : best),
+    nice[0],
+  );
 };
