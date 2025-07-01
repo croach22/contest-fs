@@ -43,6 +43,16 @@ export default async function RootLayout({
       appearance={{
         baseTheme: dark,
       }}
+      localization={{
+        locale: "en-US",
+        signUp: {
+          start: {
+            title: "Create more. Edit less.",
+            subtitle:
+              "Join the world's top creators using Clik. Sign up today to get your first two months free.",
+          },
+        },
+      }}
       dynamic
     >
       <html lang="en">

@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { useDrag, useDrop } from "react-dnd";
 import { cn } from "@/lib/utils";
 import { AlternateTake, transformResultsToTakes } from "./helper";
+import { spliceTranscript } from "@/utils/transcript";
 
 const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
 
@@ -211,6 +212,15 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     const currentTake = asset.variants?.p1080;
     if (!currentTake) return null;
 
+    const transcript =
+      chapter.search_mode === "conversation" && asset.transcription
+        ? spliceTranscript(
+            asset.transcription,
+            chapter.start_time,
+            chapter.end_time,
+          )
+        : "";
+
     return {
       id: `current-${asset.id}`,
       assetId: asset.id,
@@ -220,7 +230,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       endTime: chapter.end_time,
       confidence: "high",
       searchMode: chapter.search_mode,
-      transcript: "",
+      transcript,
       variants: asset.variants ?? {},
     };
   }, [assets, chapter]);
@@ -344,7 +354,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
           {/* Current take first (green ring) */}
           {currentTake ? (
             <ClipSearchCard
-              className={`ring-2 ring-green-500 w-44 min-w-44`}
+              className={`ring-2 ring-green-500 ${clipSearchCardsSize}`}
               assetId={currentTake.assetId}
               title={currentTake.title}
               startTime={currentTake.startTime}

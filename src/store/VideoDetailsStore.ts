@@ -42,9 +42,6 @@ class VideoDetailsStore {
 
   getWordsFromTranscription = (): Words[] => {
     if (!this.videoDetails) return [];
-    if (this.videoDetails.transcription?.words) {
-      return this.videoDetails.transcription.words;
-    }
     if (this.videoDetails.transcription?.items) {
       return this.videoDetails.transcription.items
         .filter((item: any) => item.type === "pronunciation")
