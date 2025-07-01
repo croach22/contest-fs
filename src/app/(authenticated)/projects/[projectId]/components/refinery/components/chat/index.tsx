@@ -67,8 +67,6 @@ export const ChatPage: React.FC<ChatPageProps> = ({
       end_time: clip.end_time,
       overview: clip.overview,
     }));
-    console.log(JSON.stringify(clips) !== JSON.stringify(projectClips));
-
     return JSON.stringify(clips) !== JSON.stringify(projectClips);
   }, [messages, project.project_clips]);
 
@@ -157,7 +155,6 @@ export const ChatPage: React.FC<ChatPageProps> = ({
           if (response) {
             setMessages((prev) => [...prev, response]);
             if (response.outline) {
-              console.log("Refinery content", response.outline);
               handleRefinery(response.outline);
             }
           } else {

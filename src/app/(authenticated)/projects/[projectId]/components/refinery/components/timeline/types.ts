@@ -5,6 +5,7 @@ export enum InsertMode {
   NORMAL = "normal",
   REPLACE = "replace",
   NONE = "none",
+  PREVIEW = "preview",
 }
 
 export interface TimelineProps {

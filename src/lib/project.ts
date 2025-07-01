@@ -18,10 +18,6 @@ export function indexAndOffset(
 export const getSecondInterval = (zoom: number): number => {
   // exact zoom stops (UI only moves in 25 % steps)
   switch (zoom) {
-    case 25:
-      return 5; // 1 label every 5 seconds
-    case 50:
-      return 3;
     case 75:
       return 2.5;
     case 100:
@@ -48,9 +44,17 @@ export const getSecondInterval = (zoom: number): number => {
 };
 
 export const chooseNiceInterval = (raw: number): number => {
-  const nice = [0.1, 0.2, 0.25, 0.33, 0.5, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15];
-  return nice.reduce(
-    (best, n) => (Math.abs(n - raw) < Math.abs(best - raw) ? n : best),
-    nice[0],
-  );
+  if (raw <= 0 || Number.isNaN(raw)) return 1;
+
+  const NICE_STEPS = [1, 2, 2.5, 5, 10] as const;
+
+  const exponent = Math.floor(Math.log10(raw));
+  const scale = 10 ** exponent;
+
+  for (const step of NICE_STEPS) {
+    const candidate = step * scale;
+    if (candidate >= raw) return candidate;
+  }
+
+  return 10 * scale;
 };

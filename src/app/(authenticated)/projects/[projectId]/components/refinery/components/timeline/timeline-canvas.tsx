@@ -1,10 +1,15 @@
 "use client";
 
-import React, { FC, useEffect, useRef } from "react";
+import React, { FC, useEffect, useLayoutEffect, useRef, useState } from "react";
 import TimelineClip from "./timeline-clip";
 import TimelineDrag from "@/components/icon/timeline-drag";
 import { InsertMode, TimelineProps } from "./types";
-import { TIMELINE_PADDING, MIN_ZOOM, MAX_ZOOM } from "./constants";
+import {
+  TIMELINE_PADDING,
+  MIN_ZOOM,
+  MAX_ZOOM,
+  BASE_PX_PER_SECOND,
+} from "./constants";
 import { useClipActions } from "../../hooks/use-clip-actions";
 import { useDropIndicator } from "../../hooks/use-drop-indicator";
 import { useScrollSync } from "../../hooks/use-scroll-sync";
@@ -44,6 +49,19 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
   // refs & hooks
   const timelineRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  // --- viewport width (updates on resize) -------------------------------
+  const [viewportWidth, setViewportWidth] = useState(0);
+
+  useLayoutEffect(() => {
+    if (!containerRef.current) return;
+    const ro = new ResizeObserver(([entry]) =>
+      setViewportWidth(entry.contentRect.width),
+    );
+    ro.observe(containerRef.current);
+    return () => ro.disconnect();
+  }, []);
+  // ----------------------------------------------------------------------
 
   const {
     moveClip,
@@ -114,16 +132,42 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     onSeek(Math.max(0, Math.min(duration, time)));
   };
 
-  // derived numbers
-  const timelineWidth =
-    clips.length === 0
-      ? "100%"
-      : `${duration * effectivePixelsPerSecond + TIMELINE_PADDING}px`;
+  /* ------------ derived lengths --------------------------------------- */
 
+  // 1️⃣  How long should the ruler be?
+  const provisionalEndTime = React.useMemo(() => {
+    // A.  Real media in the timeline
+    let t = duration;
+
+    // B.  If the user is hovering near / beyond the tail,
+    //    make sure we include that position too
+    if (
+      dropIndicator.show &&
+      dropIndicator.mode === InsertMode.NORMAL &&
+      dropIndicator.position > TIMELINE_PADDING
+    ) {
+      t = Math.max(
+        t,
+        (dropIndicator.position - TIMELINE_PADDING) / effectivePixelsPerSecond,
+      );
+    }
+    return t;
+  }, [duration, dropIndicator, effectivePixelsPerSecond]);
+
+  // Ensure the ruler always fills the visible window
+  const minSecsOnScreen =
+    (viewportWidth - TIMELINE_PADDING) / effectivePixelsPerSecond;
+  const renderDuration = Math.max(provisionalEndTime, minSecsOnScreen - 1); // -1 because the last second is always partial
+
+  // Width in pixels for the scroll-canvas
+  const timelineWidthPx =
+    renderDuration * effectivePixelsPerSecond + TIMELINE_PADDING; // padding on both sides
+
+  // Choose a nice seconds tick interval
   const secondInterval = React.useMemo(() => {
     // dynamic interval for the two low zoom stops
     if (zoom === 25 || zoom === 50) {
-      const raw = 200 / effectivePixelsPerSecond; // “how many seconds give me 200 px?”
+      const raw = BASE_PX_PER_SECOND / effectivePixelsPerSecond; // “how many seconds give me 200 px?”
       return chooseNiceInterval(raw); // snap to a readable value
     }
 
@@ -141,7 +185,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
       <div
         ref={timelineRef}
         className="h-full relative"
-        style={{ width: timelineWidth }}
+        style={{ width: timelineWidthPx }}
         onClick={handleTimelineClick}
       >
         {/* Time markers */}
@@ -153,7 +197,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
               style={{ paddingLeft: TIMELINE_PADDING }}
             >
               {Array.from({
-                length: Math.ceil(duration / secondInterval) + 1,
+                length: Math.ceil(renderDuration / secondInterval) + 1,
               }).map((_, i) => {
                 const t = i * secondInterval; // absolute time in seconds
                 const fullSecs = Math.floor(t); // integer part (for mm:ss label)
@@ -241,27 +285,6 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                 <TimelineDrag />
               </div>
 
-              {/* Drop indicator when inserting */}
-              {dropIndicator.show &&
-                dropIndicator.mode === InsertMode.NORMAL && (
-                  <>
-                    <div
-                      className="absolute top-0 bottom-0 bg-green-500/20 border-l border-r border-green-500 pointer-events-none"
-                      style={{
-                        left: `${dropIndicator.position + TIMELINE_PADDING}px`,
-                        width: `${calculateDropIndicatorWidth()}px`,
-                      }}
-                    />
-                    <div
-                      className="absolute top-0 bottom-0 w-2 bg-transparent pointer-events-none"
-                      style={{
-                        left: `${dropIndicator.position + TIMELINE_PADDING}px`,
-                        borderLeft: "2px dashed gray",
-                      }}
-                    />
-                  </>
-                )}
-
               {/* Render clips */}
               <div className="flex flex-row gap-1">
                 {clips.map((clip, index) => {
@@ -290,8 +313,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                     dropIndicator.mode === InsertMode.NORMAL &&
                     Math.abs(dropIndicator.position - clipEndPos) <
                       dynamicThreshold;
-
-                  return (
+                  const clipJsx = (
                     <TimelineClip
                       key={clip.id}
                       clip={clip}
@@ -303,7 +325,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                       isSelected={clip.id === timelineSelectedClipId}
                       onSelect={handleClipClick}
                       onDelete={deleteClip}
-                      isHighlighted={
+                      isReplacing={
                         dropIndicator.show &&
                         dropIndicator.mode === InsertMode.REPLACE &&
                         dropIndicator.targetClipId === clip.id
@@ -318,6 +340,25 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                       }}
                     />
                   );
+                  if (dropIndicator.show && (isNearLeft || isNearRight)) {
+                    const dropJsx = dropIndicator.show &&
+                      dropIndicator.mode === InsertMode.NORMAL && (
+                        <div
+                          className="border-2 border-dashed h-20 rounded-md
+                                border-cyan-400 bg-cyan-400/10 pointer-events-none"
+                          style={{
+                            width: calculateDropIndicatorWidth(),
+                          }}
+                        />
+                      );
+                    return (
+                      <React.Fragment key={clip.id}>
+                        {clipJsx}
+                        {isNearRight && dropJsx}
+                      </React.Fragment>
+                    );
+                  }
+                  return clipJsx;
                 })}
               </div>
             </>

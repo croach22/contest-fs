@@ -1,7 +1,7 @@
 import React, { useMemo, useRef } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
-import { Trash2 } from "lucide-react";
+import { ArrowLeftRight, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
 import { SpriteSheet, sheetForTime } from "@/utils/trickplay";
@@ -22,7 +22,7 @@ interface TimelineClipProps {
   isSelected: boolean;
   onSelect: (clip: ProjectClip) => void;
   onDelete: (clipId: number) => void;
-  isHighlighted?: boolean;
+  isReplacing?: boolean;
   isDropTargetLeft?: boolean;
   isDropTargetRight?: boolean;
   onMouseUpDrag: (e: React.MouseEvent) => void;
@@ -38,7 +38,7 @@ export default function TimelineClip({
   isSelected,
   onSelect,
   onDelete,
-  isHighlighted,
+  isReplacing,
   isDropTargetLeft,
   isDropTargetRight,
   onMouseUpDrag,
@@ -145,7 +145,7 @@ export default function TimelineClip({
       className={cn(
         "group relative flex flex-col h-20 p-0.5 rounded-md overflow-hidden transition-colors duration-200",
         isSelected ? "bg-white" : "bg-neutral-700",
-        isHighlighted && "ring-2 ring-blue-500",
+        isReplacing && "ring-2 ring-blue-500",
         // bg only on the left/right side with gradient
         isDropTargetLeft && "bg-gradient-to-l from-current to-blue-500",
         isDropTargetRight && "bg-gradient-to-r from-current to-blue-500",
@@ -153,6 +153,15 @@ export default function TimelineClip({
       style={{ width: `${widthPx - 4}px`, opacity: isDragging ? 0.4 : 1 }}
       onClick={handleClipClick}
     >
+      {isReplacing && (
+        <div
+          className="absolute inset-0 flex items-center justify-center
+                      pointer-events-none select-none font-medium z-30 bg-blue-500/40
+                      text-neutral-50 text-xs tracking-wide"
+        >
+          <ArrowLeftRight className="size-3 mr-1" /> Replace
+        </div>
+      )}
       {isSelected && (
         <button
           onClick={handleDeleteClick}
