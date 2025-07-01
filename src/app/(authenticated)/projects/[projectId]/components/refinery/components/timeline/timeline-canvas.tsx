@@ -1,6 +1,6 @@
 "use client";
 
-import React, { FC, useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { FC, useEffect, useRef } from "react";
 import TimelineClip from "./timeline-clip";
 import TimelineDrag from "@/components/icon/timeline-drag";
 import { InsertMode, TimelineProps } from "./types";
@@ -16,6 +16,7 @@ import { useScrollSync } from "../../hooks/use-scroll-sync";
 import { useScrubbing } from "../../hooks/use-scrubbing";
 import { ProjectClip } from "@/types/project";
 import { chooseNiceInterval, getSecondInterval } from "@/lib/project";
+import useContainerWidth from "@/hooks/use-container-width";
 
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
@@ -49,19 +50,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
   // refs & hooks
   const timelineRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-
-  // --- viewport width (updates on resize) -------------------------------
-  const [viewportWidth, setViewportWidth] = useState(0);
-
-  useLayoutEffect(() => {
-    if (!containerRef.current) return;
-    const ro = new ResizeObserver(([entry]) =>
-      setViewportWidth(entry.contentRect.width),
-    );
-    ro.observe(containerRef.current);
-    return () => ro.disconnect();
-  }, []);
-  // ----------------------------------------------------------------------
+  const viewportWidth = useContainerWidth(containerRef);
 
   const {
     moveClip,
@@ -132,15 +121,17 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     onSeek(Math.max(0, Math.min(duration, time)));
   };
 
-  /* ------------ derived lengths --------------------------------------- */
+  // Derived lengths
 
-  // 1️⃣  How long should the ruler be?
+  // Provisional end time is the duration of the timeline, but if the user
+  // is hovering near the tail, we extend it to include that position too.
+  // This is used to ensure the timeline ruler always fills the visible window.
   const provisionalEndTime = React.useMemo(() => {
-    // A.  Real media in the timeline
+    // Real media in the timeline
     let t = duration;
 
-    // B.  If the user is hovering near / beyond the tail,
-    //    make sure we include that position too
+    // If the user is hovering near / beyond the tail,
+    // make sure we include that position too
     if (
       dropIndicator.show &&
       dropIndicator.mode === InsertMode.NORMAL &&
