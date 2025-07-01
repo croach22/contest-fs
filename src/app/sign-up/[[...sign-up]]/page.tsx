@@ -20,6 +20,10 @@ export default function Page() {
             logoImageUrl:
               "https://clik-public-resources.s3.us-east-1.amazonaws.com/clik_logo.png",
           },
+          elements: {
+            headerTitle: "Create more. Edit less.",
+            headerSubtitle: "Join the world’s top creators using Clik. Sign up today to get your first two months free."
+          }
         }}
       />
     </div>
