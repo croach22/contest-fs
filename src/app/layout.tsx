@@ -11,6 +11,7 @@ import {
   ENVIRONMENT,
   NEXT_PUBLIC_FACEBOOK_PIXEL_ID,
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
+  NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID,
 } from "./api/config/config";
 import UploadProvider from "@/context/upload.context";
 import AuthProvider from "@/context/auth.context";
@@ -85,18 +86,14 @@ export default async function RootLayout({
           />
           <Script
             id="google-tag-manager"
-            strategy="afterInteractive"
-            src="https://www.googletagmanager.com/gtag/js?id=G-8HV0TXZ2XE"
-          />
-          <Script
-            id="google-tag-manager-config"
-            strategy="afterInteractive"
+            strategy="beforeInteractive"
             dangerouslySetInnerHTML={{
               __html: `
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('js', new Date());
-                gtag('config', 'G-8HV0TXZ2XE');
+                (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+                new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+                })(window,document,'script','dataLayer','${NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID}');
               `,
             }}
           />
@@ -112,6 +109,14 @@ export default async function RootLayout({
           </noscript>
         </head>
         <body className={`${inter.className} antialiased`}>
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID}`}
+              height="0"
+              width="0"
+              style={{ display: "none", visibility: "hidden" }}
+            />
+          </noscript>
           <StoreProvider>
             <AuthProvider initialToken={token ?? undefined}>
               <UploadProvider>
