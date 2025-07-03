@@ -97,6 +97,23 @@ export default async function RootLayout({
               `,
             }}
           />
+          <Script
+            id="google-analytics"
+            strategy="afterInteractive"
+            src="https://www.googletagmanager.com/gtag/js?id=G-8HV0TXZ2XE"
+          />
+          <Script
+            id="google-analytics-config"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('js', new Date());
+                gtag('config', 'G-8HV0TXZ2XE');
+              `,
+            }}
+          />
           <noscript>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
