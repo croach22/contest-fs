@@ -222,6 +222,8 @@ function KeyframeTile({
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
         height: "100%",
+        minWidth: "50px", // ensure it has a minimum width
+        maxWidth: "50px", // ensure it has a maximum width
       }}
     />
   );
