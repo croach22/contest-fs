@@ -147,12 +147,17 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
 
   // Ensure the ruler always fills the visible window
   const minSecsOnScreen =
-    (viewportWidth - TIMELINE_PADDING) / effectivePixelsPerSecond;
+    viewportWidth && effectivePixelsPerSecond
+      ? (viewportWidth - TIMELINE_PADDING) / effectivePixelsPerSecond
+      : 0;
+
   const renderDuration = Math.max(provisionalEndTime, minSecsOnScreen - 1); // -1 because the last second is always partial
 
   // Width in pixels for the scroll-canvas
   const timelineWidthPx =
-    renderDuration * effectivePixelsPerSecond + TIMELINE_PADDING; // padding on both sides
+    duration > 0
+      ? renderDuration * effectivePixelsPerSecond + TIMELINE_PADDING
+      : viewportWidth;
 
   // Choose a nice seconds tick interval
   const secondInterval = React.useMemo(() => {

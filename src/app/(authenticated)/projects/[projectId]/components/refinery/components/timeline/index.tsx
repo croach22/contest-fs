@@ -108,7 +108,7 @@ export const Timeline: React.FC<TimelineProps> = (props) => {
 
   // Calculate effective pixels per second based on zoom level
   const effectivePixelsPerSecond = React.useMemo(() => {
-    if (!props.duration) return 0;
+    if (!props.duration) return (BASE_PX_PER_SECOND * zoom) / 100;
 
     // “fit-to-viewport” logic for the two lowest zoom stops
     if (zoom === 25)
