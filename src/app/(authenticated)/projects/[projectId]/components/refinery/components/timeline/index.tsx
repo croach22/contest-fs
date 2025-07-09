@@ -2,14 +2,16 @@
 
 import React, { useState, useRef } from "react";
 import { TimelineProps } from "./types";
-import { BASE_PX_PER_SECOND } from "./constants";
+import { BASE_PX_PER_SECOND, TIMELINE_PADDING } from "./constants";
 import TimelineCanvas from "./timeline-canvas";
 import TimelineToolbar from "./timeline-toolbar";
 import type { ProjectClip } from "@/types/project";
 import { indexAndOffset } from "@/lib/project";
+import useContainerWidth from "@/hooks/use-container-width";
 
 export const Timeline: React.FC<TimelineProps> = (props) => {
   const [zoom, setZoom] = useState(100);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   // simple past / future stacks
   const past = useRef<ProjectClip[][]>([]);
@@ -102,11 +104,24 @@ export const Timeline: React.FC<TimelineProps> = (props) => {
     apply(future.current.pop()!);
   };
 
+  const containerWidth = useContainerWidth(containerRef);
+
   // Calculate effective pixels per second based on zoom level
-  const effectivePixelsPerSecond = (BASE_PX_PER_SECOND * zoom) / 100;
+  const effectivePixelsPerSecond = React.useMemo(() => {
+    if (!props.duration) return (BASE_PX_PER_SECOND * zoom) / 100;
+
+    // “fit-to-viewport” logic for the two lowest zoom stops
+    if (zoom === 25)
+      return (containerWidth * 0.33 - TIMELINE_PADDING) / props.duration;
+    if (zoom === 50)
+      return (containerWidth * 0.55 - TIMELINE_PADDING) / props.duration;
+
+    // default (unchanged) behaviour
+    return (BASE_PX_PER_SECOND * zoom) / 100;
+  }, [props.duration, zoom, containerWidth]);
 
   return (
-    <div className="h-full flex flex-col bg-neutral-900">
+    <div className="h-full flex flex-col bg-neutral-900" ref={containerRef}>
       <TimelineToolbar
         zoom={zoom}
         setZoom={setZoom}
