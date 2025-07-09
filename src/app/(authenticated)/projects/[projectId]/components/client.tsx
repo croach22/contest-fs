@@ -115,7 +115,16 @@ export default function ProjectClient({
                         setExportSelectOpen(false);
                       }}
                     >
-                      Premiere XML
+                      Premiere XML / DaVinci Resolve XML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="hover:!bg-neutral-700"
+                      onClick={() => {
+                        handleExport("fcpxml");
+                        setExportSelectOpen(false);
+                      }}
+                    >
+                      Final Cut Pro XML
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>

@@ -25,7 +25,7 @@ const useExport = (project: Project) => {
   }, [isExporting]);
 
   const handleExport = useCallback(
-    async (format: string = "mp4") => {
+    async (format: 'fcpxml' | 'xml' | 'mp4' = "mp4") => {
       // cancel any older timer that might still be running
       stopPolling();
 
