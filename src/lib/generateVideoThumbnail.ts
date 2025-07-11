@@ -8,17 +8,17 @@ export const generateVideoThumbnail = (() => {
   let video: HTMLVideoElement | null = null;
   let canvas: HTMLCanvasElement | null = null;
   // Simple FIFO queue to ensure only one job runs at a time
-  let current = Promise.resolve<string>('');
+  let current = Promise.resolve<string>("");
 
   const ensureElements = () => {
     if (video) return;
-    video = Object.assign(document.createElement('video'), {
-      preload: 'metadata',  // download only headers
+    video = Object.assign(document.createElement("video"), {
+      preload: "metadata", // download only headers
       muted: true,
       playsInline: true,
-      style: 'display:none',
+      style: "display:none",
     });
-    canvas = document.createElement('canvas');
+    canvas = document.createElement("canvas");
     document.body.appendChild(video);
   };
 
@@ -33,21 +33,21 @@ export const generateVideoThumbnail = (() => {
         video!.currentTime = Math.min(seekTo, video!.duration || 0);
       };
       const onSeeked = () => res();
-      const onError = () => rej(new Error('Cannot load video'));
+      const onError = () => rej(new Error("Cannot load video"));
 
-      video!.addEventListener('loadedmetadata', onLoaded, { once: true });
-      video!.addEventListener('seeked', onSeeked, { once: true });
-      video!.addEventListener('error', onError, { once: true });
+      video!.addEventListener("loadedmetadata", onLoaded, { once: true });
+      video!.addEventListener("seeked", onSeeked, { once: true });
+      video!.addEventListener("error", onError, { once: true });
     });
 
     // Draw the frame to canvas
     canvas!.width = video!.videoWidth;
     canvas!.height = video!.videoHeight;
-    canvas!.getContext('2d')!.drawImage(video!, 0, 0);
+    canvas!.getContext("2d")!.drawImage(video!, 0, 0);
 
-    const dataURL = canvas!.toDataURL('image/jpeg', 0.8);
-    URL.revokeObjectURL(url);          // free the blob URL
-    video!.src = '';                   // release decoder resources
+    const dataURL = canvas!.toDataURL("image/jpeg", 0.8);
+    URL.revokeObjectURL(url); // free the blob URL
+    video!.src = ""; // release decoder resources
     return dataURL;
   };
 

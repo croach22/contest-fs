@@ -34,7 +34,7 @@ import { useStore } from "@/context/StoreContext";
 import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { useToast } from "@/hooks/use-toast";
-import { generateVideoThumbnail } from '@/lib/generateVideoThumbnail';
+import { generateVideoThumbnail } from "@/lib/generateVideoThumbnail";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
@@ -323,7 +323,12 @@ const FileUploader = forwardRef<
         console.error("Error generating thumbnail:", error);
         thumbnailUrl = "";
       }
-      await uploadFileAndTrackProgress(file, thumbnailUrl, status, errorMessage);
+      await uploadFileAndTrackProgress(
+        file,
+        thumbnailUrl,
+        status,
+        errorMessage,
+      );
     }
   };
 
