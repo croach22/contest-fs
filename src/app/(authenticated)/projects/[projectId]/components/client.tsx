@@ -115,7 +115,16 @@ export default function ProjectClient({
                         setExportSelectOpen(false);
                       }}
                     >
-                      Premiere XML / DaVinci Resolve XML
+                      Premiere XML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="hover:!bg-neutral-700"
+                      onClick={() => {
+                        handleExport("xml");
+                        setExportSelectOpen(false);
+                      }}
+                    >
+                      DaVinci Resolve XML
                     </DropdownMenuItem>
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
