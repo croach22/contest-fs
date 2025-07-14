@@ -111,7 +111,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("xml");
+                        handleExport("xmeml");
                         setExportSelectOpen(false);
                       }}
                     >
@@ -120,7 +120,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("xml");
+                        handleExport("xmeml");
                         setExportSelectOpen(false);
                       }}
                     >
