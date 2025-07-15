@@ -115,11 +115,9 @@ class ConversationService {
   }
 
   parseVideoOutline(message: ConversationMessage): VideoOutline | null {
-    console.log("Parsing video outline", message);
     if (message.message_type !== "video_outline") return null;
     try {
       const outline = JSON.parse(message.content) as VideoOutline;
-      console.log("Parsed video outline", outline);
       return outline;
     } catch (error) {
       console.error("Error parsing video outline:", error);
