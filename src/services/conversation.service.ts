@@ -15,7 +15,7 @@ export type ConversationMessage = {
   id?: string;
   role: "user" | "assistant";
   content: string;
-  outline?: VideoOutline;
+  message_type: "user_message" | "video_outline" | "question_answer" | "error";
   created_time?: string;
 };
 
@@ -112,6 +112,19 @@ class ConversationService {
         body: { messages },
       },
     );
+  }
+
+  parseVideoOutline(message: ConversationMessage): VideoOutline | null {
+    console.log("Parsing video outline", message);
+    if (message.message_type !== "video_outline") return null;
+    try {
+      const outline = JSON.parse(message.content) as VideoOutline;
+      console.log("Parsed video outline", outline);
+      return outline;
+    } catch (error) {
+      console.error("Error parsing video outline:", error);
+      return null;
+    }
   }
 }
 
