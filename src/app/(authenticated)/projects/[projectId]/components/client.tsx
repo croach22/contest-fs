@@ -111,11 +111,29 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("xml");
+                        handleExport("xmeml");
                         setExportSelectOpen(false);
                       }}
                     >
                       Premiere XML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="hover:!bg-neutral-700"
+                      onClick={() => {
+                        handleExport("xmeml");
+                        setExportSelectOpen(false);
+                      }}
+                    >
+                      DaVinci Resolve XML
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="hover:!bg-neutral-700"
+                      onClick={() => {
+                        handleExport("fcpxml");
+                        setExportSelectOpen(false);
+                      }}
+                    >
+                      Final Cut Pro XML
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
