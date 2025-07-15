@@ -55,8 +55,8 @@ export const ChatPage: React.FC<ChatPageProps> = ({
     // check if the last message outline is equal to project.project_clips
     if (messages.length === 0) return false;
     const lastMessage = messages[messages.length - 1];
-    if (lastMessage.role !== "assistant" || !lastMessage.outline) return false;
-    const outline = lastMessage.outline as VideoOutline;
+    const outline = conversationService.parseVideoOutline(lastMessage);
+    if (lastMessage.role !== "assistant" || outline == null) return false;
     const clips = outline.clips.map((clip) => ({
       start_time: clip.start_time,
       end_time: clip.end_time,
@@ -104,21 +104,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             conversations[0].id,
           );
           if (messages) {
-            // map assistant messages content to object
-            setMessages(
-              messages.map((message) => {
-                if (message.role === "assistant") {
-                  const content = JSON.parse(message.content);
-                  return {
-                    ...message,
-                    content: "",
-                    outline: content,
-                  };
-                }
-
-                return message;
-              }),
-            );
+            setMessages(messages);
           }
         }
 
@@ -142,7 +128,11 @@ export const ChatPage: React.FC<ChatPageProps> = ({
   const handleSubmit = async () => {
     if (!input.trim() || !conversation) return;
 
-    const userMessage: ConversationMessage = { role: "user", content: input };
+    const userMessage: ConversationMessage = {
+      role: "user",
+      content: input,
+      message_type: "user_message",
+    };
     const updatedMessages = [...messages, userMessage];
     setMessages(updatedMessages);
     setInput("");
@@ -154,8 +144,9 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         .then((response: ConversationMessage | undefined) => {
           if (response) {
             setMessages((prev) => [...prev, response]);
-            if (response.outline) {
-              handleRefinery(response.outline);
+            const outline = conversationService.parseVideoOutline(response);
+            if (outline != null) {
+              handleRefinery(outline);
             }
           } else {
             throw new Error("No response from the server");
@@ -168,6 +159,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             {
               role: "assistant",
               content: "Sorry, an error occurred. Please try again.",
+              message_type: "error",
             },
           ]);
         })
@@ -225,15 +217,20 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                   )}
                 >
                   <div className="prose prose-invert break-words">
-                    {message.content && (
-                      <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                        {message.content}
-                      </ReactMarkdown>
-                    )}
+                    {message.content &&
+                      message.message_type !== "video_outline" && (
+                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                          {message.content}
+                        </ReactMarkdown>
+                      )}
 
-                    {message.outline && (
+                    {message.message_type === "video_outline" && (
                       <div className="pt-4">
-                        <Outline outline={message.outline} />
+                        <Outline
+                          outline={
+                            conversationService.parseVideoOutline(message)!
+                          }
+                        />
                         {index === messages.length - 1 && (
                           <div className="flex my-4">
                             <Button
@@ -254,7 +251,7 @@ export const ChatPage: React.FC<ChatPageProps> = ({
             ))}
             {isRefreshing && (
               <div className="flex items-baseline gap-0.5 max-w-[80%] overflow-clip rounded-2xl px-4 py-4 bg-[#242424] text-white rounded-tl-none animate-pulse text-sm">
-                I&apos;m on it. Generating the outline
+                Thinking
                 <DotLoader
                   dotClassName="size-0.5 bg-neutral-100"
                   className="gap-0.5"
