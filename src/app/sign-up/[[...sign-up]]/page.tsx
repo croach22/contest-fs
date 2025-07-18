@@ -17,8 +17,10 @@ export default function Page() {
       <SignUp
         appearance={{
           elements: {
-            socialButtonsBlockButton: 'bg-white text-gray-900 hover:bg-gray-100 focus:bg-gray-100',
-            socialButtonsBlockButton__google: 'bg-white text-gray-900 hover:bg-gray-100',
+            socialButtonsBlockButton:
+              "bg-white text-gray-900 hover:bg-gray-100 focus:bg-gray-100",
+            socialButtonsBlockButton__google:
+              "bg-white text-gray-900 hover:bg-gray-100",
           },
           layout: {
             logoImageUrl:
