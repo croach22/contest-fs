@@ -113,20 +113,6 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
     }
   }, [currentTime, playbackState, reorderedClips]);
 
-  useEffect(() => {
-    // Sort clips based on the selected sort option
-    const sortedClips = [...reorderedClips].sort((a, b) => {
-      if (sort === "created-asc") {
-        return a.photos?.capture_time.localeCompare(b.photos?.capture_time);
-      } else if (sort === "created-desc") {
-        return b.photos?.capture_time.localeCompare(a.photos?.capture_time);
-      }
-      // Default to relevance or any other sorting logic
-      return a.position - b.position;
-    });
-    setReorderedClips(sortedClips);
-  }, [sort, reorderedClips]);
-
   return (
     <div className="flex flex-col gap-1 p-4">
       {organizationDetails?.id &&
