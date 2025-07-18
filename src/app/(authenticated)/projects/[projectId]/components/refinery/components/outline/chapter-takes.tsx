@@ -61,7 +61,9 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
-  const [sortedAlternateTakes, setSortedAlternateTakes] = useState<AlternateTake[]>([]);
+  const [sortedAlternateTakes, setSortedAlternateTakes] = useState<
+    AlternateTake[]
+  >([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
@@ -395,7 +397,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
-            <SelectContent className='bg-neutral-800 text-neutral-200'>
+            <SelectContent className="bg-neutral-800 text-neutral-200">
               <SelectItem value="relevance">Relevance</SelectItem>
               <SelectItem value="created-asc">
                 Created (Oldest First)
