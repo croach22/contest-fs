@@ -45,7 +45,9 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
 }) => {
   const { organizationDetails } = useAuthContext();
   const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
-  const [sort, setSort] = useState<'relevance' | 'created-asc' | 'created-desc'>('relevance');
+  const [sort, setSort] = useState<
+    "relevance" | "created-asc" | "created-desc"
+  >("relevance");
   const handleChapterDelete = async (clipId: number) => {
     const updatedClips = clips.filter((c) => c.id !== clipId);
     const reindexed = updatedClips.map((clip, index) => ({
@@ -112,12 +114,11 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   }, [currentTime, playbackState, reorderedClips]);
 
   useEffect(() => {
-    
     // Sort clips based on the selected sort option
     const sortedClips = [...reorderedClips].sort((a, b) => {
-      if (sort === 'created-asc') {
+      if (sort === "created-asc") {
         return a.photos?.capture_time.localeCompare(b.photos?.capture_time);
-      } else if (sort === 'created-desc') {
+      } else if (sort === "created-desc") {
         return b.photos?.capture_time.localeCompare(a.photos?.capture_time);
       }
       // Default to relevance or any other sorting logic
