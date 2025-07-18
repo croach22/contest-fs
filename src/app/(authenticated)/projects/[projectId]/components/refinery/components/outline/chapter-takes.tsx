@@ -61,6 +61,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
+  const [sortedAlternateTakes, setSortedAlternateTakes] = useState<AlternateTake[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
@@ -212,7 +213,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       // Fallback to asset ID comparison if confidence is the same
       return assetA.id > assetB.id ? 1 : -1;
     });
-    setAlternateTakes(sortedTakes);
+    setSortedAlternateTakes(sortedTakes);
   }, [sort, alternateTakes, assets]);
 
   // Replace take
@@ -381,8 +382,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       {/* ───────────── Right pane (takes) ───────────── */}
       <section className="flex flex-1 flex-col overflow-hidden">
         {/* Labels */}
-        <div className="flex items-center justify-between w-full">
-          <div className="flex gap-4 p-4 text-sm font-bold">
+        <div className="flex items-center justify-between w-full px-4">
+          <div className="flex gap-4 py-4 text-sm font-bold">
             <span className="w-44">Current Take</span>
             <span>
               Alternate Takes{" "}
@@ -394,7 +395,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
             <SelectTrigger className="w-40">
               <SelectValue placeholder="Sort by" />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent className='bg-neutral-800 text-neutral-200'>
               <SelectItem value="relevance">Relevance</SelectItem>
               <SelectItem value="created-asc">
                 Created (Oldest First)
@@ -442,8 +443,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
             </div>
           ) : (
             <div className="flex overflow-x-auto whitespace-nowrap gap-4 custom-scroll pb-2">
-              {alternateTakes.length ? (
-                alternateTakes.map((take) => (
+              {sortedAlternateTakes.length ? (
+                sortedAlternateTakes.map((take) => (
                   <ClipSearchCard
                     key={take.id}
                     className={`${clipSearchCardsSize}`}
