@@ -12,6 +12,7 @@ import { useDrag, useDrop } from "react-dnd";
 import { cn } from "@/lib/utils";
 import { AlternateTake, transformResultsToTakes } from "./helper";
 import { spliceTranscript } from "@/utils/transcript";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
 
@@ -32,6 +33,8 @@ interface ChapterTakesProps {
   moveChapter: (dragIndex: number, hoverIndex: number) => void;
   onDrop: (index: number) => void;
   organizationId: string;
+  sort: 'relevance' | 'created-asc' | 'created-desc';
+  setSort: (sort: 'relevance' | 'created-asc' | 'created-desc') => void;
 }
 
 const PAGE_SIZE = 25;
@@ -47,6 +50,8 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
   onDrop,
   index,
   organizationId,
+  sort,
+  setSort,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
@@ -174,6 +179,35 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasBeenVisible, chapter.overview]);
+
+  useEffect(() => {
+    if (alternateTakes.length === 0) return;
+    // Sort alternate takes based on the selected sort option
+    const sortedTakes = [...alternateTakes].sort((a, b) => {
+      const assetA = assets.find((asset) => asset.id === a.assetId);
+      const assetB = assets.find((asset) => asset.id === b.assetId);
+
+      if (!assetA || !assetB) return 0; // Fallback if assets not found
+      if (sort === 'created-asc') {
+        return assetA.capture_time.localeCompare(assetB?.capture_time);
+      } else if (sort === 'created-desc') {
+        return assetB.capture_time.localeCompare(assetA?.capture_time);
+      }
+      // Default to relevance or any other sorting logic
+      // sort by high medium low confidence
+      if (a.confidence === b.confidence) return 0;
+      if (a.confidence === 'high') return -1;
+      if (b.confidence === 'high') return 1;
+      if (a.confidence === 'medium') return -1;
+      if (b.confidence === 'medium') return 1;
+      // low confidence last
+      if (a.confidence === 'low') return 1;
+      if (b.confidence === 'low') return -1;
+      // Fallback to asset ID comparison if confidence is the same
+      return assetA.id > assetB.id ? 1 : -1;
+    });
+    setAlternateTakes(sortedTakes);
+  }, [sort, alternateTakes, assets]);
 
   // Replace take
   const handleReplace = useCallback(
@@ -341,12 +375,25 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       {/* ───────────── Right pane (takes) ───────────── */}
       <section className="flex flex-1 flex-col overflow-hidden">
         {/* Labels */}
-        <div className="flex gap-4 p-4 text-sm font-bold">
-          <span className="w-44">Current Take</span>
-          <span>
-            Alternate Takes{" "}
-            {alternateTakes.length > 0 && `(${alternateTakes.length})`}
-          </span>
+        <div className='flex items-center justify-between w-full'>
+          <div className="flex gap-4 p-4 text-sm font-bold">
+            <span className="w-44">Current Take</span>
+            <span>
+              Alternate Takes{" "}
+              {alternateTakes.length > 0 && `(${alternateTakes.length})`}
+            </span>
+          </div>
+
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="relevance">Relevance</SelectItem>
+              <SelectItem value="created-asc">Created (Oldest First)</SelectItem>
+              <SelectItem value="created-desc">Created (Newest First)</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Scrollable row */}
