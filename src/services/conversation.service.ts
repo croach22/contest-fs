@@ -50,7 +50,9 @@ export type VideoOutline = {
 };
 
 class ConversationService {
-  async createConversation(conversationData: CreateConversation): Promise<ApiResponse<Conversation>> {
+  async createConversation(
+    conversationData: CreateConversation,
+  ): Promise<ApiResponse<Conversation>> {
     const res = await apiService.post<Conversation>(
       ENDPOINTS.CONVERSATION,
       conversationData,
@@ -94,7 +96,10 @@ class ConversationService {
     return res.data;
   }
 
-  async streamWelcomeMessage(conversationId: string, callbacks: ConversationStreamCallbacks) {
+  async streamWelcomeMessage(
+    conversationId: string,
+    callbacks: ConversationStreamCallbacks,
+  ) {
     return apiService.streamApi(
       "POST",
       `${ENDPOINTS.CONVERSATION}/${conversationId}/welcome-message`,
