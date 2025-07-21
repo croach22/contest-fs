@@ -198,9 +198,17 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
 
       if (!assetA || !assetB) return 0; // Fallback if assets not found
       if (sort === "created-asc") {
-        return assetA.capture_time.localeCompare(assetB?.capture_time);
+        const timeCompare = assetA.capture_time.localeCompare(
+          assetB?.capture_time,
+        );
+        if (timeCompare !== 0) return timeCompare;
+        return a.startTime - b.startTime;
       } else if (sort === "created-desc") {
-        return assetB.capture_time.localeCompare(assetA?.capture_time);
+        const timeCompare = assetB.capture_time.localeCompare(
+          assetA?.capture_time,
+        );
+        if (timeCompare !== 0) return timeCompare;
+        return b.startTime - a.startTime;
       }
       // Default to relevance or any other sorting logic
       // sort by high medium low confidence
