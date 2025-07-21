@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { DotLoader } from "@/components/loader/dotLoader";
 import React, { useEffect, useMemo, useState } from "react";
 import ReactMarkdown from "react-markdown";
+import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import conversationService, {
   Conversation,
@@ -94,10 +95,33 @@ export const ChatPage: React.FC<ChatPageProps> = ({
         );
         let selectedConversation: Conversation | undefined;
         if (!conversations || conversations.length === 0) {
+          setIsRefreshing(true);
           selectedConversation = await conversationService.createConversation({
             projectId: project.id,
             name: "Chat",
-          });
+          }).then((conversationResponse) => {
+            const conversation = conversationResponse.data
+            // if the conversation was created successfully, stream the welcome message
+            if (conversationResponse.status === 201 && conversation) {
+              conversationService.streamWelcomeMessage(conversation.id, {
+                onMessage: (message: ConversationMessage) => {
+                  setMessages((prev) => [...prev, message]);
+                  const outline = conversationService.parseVideoOutline(message);
+                  if (outline != null) {
+                    handleRefinery(outline);
+                  }
+                },
+                onError: (error: string) => {
+                  console.error("Error streaming welcome message:", error);
+                  setIsRefreshing(false);
+                },
+                onComplete: () => {
+                  setIsRefreshing(false);
+                },
+              });
+            }
+            return conversation;
+          })
         } else {
           selectedConversation = conversations[0];
           const messages = await conversationService.getConversationMessages(
@@ -212,14 +236,14 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                   className={cn(
                     "max-w-[80%] overflow-clip rounded-2xl px-4 py-2",
                     message.role === "user"
-                      ? "bg-neutral-300 text-neutral-800 rounded-tr-none"
-                      : "bg-[#242424] text-white rounded-tl-none",
+                      ? "bg-neutral-300 text-neutral-800"
+                      : "bg-[#242424] text-white",
                   )}
                 >
                   <div className="prose prose-invert break-words">
                     {message.content &&
                       message.message_type !== "video_outline" && (
-                        <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkBreaks]}>
                           {message.content}
                         </ReactMarkdown>
                       )}

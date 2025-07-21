@@ -100,7 +100,7 @@ export class ApiService {
         data = undefined;
       }
 
-      return { data };
+      return { data, status: response.status };
     } catch (error: any) {
       // Network or other unexpected errors
       return { error: error?.message || "Unknown error" };
@@ -178,10 +178,10 @@ export class ApiService {
   /**
    * Core method to unify streaming API calls with Server-Sent Events.
    */
-  public async streamApi(
+  public async streamApi<T>(
     method: string,
     endpoint: string,
-    onMessage: (content: string) => void,
+    onMessage: (content: T) => void,
     onError: (error: string) => void,
     onComplete: () => void,
     options?: {
@@ -241,7 +241,12 @@ export class ApiService {
               onComplete();
               return;
             }
-            onMessage(content);
+            try {
+              const message = JSON.parse(content) as T;
+              onMessage(message);
+            } catch (e) {
+              console.error("Error parsing SSE message:", e);
+            }
           } catch (e) {
             console.error("Error parsing SSE message:", e);
           }
