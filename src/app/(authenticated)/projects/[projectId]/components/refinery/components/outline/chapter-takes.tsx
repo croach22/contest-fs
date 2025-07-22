@@ -19,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SearchMode } from "@/types/search";
 
 const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
 
@@ -124,11 +125,15 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     return assets.map((a) => a.id);
   }, [assets]);
 
-  const clipSearchCardsSize = useMemo(() => {
-    return chapter.search_mode === "conversation"
-      ? "w-96 min-w-96"
-      : "w-44 min-w-44";
-  }, [chapter.search_mode]);
+  const getClipSearchCardSize = useCallback(
+    (take: AlternateTake, searchMode: SearchMode) => {
+      if (searchMode === "conversation" && take.transcript) {
+        return "w-96 min-w-96";
+      }
+      return "w-44 min-w-44";
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!ref.current) return;
@@ -191,6 +196,13 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
 
   useEffect(() => {
     if (alternateTakes.length === 0) return;
+
+    if (sort === "relevance") {
+      // Keep the order as returned from the API as the API sorts by relevance
+      setSortedAlternateTakes([...alternateTakes]);
+      return;
+    }
+
     // Sort alternate takes based on the selected sort option
     const sortedTakes = [...alternateTakes].sort((a, b) => {
       const assetA = assets.find((asset) => asset.id === a.assetId);
@@ -210,18 +222,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
         if (timeCompare !== 0) return timeCompare;
         return b.startTime - a.startTime;
       }
-      // Default to relevance or any other sorting logic
-      // sort by high medium low confidence
-      if (a.confidence === b.confidence) return 0;
-      if (a.confidence === "high") return -1;
-      if (b.confidence === "high") return 1;
-      if (a.confidence === "medium") return -1;
-      if (b.confidence === "medium") return 1;
-      // low confidence last
-      if (a.confidence === "low") return 1;
-      if (b.confidence === "low") return -1;
-      // Fallback to asset ID comparison if confidence is the same
-      return assetA.id > assetB.id ? 1 : -1;
+      return 0;
     });
     setSortedAlternateTakes(sortedTakes);
   }, [sort, alternateTakes, assets]);
@@ -422,7 +423,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
           {/* Current take first (green ring) */}
           {currentTake ? (
             <ClipSearchCard
-              className={`ring-2 ring-green-500 ${clipSearchCardsSize}`}
+              className={`ring-2 ring-green-500 ${getClipSearchCardSize(currentTake, chapter.search_mode)}`}
               assetId={currentTake.assetId}
               title={currentTake.title}
               startTime={currentTake.startTime}
@@ -457,7 +458,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
                 sortedAlternateTakes.map((take) => (
                   <ClipSearchCard
                     key={take.id}
-                    className={`${clipSearchCardsSize}`}
+                    className={`${getClipSearchCardSize(take, chapter.search_mode)}`}
                     assetId={take.assetId}
                     title={take.title}
                     startTime={take.startTime}
