@@ -1,5 +1,5 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
-import apiService from "./api.service";
+import apiService, { ApiResponse } from "./api.service";
 import { SearchMode } from "@/types/search";
 
 export type Conversation = {
@@ -15,12 +15,12 @@ export type ConversationMessage = {
   id?: string;
   role: "user" | "assistant";
   content: string;
-  outline?: VideoOutline;
+  message_type: "user_message" | "video_outline" | "question_answer" | "error";
   created_time?: string;
 };
 
 type ConversationStreamCallbacks = {
-  onMessage: (content: string) => void;
+  onMessage: (message: ConversationMessage) => void;
   onError: (error: string) => void;
   onComplete: () => void;
 };
@@ -50,12 +50,14 @@ export type VideoOutline = {
 };
 
 class ConversationService {
-  async createConversation(conversationData: CreateConversation) {
+  async createConversation(
+    conversationData: CreateConversation,
+  ): Promise<ApiResponse<Conversation>> {
     const res = await apiService.post<Conversation>(
       ENDPOINTS.CONVERSATION,
       conversationData,
     );
-    return res.data;
+    return res;
   }
 
   async getConversations(projectId: number) {
@@ -94,24 +96,28 @@ class ConversationService {
     return res.data;
   }
 
-  /**
-   * Stream chat messages using Server-Sent Events
-   */
-  async streamConversation(
+  async streamWelcomeMessage(
     conversationId: string,
-    messages: ConversationMessage[],
     callbacks: ConversationStreamCallbacks,
-  ): Promise<void> {
+  ) {
     return apiService.streamApi(
       "POST",
-      `${ENDPOINTS.CONVERSATION}/${conversationId}/stream`,
+      `${ENDPOINTS.CONVERSATION}/${conversationId}/welcome-message`,
       callbacks.onMessage,
       callbacks.onError,
       callbacks.onComplete,
-      {
-        body: { messages },
-      },
     );
+  }
+
+  parseVideoOutline(message: ConversationMessage): VideoOutline | null {
+    if (message.message_type !== "video_outline") return null;
+    try {
+      const outline = JSON.parse(message.content) as VideoOutline;
+      return outline;
+    } catch (error) {
+      console.error("Error parsing video outline:", error);
+      return null;
+    }
   }
 }
 

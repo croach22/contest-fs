@@ -12,6 +12,14 @@ import { useDrag, useDrop } from "react-dnd";
 import { cn } from "@/lib/utils";
 import { AlternateTake, transformResultsToTakes } from "./helper";
 import { spliceTranscript } from "@/utils/transcript";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SearchMode } from "@/types/search";
 
 const DRAG_TYPE_OUTLINE_CHAPTER = "DRAG_TYPE_OUTLINE_CHAPTER";
 
@@ -32,6 +40,8 @@ interface ChapterTakesProps {
   moveChapter: (dragIndex: number, hoverIndex: number) => void;
   onDrop: (index: number) => void;
   organizationId: string;
+  sort: "relevance" | "created-asc" | "created-desc";
+  setSort: (sort: "relevance" | "created-asc" | "created-desc") => void;
 }
 
 const PAGE_SIZE = 25;
@@ -47,9 +57,14 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
   onDrop,
   index,
   organizationId,
+  sort,
+  setSort,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [alternateTakes, setAlternateTakes] = useState<AlternateTake[]>([]);
+  const [sortedAlternateTakes, setSortedAlternateTakes] = useState<
+    AlternateTake[]
+  >([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isEditingOverview, setIsEditingOverview] = useState(false);
   const [newOverview, setNewOverview] = useState("");
@@ -110,11 +125,15 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     return assets.map((a) => a.id);
   }, [assets]);
 
-  const clipSearchCardsSize = useMemo(() => {
-    return chapter.search_mode === "conversation"
-      ? "w-96 min-w-96"
-      : "w-44 min-w-44";
-  }, [chapter.search_mode]);
+  const getClipSearchCardSize = useCallback(
+    (take: AlternateTake, searchMode: SearchMode) => {
+      if (searchMode === "conversation" && take.transcript) {
+        return "w-96 min-w-96";
+      }
+      return "w-44 min-w-44";
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!ref.current) return;
@@ -174,6 +193,39 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasBeenVisible, chapter.overview]);
+
+  useEffect(() => {
+    if (alternateTakes.length === 0) return;
+
+    if (sort === "relevance") {
+      // Keep the order as returned from the API as the API sorts by relevance
+      setSortedAlternateTakes([...alternateTakes]);
+      return;
+    }
+
+    // Sort alternate takes based on the selected sort option
+    const sortedTakes = [...alternateTakes].sort((a, b) => {
+      const assetA = assets.find((asset) => asset.id === a.assetId);
+      const assetB = assets.find((asset) => asset.id === b.assetId);
+
+      if (!assetA || !assetB) return 0; // Fallback if assets not found
+      if (sort === "created-asc") {
+        const timeCompare = assetA.capture_time.localeCompare(
+          assetB?.capture_time,
+        );
+        if (timeCompare !== 0) return timeCompare;
+        return a.startTime - b.startTime;
+      } else if (sort === "created-desc") {
+        const timeCompare = assetB.capture_time.localeCompare(
+          assetA?.capture_time,
+        );
+        if (timeCompare !== 0) return timeCompare;
+        return b.startTime - a.startTime;
+      }
+      return 0;
+    });
+    setSortedAlternateTakes(sortedTakes);
+  }, [sort, alternateTakes, assets]);
 
   // Replace take
   const handleReplace = useCallback(
@@ -341,12 +393,29 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
       {/* ───────────── Right pane (takes) ───────────── */}
       <section className="flex flex-1 flex-col overflow-hidden">
         {/* Labels */}
-        <div className="flex gap-4 p-4 text-sm font-bold">
-          <span className="w-44">Current Take</span>
-          <span>
-            Alternate Takes{" "}
-            {alternateTakes.length > 0 && `(${alternateTakes.length})`}
-          </span>
+        <div className="flex items-center justify-between w-full px-4">
+          <div className="flex gap-4 py-4 text-sm font-bold">
+            <span className="w-44">Current Take</span>
+            <span>
+              Alternate Takes{" "}
+              {alternateTakes.length > 0 && `(${alternateTakes.length})`}
+            </span>
+          </div>
+
+          <Select value={sort} onValueChange={setSort}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Sort by" />
+            </SelectTrigger>
+            <SelectContent className="bg-neutral-800 text-neutral-200">
+              <SelectItem value="relevance">Relevance</SelectItem>
+              <SelectItem value="created-asc">
+                Created (Oldest First)
+              </SelectItem>
+              <SelectItem value="created-desc">
+                Created (Newest First)
+              </SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Scrollable row */}
@@ -354,7 +423,7 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
           {/* Current take first (green ring) */}
           {currentTake ? (
             <ClipSearchCard
-              className={`ring-2 ring-green-500 ${clipSearchCardsSize}`}
+              className={`ring-2 ring-green-500 ${getClipSearchCardSize(currentTake, chapter.search_mode)}`}
               assetId={currentTake.assetId}
               title={currentTake.title}
               startTime={currentTake.startTime}
@@ -385,11 +454,11 @@ const ChapterTakes: FC<ChapterTakesProps> = ({
             </div>
           ) : (
             <div className="flex overflow-x-auto whitespace-nowrap gap-4 custom-scroll pb-2">
-              {alternateTakes.length ? (
-                alternateTakes.map((take) => (
+              {sortedAlternateTakes.length ? (
+                sortedAlternateTakes.map((take) => (
                   <ClipSearchCard
                     key={take.id}
-                    className={`${clipSearchCardsSize}`}
+                    className={`${getClipSearchCardSize(take, chapter.search_mode)}`}
                     assetId={take.assetId}
                     title={take.title}
                     startTime={take.startTime}

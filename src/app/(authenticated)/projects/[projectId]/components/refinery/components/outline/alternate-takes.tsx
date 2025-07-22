@@ -45,6 +45,9 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
 }) => {
   const { organizationDetails } = useAuthContext();
   const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
+  const [sort, setSort] = useState<
+    "relevance" | "created-asc" | "created-desc"
+  >("relevance");
   const handleChapterDelete = async (clipId: number) => {
     const updatedClips = clips.filter((c) => c.id !== clipId);
     const reindexed = updatedClips.map((clip, index) => ({
@@ -126,6 +129,8 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
               moveChapter={moveChapter}
               onDrop={onDrop}
               organizationId={organizationDetails.id}
+              sort={sort}
+              setSort={setSort}
             />
             <AddChapterSection
               onAddChapter={(newClip) => {

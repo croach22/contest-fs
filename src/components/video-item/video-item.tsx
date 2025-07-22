@@ -102,7 +102,7 @@ export default function NewVideoItem({
         {/* Static thumbnail */}
         {!hover && (
           <Image
-            src={placeholder}
+            src={asset.variants?.p1080?.thumbnail_url || placeholder}
             alt={asset.display_name ?? asset.filename}
             fill
             className="object-cover rounded-t-md"
