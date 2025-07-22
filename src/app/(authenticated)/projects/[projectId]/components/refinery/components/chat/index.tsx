@@ -238,12 +238,17 @@ export const ChatPage: React.FC<ChatPageProps> = ({
                 <div
                   className={cn(
                     "max-w-[80%] overflow-clip rounded-2xl px-4 py-2",
-                    message.role === "user"
-                      ? "bg-neutral-300 text-neutral-800"
-                      : "bg-[#242424] text-white",
+                    message.role === "user" ? "bg-neutral-300" : "bg-[#242424]",
                   )}
                 >
-                  <div className="prose prose-invert break-words">
+                  <div
+                    className={cn(
+                      "prose break-words",
+                      message.role === "user"
+                        ? "text-neutral-800"
+                        : "prose-invert",
+                    )}
+                  >
                     {message.content &&
                       message.message_type !== "video_outline" && (
                         <ReactMarkdown
