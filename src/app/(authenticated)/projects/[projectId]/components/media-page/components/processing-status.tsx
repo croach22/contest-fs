@@ -10,7 +10,10 @@ import {
   getProcessingTimeLeft,
 } from "@/utils/assetProcessing";
 import { formatSecondTimeReadable } from "@/lib/utils";
-import { ASSET_UPLOAD_STATUS, FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import {
+  ASSET_UPLOAD_STATUS,
+  FILE_UPLOAD_STATUS,
+} from "@/interfaces/common-enums";
 
 interface ProcessingStatusProps {
   project: Project;
@@ -70,7 +73,12 @@ export default function ProcessingStatus({
       setProcessingProgress(progress);
       setTimeLeft(getProcessingTimeLeft(allAssets));
 
-      if (folderAssets.length > 0 && folderAssets.every((upload) => upload.upload_status === ASSET_UPLOAD_STATUS.COMPLETED)) {
+      if (
+        folderAssets.length > 0 &&
+        folderAssets.every(
+          (upload) => upload.upload_status === ASSET_UPLOAD_STATUS.COMPLETED,
+        )
+      ) {
         nextStep?.();
       }
       if (progress === 100) {
@@ -78,7 +86,13 @@ export default function ProcessingStatus({
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [project.project_assets, folder.photos, folderUploads, hiddenUploadIds, nextStep]);
+  }, [
+    project.project_assets,
+    folder.photos,
+    folderUploads,
+    hiddenUploadIds,
+    nextStep,
+  ]);
 
   if (
     !showIfCompleted &&
