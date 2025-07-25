@@ -107,7 +107,8 @@ export default function RefineryPage({
       })
       .then((updatedProject) => {
         if (updatedProject) {
-          setProject(updatedProject);
+          // TODO: Uncomment this if there's issues with state not updating
+          // setProject(updatedProject);
         }
       });
   };
