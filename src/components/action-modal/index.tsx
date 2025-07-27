@@ -54,7 +54,7 @@ const ActionModal = ({
           className,
         )}
       >
-        <div className="flex items-center cursor-pointer">
+        <div className="flex justify-center lg:justify-start items-center cursor-pointer">
           <Icon
             icon={creating ? "mdi:plus" : "cil:pencil"}
             className="h-5 w-5 text-white mr-2 !font-extrabold"
