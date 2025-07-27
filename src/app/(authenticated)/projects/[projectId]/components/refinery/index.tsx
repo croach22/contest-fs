@@ -99,18 +99,11 @@ export default function RefineryPage({
   }, []);
 
   const autosave = (clips: ProjectClip[]) => {
-    projectsService
-      .replaceProject(project.id, {
-        ...project,
-        project_clips: clips,
-        project_assets: project.project_assets ?? [],
-      })
-      .then((updatedProject) => {
-        if (updatedProject) {
-          // TODO: Uncomment this if there's issues with state not updating
-          // setProject(updatedProject);
-        }
-      });
+    projectsService.replaceProject(project.id, {
+      ...project,
+      project_clips: clips,
+      project_assets: project.project_assets ?? [],
+    });
   };
 
   useEffect(() => {
@@ -136,7 +129,6 @@ export default function RefineryPage({
               setFolder={setFolder}
               selectedClip={selectedClip}
               onClipSelection={handleClipSelection}
-              playbackState={playbackState}
               setPlaybackState={setPlaybackState}
               assets={projectAssets}
               isRefreshing={isRefreshing}

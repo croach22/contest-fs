@@ -12,7 +12,6 @@ interface AlternateTakesProps {
   assets: Asset[];
   clips: ProjectClip[];
   setClips: (clips: ProjectClip[]) => void;
-  playbackState: boolean;
   setPlaybackState: (state: boolean) => void;
   currentTime: number;
 }
@@ -39,7 +38,6 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   clips,
   assets,
   setClips,
-  playbackState,
   setPlaybackState,
   currentTime,
 }) => {
@@ -91,14 +89,12 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   };
 
   useEffect(() => {
-    if (!playbackState) return;
     // Scroll to the chapter corresponding to the current time
     let accumulatedTime = 0;
     const currentClip = reorderedClips.find((clip) => {
       accumulatedTime += clip.end_time - clip.start_time;
       return currentTime < accumulatedTime;
     });
-
     if (currentClip) {
       const clipElement = document.getElementById(
         `outline-clip-${currentClip.id}`,
@@ -111,7 +107,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
         });
       }
     }
-  }, [currentTime, playbackState, reorderedClips]);
+  }, [currentTime, reorderedClips]);
 
   return (
     <div className="flex flex-col gap-1 p-4">
