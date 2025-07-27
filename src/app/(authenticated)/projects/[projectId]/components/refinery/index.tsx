@@ -9,6 +9,7 @@ import type { Asset } from "@/types/asset";
 import projectsService from "@/services/projects.service";
 import Timeline from "./components/timeline";
 import ProcessingStatus from "../media-page/components/processing-status";
+import RefineryMobileScreen from "./components/mobile-screen";
 
 interface RefineryProps {
   project: Project;
@@ -123,6 +124,10 @@ export default function RefineryPage({
       }
     };
   }, []);
+
+  if (globalThis?.innerWidth < 768) {
+    return <RefineryMobileScreen />;
+  }
 
   return (
     hasWindow && (

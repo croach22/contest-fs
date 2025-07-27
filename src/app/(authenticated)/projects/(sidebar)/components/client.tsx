@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import type { SortOrder } from "@/enums/sort-order";
+import ProjectsEmptyContent from "./empty-content";
 
 interface ProjectsPageProps {
   projects: Project[];
@@ -59,10 +60,12 @@ const ProjectsPageClient = ({
     },
     [router],
   );
-
+  if (projects.length === 0) {
+    return <ProjectsEmptyContent organizationId={organizationId} />;
+  }
   return (
     <main className="flex flex-col px-8 py-6 h-screen overflow-y-auto w-full bg-neutral-900 main-content">
-      <div className="flex justify-between items-center mb-9">
+      <div className="flex flex-col lg:flex-row justify-between lg:items-center mb-9 w-full gap-4 lg:gap-0">
         <div className="flex gap-4 items-center">
           <h1 className="text-white lg:text-2xl text-2xl font-medium flex gap-4 items-center">
             My Projects
@@ -71,7 +74,7 @@ const ProjectsPageClient = ({
             </div>
           </h1>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-4">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
@@ -110,7 +113,7 @@ const ProjectsPageClient = ({
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="flex items-center gap-1 text-white bg-neutral-700 rounded-full p-1">
+          <div className="items-center gap-1 text-white bg-neutral-700 rounded-full p-1 hidden lg:flex">
             <Button
               variant="ghost"
               size="icon"
@@ -138,7 +141,7 @@ const ProjectsPageClient = ({
       {viewMode === "list" ? (
         <>
           {/* List Headers */}
-          <div className="grid grid-cols-12 gap-4 px-6 py-2 mb-4 text-sm font-medium text-[#9B9B9B] border-b border-[#363636]">
+          <div className="hidden lg:grid grid-cols-12 gap-4 px-6 py-2 mb-4 text-sm font-medium text-[#9B9B9B] border-b border-[#363636]">
             <div className="col-span-4">NAME</div>
             <div className="col-span-3">DATE CREATED</div>
             <div className="col-span-3">DATE MODIFIED</div>

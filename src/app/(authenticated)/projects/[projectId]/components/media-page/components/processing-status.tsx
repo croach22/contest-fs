@@ -5,10 +5,6 @@ import type { Project } from "@/types/project";
 import { Button } from "@/components/ui/button";
 import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploder";
-import {
-  getAverageProcessingProgress,
-  getProcessingTimeLeft,
-} from "@/utils/assetProcessing";
 import { formatSecondTimeReadable } from "@/lib/utils";
 import {
   ASSET_UPLOAD_STATUS,
@@ -53,46 +49,45 @@ export default function ProcessingStatus({
   }, [project?.project_assets, folder.photos, albumUploads]);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      const assets =
-        project.project_assets
-          ?.map((pa) => pa.photos)
-          .filter((a) => a !== undefined) ?? [];
-      const folderAssets = folder.photos?.filter((a) => a !== undefined) ?? [];
-      const uploadAssets = folderUploads
-        .filter(
-          (upload) =>
-            !hiddenUploadIds.includes(upload.id) &&
-            upload.status === FILE_UPLOAD_STATUS.COMPLETED,
-        )
-        .map((upload) => upload.asset);
-      const allAssets = [...assets, ...folderAssets, ...uploadAssets];
-
-      const progress = getAverageProcessingProgress(allAssets);
-
-      setProcessingProgress(progress);
-      setTimeLeft(getProcessingTimeLeft(allAssets));
-
-      if (
-        folderAssets.length > 0 &&
-        folderAssets.every(
-          (upload) => upload.upload_status === ASSET_UPLOAD_STATUS.COMPLETED,
-        )
-      ) {
-        nextStep?.();
+    if (folderUploads.length === 0) {
+      setProcessingProgress(100);
+      setTimeLeft(0);
+      return;
+    }
+    const progress = folderUploads.reduce((total, upload) => {
+      if (upload.status === FILE_UPLOAD_STATUS.COMPLETED) {
+        return total + 100;
       }
-      if (progress === 100) {
-        clearInterval(interval);
+      if (upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS) {
+        return total + upload.progress;
       }
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [
-    project.project_assets,
-    folder.photos,
-    folderUploads,
-    hiddenUploadIds,
-    nextStep,
-  ]);
+      return total;
+    }, 0);
+
+    const totalTimeLeft = folderUploads.reduce((total, upload) => {
+      if (upload.status === FILE_UPLOAD_STATUS.COMPLETED) {
+        return total;
+      }
+      return total + upload.timeLeft;
+    }, 0);
+
+    setProcessingProgress(progress / folderUploads.length);
+    setTimeLeft(totalTimeLeft);
+  }, [folderUploads]);
+
+  const unfinishedFolderAssets = useMemo(() => {
+    return (
+      folder?.photos?.filter(
+        (asset) => asset.upload_status !== ASSET_UPLOAD_STATUS.COMPLETED,
+      ) ?? []
+    );
+  }, [folder.photos]);
+
+  useEffect(() => {
+    if (unfinishedFolderAssets.length > 0 && processingProgress === 100) {
+      nextStep?.();
+    }
+  }, [unfinishedFolderAssets, processingProgress, nextStep]);
 
   if (
     !showIfCompleted &&
@@ -102,36 +97,49 @@ export default function ProcessingStatus({
   }
 
   return (
-    <div className="mt-auto relative w-full h-16 min-h-16">
+    <div className="mt-auto relative w-full h-24 lg:h-16 min-h-16">
       {!isEmpty ? (
-        <div className="fixed h-16 bottom-0 flex items-center gap-4 w-full px-4 bg-neutral-900 justify-between z-30">
-          <div className="text-white font-semibold mb-1">
-            {processingProgress === 100 ? "Processing complete!" : "Processing"}
+        <div className="fixed h-24 lg:h-16 bottom-0 flex-col lg:flex-row flex lg:items-center gap-4 w-full px-4 py-2 bg-neutral-900 lg:justify-between z-30 border-t border-neutral-600">
+          <div className="text-white font-semibold">
+            {processingProgress === 100
+              ? unfinishedFolderAssets.length
+                ? "Indexing your assets"
+                : "Processing complete!"
+              : "Uploading your assets"}
           </div>
-          {processingProgress !== 100 && (
-            <div className="w-full bg-neutral-700 rounded-full h-4">
-              <div
-                className="bg-green-500 h-4 rounded-full transition-all duration-500 ease-in-out"
-                style={{ width: `${processingProgress}%` }}
-              />
-            </div>
-          )}
-          {timeLeft > 0 ? (
-            <div className="text-neutral-600 text-sm min-w-36">
-              {formatSecondTimeReadable(timeLeft)} remaining
-            </div>
-          ) : (
-            nextStep && (
-              <Button
-                className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
-                onClick={nextStep}
-                type="button"
-                disabled={folderUploads.length > 0}
-              >
-                Continue
-              </Button>
-            )
-          )}
+          <div className="flex items-center gap-2 lg:gap-4 w-full lg:w-[80%] lg:justify-end">
+            {processingProgress < 100 && (
+              <div className="w-full bg-neutral-700 rounded-full h-4">
+                <div
+                  className="bg-green-500 h-4 rounded-full transition-all duration-500 ease-in-out"
+                  style={{ width: `${processingProgress}%` }}
+                />
+              </div>
+            )}
+            {processingProgress >= 100 && unfinishedFolderAssets.length > 0 && (
+              <div className="text-neutral-200 text-sm">
+                Our AI is now processing your footage. We’ll email you when your
+                video draft is ready!
+              </div>
+            )}
+            {timeLeft > 0 && (
+              <div className="text-neutral-600 text-sm min-w-36">
+                {formatSecondTimeReadable(timeLeft)} remaining
+              </div>
+            )}
+            {!unfinishedFolderAssets.length &&
+              processingProgress === 100 &&
+              nextStep && (
+                <Button
+                  className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
+                  onClick={nextStep}
+                  type="button"
+                  disabled={folderUploads.length > 0}
+                >
+                  Continue
+                </Button>
+              )}
+          </div>
         </div>
       ) : (
         <div className="w-full">
