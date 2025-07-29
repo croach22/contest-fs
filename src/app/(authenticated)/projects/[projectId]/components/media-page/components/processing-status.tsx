@@ -10,7 +10,10 @@ import {
   getProcessingTimeLeft,
 } from "@/utils/assetProcessing";
 import { formatSecondTimeReadable } from "@/lib/utils";
-import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
+import {
+  ASSET_UPLOAD_STATUS,
+  FILE_UPLOAD_STATUS,
+} from "@/interfaces/common-enums";
 
 interface ProcessingStatusProps {
   project: Project;
@@ -25,10 +28,17 @@ export default function ProcessingStatus({
   nextStep,
   showIfCompleted = false,
 }: Readonly<ProcessingStatusProps>) {
+  const PROCESSING_TEXT =
+    "Our AI is now processing your footage. We'll email you when your video draft is ready!";
   const { uploads, hiddenUploadIds } = useUploadContext();
 
+  // Upload states
+  const [uploadingProgress, setUploadingProgress] = useState(0);
+  const [uploadingTimeLeft, setUploadingTimeLeft] = useState(0);
+
+  // Processing states
   const [processingProgress, setProcessingProgress] = useState(0);
-  const [timeLeft, setTimeLeft] = useState(0);
+  const [processingTimeLeft, setProcessingTimeLeft] = useState(0);
 
   const albumUploads: FileDetails[] = useMemo(() => {
     return uploads.filter((up) => up.albumDetails?.id === folder.id);
@@ -49,7 +59,48 @@ export default function ProcessingStatus({
     );
   }, [project?.project_assets, folder.photos, albumUploads]);
 
+  const unfinishedFolderAssets = useMemo(() => {
+    return (
+      folder?.photos?.filter(
+        (asset) => asset.upload_status !== ASSET_UPLOAD_STATUS.COMPLETED,
+      ) ?? []
+    );
+  }, [folder.photos]);
+
+  // Handle upload progress
   useEffect(() => {
+    if (folderUploads.length === 0) {
+      setUploadingProgress(100);
+      setUploadingTimeLeft(0);
+      return;
+    }
+    const progress = folderUploads.reduce((total, upload) => {
+      if (upload.status === FILE_UPLOAD_STATUS.COMPLETED) {
+        return total + 100;
+      }
+      if (upload.status === FILE_UPLOAD_STATUS.IN_PROGRESS) {
+        return total + upload.progress;
+      }
+      return total;
+    }, 0);
+
+    const totalTimeLeft = folderUploads.reduce((total, upload) => {
+      if (upload.status === FILE_UPLOAD_STATUS.COMPLETED) {
+        return total;
+      }
+      return total + upload.timeLeft;
+    }, 0);
+
+    setUploadingProgress(progress / folderUploads.length);
+    setUploadingTimeLeft(totalTimeLeft);
+  }, [folderUploads]);
+
+  // Handle processing progress (only after uploads are complete)
+  useEffect(() => {
+    if (uploadingProgress < 100) {
+      return; // Don't start processing until uploads are done
+    }
+
     const interval = setInterval(() => {
       const assets =
         project.project_assets
@@ -68,42 +119,100 @@ export default function ProcessingStatus({
       const progress = getAverageProcessingProgress(allAssets);
 
       setProcessingProgress(progress);
-      setTimeLeft(getProcessingTimeLeft(allAssets));
+      setProcessingTimeLeft(getProcessingTimeLeft(allAssets));
+
+      if (
+        folderAssets.length > 0 &&
+        folderAssets.every(
+          (upload) => upload.upload_status === ASSET_UPLOAD_STATUS.COMPLETED,
+        )
+      ) {
+        nextStep?.();
+      }
       if (progress === 100) {
         clearInterval(interval);
       }
     }, 1000);
     return () => clearInterval(interval);
-  }, [project.project_assets, folder.photos, folderUploads, hiddenUploadIds]);
+  }, [
+    uploadingProgress,
+    project.project_assets,
+    folder.photos,
+    folderUploads,
+    hiddenUploadIds,
+    nextStep,
+  ]);
+
+  // Determine current phase
+  const isUploading = uploadingProgress < 100;
+  const isProcessing = uploadingProgress === 100 && processingProgress < 100;
+  const isComplete = uploadingProgress === 100 && processingProgress === 100;
 
   if (
     !showIfCompleted &&
-    (isEmpty || processingProgress === 100 || processingProgress === 0)
+    (isEmpty || (isComplete && unfinishedFolderAssets.length === 0))
   ) {
     return null;
   }
 
   return (
-    <div className="mt-auto relative w-full h-16 min-h-16">
+    <div className="mt-auto relative w-full h-24 lg:h-16 min-h-16">
       {!isEmpty ? (
-        <div className="fixed h-16 bottom-0 flex items-center gap-4 w-full px-4 bg-neutral-900 justify-between z-30">
-          <div className="text-white font-semibold mb-1">
-            {processingProgress === 100 ? "Processing complete!" : "Processing"}
+        <div className="fixed h-24 lg:h-16 bottom-0 flex-col lg:flex-row flex lg:items-center gap-4 w-full px-4 py-2 bg-neutral-900 lg:justify-between z-30 border-t border-neutral-600">
+          <div className="text-white font-semibold">
+            {isUploading
+              ? "Uploading your assets"
+              : isProcessing
+                ? "Processing your assets"
+                : unfinishedFolderAssets.length
+                  ? "Indexing your assets"
+                  : "Processing complete!"}
           </div>
-          {processingProgress !== 100 && (
-            <div className="w-full bg-neutral-700 rounded-full h-4">
-              <div
-                className="bg-green-500 h-4 rounded-full transition-all duration-500 ease-in-out"
-                style={{ width: `${processingProgress}%` }}
-              />
-            </div>
-          )}
-          {timeLeft > 0 ? (
-            <div className="text-neutral-600 text-sm min-w-36">
-              {formatSecondTimeReadable(timeLeft)} remaining
-            </div>
-          ) : (
-            nextStep && (
+          <div className="flex items-center gap-2 lg:gap-4 w-full lg:w-[80%] lg:justify-end">
+            {/* Show upload progress bar */}
+            {isUploading && (
+              <div className="w-full bg-neutral-700 rounded-full h-4">
+                <div
+                  className="bg-green-500 h-4 rounded-full transition-all duration-500 ease-in-out"
+                  style={{ width: `${uploadingProgress}%` }}
+                />
+              </div>
+            )}
+
+            {/* Show processing progress bar (desktop only) */}
+            {isProcessing && (
+              <>
+                <div className="hidden lg:block w-full bg-neutral-700 rounded-full h-4">
+                  <div
+                    className="bg-blue-500 h-4 rounded-full transition-all duration-500 ease-in-out"
+                    style={{ width: `${processingProgress}%` }}
+                  />
+                </div>
+                <div className="lg:hidden text-neutral-200 text-sm">
+                  {PROCESSING_TEXT}
+                </div>
+              </>
+            )}
+
+            {/* Show message when processing is complete but still indexing */}
+            {isComplete && unfinishedFolderAssets.length > 0 && (
+              <div className="text-neutral-200 text-sm">{PROCESSING_TEXT}</div>
+            )}
+
+            {/* Show time remaining */}
+            {isUploading && uploadingTimeLeft > 0 && (
+              <div className="text-neutral-600 text-sm min-w-36">
+                {formatSecondTimeReadable(uploadingTimeLeft)} remaining
+              </div>
+            )}
+            {isProcessing && processingTimeLeft > 0 && (
+              <div className="hidden lg:block text-neutral-600 text-sm min-w-36">
+                {formatSecondTimeReadable(processingTimeLeft)} remaining
+              </div>
+            )}
+
+            {/* Continue button */}
+            {!unfinishedFolderAssets.length && isComplete && nextStep && (
               <Button
                 className="border bg-[#38D535] border-none text-white font-bold w-full md:w-auto"
                 onClick={nextStep}
@@ -112,8 +221,8 @@ export default function ProcessingStatus({
               >
                 Continue
               </Button>
-            )
-          )}
+            )}
+          </div>
         </div>
       ) : (
         <div className="w-full">

@@ -14,6 +14,7 @@ import { useClipActions } from "../../hooks/use-clip-actions";
 import { useDropIndicator } from "../../hooks/use-drop-indicator";
 import { useScrollSync } from "../../hooks/use-scroll-sync";
 import { useScrubbing } from "../../hooks/use-scrubbing";
+import { useZoomWithCentering } from "../../hooks/use-zoom-with-centering";
 import { ProjectClip } from "@/types/project";
 import { chooseNiceInterval, getSecondInterval } from "@/lib/project";
 import useContainerWidth from "@/hooks/use-container-width";
@@ -92,6 +93,15 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     currentTime,
     effectivePixelsPerSecond,
     playbackState,
+  );
+
+  // Handle zoom with playback bar centering
+  useZoomWithCentering(
+    containerRef,
+    currentTime,
+    duration,
+    effectivePixelsPerSecond,
+    zoom,
   );
 
   // cmd/ctrl + scroll zoom

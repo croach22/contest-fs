@@ -73,14 +73,14 @@ export default function ProjectClient({
           </Link>
           {/* Right: Export button and status */}
           <div className="flex items-center gap-3">
-            <div className="text-xs items-center text-neutral-500 flex gap-2 ml-8">
+            <div className="text-xs items-center text-neutral-500 hidden lg:flex gap-2 ml-8">
               <Icon icon="bi:cloud" className="text-neutral-400 size-4" />
               Auto saved on {new Date(project.modified_time).toLocaleString()}
             </div>
             <h3 className="font-semibold text-white">{project.name}</h3>
 
             {project.step === "refinery" && (
-              <div className="flex flex-col items-start gap-2">
+              <div className="hidden lg:flex flex-col items-start gap-2">
                 <DropdownMenu
                   open={exportSelectOpen}
                   onOpenChange={setExportSelectOpen}
@@ -111,7 +111,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("xml");
+                        handleExport("premiere");
                         setExportSelectOpen(false);
                       }}
                     >
@@ -120,7 +120,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("xml");
+                        handleExport("davinci");
                         setExportSelectOpen(false);
                       }}
                     >
@@ -129,7 +129,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("fcpxml");
+                        handleExport("fcp");
                         setExportSelectOpen(false);
                       }}
                     >

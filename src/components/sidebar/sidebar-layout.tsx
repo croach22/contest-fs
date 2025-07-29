@@ -101,7 +101,7 @@ export function SidebarLayout({
           {/* Bottom portion (Org switcher, etc.) */}
           <SidebarFooter />
         </SidebarBody>
-        <div className="flex-1 flex flex-col overflow-x-hidden h-full">
+        <div className="flex-1 flex flex-col overflow-x-hidden h-full w-full">
           {children}
         </div>
       </Sidebar>

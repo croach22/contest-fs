@@ -1,7 +1,7 @@
 import apiService from "@/services/api.service";
 import projectsService from "@/services/projects.service";
 import { Project } from "@/types/project";
-import ProjectsPageClient from "./client";
+import ProjectsPageClient from "./components/client";
 import { auth } from "@clerk/nextjs/server";
 import NoAccess from "@/components/no-access";
 

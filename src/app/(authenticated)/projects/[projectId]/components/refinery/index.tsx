@@ -9,6 +9,7 @@ import type { Asset } from "@/types/asset";
 import projectsService from "@/services/projects.service";
 import Timeline from "./components/timeline";
 import ProcessingStatus from "../media-page/components/processing-status";
+import RefineryMobileScreen from "./components/mobile-screen";
 
 interface RefineryProps {
   project: Project;
@@ -99,17 +100,11 @@ export default function RefineryPage({
   }, []);
 
   const autosave = (clips: ProjectClip[]) => {
-    projectsService
-      .replaceProject(project.id, {
-        ...project,
-        project_clips: clips,
-        project_assets: project.project_assets ?? [],
-      })
-      .then((updatedProject) => {
-        if (updatedProject) {
-          setProject(updatedProject);
-        }
-      });
+    projectsService.replaceProject(project.id, {
+      ...project,
+      project_clips: clips,
+      project_assets: project.project_assets ?? [],
+    });
   };
 
   useEffect(() => {
@@ -123,6 +118,10 @@ export default function RefineryPage({
     };
   }, []);
 
+  if (globalThis?.innerWidth < 768) {
+    return <RefineryMobileScreen />;
+  }
+
   return (
     hasWindow && (
       <div className="flex flex-col h-full w-full border-neutral-500 bg-neutral-900 overflow-hidden">
@@ -135,7 +134,6 @@ export default function RefineryPage({
               setFolder={setFolder}
               selectedClip={selectedClip}
               onClipSelection={handleClipSelection}
-              playbackState={playbackState}
               setPlaybackState={setPlaybackState}
               assets={projectAssets}
               isRefreshing={isRefreshing}

@@ -57,7 +57,7 @@ export default function ProjectListItem({
         as={`/projects/${project.id}`}
         className="flex-1 grid grid-cols-12 gap-4 px-6 py-4"
       >
-        <div className="col-span-4">
+        <div className="col-span-7 lg:col-span-4">
           <h2 className="font-medium text-white text-sm group-hover:text-white/90">
             {name}
           </h2>
@@ -67,7 +67,7 @@ export default function ProjectListItem({
             {formatDate(project?.created_time)}
           </p>
         </div>
-        <div className="col-span-3">
+        <div className="hidden lg:flex lg:col-span-3">
           <p className="text-sm text-neutral-300">
             {formatDate(project?.modified_time)}
           </p>

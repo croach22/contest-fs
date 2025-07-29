@@ -45,7 +45,9 @@ export default function ProjectMediaPage({
   const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
 
   const [isDragging, setIsDragging] = useState(false);
-
+  const isMobile = useMemo(() => {
+    return globalThis.innerWidth < 768;
+  }, []);
   const [error, setError] = useState<string>("");
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -254,20 +256,27 @@ export default function ProjectMediaPage({
             />
           </div>
           <p className="text-lg mb-4">
-            {isUploading ? "Uploading files..." : "Drag and drop files here"}
+            {isUploading
+              ? "Uploading files..."
+              : isMobile
+                ? "Upload from camera roll"
+                : "Drag and drop files here"}
           </p>
-          <p className="text-base text-neutral-400 mb-4">- OR -</p>
+          <p className="text-base text-neutral-400 mb-4 hidden lg:flex">
+            - OR -
+          </p>
           <FileUploader
             folder={folder}
             onUpload={handleOnFileUploadFinished}
             ref={fileUploaderRef}
+            simpleUploader={isMobile}
           />
         </div>
 
         <div
           role="region"
           aria-label="Library search area"
-          className="w-full md:flex-1 flex flex-col items-center justify-center
+          className="w-full hidden md:flex-1 lg:flex flex-col items-center justify-center
         bg-neutral-700 rounded-md p-4 md:p-6 gap-4 border border-neutral-300"
         >
           <div className="text-2xl mb-2">
