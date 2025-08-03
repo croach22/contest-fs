@@ -28,7 +28,7 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
   };
 
   return (
-    <main className="flex flex-col items-center px-8 py-6 overflow-y-auto w-full auth-backGround !min-h-0 !h-[calc(100vh-40px)] lg:!h-screen gap-4 lg:gap-8">
+    <main className="flex flex-col items-center lg:justify-center px-8 py-6 overflow-y-auto w-full auth-backGround !min-h-0 !h-[calc(100vh-40px)] lg:!h-screen gap-4 lg:gap-8">
       <ClikLogo className="w-28 lg:w-60 h-fit lg:mt-16" />
       <div className="text-center space-y-4">
         <h1 className="text-2xl lg:text-4xl font-bold text-white mb-2">
@@ -44,7 +44,7 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
         onClick={handleCreateProject}
       >
         <UploadCloud className="mr-2" />
-        Upload From Gallery
+        Upload footage
       </Button>
       {/* add separator with or in between */}
       <div className="flex lg:hidden items-center justify-center w-full">

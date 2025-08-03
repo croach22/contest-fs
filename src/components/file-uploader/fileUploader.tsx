@@ -9,8 +9,7 @@ import React, {
 import { v4 as uuid } from "uuid";
 import { Icon } from "@iconify/react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { useSession } from "@clerk/nextjs";
-import { formatFileSize, getLastActiveOrganizationDetails } from "@/lib/utils";
+import { formatFileSize } from "@/lib/utils";
 import DropboxChooser from "react-dropbox-chooser";
 import {
   Dialog,
@@ -30,11 +29,11 @@ import { FileData, FileDetails, FileDetailsParams } from "@/types/fileUploder";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from "@/lib/uploader";
 import { Asset } from "@/types/asset";
-import { useStore } from "@/context/StoreContext";
 import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { useToast } from "@/hooks/use-toast";
 import { generateVideoThumbnail } from "@/lib/generateVideoThumbnail";
+import { useAuthContext } from "@/context/auth.context";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
@@ -70,18 +69,12 @@ const FileUploader = forwardRef<
     const { uploads, addUpload, setUploads } = useUploadContext();
     const [uploadedAsset, setUploadedAsset] = useState<Asset | null>(null);
 
-    const { session } = useSession();
     const { toast } = useToast();
-    const organizationDetails = getLastActiveOrganizationDetails(
-      session?.user.organizationMemberships,
-      session?.lastActiveOrganizationId,
-    );
+    const { organizationDetails } = useAuthContext();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const handleClick = () => {
       fileInputRef?.current?.click();
     };
-
-    const { UserStore } = useStore();
 
     function createAsset({
       fileName,
@@ -110,7 +103,7 @@ const FileUploader = forwardRef<
         organization_id: organizationDetails?.id ?? "",
         twelve_labs_id: "",
         upload_status: "PENDING",
-        user_id: UserStore.user?.id ?? 0,
+        user_id: folder.user_id,
         variants: {
           p1080: {
             thumbnail_url: thumbnailUrl,

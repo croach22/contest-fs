@@ -3,7 +3,6 @@ import projectsService from "@/services/projects.service";
 import { Project } from "@/types/project";
 import ProjectsPageClient from "./components/client";
 import { auth } from "@clerk/nextjs/server";
-import NoAccess from "@/components/no-access";
 
 const ProjectsPage = async () => {
   let projects: Project[] = [];
@@ -14,11 +13,9 @@ const ProjectsPage = async () => {
     projects = await projectsService.getProjects(orgId);
   }
 
-  if (orgId != null) {
-    return <ProjectsPageClient projects={projects} organizationId={orgId} />;
-  }
-
-  return <NoAccess text="You do not have access to any projects" />;
+  return (
+    <ProjectsPageClient projects={projects} organizationId={orgId ?? ""} />
+  );
 };
 
 export default ProjectsPage;

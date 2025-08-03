@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { useAuth, useSession } from "@clerk/nextjs";
+import { useAuth, useOrganizationList, useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import apiService from "@/services/api.service";
@@ -21,6 +21,7 @@ export default function AuthProvider({
   initialToken?: string;
 }>) {
   const { session } = useSession();
+  const { setActive, isLoaded } = useOrganizationList();
   const [loaded, setLoaded] = useState(false);
   const [organizationDetails, setOrganizationDetails] = useState<any>(null);
   const { isSignedIn, getToken } = useAuth();
@@ -33,16 +34,34 @@ export default function AuthProvider({
   }, [initialToken]);
 
   useEffect(() => {
-    if (session) {
+    const pickOrg = async () => {
+      if (!session?.user || !isLoaded) return;
+
+      // Already active? just use it.
+      let activeOrgId = session.lastActiveOrganizationId;
+
+      // None active → pick the first membership and set it.
+      if (!activeOrgId && session.user.organizationMemberships?.length) {
+        activeOrgId = session.user.organizationMemberships[0].organization.id;
+        try {
+          await setActive({ organization: activeOrgId });
+        } catch (err) {
+          console.error("Unable to set active org", err);
+        }
+      }
+
+      /* Store details for the rest of the app */
       setOrganizationDetails(
         getLastActiveOrganizationDetails(
-          session?.user.organizationMemberships,
-          session?.lastActiveOrganizationId,
+          session.user.organizationMemberships,
+          activeOrgId,
         ),
       );
       setLoaded(true);
-    }
-  }, [session]);
+    };
+
+    pickOrg();
+  }, [session, isLoaded, setActive]);
 
   useEffect(() => {
     if (isSignedIn) {
