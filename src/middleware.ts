@@ -43,11 +43,6 @@ export default clerkMiddleware(async (auth, req) => {
     }
     return NextResponse.next();
   } else {
-    console.log(
-      organizationId,
-      "No organization found, redirecting to create organization",
-    );
-
     return NextResponse.redirect(new URL("/create-organization", req.url));
   }
 });

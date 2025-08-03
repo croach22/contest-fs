@@ -5,6 +5,7 @@ import { useAuth, useOrganizationList, useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import apiService from "@/services/api.service";
+import { useRouter } from "next/navigation";
 
 interface IAuthContext {
   loaded: boolean;
@@ -20,6 +21,7 @@ export default function AuthProvider({
   children: React.ReactNode;
   initialToken?: string;
 }>) {
+  const router = useRouter();
   const { session } = useSession();
   const { setActive, isLoaded } = useOrganizationList();
   const [loaded, setLoaded] = useState(false);
@@ -34,33 +36,37 @@ export default function AuthProvider({
   }, [initialToken]);
 
   useEffect(() => {
-    const pickOrg = async () => {
-      if (!session?.user || !isLoaded) return;
+    if (!session?.user && !isLoaded) return;
 
-      // Already active? just use it.
-      let activeOrgId = session.lastActiveOrganizationId;
+    // Use the active organization ID from the session by default
+    let activeOrgId = session?.lastActiveOrganizationId;
 
-      // None active → pick the first membership and set it.
-      if (!activeOrgId && session.user.organizationMemberships?.length) {
-        activeOrgId = session.user.organizationMemberships[0].organization.id;
-        try {
-          await setActive({ organization: activeOrgId });
-        } catch (err) {
-          console.error("Unable to set active org", err);
-        }
-      }
+    // If no active organization ID is set, use the first organization from the session
+    if (!activeOrgId && setActive) {
+      session?.user
+        .getOrganizationMemberships()
+        .then(({ data: memberships }) => {
+          if (memberships.length > 0) {
+            activeOrgId = memberships[0].organization.id;
+            setActive({ organization: activeOrgId });
+            console.log(
+              "Setting active organization to first organization:",
+              activeOrgId,
+            );
+            router.refresh();
+          }
+        });
+      return;
+    }
 
-      /* Store details for the rest of the app */
-      setOrganizationDetails(
-        getLastActiveOrganizationDetails(
-          session.user.organizationMemberships,
-          activeOrgId,
-        ),
-      );
-      setLoaded(true);
-    };
-
-    pickOrg();
+    // Store the organization details
+    setOrganizationDetails(
+      getLastActiveOrganizationDetails(
+        session?.user.organizationMemberships,
+        activeOrgId,
+      ),
+    );
+    setLoaded(true);
   }, [session, isLoaded, setActive]);
 
   useEffect(() => {
