@@ -8,7 +8,7 @@ import { AddChapterSection } from "./add-chapter";
 import { useAuthContext } from "@/context/auth.context";
 import { formatTimeSecond } from "@/lib/utils";
 
-interface AlternateTakesProps {
+interface OutlineProps {
   assets: Asset[];
   clips: ProjectClip[];
   setClips: (clips: ProjectClip[]) => void;
@@ -34,7 +34,7 @@ const calculateRelativeTimeRange = (
   return `${formatTimeSecond(relativeStartTime)} - ${formatTimeSecond(relativeEndTime)} seconds`;
 };
 
-const AlternateTakes: FC<AlternateTakesProps> = ({
+const Outline: FC<OutlineProps> = ({
   clips,
   assets,
   setClips,
@@ -88,6 +88,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
     setClips(reorderedClips);
   };
 
+  // TODO: After adding a chapter, set playback time to the start of the new chapter
   useEffect(() => {
     // Scroll to the chapter corresponding to the current time
     let accumulatedTime = 0;
@@ -130,11 +131,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
             />
             <AddChapterSection
               onAddChapter={(newClip) => {
-                const updatedClips = [...clips];
-                updatedClips.splice(index + 1, 0, {
-                  ...newClip,
-                  position: index + 1,
-                });
+                const updatedClips = [...clips, newClip];
                 // Update positions of all subsequent clips
                 for (let i = index + 2; i < updatedClips.length; i++) {
                   updatedClips[i] = {
@@ -142,6 +139,7 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
                     position: i,
                   };
                 }
+                
                 setClips(updatedClips);
               }}
               position={index + 1}
@@ -154,4 +152,4 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   );
 };
 
-export default AlternateTakes;
+export default Outline;
