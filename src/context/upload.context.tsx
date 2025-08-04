@@ -7,11 +7,11 @@ import React, {
   useState,
 } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { useSession, useUser } from "@clerk/nextjs";
-import { getLastActiveOrganizationDetails } from "@/lib/utils";
+import { useUser } from "@clerk/nextjs";
 
 import { FileDetails } from "@/types/fileUploder";
 import FileUploadingProgress from "@/components/file-uploading-progress";
+import { useAuthContext } from "./auth.context";
 
 const SPEED_UPDATE_INTERVAL = 1000; // ms
 const SPEED_UPDATE_UPLOAD_THRESHOLD = 10_000_000; // bytes
@@ -59,11 +59,7 @@ export default function UploadProvider({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const { session } = useSession();
-  const organizationDetails = getLastActiveOrganizationDetails(
-    session?.user.organizationMemberships,
-    session?.lastActiveOrganizationId,
-  );
+  const { organizationDetails } = useAuthContext();
 
   const [uploads, setUploads] = useState<FileDetails[]>([]);
   const [hiddenUploadIds, setHiddenUploadIds] = useState<string[]>([]);

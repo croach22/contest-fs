@@ -1,10 +1,11 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { useAuth, useSession } from "@clerk/nextjs";
+import { useAuth, useOrganizationList, useSession } from "@clerk/nextjs";
 import { getLastActiveOrganizationDetails } from "@/lib/utils";
 
 import apiService from "@/services/api.service";
+import { useRouter } from "next/navigation";
 
 interface IAuthContext {
   loaded: boolean;
@@ -20,7 +21,9 @@ export default function AuthProvider({
   children: React.ReactNode;
   initialToken?: string;
 }>) {
+  const router = useRouter();
   const { session } = useSession();
+  const { setActive, isLoaded } = useOrganizationList();
   const [loaded, setLoaded] = useState(false);
   const [organizationDetails, setOrganizationDetails] = useState<any>(null);
   const { isSignedIn, getToken } = useAuth();
@@ -33,16 +36,38 @@ export default function AuthProvider({
   }, [initialToken]);
 
   useEffect(() => {
-    if (session) {
-      setOrganizationDetails(
-        getLastActiveOrganizationDetails(
-          session?.user.organizationMemberships,
-          session?.lastActiveOrganizationId,
-        ),
-      );
-      setLoaded(true);
+    if (!session?.user && !isLoaded) return;
+
+    // Use the active organization ID from the session by default
+    let activeOrgId = session?.lastActiveOrganizationId;
+
+    // If no active organization ID is set, use the first organization from the session
+    if (!activeOrgId && setActive) {
+      session?.user
+        .getOrganizationMemberships()
+        .then(({ data: memberships }) => {
+          if (memberships.length > 0) {
+            activeOrgId = memberships[0].organization.id;
+            setActive({ organization: activeOrgId });
+            console.log(
+              "Setting active organization to first organization:",
+              activeOrgId,
+            );
+            router.refresh();
+          }
+        });
+      return;
     }
-  }, [session]);
+
+    // Store the organization details
+    setOrganizationDetails(
+      getLastActiveOrganizationDetails(
+        session?.user.organizationMemberships,
+        activeOrgId,
+      ),
+    );
+    setLoaded(true);
+  }, [session, isLoaded, setActive]);
 
   useEffect(() => {
     if (isSignedIn) {
