@@ -2,7 +2,7 @@ import { createElement, useRef, useState } from "react";
 import VideoLibrary from "./video-library";
 import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
-import AlternateTakes from "./outline/alternate-takes";
+import AlternateTakes from "./outline/outline";
 import { Asset } from "@/types/asset";
 import { FilmIcon, SearchIcon, SparkleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
