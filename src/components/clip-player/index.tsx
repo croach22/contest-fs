@@ -124,8 +124,8 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       [total, activeEl, clips, idx],
     );
 
-    const playheadRef = useRef(0);   // global timeline seconds
-    const lastTickMsRef = useRef(0);   // throttle helper
+    const playheadRef = useRef(0); // global timeline seconds
+    const lastTickMsRef = useRef(0); // throttle helper
 
     useEffect(() => {
       // we only want to run when *structure* changed, not on every tick
@@ -133,10 +133,16 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       const t = Math.min(playheadRef.current, total - 0.05);
       // reuse the same logic as the imperative seek:
       (() => {
-        let acc = 0, target = 0, tIn = 0;
+        let acc = 0,
+          target = 0,
+          tIn = 0;
         for (let i = 0; i < clips.length; i++) {
           const d = clips[i].end_time - clips[i].start_time;
-          if (acc + d > t) { target = i; tIn = clips[i].start_time + (t - acc); break; }
+          if (acc + d > t) {
+            target = i;
+            tIn = clips[i].start_time + (t - acc);
+            break;
+          }
           acc += d;
         }
         setIdx(target);

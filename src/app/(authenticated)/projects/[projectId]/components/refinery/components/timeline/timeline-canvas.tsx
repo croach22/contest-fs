@@ -22,7 +22,7 @@ import useContainerWidth from "@/hooks/use-container-width";
 const clamp = (v: number, min: number, max: number) =>
   Math.min(max, Math.max(min, v));
 
-const MIN_PX_PER_TICK = 80;         // new constant
+const MIN_PX_PER_TICK = 80; // new constant
 interface TimelineCanvasProps extends TimelineProps {
   effectivePixelsPerSecond: number;
   zoom: number;
@@ -172,15 +172,14 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
 
   // Choose a nice seconds tick interval
   const secondInterval = React.useMemo(() => {
-
-  const raw = BASE_PX_PER_SECOND / effectivePixelsPerSecond;
-  const snapped = zoom === 25 || zoom === 50
-    ? chooseNiceInterval(raw)
-    : getSecondInterval(zoom);
+    const raw = BASE_PX_PER_SECOND / effectivePixelsPerSecond;
+    const snapped =
+      zoom === 25 || zoom === 50
+        ? chooseNiceInterval(raw)
+        : getSecondInterval(zoom);
 
     // fallback to a minimum if the zoom is too high
     return Math.max(snapped, MIN_PX_PER_TICK / effectivePixelsPerSecond);
-
   }, [zoom, effectivePixelsPerSecond]);
 
   // JSX

@@ -62,7 +62,9 @@ const Outline: FC<OutlineProps> = ({
 
   const handleChapterUpdate = (updatedChapter: ProjectClip) => {
     lockScroll();
-    setClips(clips.map(c => c.id === updatedChapter.id ? updatedChapter : c));
+    setClips(
+      clips.map((c) => (c.id === updatedChapter.id ? updatedChapter : c)),
+    );
   };
 
   const moveChapter = (dragIndex: number, hoverIndex: number) => {
@@ -87,12 +89,11 @@ const Outline: FC<OutlineProps> = ({
     lockScroll();
     setClips(reorderedClips);
   };
-  
+
   const lockScroll = () => {
     scrollLock.current = true;
     setTimeout(() => (scrollLock.current = false), 400);
   };
-
 
   useEffect(() => {
     if (scrollLock.current) return;
@@ -138,10 +139,10 @@ const Outline: FC<OutlineProps> = ({
             <AddChapterSection
               onAddChapter={(newClip) => {
                 const updated = [
-                  ...clips.slice(0, newClip.position),      // items before the insertion point
+                  ...clips.slice(0, newClip.position), // items before the insertion point
                   newClip,
-                  ...clips.slice(newClip.position)
-                ].map((c, i) => ({ ...c, position: i }));   // re-index
+                  ...clips.slice(newClip.position),
+                ].map((c, i) => ({ ...c, position: i })); // re-index
 
                 setClips(updated);
                 lockScroll();
