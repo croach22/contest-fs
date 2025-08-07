@@ -19,6 +19,10 @@ export default clerkMiddleware(async (auth, req) => {
     return redirectToSignIn();
   }
 
+  if (req.nextUrl.pathname === "/home") {
+    return NextResponse.redirect(new URL("/projects", req.url));
+  }
+
   let organizationId = orgId;
   if (!orgId) {
     const { data: organizationMemberships } =
