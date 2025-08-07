@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import ChapterTakes from "./chapter-takes";
@@ -41,6 +41,7 @@ const Outline: FC<OutlineProps> = ({
   setPlaybackState,
   currentTime,
 }) => {
+  const scrollLock = useRef(false);
   const { organizationDetails } = useAuthContext();
   const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
   const [sort, setSort] = useState<
@@ -60,10 +61,8 @@ const Outline: FC<OutlineProps> = ({
   }, [clips]);
 
   const handleChapterUpdate = (updatedChapter: ProjectClip) => {
-    const newClips = clips.map((clip) =>
-      clip.id === updatedChapter.id ? updatedChapter : clip,
-    );
-    setClips(newClips);
+    lockScroll();
+    setClips(clips.map(c => c.id === updatedChapter.id ? updatedChapter : c));
   };
 
   const moveChapter = (dragIndex: number, hoverIndex: number) => {
@@ -85,11 +84,18 @@ const Outline: FC<OutlineProps> = ({
     if (reorderedClips === clips) {
       return;
     }
+    lockScroll();
     setClips(reorderedClips);
   };
+  
+  const lockScroll = () => {
+    scrollLock.current = true;
+    setTimeout(() => (scrollLock.current = false), 400);
+  };
 
-  // TODO: After adding a chapter, set playback time to the start of the new chapter
+
   useEffect(() => {
+    if (scrollLock.current) return;
     // Scroll to the chapter corresponding to the current time
     let accumulatedTime = 0;
     const currentClip = reorderedClips.find((clip) => {
@@ -131,16 +137,14 @@ const Outline: FC<OutlineProps> = ({
             />
             <AddChapterSection
               onAddChapter={(newClip) => {
-                const updatedClips = [...clips, newClip];
-                // Update positions of all subsequent clips
-                for (let i = index + 2; i < updatedClips.length; i++) {
-                  updatedClips[i] = {
-                    ...updatedClips[i],
-                    position: i,
-                  };
-                }
-                
-                setClips(updatedClips);
+                const updated = [
+                  ...clips.slice(0, newClip.position),      // items before the insertion point
+                  newClip,
+                  ...clips.slice(newClip.position)
+                ].map((c, i) => ({ ...c, position: i }));   // re-index
+
+                setClips(updated);
+                lockScroll();
               }}
               position={index + 1}
               organizationId={organizationDetails.id}
