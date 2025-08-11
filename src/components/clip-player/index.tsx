@@ -100,6 +100,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
             acc += d;
           }
           setIdx(target);
+          playheadRef.current = sec;
           setTimeout(() => {
             const v = activeEl();
             if (v) v.currentTime = tIn;
@@ -122,6 +123,36 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
       }),
       [total, activeEl, clips, idx],
     );
+
+    const playheadRef = useRef(0); // global timeline seconds
+    const lastTickMsRef = useRef(0); // throttle helper
+
+    useEffect(() => {
+      // we only want to run when *structure* changed, not on every tick
+      if (!clips.length) return;
+      const t = Math.min(playheadRef.current, total - 0.05);
+      // reuse the same logic as the imperative seek:
+      (() => {
+        let acc = 0,
+          target = 0,
+          tIn = 0;
+        for (let i = 0; i < clips.length; i++) {
+          const d = clips[i].end_time - clips[i].start_time;
+          if (acc + d > t) {
+            target = i;
+            tIn = clips[i].start_time + (t - acc);
+            break;
+          }
+          acc += d;
+        }
+        setIdx(target);
+        setTimeout(() => {
+          const v = activeEl();
+          if (v) v.currentTime = tIn;
+        }, 0);
+      })();
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [clips]);
 
     // Load the first video and preload the next one
     useEffect(() => {
@@ -191,9 +222,8 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
     const onUpdate = useCallback(() => {
       const v = activeEl();
       if (!v) return;
-      const now = Date.now();
-      if (now - lastTick.current < 250) return;
-      lastTick.current = now;
+      if (Date.now() - lastTickMsRef.current < 250) return;
+      lastTickMsRef.current = Date.now();
 
       // compute virtual time
       let t = 0;
@@ -209,6 +239,7 @@ const MultiClipPlayer = forwardRef<MultiClipPlayerHandle, MultiClipPlayerProps>(
         v.pause();
         return;
       }
+      playheadRef.current = t;
 
       if (nxt && v.currentTime >= cur.end_time - 0.5 && !transitioning) {
         const remainingTime = cur.end_time - v.currentTime;

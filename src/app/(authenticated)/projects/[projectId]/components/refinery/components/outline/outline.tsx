@@ -1,6 +1,6 @@
 "use client";
 
-import { FC, useEffect, useState } from "react";
+import { FC, useEffect, useRef, useState } from "react";
 import type { ProjectClip } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import ChapterTakes from "./chapter-takes";
@@ -8,7 +8,7 @@ import { AddChapterSection } from "./add-chapter";
 import { useAuthContext } from "@/context/auth.context";
 import { formatTimeSecond } from "@/lib/utils";
 
-interface AlternateTakesProps {
+interface OutlineProps {
   assets: Asset[];
   clips: ProjectClip[];
   setClips: (clips: ProjectClip[]) => void;
@@ -34,13 +34,14 @@ const calculateRelativeTimeRange = (
   return `${formatTimeSecond(relativeStartTime)} - ${formatTimeSecond(relativeEndTime)} seconds`;
 };
 
-const AlternateTakes: FC<AlternateTakesProps> = ({
+const Outline: FC<OutlineProps> = ({
   clips,
   assets,
   setClips,
   setPlaybackState,
   currentTime,
 }) => {
+  const scrollLock = useRef(false);
   const { organizationDetails } = useAuthContext();
   const [reorderedClips, setReorderedClips] = useState<ProjectClip[]>(clips);
   const [sort, setSort] = useState<
@@ -60,10 +61,10 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   }, [clips]);
 
   const handleChapterUpdate = (updatedChapter: ProjectClip) => {
-    const newClips = clips.map((clip) =>
-      clip.id === updatedChapter.id ? updatedChapter : clip,
+    lockScroll();
+    setClips(
+      clips.map((c) => (c.id === updatedChapter.id ? updatedChapter : c)),
     );
-    setClips(newClips);
   };
 
   const moveChapter = (dragIndex: number, hoverIndex: number) => {
@@ -85,10 +86,17 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
     if (reorderedClips === clips) {
       return;
     }
+    lockScroll();
     setClips(reorderedClips);
   };
 
+  const lockScroll = () => {
+    scrollLock.current = true;
+    setTimeout(() => (scrollLock.current = false), 400);
+  };
+
   useEffect(() => {
+    if (scrollLock.current) return;
     // Scroll to the chapter corresponding to the current time
     let accumulatedTime = 0;
     const currentClip = reorderedClips.find((clip) => {
@@ -130,19 +138,14 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
             />
             <AddChapterSection
               onAddChapter={(newClip) => {
-                const updatedClips = [...clips];
-                updatedClips.splice(index + 1, 0, {
-                  ...newClip,
-                  position: index + 1,
-                });
-                // Update positions of all subsequent clips
-                for (let i = index + 2; i < updatedClips.length; i++) {
-                  updatedClips[i] = {
-                    ...updatedClips[i],
-                    position: i,
-                  };
-                }
-                setClips(updatedClips);
+                const updated = [
+                  ...clips.slice(0, newClip.position), // items before the insertion point
+                  newClip,
+                  ...clips.slice(newClip.position),
+                ].map((c, i) => ({ ...c, position: i })); // re-index
+
+                setClips(updated);
+                lockScroll();
               }}
               position={index + 1}
               organizationId={organizationDetails.id}
@@ -154,4 +157,4 @@ const AlternateTakes: FC<AlternateTakesProps> = ({
   );
 };
 
-export default AlternateTakes;
+export default Outline;
