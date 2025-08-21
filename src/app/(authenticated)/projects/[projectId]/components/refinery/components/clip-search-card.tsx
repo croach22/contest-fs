@@ -176,9 +176,11 @@ export default function ClipSearchCard({
             <span className="text-white text-xs">
               {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
             </span>
-            <h3 className="text-white font-medium text-xs line-clamp-1">
-              {title.length > 12 ? `${title.slice(0, 10)}…` : title}
-            </h3>
+            {title && (
+              <h3 className="text-white font-medium text-xs line-clamp-1">
+                {title.length > 12 ? `${title.slice(0, 10)}…` : title}
+              </h3>
+            )}
           </div>
           {/* blue cursor line */}
           {isHover && (
