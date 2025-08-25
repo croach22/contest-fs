@@ -217,7 +217,7 @@ function KeyframeTile({
     <div
       className={cn("relative overflow-hidden", className)}
       style={{
-        backgroundImage: `url(${sheet.url})`,
+        backgroundImage: `url("${sheet.url}")`,
         backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
