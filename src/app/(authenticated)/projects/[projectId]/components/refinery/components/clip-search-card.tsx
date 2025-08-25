@@ -81,7 +81,7 @@ export default function ClipSearchCard({
       const stepY = 100 / (sheet.rows - 1);
 
       return {
-        backgroundImage: `url(${sheet.url})`,
+        backgroundImage: `url("${sheet.url}")`,
         backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
