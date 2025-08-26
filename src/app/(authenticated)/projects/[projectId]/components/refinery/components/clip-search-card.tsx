@@ -81,7 +81,7 @@ export default function ClipSearchCard({
       const stepY = 100 / (sheet.rows - 1);
 
       return {
-        backgroundImage: `url(${sheet.url})`,
+        backgroundImage: `url("${sheet.url}")`,
         backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
         backgroundPosition: `${col * stepX}% ${row * stepY}%`,
         backgroundRepeat: "no-repeat",
@@ -176,9 +176,11 @@ export default function ClipSearchCard({
             <span className="text-white text-xs">
               {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
             </span>
-            <h3 className="text-white font-medium text-xs line-clamp-1">
-              {title.length > 12 ? `${title.slice(0, 10)}…` : title}
-            </h3>
+            {title && (
+              <h3 className="text-white font-medium text-xs line-clamp-1">
+                {title.length > 12 ? `${title.slice(0, 10)}…` : title}
+              </h3>
+            )}
           </div>
           {/* blue cursor line */}
           {isHover && (
