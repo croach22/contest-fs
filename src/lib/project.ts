@@ -1,4 +1,9 @@
-import { Project, ProjectClip, ProjectTrack, ProjectTrackClip } from "@/types/project";
+import {
+  Project,
+  ProjectClip,
+  ProjectTrack,
+  ProjectTrackClip,
+} from "@/types/project";
 import { SearchMode } from "@/types/search";
 
 export function indexAndOffset(
@@ -107,18 +112,20 @@ export function withVideoClips(
           clips: [],
         };
 
-  videoTrack.clips = nextClips.map((c, idx): ProjectTrackClip => ({
-    id: c.id > 0 ? c.id : undefined,
-    asset_id: c.asset_id,
-    position: idx,
-    start_time: c.start_time,
-    end_time: c.end_time,
-    overview: c.overview,
-    search_mode: c.search_mode as SearchMode,
-    // For now, align track-relative times with absolute times
-    track_start_time: c.start_time,
-    track_end_time: c.end_time,
-  }));
+  videoTrack.clips = nextClips.map(
+    (c, idx): ProjectTrackClip => ({
+      id: c.id > 0 ? c.id : undefined,
+      asset_id: c.asset_id,
+      position: idx,
+      start_time: c.start_time,
+      end_time: c.end_time,
+      overview: c.overview,
+      search_mode: c.search_mode as SearchMode,
+      // For now, align track-relative times with absolute times
+      track_start_time: c.start_time,
+      track_end_time: c.end_time,
+    }),
+  );
 
   const newTracks: ProjectTrack[] = [...existingTracks];
   if (videoTrackIndex >= 0) {

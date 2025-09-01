@@ -47,7 +47,10 @@ export default function RefineryPage({
 
   // Calculate total duration
   const totalDuration = useMemo(() => {
-    return videoClips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0);
+    return videoClips.reduce(
+      (acc, clip) => acc + (clip.end_time - clip.start_time),
+      0,
+    );
   }, [videoClips]);
 
   const handleClipSelection = (clip: ProjectClip | null) => {
