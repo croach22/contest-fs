@@ -9,7 +9,10 @@ export interface Project {
   organization_id: string;
   folder_id: number;
   project_assets?: ProjectAsset[];
-  project_clips: ProjectClip[];
+  // New nested track model for NLE
+  project_tracks?: ProjectTrack[];
+  // Legacy flat clips (kept optional for backward compatibility just in case)
+  project_clips?: ProjectClip[];
   created_time: string;
   modified_time: string;
   step: ProjectStep;
@@ -25,8 +28,9 @@ export interface UpdateProject {
   name: string;
   organization_id: string;
   folder_id: number;
-  project_assets: Partial<ProjectAsset>[];
-  project_clips: Partial<ProjectClip>[];
+  project_assets?: Partial<ProjectAsset>[];
+  // Nested track model for updates
+  project_tracks?: Partial<ProjectTrack>[];
   created_time: string;
   modified_time: string;
   step: ProjectStep;
@@ -41,4 +45,30 @@ export interface ProjectClip {
   search_mode: SearchMode;
   overview?: string;
   photos?: Asset;
+}
+
+// New types for nested tracks
+export type ProjectTrackType = "VIDEO" | "AUDIO" | "VOICEOVER" | "EFFECT";
+
+export interface ProjectTrackClip {
+  id?: number;
+  position: number;
+  asset_id?: number;
+  start_time: number;
+  end_time: number;
+  overview?: string;
+  search_mode?: SearchMode;
+  // Track-relative timing fields as per API DTO
+  track_start_time: number;
+  track_end_time: number;
+}
+
+export interface ProjectTrack {
+  id?: number;
+  type: ProjectTrackType;
+  index: number;
+  name?: string;
+  muted?: boolean;
+  hidden?: boolean;
+  clips?: ProjectTrackClip[];
 }

@@ -3,13 +3,14 @@
 import { useMemo, useState, useCallback, useEffect, useRef } from "react";
 import PreviewPlayer from "./components/preview-player";
 import ActionPanel from "./components/action-panel";
-import type { Project, ProjectClip } from "@/types/project";
+import type { Project, ProjectClip, UpdateProject } from "@/types/project";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
 import projectsService from "@/services/projects.service";
 import Timeline from "./components/timeline";
 import ProcessingStatus from "../media-page/components/processing-status";
 import RefineryMobileScreen from "./components/mobile-screen";
+import { getVideoClips, withVideoClips } from "@/lib/project";
 
 interface RefineryProps {
   project: Project;
@@ -42,13 +43,12 @@ export default function RefineryPage({
     return [...folderAssets, ...projectAssets];
   }, [project.project_assets, folder.photos]);
 
+  const videoClips = useMemo(() => getVideoClips(project), [project]);
+
   // Calculate total duration
   const totalDuration = useMemo(() => {
-    return project.project_clips.reduce(
-      (acc, clip) => acc + (clip.end_time - clip.start_time),
-      0,
-    );
-  }, [project.project_clips]);
+    return videoClips.reduce((acc, clip) => acc + (clip.end_time - clip.start_time), 0);
+  }, [videoClips]);
 
   const handleClipSelection = (clip: ProjectClip | null) => {
     setSelectedClip(clip);
@@ -87,7 +87,8 @@ export default function RefineryPage({
   }, [handlePlayPause]);
 
   const setProjectClips = (newClips: ProjectClip[]) => {
-    setProject({ ...project, project_clips: newClips });
+    const nextProject = withVideoClips(project, newClips);
+    setProject(nextProject);
     resetAutosaveTimer(newClips);
   };
 
@@ -100,11 +101,19 @@ export default function RefineryPage({
   }, []);
 
   const autosave = (clips: ProjectClip[]) => {
-    projectsService.replaceProject(project.id, {
-      ...project,
-      project_clips: clips,
+    const next = withVideoClips(project, clips);
+    const payload: UpdateProject = {
+      id: project.id,
+      name: project.name,
+      organization_id: project.organization_id,
+      folder_id: project.folder_id,
       project_assets: project.project_assets ?? [],
-    });
+      project_tracks: next.project_tracks ?? [],
+      created_time: project.created_time,
+      modified_time: project.modified_time,
+      step: project.step,
+    };
+    projectsService.replaceProject(project.id, payload);
   };
 
   useEffect(() => {
@@ -150,7 +159,7 @@ export default function RefineryPage({
             </div>
           ) : (
             <PreviewPlayer
-              clips={project.project_clips}
+              clips={videoClips}
               assets={projectAssets}
               currentTime={currentTime}
               onTimeUpdate={handleSeek}
@@ -171,9 +180,7 @@ export default function RefineryPage({
           ) : (
             <Timeline
               project={project}
-              clips={project.project_clips.sort(
-                (a, b) => a.position - b.position,
-              )}
+              clips={videoClips.sort((a, b) => a.position - b.position)}
               setClips={setProjectClips}
               assets={projectAssets}
               currentTime={currentTime}

@@ -1,4 +1,5 @@
-import { ProjectClip } from "@/types/project";
+import { Project, ProjectClip, ProjectTrack, ProjectTrackClip } from "@/types/project";
+import { SearchMode } from "@/types/search";
 
 export function indexAndOffset(
   t: number,
@@ -58,3 +59,76 @@ export const chooseNiceInterval = (raw: number): number => {
 
   return 10 * scale;
 };
+
+// Helpers for nested tracks, this is WIP, will likely change once we add NLE UI
+
+export function getVideoTrack(project: Project): ProjectTrack | undefined {
+  const tracks = project.project_tracks ?? [];
+  if (!tracks.length) return undefined;
+  return tracks.find((t) => t.type === "VIDEO") ?? tracks[0];
+}
+
+export function clipsFromTrack(track?: ProjectTrack): ProjectClip[] {
+  if (!track?.clips?.length) return [];
+  return (track.clips as ProjectTrackClip[]).map((c, idx) => ({
+    id: c.id ?? -(idx + 1),
+    asset_id: (c.asset_id ?? 0) as number, // UI expects defined; 0 will be ignored if asset missing
+    start_time: c.start_time,
+    end_time: c.end_time,
+    position: c.position ?? idx,
+    search_mode: (c.search_mode ?? ("visual" as SearchMode)) as SearchMode,
+    overview: c.overview,
+  }));
+}
+
+export function getVideoClips(project: Project): ProjectClip[] {
+  const track = getVideoTrack(project);
+  const trackClips = clipsFromTrack(track);
+  if (trackClips.length) return trackClips;
+  // fallback to legacy flat clips if present
+  return project.project_clips ?? [];
+}
+
+export function withVideoClips(
+  project: Project,
+  nextClips: ProjectClip[],
+): Project {
+  const existingTracks = project.project_tracks ?? [];
+  const videoTrackIndex = existingTracks.findIndex((t) => t.type === "VIDEO");
+  const videoTrack: ProjectTrack =
+    videoTrackIndex >= 0
+      ? { ...existingTracks[videoTrackIndex] }
+      : {
+          type: "VIDEO",
+          index: 0,
+          name: "Video",
+          muted: false,
+          hidden: false,
+          clips: [],
+        };
+
+  videoTrack.clips = nextClips.map((c, idx): ProjectTrackClip => ({
+    id: c.id > 0 ? c.id : undefined,
+    asset_id: c.asset_id,
+    position: idx,
+    start_time: c.start_time,
+    end_time: c.end_time,
+    overview: c.overview,
+    search_mode: c.search_mode as SearchMode,
+    // For now, align track-relative times with absolute times
+    track_start_time: c.start_time,
+    track_end_time: c.end_time,
+  }));
+
+  const newTracks: ProjectTrack[] = [...existingTracks];
+  if (videoTrackIndex >= 0) {
+    newTracks[videoTrackIndex] = videoTrack;
+  } else {
+    newTracks.push(videoTrack);
+  }
+
+  return {
+    ...project,
+    project_tracks: newTracks,
+  };
+}
