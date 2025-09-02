@@ -4,9 +4,9 @@ import type { Asset } from "@/types/asset";
 import { ArrowLeftRight, Trash2 } from "lucide-react";
 import type { ProjectClip } from "@/types/project";
 import { cn } from "@/lib/utils";
-import { SpriteSheet, sheetForTime } from "@/utils/trickplay";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { DRAG_TYPE_TIMELINE_CLIP } from "../../types/dnd-types";
+import KeyframeTile from "@/components/keyframe-tile";
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
@@ -180,6 +180,10 @@ export default function TimelineClip({
               sheets={sheets}
               time={time}
               className="flex-1 h-full"
+              style={{
+                minWidth: "50px", // ensure it has a minimum width
+                maxWidth: "50px", // ensure it has a maximum width
+              }}
             />
           ))}
       </div>
@@ -193,38 +197,5 @@ export default function TimelineClip({
         onMouseDown={handleRightDrag}
       />
     </div>
-  );
-}
-
-function KeyframeTile({
-  sheets,
-  time,
-  className,
-}: {
-  sheets: SpriteSheet[];
-  time: number;
-  className?: string;
-}) {
-  /* pick the correct sheet for this timestamp */
-  const { sheet, idx } = sheetForTime(time, sheets);
-
-  const col = idx % sheet.cols;
-  const row = Math.floor(idx / sheet.cols);
-  const stepX = 100 / (sheet.cols - 1);
-  const stepY = 100 / (sheet.rows - 1);
-
-  return (
-    <div
-      className={cn("relative overflow-hidden", className)}
-      style={{
-        backgroundImage: `url("${sheet.url}")`,
-        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
-        backgroundPosition: `${col * stepX}% ${row * stepY}%`,
-        backgroundRepeat: "no-repeat",
-        height: "100%",
-        minWidth: "50px", // ensure it has a minimum width
-        maxWidth: "50px", // ensure it has a maximum width
-      }}
-    />
   );
 }
