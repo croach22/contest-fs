@@ -8,9 +8,7 @@ interface StoryboardTimelineClipProps {
   segment: VideoSegment;
 }
 
-function StoryboardTimelineClip({
-  segment,
-}: StoryboardTimelineClipProps) {
+function StoryboardTimelineClip({ segment }: StoryboardTimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(ref);
   const clipDuration = segment.end_time - segment.start_time;
