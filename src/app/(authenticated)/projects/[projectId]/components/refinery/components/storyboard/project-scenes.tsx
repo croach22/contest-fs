@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ProjectScenesResponse } from "@/types/scene";
 import projectsService from "@/services/projects.service";
 import SceneCard from "./scene-card";
@@ -15,6 +15,7 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [shouldRenderScenes, setShouldRenderScenes] = useState(false);
 
   const fetchScenes = useCallback(async () => {
     try {
@@ -35,6 +36,17 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
       fetchScenes();
     }
   }, [projectId, fetchScenes]);
+
+  // Defer scene rendering to improve tab switching performance
+  useEffect(() => {
+    if (!loading && scenesData) {
+      // Small delay to let the tab switch animation complete
+      const timer = setTimeout(() => {
+        setShouldRenderScenes(true);
+      }, 25);
+      return () => clearTimeout(timer);
+    }
+  }, [loading, scenesData]);
 
   if (loading) {
     return <StoryboardSkeleton />;
@@ -87,9 +99,13 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
       {/* Scenes List */}
       <div className="flex-1 overflow-y-auto custom-scroll">
         <div className="p-2 sm:p-4 space-y-3 sm:space-y-4">
-          {sortedScenes.map((scene, index) => (
-            <SceneCard key={scene.id} scene={scene} sceneNumber={index + 1} />
-          ))}
+          {shouldRenderScenes ? (
+            sortedScenes.map((scene, index) => (
+              <SceneCard key={scene.id} scene={scene} sceneNumber={index + 1} />
+            ))
+          ) : (
+            <StoryboardSkeleton />
+          )}
         </div>
       </div>
     </div>
