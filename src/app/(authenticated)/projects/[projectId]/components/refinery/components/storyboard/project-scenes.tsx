@@ -57,7 +57,7 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
     );
   }
 
-  if (!scenesData || !scenesData.scenes.outline.length) {
+  if (!scenesData || !scenesData.scenes.length) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center">
         <Clapperboard className="w-12 h-12 text-neutral-600 mb-4" />
@@ -70,7 +70,7 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
     );
   }
 
-  const sortedScenes = scenesData.scenes.outline.sort(
+  const sortedScenes = scenesData.scenes.sort(
     (a, b) => a.position - b.position,
   );
 
