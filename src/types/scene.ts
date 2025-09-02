@@ -1,6 +1,5 @@
 import { Asset } from "./asset";
 
-// Photo data from photos table
 export interface Photo {
   id: number;
   variants: Asset["variants"];
@@ -9,7 +8,6 @@ export interface Photo {
   file_size_bytes: number;
 }
 
-// Video segment data from video_segments table
 export interface VideoSegment {
   id: number;
   photo_id: number;
@@ -20,7 +18,6 @@ export interface VideoSegment {
   photos: Photo;
 }
 
-// Audio segment data from audio_segments table
 export interface AudioSegment {
   id: number;
   photo_id: number;
@@ -30,18 +27,15 @@ export interface AudioSegment {
   photos: Photo;
 }
 
-// Scene video segment relationship data
 export interface SceneVideoSegment {
   video_segments: VideoSegment;
 }
 
-// Scene audio segment relationship data
 export interface SceneAudioSegment {
   audio_segments: AudioSegment;
 }
 
-// Base scene data from project_scenes table (matching your Prisma query)
-export interface OutlineScene {
+export interface ProjectScene {
   id: number;
   project_id: number;
   title: string | null;
@@ -50,10 +44,7 @@ export interface OutlineScene {
   scene_audio_segments: SceneAudioSegment[];
 }
 
-// API response structure
 export interface ProjectScenesResponse {
   projectId: number;
-  scenes: {
-    outline: OutlineScene[];
-  };
+  scenes: ProjectScene[];
 }

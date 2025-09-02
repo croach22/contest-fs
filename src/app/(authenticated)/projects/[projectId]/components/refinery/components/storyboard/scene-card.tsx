@@ -1,11 +1,11 @@
 import { useState, useMemo } from "react";
-import { OutlineScene, VideoSegment } from "@/types/scene";
+import { ProjectScene, VideoSegment } from "@/types/scene";
 import { ChevronDown, ChevronRight, Film, Video } from "lucide-react";
 import StoryboardTimelineClip from "./storyboard-timeline-clip";
 import { cn } from "@/lib/utils";
 
 interface SceneCardProps {
-  scene: OutlineScene;
+  scene: ProjectScene;
   sceneNumber: number;
 }
 
