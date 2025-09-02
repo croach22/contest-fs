@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import React, { useState, useMemo } from "react";
 import { ProjectScene, VideoSegment } from "@/types/scene";
 import { ChevronDown, ChevronRight, Film, Video } from "lucide-react";
 import StoryboardTimelineClip from "./storyboard-timeline-clip";
@@ -9,7 +9,7 @@ interface SceneCardProps {
   sceneNumber: number;
 }
 
-export default function SceneCard({ scene, sceneNumber }: SceneCardProps) {
+function SceneCard({ scene, sceneNumber }: SceneCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
 
   const toggleExpanded = () => {
@@ -140,3 +140,5 @@ export default function SceneCard({ scene, sceneNumber }: SceneCardProps) {
     </div>
   );
 }
+
+export default React.memo(SceneCard);

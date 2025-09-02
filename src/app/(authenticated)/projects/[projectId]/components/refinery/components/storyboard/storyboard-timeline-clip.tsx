@@ -1,50 +1,37 @@
-import React, { useMemo, useRef, useEffect, useState } from "react";
+import React, { useMemo, useRef } from "react";
 import type { VideoSegment } from "@/types/scene";
 import { useSpriteSheets } from "@/hooks/use-sprites";
+import useContainerWidth from "@/hooks/use-container-width";
 import KeyframeTile from "@/components/keyframe-tile";
 
 interface StoryboardTimelineClipProps {
   segment: VideoSegment;
 }
 
-export default function StoryboardTimelineClip({
+function StoryboardTimelineClip({
   segment,
 }: StoryboardTimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState(0);
+  const containerWidth = useContainerWidth(ref);
   const clipDuration = segment.end_time - segment.start_time;
   const { data: sheets } = useSpriteSheets(
     segment.photos?.variants?.hls?.trickplay?.video_url,
   );
 
-  // Measure container width to calculate pixels per second
-  useEffect(() => {
-    const updateWidth = () => {
-      if (ref.current) {
-        setContainerWidth(ref.current.clientWidth);
-      }
-    };
-
-    updateWidth();
-    window.addEventListener("resize", updateWidth);
-    return () => window.removeEventListener("resize", updateWidth);
-  }, []);
-
-  // Calculate frame count based on available container width
-  // We want each keyframe to be approximately 50px, but adjust to fit the container
-  const frameCount = useMemo(() => {
-    if (containerWidth === 0 || clipDuration <= 0) return 1;
-    // Calculate how many 50px frames can fit in the container
-    const maxFrames = Math.floor(containerWidth / 50);
-    // Ensure we have at least 1 frame, but don't exceed what fits in the container
-    return Math.max(1, Math.min(maxFrames, Math.ceil(clipDuration / 2)));
+  // Calculate pixels per second based on container width and duration
+  // Similar to timeline-clip.tsx but without zoom
+  const pixelsPerSecond = useMemo(() => {
+    if (containerWidth === 0 || clipDuration <= 0) return 50; // fallback
+    return containerWidth / clipDuration;
   }, [containerWidth, clipDuration]);
 
-  // Calculate the actual width each frame should take to fill the container
-  const frameWidth = useMemo(() => {
-    if (containerWidth === 0 || frameCount === 0) return 50;
-    return containerWidth / frameCount;
-  }, [containerWidth, frameCount]);
+  // Calculate frame count similar to timeline-clip.tsx
+  // frameCount is based on: clipDuration and pixelPerSecond.
+  // each keyframe is 50px wide, so we calculate how many keyframes fit in the clip duration
+  const frameCount = useMemo(() => {
+    if (clipDuration <= 0) return 1;
+    return Math.max(1, Math.ceil((clipDuration * pixelsPerSecond) / 50));
+  }, [clipDuration, pixelsPerSecond]);
 
   // Calculate keyframe times based on the segment duration
   const keyframeTimes = useMemo(() => {
@@ -81,9 +68,9 @@ export default function StoryboardTimelineClip({
             time={time}
             className="h-full"
             style={{
-              width: `${frameWidth}px`,
-              minWidth: `${frameWidth}px`,
-              maxWidth: `${frameWidth}px`,
+              width: "50px",
+              minWidth: "50px",
+              maxWidth: "50px",
             }}
           />
         ))}
@@ -91,3 +78,5 @@ export default function StoryboardTimelineClip({
     </div>
   );
 }
+
+export default React.memo(StoryboardTimelineClip);
