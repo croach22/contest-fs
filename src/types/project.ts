@@ -8,6 +8,8 @@ export interface Project {
   name: string;
   organization_id: string;
   folder_id: number;
+  // New: Persisted NLE state
+  remotion_metadata?: unknown;
   project_assets?: ProjectAsset[];
   // New nested track model for NLE
   project_tracks?: ProjectTrack[];
@@ -28,6 +30,8 @@ export interface UpdateProject {
   name: string;
   organization_id: string;
   folder_id: number;
+  // New: Persisted NLE state
+  remotion_metadata?: unknown;
   project_assets?: Partial<ProjectAsset>[];
   // Nested track model for updates
   project_tracks?: Partial<ProjectTrack>[];

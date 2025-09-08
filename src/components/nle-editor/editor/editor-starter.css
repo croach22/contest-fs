@@ -1,0 +1,47 @@
+:root {
+	--color-editor-starter-bg: #1b1b1c;
+	--color-editor-starter-panel: #161616; /* should be darker than bg to create a contrast */
+	--color-editor-starter-border: #000;
+	--color-editor-starter-accent: #0b84f3;
+	--color-editor-starter-scrollbar-track: rgba(200, 196, 196, 0.966);
+	--color-editor-starter-scrollbar-thumb: rgba(218, 218, 218, 0.965);
+}
+
+/* Utility equivalents */
+.editor-starter-focus-ring {
+	border: 1px solid transparent;
+	outline: none;
+}
+.editor-starter-focus-ring:focus-visible,
+.editor-starter-focus-ring[data-focused="true"] {
+	border-color: var(--color-editor-starter-accent);
+}
+
+.editor-starter-field {
+	border-radius: 0.125rem; /* rounded-sm */
+	border: 1px solid transparent;
+	background-color: var(--color-editor-starter-bg);
+	outline: none;
+}
+.editor-starter-field:hover {
+	border-color: #404040; /* neutral-700 */
+}
+.editor-starter-field:focus,
+.editor-starter-field[data-focused="true"] {
+	border-color: var(--color-editor-starter-accent);
+}
+
+/* Color helpers used across the editor (v3-safe) */
+.bg-editor-starter-bg { background-color: var(--color-editor-starter-bg); }
+.bg-editor-starter-panel { background-color: var(--color-editor-starter-panel); }
+.bg-editor-starter-accent { background-color: var(--color-editor-starter-accent); }
+.text-editor-starter-accent { color: var(--color-editor-starter-accent); }
+.border-editor-starter-border { border-color: var(--color-editor-starter-border); }
+.border-editor-starter-accent { border-color: var(--color-editor-starter-accent); }
+.border-editor-starter-panel { border-color: var(--color-editor-starter-panel); }
+.border-t-editor-starter-border { border-top-color: var(--color-editor-starter-border); }
+
+html,
+body {
+	overscroll-behavior-x: none; /* Prevent accidental back gesture when trying to scroll the timeline */
+}
