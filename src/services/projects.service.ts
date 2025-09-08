@@ -1,6 +1,7 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService from "./api.service";
 import { Project, UpdateProject } from "@/types/project";
+import { ProjectScenesResponse } from "@/types/scene";
 
 type CreateProjectResponse = {
   message: string;
@@ -68,6 +69,15 @@ class ProjectsService {
       },
     );
     return res.data;
+  }
+
+  async getProjectScenes(
+    projectId: number,
+  ): Promise<ProjectScenesResponse | null> {
+    const res = await apiService.get<ProjectScenesResponse>(
+      `${ENDPOINTS.PROJECT}/${projectId}/scenes`,
+    );
+    return res.data || null;
   }
 }
 
