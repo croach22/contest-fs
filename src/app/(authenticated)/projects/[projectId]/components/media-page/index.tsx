@@ -216,9 +216,12 @@ export default function ProjectMediaPage({
   useEffect(() => {
     poolingIntervalRef.current = setInterval(() => {
       const pendingAssets = sortedAssets.filter((asset) =>
-        ["FILE_SAVED", "META_DATA_SAVED", "TRANSCODINGS_SAVED"].includes(
-          asset.upload_status,
-        ),
+        [
+          "FILE_SAVED",
+          "META_DATA_SAVED",
+          "TRANSCODINGS_SAVED",
+          "GEMINI_FILE_ACTIVE",
+        ].includes(asset.upload_status),
       );
       if (pendingAssets.length > 0) {
         refreshAlbum(0);

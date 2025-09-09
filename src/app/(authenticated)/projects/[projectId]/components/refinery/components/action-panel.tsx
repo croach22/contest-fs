@@ -4,12 +4,13 @@ import type { Project, ProjectClip } from "@/types/project";
 import type { Album } from "@/types/album";
 import AlternateTakes from "./outline/outline";
 import { Asset } from "@/types/asset";
-import { FilmIcon, SearchIcon, SparkleIcon } from "lucide-react";
+import { Clapperboard, FilmIcon, SearchIcon, SparkleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatPage } from "./chat";
 import { useDndScrolling } from "react-dnd-scrolling";
+import ProjectScenes from "./storyboard/project-scenes";
 
-type Tab = "assistant" | "project-search" | "alternate-takes";
+type Tab = "assistant" | "project-search" | "alternate-takes" | "storyboard";
 
 interface ActionPanelProps {
   project: Project;
@@ -73,6 +74,7 @@ export default function ActionPanel({
       <div className="w-24 border-r border-neutral-500 flex flex-col p-3 space-y-2">
         {renderTabButton("assistant", SparkleIcon, "Assistant")}
         {renderTabButton("alternate-takes", FilmIcon, "Outline")}
+        {renderTabButton("storyboard", Clapperboard, "Storyboard")}
         {renderTabButton("project-search", SearchIcon, "Search")}
       </div>
 
@@ -99,6 +101,10 @@ export default function ActionPanel({
             setPlaybackState={handlePlaybackStateChange}
             currentTime={currentTime}
           />
+        </div>
+
+        <div className={cn(activeTab !== "storyboard" && "hidden")}>
+          <ProjectScenes projectId={project.id} />
         </div>
 
         {activeTab === "project-search" && (

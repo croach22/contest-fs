@@ -228,7 +228,11 @@ export default function ClipSearchCard({
               />
             </div>
             <div className="flex justify-between text-xs text-white mt-1">
-              <span>{formatTimeSecond(startTime)}</span>
+              <span>
+                {formatTimeSecond(
+                  playerRef.current?.getCurrentTime() ?? startTime,
+                )}
+              </span>
               <span>{formatTimeSecond(endTime)}</span>
             </div>
           </div>
