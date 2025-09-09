@@ -33,7 +33,11 @@ interface VideoItemProps {
   selectedFolderIds: any;
 }
 
-const PROCESSING_STATUSES = ["META_DATA_SAVED", "TRANSCODINGS_SAVED"];
+const PROCESSING_STATUSES = [
+  "META_DATA_SAVED",
+  "TRANSCODINGS_SAVED",
+  "GEMINI_FILE_ACTIVE",
+];
 
 const VideoItem = observer(
   // eslint-disable-next-line react/display-name
@@ -83,7 +87,7 @@ const VideoItem = observer(
         headerDataStore.setSearchInput("");
       };
 
-      // METADATA_SAVED or TRANSCODINGS_SAVED, poll the asset to get the upload status every 30 seconds until it is COMPLETED
+      // METADATA_SAVED or TRANSCODINGS_SAVED or GEMINI_FILE_ACTIVE, poll the asset to get the upload status every 30 seconds until it is COMPLETED
       const intervalRef = React.useRef<NodeJS.Timeout | null>(null);
 
       useEffect(() => {
@@ -270,6 +274,8 @@ const VideoItem = observer(
                     {asset.upload_status === "META_DATA_SAVED" &&
                       "Transcoding file..."}
                     {asset.upload_status === "TRANSCODINGS_SAVED" &&
+                      "Indexing file..."}
+                    {asset.upload_status === "GEMINI_FILE_ACTIVE" &&
                       "Indexing file..."}
                     {asset.upload_status === "PENDING" && "Uploading file..."}
                   </span>
