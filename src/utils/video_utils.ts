@@ -8,6 +8,7 @@ export function getAssetProcessingProgress(
     FILE_SAVED: 25,
     META_DATA_SAVED: 50,
     TRANSCODINGS_SAVED: 75,
+    GEMINI_FILE_ACTIVE: 85,
     COMPLETED: 100,
   };
 
