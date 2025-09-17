@@ -1,12 +1,12 @@
 import {
-	DEFAULT_COMPOSITION_HEIGHT,
-	DEFAULT_COMPOSITION_WIDTH,
-	DEFAULT_FPS,
-} from '../constants';
-import {DEFAULT_LOOP} from './loop-persistance';
-import {DEFAULT_SNAPPING_ENABLED} from './snapping-persistance';
-import {DEFAULT_TIMELINE_HEIGHT} from './timeline-height-persistance';
-import {EditorState, TrackType, UndoableState} from './types';
+  DEFAULT_COMPOSITION_HEIGHT,
+  DEFAULT_COMPOSITION_WIDTH,
+  DEFAULT_FPS,
+} from "../constants";
+import { DEFAULT_LOOP } from "./loop-persistance";
+import { DEFAULT_SNAPPING_ENABLED } from "./snapping-persistance";
+import { DEFAULT_TIMELINE_HEIGHT } from "./timeline-height-persistance";
+import { EditorState, TrackType, UndoableState } from "./types";
 
 /**
  * This is the initial state of the timeline.
@@ -16,29 +16,29 @@ import {EditorState, TrackType, UndoableState} from './types';
 const defaultInitialTracks: TrackType[] = [];
 
 const defaultInitialState: UndoableState = {
-	tracks: defaultInitialTracks,
-	fps: DEFAULT_FPS,
-	compositionWidth: DEFAULT_COMPOSITION_WIDTH,
-	compositionHeight: DEFAULT_COMPOSITION_HEIGHT,
-	items: {},
-	assets: {},
-	deletedAssets: [],
+  tracks: defaultInitialTracks,
+  fps: DEFAULT_FPS,
+  compositionWidth: DEFAULT_COMPOSITION_WIDTH,
+  compositionHeight: DEFAULT_COMPOSITION_HEIGHT,
+  items: {},
+  assets: {},
+  deletedAssets: [],
 };
 
 export const getInitialState = (): EditorState => {
-	return {
-		selectedItems: [],
-		undoableState: defaultInitialState,
-		textItemEditing: null,
-		textItemHoverPreview: null,
-		renderingTasks: [],
-		captioningTasks: [],
-		initialized: false,
-		itemsBeingTrimmed: [],
-		loop: DEFAULT_LOOP,
-		assetStatus: {},
-		timelineHeight: DEFAULT_TIMELINE_HEIGHT,
-		isSnappingEnabled: DEFAULT_SNAPPING_ENABLED,
-		activeSnapPoint: null,
-	};
+  return {
+    selectedItems: [],
+    undoableState: defaultInitialState,
+    textItemEditing: null,
+    textItemHoverPreview: null,
+    renderingTasks: [],
+    captioningTasks: [],
+    initialized: false,
+    itemsBeingTrimmed: [],
+    loop: DEFAULT_LOOP,
+    assetStatus: {},
+    timelineHeight: DEFAULT_TIMELINE_HEIGHT,
+    isSnappingEnabled: DEFAULT_SNAPPING_ENABLED,
+    activeSnapPoint: null,
+  };
 };

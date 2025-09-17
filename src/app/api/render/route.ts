@@ -1,8 +1,14 @@
-import {renderMediaOnLambda, speculateFunctionName} from "@remotion/lambda/client";
-import {NextResponse} from "next/server";
-import type {RenderVideoPayload, RenderVideoResponse} from "@/components/nle-editor/editor/rendering/types";
-import {requireServerEnv} from "@/components/nle-editor/editor/utils/server-env";
-import {collectFontInfoFromItems} from "@/components/nle-editor/editor/utils/text/collect-font-info-from-items";
+import {
+  renderMediaOnLambda,
+  speculateFunctionName,
+} from "@remotion/lambda/client";
+import { NextResponse } from "next/server";
+import type {
+  RenderVideoPayload,
+  RenderVideoResponse,
+} from "@/components/nle-editor/editor/rendering/types";
+import { requireServerEnv } from "@/components/nle-editor/editor/utils/server-env";
+import { collectFontInfoFromItems } from "@/components/nle-editor/editor/utils/text/collect-font-info-from-items";
 import {
   COMP_NAME,
   DISK_SIZE_IN_MB,
@@ -11,7 +17,7 @@ import {
   TIMEOUT_IN_SECONDS,
   type VideoCodec,
 } from "@/components/nle-editor/remotion/constants";
-import type {CompositionWithContextsProps} from "@/components/nle-editor/remotion/main";
+import type { CompositionWithContextsProps } from "@/components/nle-editor/remotion/main";
 
 export const runtime = "nodejs";
 
@@ -30,7 +36,7 @@ export async function POST(request: Request) {
       throw new Error("tracks is not an array");
     }
 
-    const codec: VideoCodec | undefined = body.codec as VideoCodec;
+    const codec: VideoCodec | undefined = body.codec;
     if (!codec || (codec !== "h264" && codec !== "vp8")) {
       throw new Error('codec must be either "h264" or "vp8"');
     }
@@ -44,7 +50,7 @@ export async function POST(request: Request) {
       fontInfos: collectFontInfoFromItems(Object.values(body.items)),
     };
 
-    const {bucketName, renderId} = await renderMediaOnLambda({
+    const { bucketName, renderId } = await renderMediaOnLambda({
       codec,
       inputProps,
       composition: COMP_NAME,
@@ -74,7 +80,6 @@ export async function POST(request: Request) {
       type: "error",
       error: e instanceof Error ? e.message : "Render service unavailable",
     };
-    return NextResponse.json(response, {status: 400});
+    return NextResponse.json(response, { status: 400 });
   }
 }
-

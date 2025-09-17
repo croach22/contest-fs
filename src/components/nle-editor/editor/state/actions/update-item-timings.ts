@@ -1,23 +1,23 @@
-import {EditorStarterItem} from '../../items/item-type';
+import { EditorStarterItem } from "../../items/item-type";
 
 export const updateItemTimings = ({
-	item,
-	newDurationInFrames,
-	newFrom,
+  item,
+  newDurationInFrames,
+  newFrom,
 }: {
-	item: EditorStarterItem;
-	newDurationInFrames: number;
-	newFrom: number;
+  item: EditorStarterItem;
+  newDurationInFrames: number;
+  newFrom: number;
 }): EditorStarterItem => {
-	if (item.from === newFrom && item.durationInFrames === newDurationInFrames) {
-		return item;
-	}
+  if (item.from === newFrom && item.durationInFrames === newDurationInFrames) {
+    return item;
+  }
 
-	const newItem: EditorStarterItem = {
-		...item,
-		durationInFrames: newDurationInFrames,
-		from: newFrom,
-	};
+  const newItem: EditorStarterItem = {
+    ...item,
+    durationInFrames: newDurationInFrames,
+    from: newFrom,
+  };
 
-	return newItem;
+  return newItem;
 };

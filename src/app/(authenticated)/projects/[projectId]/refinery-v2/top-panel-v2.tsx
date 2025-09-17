@@ -8,6 +8,7 @@ import type { Album } from "@/types/album";
 import type { Project, ProjectClip } from "@/types/project";
 import VideoLibrary from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/video-library";
 import { SparkleIcon, FilmIcon, SearchIcon, LayoutGrid } from "lucide-react";
+import ProjectScenes from "./storyboard/project-scenes";
 
 export type V2Tab = "editor" | "assistant" | "outline" | "media" | "storyboard";
 
@@ -33,12 +34,14 @@ export default function TopPanelV2({
     label,
   }: {
     tab: V2Tab;
-    icon: React.ComponentType<any>;
+    icon: React.ComponentType<{ className?: string }>;
     label: string;
   }) => (
     <button
       className={`w-full p-3 flex flex-col items-center gap-1 rounded-md transition-all ${
-        active === tab ? "bg-neutral-700" : "bg-neutral-900 hover:bg-neutral-700"
+        active === tab
+          ? "bg-neutral-700"
+          : "bg-neutral-900 hover:bg-neutral-700"
       }`}
       onClick={() => onChange(tab)}
       title={label}
@@ -75,13 +78,17 @@ export default function TopPanelV2({
                 />
               )}
               {active === "assistant" && (
-                <div className="p-4 text-sm text-neutral-300">Assistant coming soon.</div>
+                <div className="p-4 text-sm text-neutral-300">
+                  Assistant coming soon.
+                </div>
               )}
               {active === "outline" && (
-                <div className="p-4 text-sm text-neutral-300">Outline coming soon.</div>
+                <div className="p-4 text-sm text-neutral-300">
+                  Outline coming soon.
+                </div>
               )}
               {active === "storyboard" && (
-                <div className="p-4 text-sm text-neutral-300">Storyboard coming soon.</div>
+                <ProjectScenes projectId={project.id} />
               )}
             </div>
           )}

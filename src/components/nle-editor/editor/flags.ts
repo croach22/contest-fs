@@ -14,7 +14,7 @@ export const FEATURE_CREATE_TEXT_TOOL = true;
 export const FEATURE_IMPORT_ASSETS_TOOL = false;
 export const FEATURE_DOWNLOAD_STATE = false;
 export const FEATURE_LOAD_STATE = false;
-export const FEATURE_SAVE_BUTTON = false;
+export const FEATURE_SAVE_BUTTON = true;
 export const FEATURE_UNDO_BUTTON = true;
 export const FEATURE_REDO_BUTTON = true;
 

@@ -1,4 +1,4 @@
-import {EditorStarterItem} from './items/item-type';
+import { EditorStarterItem } from "./items/item-type";
 
 export const MIN_TIMELINE_ZOOM = 0;
 export const MAX_TIMELINE_WIDTH = 40_000; // want higher max zoom? increase this value
@@ -9,19 +9,19 @@ export const PLAYHEAD_WIDTH = 19;
 export const TIMELINE_HORIZONTAL_PADDING = Math.ceil(PLAYHEAD_WIDTH / 2) + 5;
 
 export const scrollbarStyle: React.CSSProperties = {
-	scrollbarWidth: 'thin',
-	scrollbarColor:
-		'var(--color-editor-starter-scrollbar-thumb) var(--color-editor-starter-scrollbar-track)',
+  scrollbarWidth: "thin",
+  scrollbarColor:
+    "var(--color-editor-starter-scrollbar-thumb) var(--color-editor-starter-scrollbar-track)",
 };
 
-export const ITEM_COLORS: Record<EditorStarterItem['type'], string> = {
-	image: '#3A7A44',
-	gif: '#3A7A44',
-	text: '#7A5DE8',
-	video: '#347EBF',
-	solid: '#B04BCF',
-	audio: '#347EBF',
-	captions: '#347EBF',
+export const ITEM_COLORS: Record<EditorStarterItem["type"], string> = {
+  image: "#3A7A44",
+  gif: "#3A7A44",
+  text: "#7A5DE8",
+  video: "#347EBF",
+  solid: "#B04BCF",
+  audio: "#347EBF",
+  captions: "#347EBF",
 };
 
 export const DEFAULT_COMPOSITION_WIDTH = 1080;

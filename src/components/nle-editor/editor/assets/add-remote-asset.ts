@@ -1,11 +1,11 @@
-import {PlayerRef} from '@remotion/player';
-import {TimelineWriteOnlyContext} from '../context-provider';
-import {makeItem} from '../items/make-item';
-import {addItem, addItemInSpace} from '../state/actions/add-item';
-import {addAssetToState} from '../state/actions/add-asset-to-state';
-import {isTimelineEmpty} from '../utils/is-timeline-empty';
-import {finishUpload} from '../state/actions/finish-upload';
-import {TrackType} from '../state/types';
+import { PlayerRef } from "@remotion/player";
+import { TimelineWriteOnlyContext } from "../context-provider";
+import { makeItem } from "../items/make-item";
+import { addItem, addItemInSpace } from "../state/actions/add-item";
+import { addAssetToState } from "../state/actions/add-asset-to-state";
+import { isTimelineEmpty } from "../utils/is-timeline-empty";
+import { finishUpload } from "../state/actions/finish-upload";
+import { TrackType } from "../state/types";
 
 export type RemoteDropInput = {
   url: string;
@@ -26,14 +26,14 @@ export const addRemoteAsset = async ({
   remote: RemoteDropInput;
   timelineWriteContext: TimelineWriteOnlyContext;
   playerRef: React.RefObject<PlayerRef | null>;
-  dropPosition: {x: number; y: number} | null;
+  dropPosition: { x: number; y: number } | null;
   fps: number;
   compositionWidth: number;
   compositionHeight: number;
   tracks: TrackType[];
   insertionTrackIndex?: number | null;
 }) => {
-  const {setState} = timelineWriteContext;
+  const { setState } = timelineWriteContext;
 
   const res = await fetch(remote.url);
   if (!res.ok) {
@@ -41,7 +41,7 @@ export const addRemoteAsset = async ({
   }
   const blob = await res.blob();
 
-  const {item, asset} = await makeItem({
+  const { item, asset } = await makeItem({
     file: blob,
     fps,
     compositionWidth,
@@ -50,7 +50,7 @@ export const addRemoteAsset = async ({
     dropPosition,
     filename: remote.filename,
     remoteUrl: remote.url,
-    remoteFileKey: 'external',
+    remoteFileKey: "external",
   });
 
   const isEmpty = isTimelineEmpty(tracks);
@@ -59,14 +59,20 @@ export const addRemoteAsset = async ({
     update: (state) => {
       let newState = state;
       if (insertionTrackIndex === undefined || insertionTrackIndex === null) {
-        newState = addItem({state, item, select: true, position: {type: 'front'}});
+        newState = addItem({
+          state,
+          item,
+          select: true,
+          position: { type: "front" },
+        });
       } else {
         const newTracks = addItemInSpace({
           tracks: state.undoableState.tracks,
           item,
           space: {
             trackIndex: insertionTrackIndex,
-            forceCreateNewTrack: !state.undoableState.tracks[insertionTrackIndex],
+            forceCreateNewTrack:
+              !state.undoableState.tracks[insertionTrackIndex],
           },
         });
         newState = {
@@ -83,7 +89,7 @@ export const addRemoteAsset = async ({
         };
       }
 
-      const withAsset = addAssetToState({state: newState, asset});
+      const withAsset = addAssetToState({ state: newState, asset });
       return withAsset;
     },
     commitToUndoStack: true,
@@ -102,7 +108,13 @@ export const addRemoteAsset = async ({
 
   // Mark as uploaded immediately since it's a remote asset
   setState({
-    update: (state) => finishUpload({state, asset, remoteUrl: remote.url, remoteFileKey: 'external'}),
+    update: (state) =>
+      finishUpload({
+        state,
+        asset,
+        remoteUrl: remote.url,
+        remoteFileKey: "external",
+      }),
     commitToUndoStack: false,
   });
 };

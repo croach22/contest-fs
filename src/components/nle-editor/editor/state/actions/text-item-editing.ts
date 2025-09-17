@@ -1,29 +1,29 @@
-import {EditorState} from '../types';
+import { EditorState } from "../types";
 
 export const markTextAsEditing = ({
-	state,
-	itemId,
+  state,
+  itemId,
 }: {
-	state: EditorState;
-	itemId: string;
+  state: EditorState;
+  itemId: string;
 }): EditorState => {
-	if (state.textItemEditing === itemId) {
-		return state;
-	}
+  if (state.textItemEditing === itemId) {
+    return state;
+  }
 
-	return {
-		...state,
-		textItemEditing: itemId,
-	};
+  return {
+    ...state,
+    textItemEditing: itemId,
+  };
 };
 
 export const unmarkTextAsEditing = (state: EditorState): EditorState => {
-	if (state.textItemEditing === null) {
-		return state;
-	}
+  if (state.textItemEditing === null) {
+    return state;
+  }
 
-	return {
-		...state,
-		textItemEditing: null,
-	};
+  return {
+    ...state,
+    textItemEditing: null,
+  };
 };

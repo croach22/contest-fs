@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useCallback, useRef, useState } from "react";
+import React, { useMemo, useCallback, useState } from "react";
 import type { Album } from "@/types/album";
 import type { Asset } from "@/types/asset";
 import { Icon } from "@iconify/react";
@@ -10,14 +10,12 @@ import foldersService from "@/services/folders.service";
 import { useAuthContext } from "@/context/auth.context";
 import searchService, {
   type ClipResult,
-  type ClipSearchResponse,
 } from "@/services/search.service";
 import ClipSearchCard from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/clip-search-card";
 import { SearchIcon } from "lucide-react";
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { AudioVisualToggle } from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/audio-visual-toggle";
 import type { SearchMode } from "@/types/search";
-import type { PlayerRef } from "@remotion/player";
 
 const PAGE_SIZE = 25;
 
@@ -37,13 +35,11 @@ const bestVariantsUrl = (
   if (!variants) return null;
   const prefs = ["p720", "p480", "p360", "full"] as const;
   for (const key of prefs) {
-    // @ts-expect-error variant bag may not be strongly typed
     const v = variants[key];
     const url = v?.video_url as string | undefined;
     if (url) return url;
   }
   // hls.master.video_url fallback if present
-  // @ts-expect-error loose typing
   return variants?.hls?.master?.video_url ?? null;
 };
 
@@ -56,34 +52,42 @@ export default function MediaTab({ folder }: { folder: Album }) {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [playingId, setPlayingId] = useState<string | number | null>(null);
-  const playerStub = useRef<PlayerRef | null>(null);
 
   const assetsIds = useMemo(() => assets.map((a) => a.id), [assets]);
 
   // No custom drag preview/overlay for now
 
-  const setDragPayload = useCallback((e: React.DragEvent, url: string, filename: string) => {
-    const payload = JSON.stringify({ url, filename });
-    e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
-    e.dataTransfer.setData("text/uri-list", url);
-    e.dataTransfer.effectAllowed = "copy";
-  }, []);
+  const setDragPayload = useCallback(
+    (e: React.DragEvent, url: string, filename: string) => {
+      const payload = JSON.stringify({ url, filename });
+      e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
+      e.dataTransfer.setData("text/uri-list", url);
+      e.dataTransfer.effectAllowed = "copy";
+    },
+    [],
+  );
 
   // No overlay drag for now
 
-  const onAssetDragStart = useCallback((e: React.DragEvent, asset: Asset) => {
-    const url = bestAssetUrl(asset);
-    if (!url) return;
-    const filename = asset.display_name || asset.filename || "asset";
-    setDragPayload(e, url, filename);
-  }, [setDragPayload]);
+  const onAssetDragStart = useCallback(
+    (e: React.DragEvent, asset: Asset) => {
+      const url = bestAssetUrl(asset);
+      if (!url) return;
+      const filename = asset.display_name || asset.filename || "asset";
+      setDragPayload(e, url, filename);
+    },
+    [setDragPayload],
+  );
 
-  const onResultDragStart = useCallback((e: React.DragEvent, result: ClipResult) => {
-    const url = bestVariantsUrl(result.variants);
-    if (!url) return;
-    const filename = result.filename || "clip";
-    setDragPayload(e, url, filename);
-  }, [setDragPayload]);
+  const onResultDragStart = useCallback(
+    (e: React.DragEvent, result: ClipResult) => {
+      const url = bestVariantsUrl(result.variants);
+      if (!url) return;
+      const filename = result.filename || "clip";
+      setDragPayload(e, url, filename);
+    },
+    [setDragPayload],
+  );
   // No-op drag end
 
   const onUpload = useCallback(() => {
@@ -172,7 +176,10 @@ export default function MediaTab({ folder }: { folder: Album }) {
                 variant="outline"
                 className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-900 hover:bg-neutral-800 transition-colors border-white px-6"
               >
-                <Icon icon="icon-park-outline:upload-two" className="text-4xl" />
+                <Icon
+                  icon="icon-park-outline:upload-two"
+                  className="text-4xl"
+                />
                 <p className="text-sm font-bold">Add Media</p>
               </Button>
             }
@@ -206,18 +213,24 @@ export default function MediaTab({ folder }: { folder: Album }) {
                         searchMode={searchMode}
                         transcript={result.text}
                         className={
-                          searchMode === "conversation" ? "w-96 min-w-96" : "w-44 min-w-44"
+                          searchMode === "conversation"
+                            ? "w-96 min-w-96"
+                            : "w-44 min-w-44"
                         }
                         variants={result.variants}
                         isViewing={playingId === result.externalId}
-                        setIsViewing={(isPlaying) => setPlayingId(isPlaying ? result.externalId : null)}
+                        setIsViewing={(isPlaying) =>
+                          setPlayingId(isPlaying ? result.externalId : null)
+                        }
                       />
                     </div>
                   ))
                 ) : (
                   <div className="flex flex-col items-center justify-center w-full text-center text-neutral-400 py-8">
                     <p>No search results found</p>
-                    <p className="text-sm mt-2">Try changing the search provider or search term</p>
+                    <p className="text-sm mt-2">
+                      Try changing the search provider or search term
+                    </p>
                   </div>
                 )}
               </>
@@ -226,7 +239,8 @@ export default function MediaTab({ folder }: { folder: Album }) {
                 {assets.map((video, index) => {
                   const url = bestAssetUrl(video);
                   if (!url) return null;
-                  const endSeconds = (video.variants?.p1080?.duration_in_ms ?? 0) / 1000;
+                  const endSeconds =
+                    (video.variants?.p1080?.duration_in_ms ?? 0) / 1000;
                   return (
                     <div
                       key={`video-${index}-${video.id}`}
@@ -244,9 +258,13 @@ export default function MediaTab({ folder }: { folder: Album }) {
                         searchMode={searchMode}
                         className="w-44 min-w-44"
                         variants={video.variants}
-                        isProcessing={video.upload_status !== ASSET_UPLOAD_STATUS.COMPLETED}
+                        isProcessing={
+                          video.upload_status !== ASSET_UPLOAD_STATUS.COMPLETED
+                        }
                         isViewing={playingId === video.id}
-                        setIsViewing={(isPlaying) => setPlayingId(isPlaying ? video.id : null)}
+                        setIsViewing={(isPlaying) =>
+                          setPlayingId(isPlaying ? video.id : null)
+                        }
                       />
                     </div>
                   );

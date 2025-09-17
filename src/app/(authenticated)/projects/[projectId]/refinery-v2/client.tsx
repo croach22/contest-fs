@@ -4,6 +4,8 @@ import type { Project } from "@/types/project";
 import type { Album } from "@/types/album";
 import EditorV2 from "./editor-v2";
 import type { V2Tab } from "./top-panel-v2";
+import { hydrateRemotionStateWithRemoteUrls } from "./hydrate-remotion";
+import type { UndoableState } from "@/components/nle-editor/editor/state/types";
 
 export default function V2Client({
   project,
@@ -16,9 +18,15 @@ export default function V2Client({
   const [active, setActive] = useState<V2Tab>("editor");
 
   const stateString = useMemo(() => {
-    const s = project.remotion_metadata ? JSON.stringify(project.remotion_metadata) : "";
-    return s ? btoa(s) : "";
-  }, [project.remotion_metadata]);
+    const raw = project.remotion_metadata as UndoableState | undefined;
+    if (!raw) return "";
+    try {
+      const hydrated = hydrateRemotionStateWithRemoteUrls(project, raw);
+      return btoa(JSON.stringify(hydrated));
+    } catch {
+      return btoa(JSON.stringify(raw));
+    }
+  }, [project]);
 
   useEffect(() => {
     if (stateString) {
@@ -35,6 +43,11 @@ export default function V2Client({
   }, []);
 
   return bootstrapped ? (
-    <EditorV2 active={active} onChange={setActive} folder={folder} project={project} />
+    <EditorV2
+      active={active}
+      onChange={setActive}
+      folder={folder}
+      project={project}
+    />
   ) : null;
 }

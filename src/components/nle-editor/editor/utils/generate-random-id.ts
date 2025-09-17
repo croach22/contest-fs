@@ -1,11 +1,12 @@
 export function generateRandomId(length: number = 12) {
-	if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
-		return (crypto as unknown as {randomUUID: () => string}).randomUUID();
-	}
-	const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-	let result = '';
-	for (let i = 0; i < length; i++) {
-		result += chars.charAt(Math.floor(Math.random() * chars.length));
-	}
-	return result;
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return (crypto as unknown as { randomUUID: () => string }).randomUUID();
+  }
+  const chars =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
 }

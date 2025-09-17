@@ -1,10 +1,10 @@
 "use client";
-import React, {useEffect, useRef} from 'react';
-import {saveState} from './state/persistance';
-import {useFullState} from './utils/use-context';
-import {hasUploadingAssets} from './utils/upload-status';
+import React, { useEffect, useRef } from "react";
+import { saveState } from "./state/persistance";
+import { useFullState } from "./utils/use-context";
+import { hasUploadingAssets } from "./utils/upload-status";
 
-export const AutoSave: React.FC<{delay?: number}> = ({delay = 1500}) => {
+export const AutoSave: React.FC<{ delay?: number }> = ({ delay = 1500 }) => {
   const state = useFullState();
   const lastSavedJson = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -33,7 +33,7 @@ export const AutoSave: React.FC<{delay?: number}> = ({delay = 1500}) => {
         lastSavedJson.current = json;
       } catch (e) {
         // eslint-disable-next-line no-console
-        console.warn('AutoSave skipped:', e);
+        console.warn("AutoSave skipped:", e);
       }
     }, delay);
 
@@ -47,4 +47,3 @@ export const AutoSave: React.FC<{delay?: number}> = ({delay = 1500}) => {
 
   return null;
 };
-

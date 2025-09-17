@@ -1,44 +1,27 @@
-import {PlayerRef} from '@remotion/player';
-import React from 'react';
+import { PlayerRef } from "@remotion/player";
+import React from "react";
 import {
-	FEATURE_CANVAS_ZOOM_CONTROLS,
-	FEATURE_DOWNLOAD_STATE,
-	FEATURE_LOAD_STATE,
-	FEATURE_REDO_BUTTON,
-	FEATURE_SAVE_BUTTON,
-	FEATURE_UNDO_BUTTON,
-} from '../flags';
-import {CanvasZoomControls} from './canvas-zoom-controls';
-import {DownloadStateButton} from './download-state-button';
-import {LoadStateButton} from './load-state-button';
-import {RedoButton} from './redo-button';
-import {SaveButton} from './save-button';
-import {TasksIndicator} from './tasks-indicator/tasks-indicator';
-import {ToolSelection} from './tool-selection';
-import {UndoButton} from './undo-button';
+  FEATURE_CANVAS_ZOOM_CONTROLS,
+  FEATURE_DOWNLOAD_STATE,
+  FEATURE_LOAD_STATE,
+  FEATURE_REDO_BUTTON,
+  FEATURE_SAVE_BUTTON,
+  FEATURE_UNDO_BUTTON,
+} from "../flags";
+import { CanvasZoomControls } from "./canvas-zoom-controls";
+import { DownloadStateButton } from "./download-state-button";
+import { LoadStateButton } from "./load-state-button";
+import { RedoButton } from "./redo-button";
+import { SaveButton } from "./save-button";
+import { TasksIndicator } from "./tasks-indicator/tasks-indicator";
+import { ToolSelection } from "./tool-selection";
+import { UndoButton } from "./undo-button";
 
 export const ActionRow: React.FC<{
   playerRef: React.RefObject<PlayerRef | null>;
-  headerLeft?: React.ReactNode;
-}> = ({ playerRef, headerLeft }) => {
-  // If a header is provided, render it on the left and keep a compact control set on the right
-  if (headerLeft) {
-    return (
-      <div className="border-b-editor-starter-border bg-editor-starter-panel flex w-full items-center justify-between border-b px-6 py-4">
-        <div className="flex items-center gap-4 min-w-0 flex-1">{headerLeft}</div>
-        <div className="flex items-center gap-3">
-          {FEATURE_UNDO_BUTTON && <UndoButton />}
-          <div className="bg-editor-starter-panel w-px" />
-          {FEATURE_REDO_BUTTON && <RedoButton />}
-          <TasksIndicator />
-          {FEATURE_CANVAS_ZOOM_CONTROLS ? <CanvasZoomControls /> : null}
-        </div>
-      </div>
-    );
-  }
-
+}> = ({ playerRef }) => {
   return (
-    <div className="border-b-editor-starter-border bg-editor-starter-panel flex w-full items-center gap-4 border-b p-3">
+    <div className="flex items-center gap-4">
       <ToolSelection playerRef={playerRef} />
       <div className="flex overflow-hidden rounded">
         {FEATURE_UNDO_BUTTON && <UndoButton />}

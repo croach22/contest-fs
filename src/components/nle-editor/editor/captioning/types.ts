@@ -1,5 +1,5 @@
-import {Caption} from '@remotion/captions';
+import { Caption } from "@remotion/captions";
 
 export type GetCaptionsResponse = {
-	captions: Caption[];
+  captions: Caption[];
 };

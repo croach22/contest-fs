@@ -1,8 +1,18 @@
-import {getRenderProgress, speculateFunctionName} from "@remotion/lambda/client";
-import {NextResponse} from "next/server";
-import type {GetProgressPayload, GetProgressResponse} from "@/components/nle-editor/editor/rendering/types";
-import {requireServerEnv} from "@/components/nle-editor/editor/utils/server-env";
-import {DISK_SIZE_IN_MB, MEM_SIZE_IN_MB, TIMEOUT_IN_SECONDS} from "@/components/nle-editor/remotion/constants";
+import {
+  getRenderProgress,
+  speculateFunctionName,
+} from "@remotion/lambda/client";
+import { NextResponse } from "next/server";
+import type {
+  GetProgressPayload,
+  GetProgressResponse,
+} from "@/components/nle-editor/editor/rendering/types";
+import { requireServerEnv } from "@/components/nle-editor/editor/utils/server-env";
+import {
+  DISK_SIZE_IN_MB,
+  MEM_SIZE_IN_MB,
+  TIMEOUT_IN_SECONDS,
+} from "@/components/nle-editor/remotion/constants";
 
 export const runtime = "nodejs";
 
@@ -63,10 +73,11 @@ export async function POST(request: Request) {
       {
         type: "error",
         error:
-          error instanceof Error ? error.message : "Progress service unavailable",
+          error instanceof Error
+            ? error.message
+            : "Progress service unavailable",
       } as GetProgressResponse,
-      {status: 500},
+      { status: 500 },
     );
   }
 }
-

@@ -83,7 +83,10 @@ export default function ClipSearchCard({
   const onNativeDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     if (!dropUrl) return;
     try {
-      const payload = JSON.stringify({ url: dropUrl, filename: title || `asset-${assetId}` });
+      const payload = JSON.stringify({
+        url: dropUrl,
+        filename: title || `asset-${assetId}`,
+      });
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", dropUrl);
       e.dataTransfer.effectAllowed = "copy";

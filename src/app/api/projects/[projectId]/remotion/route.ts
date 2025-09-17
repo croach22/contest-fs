@@ -17,10 +17,7 @@ export async function PATCH(
     const body = await request.json();
     // Expect body.state to contain the UndoableState
     if (!body || typeof body !== "object" || !body.state) {
-      return NextResponse.json(
-        { message: "Missing state" },
-        { status: 400 },
-      );
+      return NextResponse.json({ message: "Missing state" }, { status: 400 });
     }
 
     const client = await clerkClient();

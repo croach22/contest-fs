@@ -1,19 +1,19 @@
-import {SnapPoint} from '../../timeline/utils/snap-points';
-import {EditorState} from '../types';
+import { SnapPoint } from "../../timeline/utils/snap-points";
+import { EditorState } from "../types";
 
 export const applySnapPoint = ({
-	state,
-	snapPoint,
+  state,
+  snapPoint,
 }: {
-	state: EditorState;
-	snapPoint: SnapPoint | null;
+  state: EditorState;
+  snapPoint: SnapPoint | null;
 }): EditorState => {
-	if (state.activeSnapPoint?.frame === snapPoint?.frame) {
-		return state;
-	}
+  if (state.activeSnapPoint?.frame === snapPoint?.frame) {
+    return state;
+  }
 
-	return {
-		...state,
-		activeSnapPoint: snapPoint,
-	};
+  return {
+    ...state,
+    activeSnapPoint: snapPoint,
+  };
 };

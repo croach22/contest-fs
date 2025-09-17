@@ -1,45 +1,45 @@
-import {fadeEasingFunction} from '../../utils/fade-easing';
+import { fadeEasingFunction } from "../../utils/fade-easing";
 
 export const calculateFadeInOpacity = ({
-	currentFrame,
-	fadeInDurationInSeconds,
-	framesPerSecond,
+  currentFrame,
+  fadeInDurationInSeconds,
+  framesPerSecond,
 }: {
-	currentFrame: number;
-	fadeInDurationInSeconds: number;
-	framesPerSecond: number;
+  currentFrame: number;
+  fadeInDurationInSeconds: number;
+  framesPerSecond: number;
 }): number => {
-	if (fadeInDurationInSeconds === 0) {
-		return 1;
-	}
-	const progress = Math.min(
-		1,
-		currentFrame / (fadeInDurationInSeconds * framesPerSecond),
-	);
-	return fadeEasingFunction(progress);
+  if (fadeInDurationInSeconds === 0) {
+    return 1;
+  }
+  const progress = Math.min(
+    1,
+    currentFrame / (fadeInDurationInSeconds * framesPerSecond),
+  );
+  return fadeEasingFunction(progress);
 };
 
 export const calculateFadeOutOpacity = ({
-	currentFrame,
-	fadeOutDurationInSeconds,
-	framesPerSecond,
-	totalDurationInFrames,
+  currentFrame,
+  fadeOutDurationInSeconds,
+  framesPerSecond,
+  totalDurationInFrames,
 }: {
-	currentFrame: number;
-	fadeOutDurationInSeconds: number;
-	framesPerSecond: number;
-	totalDurationInFrames: number;
+  currentFrame: number;
+  fadeOutDurationInSeconds: number;
+  framesPerSecond: number;
+  totalDurationInFrames: number;
 }): number => {
-	if (fadeOutDurationInSeconds === 0) {
-		return 1;
-	}
-	const fadeOutStartFrame =
-		totalDurationInFrames - fadeOutDurationInSeconds * framesPerSecond;
-	const progress = Math.max(
-		0,
-		1 -
-			(currentFrame - fadeOutStartFrame) /
-				(fadeOutDurationInSeconds * framesPerSecond),
-	);
-	return fadeEasingFunction(progress);
+  if (fadeOutDurationInSeconds === 0) {
+    return 1;
+  }
+  const fadeOutStartFrame =
+    totalDurationInFrames - fadeOutDurationInSeconds * framesPerSecond;
+  const progress = Math.max(
+    0,
+    1 -
+      (currentFrame - fadeOutStartFrame) /
+        (fadeOutDurationInSeconds * framesPerSecond),
+  );
+  return fadeEasingFunction(progress);
 };

@@ -1,59 +1,59 @@
-import {EditorStarterItem} from '../../items/item-type';
+import { EditorStarterItem } from "../../items/item-type";
 
 export const updateAssetStartDurationOfItem = ({
-	item,
-	startDurationInSeconds,
+  item,
+  startDurationInSeconds,
 }: {
-	item: EditorStarterItem;
-	startDurationInSeconds: number;
+  item: EditorStarterItem;
+  startDurationInSeconds: number;
 }) => {
-	if (item.type === 'video') {
-		if (item.videoStartFromInSeconds === startDurationInSeconds) {
-			return item;
-		}
+  if (item.type === "video") {
+    if (item.videoStartFromInSeconds === startDurationInSeconds) {
+      return item;
+    }
 
-		return {
-			...item,
-			videoStartFromInSeconds: startDurationInSeconds,
-		};
-	}
+    return {
+      ...item,
+      videoStartFromInSeconds: startDurationInSeconds,
+    };
+  }
 
-	if (item.type === 'audio') {
-		if (item.audioStartFromInSeconds === startDurationInSeconds) {
-			return item;
-		}
+  if (item.type === "audio") {
+    if (item.audioStartFromInSeconds === startDurationInSeconds) {
+      return item;
+    }
 
-		return {
-			...item,
-			audioStartFromInSeconds: startDurationInSeconds,
-		};
-	}
+    return {
+      ...item,
+      audioStartFromInSeconds: startDurationInSeconds,
+    };
+  }
 
-	if (item.type === 'gif') {
-		if (item.gifStartFromInSeconds === startDurationInSeconds) {
-			return item;
-		}
+  if (item.type === "gif") {
+    if (item.gifStartFromInSeconds === startDurationInSeconds) {
+      return item;
+    }
 
-		return {
-			...item,
-			gifStartFromInSeconds: startDurationInSeconds,
-		};
-	}
+    return {
+      ...item,
+      gifStartFromInSeconds: startDurationInSeconds,
+    };
+  }
 
-	if (item.type === 'captions') {
-		if (item.captionStartInSeconds === startDurationInSeconds) {
-			return item;
-		}
+  if (item.type === "captions") {
+    if (item.captionStartInSeconds === startDurationInSeconds) {
+      return item;
+    }
 
-		return {
-			...item,
-			captionStartInSeconds: startDurationInSeconds,
-		};
-	}
+    return {
+      ...item,
+      captionStartInSeconds: startDurationInSeconds,
+    };
+  }
 
-	if (item.type === 'image' || item.type === 'text' || item.type === 'solid') {
-		return item;
-	}
+  if (item.type === "image" || item.type === "text" || item.type === "solid") {
+    return item;
+  }
 
-	throw new Error(`Invalid item type: ${JSON.stringify(item satisfies never)}`);
+  throw new Error(`Invalid item type: ${JSON.stringify(item satisfies never)}`);
 };
