@@ -63,14 +63,21 @@ export const useFadeDrag = ({
     (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      forceSpecificCursor("ew-resize");
       setIsDragging(true);
       const current = element.current;
       if (!current) {
         throw new Error("Element is not mounted");
       }
 
-      const initialItem = stateAsRef.current.undoableState.items[
+      const currentState = stateAsRef.current;
+      if (!currentState) {
+        setIsDragging(false);
+        return;
+      }
+
+      forceSpecificCursor("ew-resize");
+
+      const initialItem = currentState.undoableState.items[
         item.id
       ] as EditorStarterItem;
 

@@ -47,6 +47,10 @@ export const ToolSelection: React.FC<{
       if (!files) return;
 
       for (const file of files) {
+        if (!stateAsRef.current) {
+          console.error("stateAsRef.current is null");
+          continue;
+        }
         await addAsset({
           file,
           timelineWriteContext: timelineWriteContext,

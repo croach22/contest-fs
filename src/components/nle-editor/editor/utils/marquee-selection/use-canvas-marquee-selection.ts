@@ -79,7 +79,12 @@ export const useCanvasMarqueeSelection = ({
 
         const selectedIds: string[] = [];
 
-        const { items, tracks } = state.current.undoableState;
+        const currentState = state.current;
+        if (!currentState) {
+          return;
+        }
+
+        const { items, tracks } = currentState.undoableState;
 
         for (const track of tracks) {
           if (track.hidden) {

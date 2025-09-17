@@ -40,7 +40,12 @@ export const onRollingEditHandler = ({
   height: number;
   onDragEnd?: () => void;
 }) => {
-  const { undoableState } = stateAsRef.current;
+  const currentState = stateAsRef.current;
+  if (!currentState) {
+    return;
+  }
+
+  const { undoableState } = currentState;
   const { tracks, items, fps, assets } = undoableState;
 
   const trackIndex = getTrackIndexOfItem({

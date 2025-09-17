@@ -122,7 +122,12 @@ export const useItemDrag = ({
   // Handle simple click (no drag) to potentially reduce selection.
   const onClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
-      const selectedItems = stateAsRef.current?.selectedItems;
+      const currentState = stateAsRef.current;
+      if (!currentState) {
+        return;
+      }
+
+      const selectedItems = currentState.selectedItems;
 
       const multiSelect = e.metaKey || e.shiftKey;
       const newSelection = adjustSelectionAfterClick({
@@ -154,10 +159,15 @@ export const useItemDrag = ({
 
       const multiSelect = e.metaKey || e.shiftKey;
 
-      const items = stateAsRef.current?.undoableState.items;
-      const tracks = stateAsRef.current?.undoableState.tracks;
+      const currentState = stateAsRef.current;
+      if (!currentState) {
+        return;
+      }
+
+      const items = currentState.undoableState.items;
+      const tracks = currentState.undoableState.tracks;
       const durationInFrames = getCompositionDuration(Object.values(items));
-      const selectedItems = stateAsRef.current?.selectedItems;
+      const selectedItems = currentState.selectedItems;
 
       const { allowDrag, newSelectedItems } = calculateSelectionAndDragState({
         clickedItem: draggedItem,
@@ -259,6 +269,11 @@ export const useItemDrag = ({
             itemsToDrag,
           });
 
+          const currentState = stateAsRef.current;
+          if (!currentState) {
+            return;
+          }
+
           const previewPositions = calculateNewItemPositions({
             draggedItems: draggedItemsData,
             draggedItemIds: itemsToDrag,
@@ -269,7 +284,7 @@ export const useItemDrag = ({
             visibleFrames,
             allItems: items,
             clickedItemId: draggedItem.id,
-            state: stateAsRef.current,
+            state: currentState,
             setSnappedPositions,
             snapPoints,
           });
@@ -305,6 +320,11 @@ export const useItemDrag = ({
               itemsToDrag,
             });
 
+          const currentState = stateAsRef.current;
+          if (!currentState) {
+            return;
+          }
+
           const newPositions = calculateNewItemPositions({
             draggedItems: draggedItemsData,
             draggedItemIds: itemsToDrag,
@@ -315,7 +335,7 @@ export const useItemDrag = ({
             visibleFrames,
             allItems: items,
             clickedItemId: draggedItem.id,
-            state: stateAsRef.current,
+            state: currentState,
             setSnappedPositions: null,
             snapPoints,
           });

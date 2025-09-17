@@ -129,8 +129,13 @@ export const useTimelineMarqueeSelectionAndSeek = ({
           scrollContainer.scrollLeft;
 
         const maxEndX = timelineWidth;
+        const currentState = state.current;
+        if (!currentState) {
+          return;
+        }
+
         const maxEndY = Math.max(
-          state.current.timelineHeight + TICKS_HEIGHT,
+          currentState.timelineHeight + TICKS_HEIGHT,
           timelineScrollableHeight,
         );
 
@@ -155,7 +160,7 @@ export const useTimelineMarqueeSelectionAndSeek = ({
 
         const selectedIds: string[] = [];
 
-        const { items, tracks } = state.current.undoableState;
+        const { items, tracks } = currentState.undoableState;
 
         for (let trackIndex = 0; trackIndex < tracks.length; trackIndex++) {
           const track = tracks[trackIndex];

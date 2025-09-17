@@ -35,7 +35,12 @@ export const TimelineResizer = () => {
       }
 
       const initialY = e.clientY;
-      const initialHeight = state.current.timelineHeight;
+      const currentState = state.current;
+      if (!currentState) {
+        return;
+      }
+
+      const initialHeight = currentState.timelineHeight;
 
       forceSpecificCursor("row-resize");
 
@@ -64,7 +69,10 @@ export const TimelineResizer = () => {
       };
 
       const onPointerUp = () => {
-        saveTimelineHeight(state.current.timelineHeight);
+        const latestState = state.current;
+        if (latestState) {
+          saveTimelineHeight(latestState.timelineHeight);
+        }
         window.removeEventListener("pointermove", onPointerMove);
         stopForcingSpecificCursor();
       };

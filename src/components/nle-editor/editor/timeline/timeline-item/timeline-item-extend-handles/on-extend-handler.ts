@@ -67,7 +67,12 @@ export const onExtendHandler = ({
   // Handle selection with multi-select support
   const multiSelect = pointerDownEvent.metaKey || pointerDownEvent.shiftKey;
 
-  const { undoableState, selectedItems } = stateAsRef.current;
+  const currentState = stateAsRef.current;
+  if (!currentState) {
+    return;
+  }
+
+  const { undoableState, selectedItems } = currentState;
   const { tracks, items, fps, assets } = undoableState;
 
   const { newSelectedItems } = calculateSelectionAndDragState({

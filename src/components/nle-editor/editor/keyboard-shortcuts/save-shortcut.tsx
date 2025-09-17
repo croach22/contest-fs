@@ -19,7 +19,12 @@ export const SaveShortcut: React.FC = () => {
         e.preventDefault();
 
         try {
-          const cleanedUpState = cleanUpAssetStatus(stateAsRef.current);
+          const currentState = stateAsRef.current;
+          if (!currentState) {
+            throw new Error("Editor state is not set");
+          }
+
+          const cleanedUpState = cleanUpAssetStatus(currentState);
           saveState(
             cleanUpStateBeforeSaving(cleanedUpState.undoableState),
             cleanedUpState.assetStatus,

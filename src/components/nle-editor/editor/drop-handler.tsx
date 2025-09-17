@@ -127,6 +127,9 @@ export const DropHandler: React.FC<{
       }
 
       const state = stateAsRef.current;
+      if (!state) {
+        throw new Error("Editor state is not set");
+      }
       const tracks = state.undoableState.tracks;
       const fpsState = state.undoableState.fps;
       const items = state.undoableState.items;

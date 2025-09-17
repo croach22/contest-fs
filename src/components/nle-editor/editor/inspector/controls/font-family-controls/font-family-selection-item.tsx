@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { MutableRefObject, useCallback, useMemo } from "react";
 import {
   FEATURE_CHANGE_FONT_FAMILY_ON_HOVER,
   FEATURE_FONT_FAMILY_DROPDOWN_RENDER_IN_FONT,
@@ -16,7 +16,7 @@ export const FontFamilySelectionItem: React.FC<{
   isSelected: boolean;
   applyFontFamily: (fontFamily: string) => void;
   setIsOpen: (isOpen: boolean) => void;
-  previewedFont: React.RefObject<string | null>;
+  previewedFont: MutableRefObject<string | null>;
   resetFontFamily: () => void;
   previewFont: (fontFamilyToPreview: string) => Promise<void>;
 }> = ({

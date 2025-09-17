@@ -93,7 +93,12 @@ const SelectionOutlineUnmemoized: React.FC<{
       let offsetX = 0;
       let offsetY = 0;
 
-      const items = stateAsRef.current.undoableState.items;
+      const currentState = stateAsRef.current;
+      if (!currentState) {
+        return;
+      }
+
+      const items = currentState.undoableState.items;
 
       const originalLeft = selectedItemIds.map((id) => items[id].left);
       const originalTop = selectedItemIds.map((id) => items[id].top);

@@ -68,6 +68,11 @@ export const EmptyCanvasContextMenuTrigger: React.FC<{
       throw new Error("Canvas size is not set");
     }
 
+    const currentState = state.current;
+    if (!currentState) {
+      throw new Error("Editor state is not set");
+    }
+
     const scale = calculateScale({
       canvasSize,
       compositionWidth,
@@ -98,8 +103,8 @@ export const EmptyCanvasContextMenuTrigger: React.FC<{
           await addAsset({
             compositionHeight,
             compositionWidth,
-            fps: state.current.undoableState.fps,
-            tracks: state.current.undoableState.tracks,
+            fps: currentState.undoableState.fps,
+            tracks: currentState.undoableState.tracks,
             timelineWriteContext: timelineWriteContext,
             playerRef,
             dropPosition: null,

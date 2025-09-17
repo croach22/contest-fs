@@ -73,7 +73,6 @@ export default function ClipSearchCard({
   const dropUrl = useMemo(() => {
     const order = ["p720", "p480", "p360", "full", "p1080", "p240"] as const;
     for (const key of order) {
-      // @ts-expect-error dynamic bag
       const v = variants?.[key];
       if (v?.video_url) return v.video_url as string;
     }

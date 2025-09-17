@@ -1,5 +1,5 @@
 import { CallbackListener, Player, PlayerRef } from "@remotion/player";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { MIN_TIMELINE_DURATION_IN_SECONDS } from "../utils/get-visible-frames";
 import { MainComposition, MainCompositionProps } from "./composition";
 
@@ -68,9 +68,16 @@ export const RemotionPlayer = ({
     return durationInFrames;
   }, [durationInFrames, fps]);
 
+  const handlePlayerRef = useCallback(
+    (instance: PlayerRef | null) => {
+      (playerRef as React.MutableRefObject<PlayerRef | null>).current = instance;
+    },
+    [playerRef],
+  );
+
   return (
     <Player
-      ref={playerRef}
+      ref={handlePlayerRef}
       component={MainComposition}
       durationInFrames={durationInFramesToUse}
       compositionHeight={compositionHeight}

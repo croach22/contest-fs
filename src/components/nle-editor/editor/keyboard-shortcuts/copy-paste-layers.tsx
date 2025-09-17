@@ -30,14 +30,19 @@ export const CopyPasteLayers: React.FC<{
         return;
       }
 
-      const { selectedItems } = state.current;
+      const currentState = state.current;
+      if (!currentState) {
+        return;
+      }
+
+      const { selectedItems } = currentState;
 
       if (selectedItems.length === 0) {
         return;
       }
 
       const itemsToCopy = selectedItems
-        .map((s) => state.current.undoableState.items[s])
+        .map((s) => currentState.undoableState.items[s])
         .filter(truthy);
 
       e.preventDefault();
@@ -65,7 +70,12 @@ export const CopyPasteLayers: React.FC<{
         return;
       }
 
-      const { selectedItems } = state.current;
+      const currentState = state.current;
+      if (!currentState) {
+        return;
+      }
+
+      const { selectedItems } = currentState;
       if (selectedItems.length === 0) {
         return;
       }
@@ -112,8 +122,13 @@ export const CopyPasteLayers: React.FC<{
       const text = e.clipboardData.getData("text/plain");
 
       if (FEATURE_PASTE_TEXT && text.trim() !== "") {
+        const currentState = state.current;
+        if (!currentState) {
+          return;
+        }
+
         const { compositionWidth, compositionHeight } =
-          state.current.undoableState;
+          currentState.undoableState;
         const item = await createTextItem({
           xOnCanvas: compositionWidth / 2,
           yOnCanvas: compositionHeight / 2,
@@ -135,13 +150,18 @@ export const CopyPasteLayers: React.FC<{
         return;
       }
 
-      const fps = state.current.undoableState.fps;
-      const tracks = state.current.undoableState.tracks;
+      const currentState = state.current;
+      if (!currentState) {
+        return;
+      }
+
+      const fps = currentState.undoableState.fps;
+      const tracks = currentState.undoableState.tracks;
 
       const hasFiles = e.clipboardData.types.includes("Files");
       if (hasFiles && FEATURE_PASTE_ASSETS) {
         const { compositionHeight, compositionWidth } =
-          state.current.undoableState;
+          currentState.undoableState;
         for (const file of e.clipboardData.files) {
           await addAsset({
             file,
