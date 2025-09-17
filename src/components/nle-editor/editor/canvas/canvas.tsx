@@ -270,7 +270,10 @@ export const Canvas = ({
         editMode === "create-text" && "cursor-text",
       )}
     >
-      <div className="relative flex flex-1" ref={canvasRef as React.RefObject<HTMLDivElement>}>
+      <div
+        className="relative flex flex-1"
+        ref={canvasRef as React.RefObject<HTMLDivElement>}
+      >
         <CanvasSizeProvider size={size}>
           <ScaledPlayer
             compositionHeight={compositionHeight}

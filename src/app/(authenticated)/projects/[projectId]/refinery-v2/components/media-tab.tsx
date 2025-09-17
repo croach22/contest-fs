@@ -8,9 +8,7 @@ import { Input } from "@/components/ui/input";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import foldersService from "@/services/folders.service";
 import { useAuthContext } from "@/context/auth.context";
-import searchService, {
-  type ClipResult,
-} from "@/services/search.service";
+import searchService, { type ClipResult } from "@/services/search.service";
 import ClipSearchCard from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/clip-search-card";
 import { SearchIcon } from "lucide-react";
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";

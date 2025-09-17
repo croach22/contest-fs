@@ -70,7 +70,8 @@ export const RemotionPlayer = ({
 
   const handlePlayerRef = useCallback(
     (instance: PlayerRef | null) => {
-      (playerRef as React.MutableRefObject<PlayerRef | null>).current = instance;
+      (playerRef as React.MutableRefObject<PlayerRef | null>).current =
+        instance;
     },
     [playerRef],
   );
