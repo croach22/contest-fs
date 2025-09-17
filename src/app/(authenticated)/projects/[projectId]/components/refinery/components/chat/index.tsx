@@ -26,6 +26,7 @@ import {
   AlertDialogDescription,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { getVideoClips } from "@/lib/project";
 
 interface ChatPageProps {
   nextStep?: () => void;
@@ -63,13 +64,13 @@ export const ChatPage: React.FC<ChatPageProps> = ({
       end_time: clip.end_time,
       overview: clip.overview,
     }));
-    const projectClips = project.project_clips.map((clip) => ({
+    const projectClips = getVideoClips(project).map((clip) => ({
       start_time: clip.start_time,
       end_time: clip.end_time,
       overview: clip.overview,
     }));
     return JSON.stringify(clips) !== JSON.stringify(projectClips);
-  }, [messages, project.project_clips]);
+  }, [messages, project]);
 
   const handleSend = () => {
     if (isOutlineGenerated && !isAssistantWarningConfirmed) {
