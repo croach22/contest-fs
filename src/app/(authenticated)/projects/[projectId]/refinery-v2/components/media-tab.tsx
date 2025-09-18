@@ -172,7 +172,7 @@ export default function MediaTab({ folder }: { folder: Album }) {
             dialogTrigger={
               <Button
                 variant="outline"
-                className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-900 hover:bg-neutral-800 transition-colors border-white px-6"
+                className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-900 hover:bg-neutral-800 transition-colors border-white text-neutral-200 px-6"
               >
                 <Icon
                   icon="icon-park-outline:upload-two"

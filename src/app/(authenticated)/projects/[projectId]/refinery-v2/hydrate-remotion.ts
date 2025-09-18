@@ -2,6 +2,7 @@ import type { Project } from "@/types/project";
 import type { Asset } from "@/types/asset";
 import type { UndoableState } from "@/components/nle-editor/editor/state/types";
 import type { EditorStarterAsset } from "@/components/nle-editor/editor/assets/assets";
+import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 
 const progressiveOrder: (keyof NonNullable<Asset["variants"]>)[] = [
   "p720",
@@ -24,9 +25,6 @@ const pickProgressiveUrl = (a: Asset): string | null => {
   return null;
 };
 
-const keyFor = (filename: string | undefined, size: number | undefined) =>
-  `${(filename ?? "").toLowerCase()}__${size ?? -1}`;
-
 export const hydrateRemotionStateWithRemoteUrls = (
   project: Project,
   state: UndoableState,
@@ -44,7 +42,7 @@ export const hydrateRemotionStateWithRemoteUrls = (
     const url = pickProgressiveUrl(a);
     if (!url) continue;
     const nameKey = (a.filename ?? "").toLowerCase();
-    urlByKey.set(keyFor(a.filename, a.file_size_bytes), url);
+    urlByKey.set(assetKeyFor(a.filename, a.file_size_bytes), url);
     if (!urlByName.has(nameKey)) {
       urlByName.set(nameKey, url);
     }
@@ -57,7 +55,7 @@ export const hydrateRemotionStateWithRemoteUrls = (
 
   for (const [id, asset] of Object.entries(state.assets)) {
     if (asset.type === "caption" || asset.remoteUrl) continue;
-    const k = keyFor(asset.filename, asset.size);
+    const k = assetKeyFor(asset.filename, asset.size);
     let remoteUrl = urlByKey.get(k);
     if (!remoteUrl && asset.filename) {
       remoteUrl = urlByName.get(asset.filename.toLowerCase()) ?? undefined;

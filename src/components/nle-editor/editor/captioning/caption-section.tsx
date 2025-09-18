@@ -1,4 +1,4 @@
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { taskIndicatorRef } from "../action-row/tasks-indicator/tasks-indicator";
 import { TextButton } from "../action-row/text-button";
 import {
@@ -24,6 +24,8 @@ import {
 } from "../utils/use-context";
 import { MAX_DURATION_ALLOWING_CAPTIONING_IN_SEC } from "./audio-buffer-to-wav";
 import { getCaptions } from "./caption-state";
+import { useTranscriptionMap } from "./transcription-map-context";
+import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 
 const DEFAULT_HIGHLIGHT_COLOR = "#39E508";
 
@@ -39,6 +41,16 @@ export const GenerateCaptionSection: React.FC<{
   const { compositionWidth } = useDimensions();
 
   const src = usePreferredLocalUrl(asset);
+  const transcriptionMap = useTranscriptionMap();
+
+  const transcriptionItems = useMemo(() => {
+    const key = assetKeyFor(asset.filename, asset.size);
+    return transcriptionMap.get(key) ?? null;
+  }, [asset.filename, asset.size, transcriptionMap]);
+
+  const hasTranscription = Boolean(
+    transcriptionItems && transcriptionItems.length > 0,
+  );
 
   const caption = useCallback(async () => {
     const captionItemId = generateRandomId();
@@ -55,6 +67,7 @@ export const GenerateCaptionSection: React.FC<{
       setState,
       asset,
       captionItemId,
+      transcriptionItems: transcriptionItems ?? undefined,
     });
 
     const startInSeconds = getAssetStartInSeconds(item);
@@ -131,7 +144,16 @@ export const GenerateCaptionSection: React.FC<{
         });
       },
     });
-  }, [item, setState, compositionWidth, tracks, src, fps, asset]);
+  }, [
+    item,
+    setState,
+    compositionWidth,
+    tracks,
+    src,
+    fps,
+    asset,
+    transcriptionItems,
+  ]);
 
   const existingCaptioningTask = captionState.find(
     (task) => task.assetId === asset.id,
@@ -143,6 +165,7 @@ export const GenerateCaptionSection: React.FC<{
     duration === null
       ? true
       : duration > MAX_DURATION_ALLOWING_CAPTIONING_IN_SEC;
+  const isBlockedByLimit = isOverLimit && !hasTranscription;
 
   const captioningDone =
     existingCaptioningTask && existingCaptioningTask.status.type === "done";
@@ -162,7 +185,7 @@ export const GenerateCaptionSection: React.FC<{
         </div>
       ) : null}
 
-      {isOverLimit ? (
+      {isBlockedByLimit ? (
         <div className="mb-2 text-xs text-neutral-400 italic">
           Audio is too long to caption
         </div>
