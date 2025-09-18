@@ -60,7 +60,7 @@ export default function EditorV2({
       }
 
       const rawItems = photo.transcription?.items;
-      if (!rawItems || !Array.isArray(rawItems) || rawItems.length === 0) {
+      if (!rawItems || !Array.isArray(rawItems)) {
         continue;
       }
 
