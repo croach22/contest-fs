@@ -10,6 +10,8 @@ import {
 import { generateRandomId } from "../utils/generate-random-id";
 import { uploadWithProgress } from "../utils/upload";
 import { extractAudio } from "./audio-buffer-to-wav";
+import { transcriptionItemsToCaptions } from "./transcription-items-to-captions";
+import type { TranscriptItem } from "./transcription-map-context";
 import { GetCaptionsResponse } from "./types";
 
 export type CaptioningTaskStatus =
@@ -52,13 +54,21 @@ export const getCaptions = async ({
   setState,
   asset,
   captionItemId,
+  transcriptionItems,
 }: {
   src: string;
   setState: SetState;
   asset: AudioAsset | VideoAsset;
   captionItemId: string;
+  transcriptionItems?: TranscriptItem[];
 }) => {
   const taskId = generateRandomId();
+  const transcriptCaptions =
+    transcriptionItems && transcriptionItems.length > 0
+      ? transcriptionItemsToCaptions(transcriptionItems)
+      : null;
+  const useExistingTranscription =
+    transcriptCaptions !== null && transcriptCaptions.length > 0;
 
   try {
     setState({
@@ -71,7 +81,9 @@ export const getCaptions = async ({
             assetId: asset.id,
             filename: asset.filename,
             assetType: asset.type,
-            status: { type: "extracting-audio", src },
+            status: useExistingTranscription
+              ? { type: "captioning" }
+              : { type: "extracting-audio", src },
             startedAt: Date.now(),
             type: "captioning",
           },
@@ -80,6 +92,25 @@ export const getCaptions = async ({
     });
 
     taskIndicatorRef.current?.open();
+
+    if (useExistingTranscription && transcriptCaptions) {
+      setState({
+        commitToUndoStack: false,
+        update: (prevState) => {
+          return updateCaptioningTask({
+            state: prevState,
+            taskId,
+            newStatus: {
+              type: "done",
+              captions: transcriptCaptions,
+              doneAt: Date.now(),
+              captionItemId,
+            },
+          });
+        },
+      });
+      return transcriptCaptions;
+    }
 
     const audio = await extractAudio(src);
     const audioFile = new File([audio], "audio.wav", {

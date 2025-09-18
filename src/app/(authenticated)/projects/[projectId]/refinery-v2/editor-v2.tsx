@@ -1,5 +1,5 @@
 "use client";
-import React, { useRef } from "react";
+import React, { useMemo, useRef } from "react";
 import type { PlayerRef } from "@remotion/player";
 import { Toaster } from "sonner";
 import { ActionRow } from "@/components/nle-editor/editor/action-row/action-row";
@@ -26,6 +26,11 @@ import ClikLogo from "@/components/icon/clicklogo";
 import { ChevronLeft } from "lucide-react";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
+import {
+  TranscriptionMapContext,
+  type TranscriptItem,
+} from "@/components/nle-editor/editor/captioning/transcription-map-context";
+import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 
 export default function EditorV2({
   active,
@@ -44,51 +49,78 @@ export default function EditorV2({
   });
   const containerWidth = timelineContainerSize?.width ?? null;
 
+  const transcriptionMap = useMemo(() => {
+    const map = new Map<string, TranscriptItem[]>();
+    const assets = project.project_assets ?? [];
+
+    for (const projectAsset of assets) {
+      const photo = projectAsset.photos;
+      if (!photo) {
+        continue;
+      }
+
+      const rawItems = photo.transcription?.items;
+      if (!rawItems || !Array.isArray(rawItems) || rawItems.length === 0) {
+        continue;
+      }
+
+      const key = assetKeyFor(photo.filename, photo.file_size_bytes);
+      map.set(key, rawItems as TranscriptItem[]);
+    }
+
+    return map;
+  }, [project.project_assets]);
+
   return (
     <div className="bg-editor-starter-bg border-b border-b-editor-starter-border flex h-screen w-screen flex-col items-center justify-between">
-      <ContextProvider>
-        <WaitForInitialized>
-          <PreviewSizeProvider>
-            <div className="flex items-center justify-between bg-editor-starter-panel w-full p-3">
-              <Link className="flex items-baseline gap-2" href={"/projects"}>
-                <ChevronLeft className="size-5 text-neutral-100" />
-                <ClikLogo className="h-7 w-20" />
-              </Link>
-              <div className="flex items-center gap-4">
-                <ActionRow playerRef={playerRef} />
-                <div className="text-xs text-neutral-400 hidden md:block">
-                  Auto saved on{" "}
-                  {new Date(project.modified_time).toLocaleString()}
+      <TranscriptionMapContext.Provider value={transcriptionMap}>
+        <ContextProvider>
+          <WaitForInitialized>
+            <PreviewSizeProvider>
+              <div className="flex items-center justify-between bg-editor-starter-panel w-full p-3">
+                <Link className="flex items-baseline gap-2" href={"/projects"}>
+                  <ChevronLeft className="size-5 text-neutral-100" />
+                  <ClikLogo className="h-7 w-20" />
+                </Link>
+                <div className="flex items-center gap-4">
+                  <ActionRow playerRef={playerRef} />
+                  <div className="text-xs text-neutral-400 hidden md:block">
+                    Auto saved on{" "}
+                    {new Date(project.modified_time).toLocaleString()}
+                  </div>
+                  <h3 className="font-semibold text-white truncate max-w-[40vw]">
+                    {project.name}
+                  </h3>
                 </div>
-                <h3 className="font-semibold text-white truncate max-w-[40vw]">
-                  {project.name}
-                </h3>
               </div>
-            </div>
-            <DragOverlayProvider playerRef={playerRef}>
-              <TimelineSizeProvider containerWidth={containerWidth}>
-                <TopPanelV2
-                  playerRef={playerRef}
-                  active={active}
-                  onChange={onChange}
-                  folder={folder}
-                  project={project}
-                />
-                <PlaybackControls playerRef={playerRef} />
-                {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
-                <AutoSave delay={1500} />
-                <TimelineContainer playerRef={playerRef} provideOverlay={false}>
-                  <Timeline playerRef={playerRef} />
-                </TimelineContainer>
-              </TimelineSizeProvider>
-            </DragOverlayProvider>
-          </PreviewSizeProvider>
-        </WaitForInitialized>
-        <ForceSpecificCursor />
-        <DownloadRemoteAssets />
-        <UseLocalCachedAssets />
-        <Toaster theme="dark" />
-      </ContextProvider>
+              <DragOverlayProvider playerRef={playerRef}>
+                <TimelineSizeProvider containerWidth={containerWidth}>
+                  <TopPanelV2
+                    playerRef={playerRef}
+                    active={active}
+                    onChange={onChange}
+                    folder={folder}
+                    project={project}
+                  />
+                  <PlaybackControls playerRef={playerRef} />
+                  {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+                  <AutoSave delay={1500} />
+                  <TimelineContainer
+                    playerRef={playerRef}
+                    provideOverlay={false}
+                  >
+                    <Timeline playerRef={playerRef} />
+                  </TimelineContainer>
+                </TimelineSizeProvider>
+              </DragOverlayProvider>
+            </PreviewSizeProvider>
+          </WaitForInitialized>
+          <ForceSpecificCursor />
+          <DownloadRemoteAssets />
+          <UseLocalCachedAssets />
+          <Toaster theme="dark" />
+        </ContextProvider>
+      </TranscriptionMapContext.Provider>
     </div>
   );
 }
