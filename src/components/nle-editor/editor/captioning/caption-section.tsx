@@ -68,7 +68,6 @@ export const GenerateCaptionSection: React.FC<{
       asset,
       captionItemId,
       transcriptionItems: transcriptionItems ?? undefined,
-      externalId,
     });
 
     const startInSeconds = getAssetStartInSeconds(item);
@@ -145,16 +144,7 @@ export const GenerateCaptionSection: React.FC<{
         });
       },
     });
-  }, [
-    item,
-    setState,
-    compositionWidth,
-    tracks,
-    fps,
-    asset,
-    transcriptionItems,
-    externalId,
-  ]);
+  }, [item, setState, compositionWidth, tracks, fps, asset, transcriptionItems]);
 
   const existingCaptioningTask = captionState.find(
     (task) => task.assetId === asset.id,
