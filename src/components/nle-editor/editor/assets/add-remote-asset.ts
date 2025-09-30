@@ -10,6 +10,7 @@ import { TrackType } from "../state/types";
 export type RemoteDropInput = {
   url: string;
   filename: string;
+  databaseId?: number;
 };
 
 export const addRemoteAsset = async ({
@@ -41,6 +42,11 @@ export const addRemoteAsset = async ({
   }
   const blob = await res.blob();
 
+  const overrideAssetId =
+    typeof remote.databaseId === "number"
+      ? String(remote.databaseId)
+      : undefined;
+
   const { item, asset } = await makeItem({
     file: blob,
     fps,
@@ -51,6 +57,7 @@ export const addRemoteAsset = async ({
     filename: remote.filename,
     remoteUrl: remote.url,
     remoteFileKey: "external",
+    overrideAssetId,
   });
 
   const isEmpty = isTimelineEmpty(tracks);

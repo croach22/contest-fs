@@ -162,12 +162,13 @@ export const DropHandler: React.FC<{
       );
       if (remotePayload) {
         try {
-          const { url, filename } = JSON.parse(remotePayload) as {
+          const { url, filename, databaseId } = JSON.parse(remotePayload) as {
             url: string;
             filename: string;
+            databaseId?: number;
           };
           await addRemoteAsset({
-            remote: { url, filename },
+            remote: { url, filename, databaseId },
             timelineWriteContext: timelineWriteContext,
             playerRef,
             dropPosition,

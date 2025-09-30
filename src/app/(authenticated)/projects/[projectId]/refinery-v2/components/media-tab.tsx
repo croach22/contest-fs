@@ -56,8 +56,15 @@ export default function MediaTab({ folder }: { folder: Album }) {
   // No custom drag preview/overlay for now
 
   const setDragPayload = useCallback(
-    (e: React.DragEvent, url: string, filename: string) => {
-      const payload = JSON.stringify({ url, filename });
+    (
+      e: React.DragEvent,
+      {
+        url,
+        filename,
+        databaseId,
+      }: { url: string; filename: string; databaseId?: number },
+    ) => {
+      const payload = JSON.stringify({ url, filename, databaseId });
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", url);
       e.dataTransfer.effectAllowed = "copy";
@@ -72,7 +79,11 @@ export default function MediaTab({ folder }: { folder: Album }) {
       const url = bestAssetUrl(asset);
       if (!url) return;
       const filename = asset.display_name || asset.filename || "asset";
-      setDragPayload(e, url, filename);
+      setDragPayload(e, {
+        url,
+        filename,
+        databaseId: asset.id,
+      });
     },
     [setDragPayload],
   );
@@ -82,7 +93,11 @@ export default function MediaTab({ folder }: { folder: Album }) {
       const url = bestVariantsUrl(result.variants);
       if (!url) return;
       const filename = result.filename || "clip";
-      setDragPayload(e, url, filename);
+      setDragPayload(e, {
+        url,
+        filename,
+        databaseId: result.fileId,
+      });
     },
     [setDragPayload],
   );

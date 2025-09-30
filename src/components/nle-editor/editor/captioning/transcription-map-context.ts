@@ -1,8 +1,13 @@
+
 import { createContext, useContext } from "react";
 import type { Transcript } from "@/types/transcript";
 
 export type TranscriptItem = Transcript["items"][number];
-export type TranscriptionMap = Map<string, TranscriptItem[]>;
+export type TranscriptionInfo = {
+  assetId: number | string;
+  items?: TranscriptItem[];
+};
+export type TranscriptionMap = Map<string, TranscriptionInfo>;
 
 const defaultMap: TranscriptionMap = new Map();
 

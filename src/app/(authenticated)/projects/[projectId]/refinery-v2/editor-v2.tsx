@@ -29,6 +29,7 @@ import type { Project } from "@/types/project";
 import {
   TranscriptionMapContext,
   type TranscriptItem,
+  type TranscriptionInfo,
 } from "@/components/nle-editor/editor/captioning/transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 
@@ -50,7 +51,7 @@ export default function EditorV2({
   const containerWidth = timelineContainerSize?.width ?? null;
 
   const transcriptionMap = useMemo(() => {
-    const map = new Map<string, TranscriptItem[]>();
+    const map = new Map<string, TranscriptionInfo>();
     const assets = project.project_assets ?? [];
 
     for (const projectAsset of assets) {
@@ -60,12 +61,18 @@ export default function EditorV2({
       }
 
       const rawItems = photo.transcription?.items;
-      if (!rawItems || !Array.isArray(rawItems)) {
-        continue;
-      }
+      const info: TranscriptionInfo = {
+        assetId: photo.id,
+        items:
+          rawItems && Array.isArray(rawItems)
+            ? (rawItems as TranscriptItem[])
+            : undefined,
+      };
 
       const key = assetKeyFor(photo.filename, photo.file_size_bytes);
-      map.set(key, rawItems as TranscriptItem[]);
+      if (!map.has(key)) {
+        map.set(key, info);
+      }
     }
 
     return map;
