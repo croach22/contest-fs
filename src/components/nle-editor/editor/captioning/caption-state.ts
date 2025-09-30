@@ -51,7 +51,9 @@ const fetchAssetByExternalId = async (
   externalId: string | number,
 ): Promise<Asset> => {
   const numericId =
-    typeof externalId === "string" ? Number.parseInt(externalId, 10) : externalId;
+    typeof externalId === "string"
+      ? Number.parseInt(externalId, 10)
+      : externalId;
 
   if (!Number.isFinite(numericId)) {
     throw new Error("Invalid asset identifier provided for captions");
@@ -134,7 +136,9 @@ export const getCaptions = async ({
     const remoteItems = assetDetails.transcription?.items ?? [];
     const remoteCaptions =
       remoteItems && Array.isArray(remoteItems)
-        ? transcriptionItemsToCaptions(remoteItems as unknown as TranscriptItem[])
+        ? transcriptionItemsToCaptions(
+            remoteItems as unknown as TranscriptItem[],
+          )
         : [];
 
     if (remoteCaptions.length === 0) {

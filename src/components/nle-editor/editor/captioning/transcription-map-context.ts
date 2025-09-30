@@ -1,4 +1,3 @@
-
 import { createContext, useContext } from "react";
 import type { Transcript } from "@/types/transcript";
 
