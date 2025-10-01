@@ -3,8 +3,8 @@
   --color-editor-starter-panel: #161616; /* should be darker than bg to create a contrast */
   --color-editor-starter-border: #000;
   --color-editor-starter-accent: #0b84f3;
-  --color-editor-starter-scrollbar-track: rgba(200, 196, 196, 0.966);
-  --color-editor-starter-scrollbar-thumb: rgba(218, 218, 218, 0.965);
+  --color-editor-starter-scrollbar-track: #1b1b1ca1;
+  --color-editor-starter-scrollbar-thumb: #0f0f0fa1;
 }
 
 /* Utility equivalents */

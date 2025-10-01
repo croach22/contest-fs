@@ -13,9 +13,6 @@ import { PreviewSizeProvider } from "@/components/nle-editor/editor/preview-size
 import { TimelineResizer } from "@/components/nle-editor/editor/timeline-resizer";
 import { Timeline } from "@/components/nle-editor/editor/timeline/timeline";
 import { TimelineContainer } from "@/components/nle-editor/editor/timeline/timeline-container";
-import { TimelineSizeProvider } from "@/components/nle-editor/editor/timeline/timeline-size-provider";
-import { useElementSize } from "@/components/nle-editor/editor/utils/use-element-size";
-import { timelineContainerRef } from "@/components/nle-editor/editor/utils/restore-scroll-after-zoom";
 import { DragOverlayProvider } from "@/components/nle-editor/editor/drag-overlay-provider";
 import { WaitForInitialized } from "@/components/nle-editor/editor/wait-for-initialized";
 import { AutoSave } from "@/components/nle-editor/editor/auto-save";
@@ -45,11 +42,6 @@ export default function EditorV2({
   project: Project;
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
-  const timelineContainerSize = useElementSize(timelineContainerRef, {
-    triggerOnWindowResize: true,
-  });
-  const containerWidth = timelineContainerSize?.width ?? null;
-
   const transcriptionMap = useMemo(() => {
     const map = new Map<string, TranscriptionInfo>();
     const assets = project.project_assets ?? [];
@@ -101,7 +93,6 @@ export default function EditorV2({
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
-                <TimelineSizeProvider containerWidth={containerWidth}>
                   <TopPanelV2
                     playerRef={playerRef}
                     active={active}
@@ -114,11 +105,9 @@ export default function EditorV2({
                   <AutoSave delay={1500} />
                   <TimelineContainer
                     playerRef={playerRef}
-                    provideOverlay={false}
                   >
                     <Timeline playerRef={playerRef} />
                   </TimelineContainer>
-                </TimelineSizeProvider>
               </DragOverlayProvider>
             </PreviewSizeProvider>
           </WaitForInitialized>

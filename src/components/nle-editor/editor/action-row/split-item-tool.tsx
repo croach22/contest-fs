@@ -5,6 +5,7 @@ import { splitItem } from "../state/actions/split-item";
 import {
   useAllItems,
   useSelectedItems,
+  useTracks,
   useWriteContext,
 } from "../utils/use-context";
 import { useTimelinePosition } from "../utils/use-timeline-position";
@@ -18,35 +19,58 @@ export function SplitItemTool({
 
   const { selectedItems } = useSelectedItems();
   const { items } = useAllItems();
+  const { tracks } = useTracks();
 
   const currentFrame = useTimelinePosition({ playerRef });
 
-  const splittableRanges = useMemo(() => {
-    if (selectedItems.length === 0) return [];
-
-    const ranges = [];
-
-    for (const itemId of selectedItems) {
+  const selectedItemsAtFrame = useMemo(() => {
+    return selectedItems.filter((itemId) => {
       const item = items[itemId];
-      if (!item) continue;
+      if (!item) {
+        return false;
+      }
 
-      if (item.durationInFrames <= 1) continue;
+      if (item.durationInFrames <= 1) {
+        return false;
+      }
 
-      ranges.push({
-        itemId,
-        start: item.from,
-        end: item.from + item.durationInFrames,
-      });
+      const start = item.from;
+      const end = start + item.durationInFrames;
+      return currentFrame > start && currentFrame < end;
+    });
+  }, [currentFrame, items, selectedItems]);
+
+  const fallbackRowItem = useMemo(() => {
+    const primaryTrack = tracks[0];
+    if (!primaryTrack) {
+      return null;
     }
 
-    return ranges;
-  }, [selectedItems, items]);
+    for (const itemId of primaryTrack.items) {
+      const item = items[itemId];
+      if (!item || item.durationInFrames <= 1) {
+        continue;
+      }
 
-  const canSplit = useMemo(() => {
-    return splittableRanges.some(
-      (range) => currentFrame > range.start && currentFrame < range.end,
-    );
-  }, [currentFrame, splittableRanges]);
+      const start = item.from;
+      const end = start + item.durationInFrames;
+      if (currentFrame > start && currentFrame < end) {
+        return itemId;
+      }
+    }
+
+    return null;
+  }, [currentFrame, items, tracks]);
+
+  const itemsToSplit = useMemo(() => {
+    if (selectedItemsAtFrame.length > 0) {
+      return selectedItemsAtFrame;
+    }
+
+    return fallbackRowItem ? [fallbackRowItem] : [];
+  }, [fallbackRowItem, selectedItemsAtFrame]);
+
+  const canSplit = itemsToSplit.length > 0;
 
   const handleSplitClip = useCallback(() => {
     if (!canSplit) return;
@@ -54,26 +78,28 @@ export function SplitItemTool({
     timelineWriteContext.setState({
       update: (state) => {
         let newState = state;
-        for (const itemId of selectedItems) {
+        for (const itemId of itemsToSplit) {
           const item = items[itemId];
           if (!item) continue;
 
           const itemStart = item.from;
           const itemEnd = itemStart + item.durationInFrames;
 
-          if (currentFrame > itemStart && currentFrame < itemEnd) {
-            newState = splitItem({
-              state: newState,
-              idToSplit: itemId,
-              framePosition: currentFrame,
-            });
+          if (currentFrame <= itemStart || currentFrame >= itemEnd) {
+            continue;
           }
+
+          newState = splitItem({
+            state: newState,
+            idToSplit: itemId,
+            framePosition: currentFrame,
+          });
         }
         return newState;
       },
       commitToUndoStack: true,
     });
-  }, [canSplit, timelineWriteContext, selectedItems, items, currentFrame]);
+  }, [canSplit, timelineWriteContext, itemsToSplit, items, currentFrame]);
 
   return (
     <button

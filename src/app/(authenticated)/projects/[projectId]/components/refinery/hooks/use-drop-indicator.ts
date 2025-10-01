@@ -21,7 +21,7 @@ export function useDropIndicator(
 ) {
   const dropRef = useRef<HTMLDivElement>(null);
   const [currentDragItem, setCurrentDragItem] =
-    useState<TimelineDragObject | null>();
+    useState<TimelineDragObject | null>(null);
 
   const [dropIndicator, setDropIndicator] = useState<{
     show: boolean;
@@ -279,5 +279,6 @@ export function useDropIndicator(
     dropIndicator,
     dropRef,
     isOver,
+    currentDragItem,
   };
 }

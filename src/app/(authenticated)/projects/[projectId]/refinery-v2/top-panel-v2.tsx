@@ -6,11 +6,11 @@ import { Inspector } from "@/components/nle-editor/editor/inspector/inspector";
 import { useLoop } from "@/components/nle-editor/editor/utils/use-context";
 import type { Album } from "@/types/album";
 import type { Project, ProjectClip } from "@/types/project";
-import VideoLibrary from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/video-library";
 import { SparkleIcon, FilmIcon, SearchIcon, LayoutGrid } from "lucide-react";
 import ProjectScenes from "./storyboard/project-scenes";
+import MediaTab from './components/media-tab';
 
-export type V2Tab = "editor" | "assistant" | "outline" | "media" | "storyboard";
+export type V2Tab = "editor" | "assistant" | "media" | "storyboard";
 
 export default function TopPanelV2({
   playerRef,
@@ -58,7 +58,6 @@ export default function TopPanelV2({
         <div className="w-24 shrink-0 border-r border-neutral-700 bg-editor-starter-bg flex flex-col p-3 space-y-2">
           <TabButton tab="editor" icon={FilmIcon} label="Editor" />
           <TabButton tab="assistant" icon={SparkleIcon} label="Assistant" />
-          <TabButton tab="outline" icon={FilmIcon} label="Outline" />
           <TabButton tab="media" icon={SearchIcon} label="Search" />
           <TabButton tab="storyboard" icon={LayoutGrid} label="Storyboard" />
         </div>
@@ -68,7 +67,7 @@ export default function TopPanelV2({
           {active !== "editor" && (
             <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
               {active === "media" && (
-                <VideoLibrary
+                <MediaTab
                   project={project}
                   folder={localFolder}
                   setFolder={setLocalFolder}
@@ -80,11 +79,6 @@ export default function TopPanelV2({
               {active === "assistant" && (
                 <div className="p-4 text-sm text-neutral-300">
                   Assistant coming soon.
-                </div>
-              )}
-              {active === "outline" && (
-                <div className="p-4 text-sm text-neutral-300">
-                  Outline coming soon.
                 </div>
               )}
               {active === "storyboard" && (

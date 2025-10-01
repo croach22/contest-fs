@@ -43,7 +43,7 @@ const innerAddAsset = async ({
   // Try to get upload URLs, but don't fail if this doesn't work
   const presignResultPromise = getUploadUrls(file);
 
-  const { item, asset } = await makeItem({
+  const { item: createdItem, asset } = await makeItem({
     file,
     fps,
     compositionWidth,
@@ -54,6 +54,21 @@ const innerAddAsset = async ({
     remoteFileKey: null,
     filename,
   });
+
+  const shouldSnapToStart =
+    insertionTrackIndex !== undefined && insertionTrackIndex !== null;
+
+  const item =
+    shouldSnapToStart && createdItem.type === "video"
+      ? {
+          ...createdItem,
+          from: 0,
+        }
+      : createdItem;
+
+  if (item !== createdItem && playerRef.current) {
+    playerRef.current.seekTo(0);
+  }
 
   const isEmpty = isTimelineEmpty(tracks);
 
