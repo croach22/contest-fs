@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState, useMemo } from "react";
 import { ProjectScenesResponse } from "@/types/scene";
 import projectsService from "@/services/projects.service";
 import SceneCard from "./scene-card";
 import StoryboardSkeleton from "./storyboard-skeleton";
 import { AlertCircle, Clapperboard } from "lucide-react";
+import { useRemotionHighlights } from "./use-remotion-highlights";
 
 interface ProjectScenesProps {
   projectId: number;
@@ -16,6 +17,14 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [shouldRenderScenes, setShouldRenderScenes] = useState(false);
+
+  const sortedScenes = useMemo(() => {
+    return scenesData?.scenes.sort((a, b) => a.position - b.position) || [];
+  }, [scenesData?.scenes]);
+  
+  const sceneHighlights = useRemotionHighlights(sortedScenes);
+
+  console.log("sceneHighlights", sceneHighlights);
 
   const fetchScenes = useCallback(async () => {
     try {
@@ -82,10 +91,6 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
     );
   }
 
-  const sortedScenes = scenesData.scenes.sort(
-    (a, b) => a.position - b.position,
-  );
-
   return (
     <div className="h-full flex flex-col">
       {/* Header */}
@@ -100,9 +105,17 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
       <div className="flex-1 overflow-y-auto custom-scroll">
         <div className="p-2 sm:p-4 space-y-3 sm:space-y-4">
           {shouldRenderScenes ? (
-            sortedScenes.map((scene, index) => (
-              <SceneCard key={scene.id} scene={scene} sceneNumber={index + 1} />
-            ))
+            sortedScenes.map((scene, index) => {
+              const videoItems = sceneHighlights.get(scene.id) || [];
+              return (
+                <SceneCard 
+                  key={scene.id} 
+                  scene={scene} 
+                  sceneNumber={index + 1}
+                  videoItems={videoItems}
+                />
+              );
+            })
           ) : (
             <StoryboardSkeleton />
           )}
