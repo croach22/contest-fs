@@ -144,7 +144,15 @@ export const GenerateCaptionSection: React.FC<{
         });
       },
     });
-  }, [item, setState, compositionWidth, tracks, fps, asset, transcriptionItems]);
+  }, [
+    item,
+    setState,
+    compositionWidth,
+    tracks,
+    fps,
+    asset,
+    transcriptionItems,
+  ]);
 
   const existingCaptioningTask = captionState.find(
     (task) => task.assetId === asset.id,

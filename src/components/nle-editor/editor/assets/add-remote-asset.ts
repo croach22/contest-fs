@@ -33,7 +33,7 @@ export const addRemoteAsset = async ({
   compositionHeight: number;
   tracks: TrackType[];
   insertionTrackIndex?: number | null;
-}) => {
+}): Promise<{ itemId: string; assetId: string }> => {
   const { setState } = timelineWriteContext;
 
   const res = await fetch(remote.url);
@@ -124,4 +124,6 @@ export const addRemoteAsset = async ({
       }),
     commitToUndoStack: false,
   });
+
+  return { itemId: item.id, assetId: asset.id };
 };

@@ -8,7 +8,8 @@ import type { Album } from "@/types/album";
 import type { Project, ProjectClip } from "@/types/project";
 import { SparkleIcon, FilmIcon, SearchIcon, LayoutGrid } from "lucide-react";
 import ProjectScenes from "./storyboard/project-scenes";
-import MediaTab from './components/media-tab';
+import MediaTab from "./components/media-tab";
+import AssistantTab from "./components/assistant-tab";
 
 export type V2Tab = "editor" | "assistant" | "media" | "storyboard";
 
@@ -77,9 +78,11 @@ export default function TopPanelV2({
                 />
               )}
               {active === "assistant" && (
-                <div className="p-4 text-sm text-neutral-300">
-                  Assistant coming soon.
-                </div>
+                <AssistantTab
+                  project={project}
+                  playerRef={playerRef}
+                  onGoToEditor={() => onChange("editor")}
+                />
               )}
               {active === "storyboard" && (
                 <ProjectScenes projectId={project.id} />

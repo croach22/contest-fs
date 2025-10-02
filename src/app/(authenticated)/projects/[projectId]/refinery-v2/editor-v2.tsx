@@ -93,21 +93,19 @@ export default function EditorV2({
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
-                  <TopPanelV2
-                    playerRef={playerRef}
-                    active={active}
-                    onChange={onChange}
-                    folder={folder}
-                    project={project}
-                  />
-                  <PlaybackControls playerRef={playerRef} />
-                  {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
-                  <AutoSave delay={1500} />
-                  <TimelineContainer
-                    playerRef={playerRef}
-                  >
-                    <Timeline playerRef={playerRef} />
-                  </TimelineContainer>
+                <TopPanelV2
+                  playerRef={playerRef}
+                  active={active}
+                  onChange={onChange}
+                  folder={folder}
+                  project={project}
+                />
+                <PlaybackControls playerRef={playerRef} />
+                {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+                <AutoSave delay={1500} />
+                <TimelineContainer playerRef={playerRef}>
+                  <Timeline playerRef={playerRef} />
+                </TimelineContainer>
               </DragOverlayProvider>
             </PreviewSizeProvider>
           </WaitForInitialized>

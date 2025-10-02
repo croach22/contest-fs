@@ -97,12 +97,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     dropIndicator,
     isOver,
     currentDragItem,
-  } = useDropIndicator(
-    clips,
-    setClips,
-    effectivePixelsPerSecond,
-    timelineRef,
-  );
+  } = useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
 
   const { handleContainerScroll } = useScrollSync(
     containerRef,
@@ -149,7 +144,9 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
           <span className="text-[10px] font-semibold uppercase tracking-wide text-cyan-50">
             Drop Preview
           </span>
-          <span className="text-[10px] font-medium text-cyan-100">{durationLabel}</span>
+          <span className="text-[10px] font-medium text-cyan-100">
+            {durationLabel}
+          </span>
         </div>
         <div className="flex flex-1 flex-col justify-center gap-1 px-2 text-[11px] text-cyan-50">
           <span className="font-medium">Clip</span>
