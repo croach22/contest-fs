@@ -22,9 +22,9 @@ export default function V2Client({
     if (!raw) return "";
     try {
       const hydrated = hydrateRemotionStateWithRemoteUrls(project, raw);
-      return btoa(JSON.stringify(hydrated));
+      return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(hydrated))));
     } catch {
-      return btoa(JSON.stringify(raw));
+      return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(raw))));
     }
   }, [project]);
 
