@@ -10,6 +10,7 @@ import { TrackType } from "../state/types";
 export type RemoteDropInput = {
   url: string;
   filename: string;
+  databaseId?: number;
 };
 
 export const addRemoteAsset = async ({
@@ -32,7 +33,7 @@ export const addRemoteAsset = async ({
   compositionHeight: number;
   tracks: TrackType[];
   insertionTrackIndex?: number | null;
-}) => {
+}): Promise<{ itemId: string; assetId: string }> => {
   const { setState } = timelineWriteContext;
 
   const res = await fetch(remote.url);
@@ -40,6 +41,11 @@ export const addRemoteAsset = async ({
     throw new Error(`Could not fetch asset: ${remote.url}`);
   }
   const blob = await res.blob();
+
+  const overrideAssetId =
+    typeof remote.databaseId === "number"
+      ? String(remote.databaseId)
+      : undefined;
 
   const { item, asset } = await makeItem({
     file: blob,
@@ -51,6 +57,7 @@ export const addRemoteAsset = async ({
     filename: remote.filename,
     remoteUrl: remote.url,
     remoteFileKey: "external",
+    overrideAssetId,
   });
 
   const isEmpty = isTimelineEmpty(tracks);
@@ -117,4 +124,6 @@ export const addRemoteAsset = async ({
       }),
     commitToUndoStack: false,
   });
+
+  return { itemId: item.id, assetId: asset.id };
 };

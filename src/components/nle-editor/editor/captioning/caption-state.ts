@@ -1,18 +1,16 @@
 import { Caption } from "@remotion/captions";
 import { taskIndicatorRef } from "../action-row/tasks-indicator/tasks-indicator";
 import { AudioAsset, VideoAsset } from "../assets/assets";
-import { PresignResponse } from "../assets/types";
 import { SetState } from "../context-provider";
+import { getVideoDetails } from "@/app/api/services/photo";
+import type { Asset } from "@/types/asset";
 import {
   addCaptioningTask,
   updateCaptioningTask,
 } from "../state/actions/set-caption-state";
 import { generateRandomId } from "../utils/generate-random-id";
-import { uploadWithProgress } from "../utils/upload";
-import { extractAudio } from "./audio-buffer-to-wav";
 import { transcriptionItemsToCaptions } from "./transcription-items-to-captions";
 import type { TranscriptItem } from "./transcription-map-context";
-import { GetCaptionsResponse } from "./types";
 
 export type CaptioningTaskStatus =
   | {
@@ -49,14 +47,41 @@ export type CaptioningTask = {
   type: "captioning";
 };
 
+const fetchAssetByExternalId = async (
+  externalId: string | number,
+): Promise<Asset> => {
+  const numericId =
+    typeof externalId === "string"
+      ? Number.parseInt(externalId, 10)
+      : externalId;
+
+  if (!Number.isFinite(numericId)) {
+    throw new Error("Invalid asset identifier provided for captions");
+  }
+
+  return await new Promise<Asset>((resolve, reject) => {
+    getVideoDetails(
+      numericId as number,
+      (response: { data?: Asset }) => {
+        if (response?.data) {
+          resolve(response.data);
+        } else {
+          reject(new Error("Could not load asset details"));
+        }
+      },
+      (errorMessage?: string) => {
+        reject(new Error(errorMessage ?? "Failed to fetch asset"));
+      },
+    );
+  });
+};
+
 export const getCaptions = async ({
-  src,
   setState,
   asset,
   captionItemId,
   transcriptionItems,
 }: {
-  src: string;
   setState: SetState;
   asset: AudioAsset | VideoAsset;
   captionItemId: string;
@@ -67,37 +92,34 @@ export const getCaptions = async ({
     transcriptionItems && transcriptionItems.length > 0
       ? transcriptionItemsToCaptions(transcriptionItems)
       : null;
-  const useExistingTranscription =
+  const hasExistingTranscription =
     transcriptCaptions !== null && transcriptCaptions.length > 0;
 
   try {
     setState({
       commitToUndoStack: false,
-      update: (prevState) => {
-        return addCaptioningTask({
+      update: (prevState) =>
+        addCaptioningTask({
           state: prevState,
           newTask: {
             id: taskId,
             assetId: asset.id,
             filename: asset.filename,
             assetType: asset.type,
-            status: useExistingTranscription
-              ? { type: "captioning" }
-              : { type: "extracting-audio", src },
+            status: { type: "captioning" },
             startedAt: Date.now(),
             type: "captioning",
           },
-        });
-      },
+        }),
     });
 
     taskIndicatorRef.current?.open();
 
-    if (useExistingTranscription && transcriptCaptions) {
+    if (hasExistingTranscription && transcriptCaptions) {
       setState({
         commitToUndoStack: false,
-        update: (prevState) => {
-          return updateCaptioningTask({
+        update: (prevState) =>
+          updateCaptioningTask({
             state: prevState,
             taskId,
             newStatus: {
@@ -106,100 +128,38 @@ export const getCaptions = async ({
               doneAt: Date.now(),
               captionItemId,
             },
-          });
-        },
+          }),
       });
       return transcriptCaptions;
     }
+    const assetDetails = await fetchAssetByExternalId(asset.id);
+    const remoteItems = assetDetails.transcription?.items ?? [];
+    const remoteCaptions =
+      remoteItems && Array.isArray(remoteItems)
+        ? transcriptionItemsToCaptions(
+            remoteItems as unknown as TranscriptItem[],
+          )
+        : [];
 
-    const audio = await extractAudio(src);
-    const audioFile = new File([audio], "audio.wav", {
-      type: "audio/wav",
-    });
-
-    // Get a presigned URL for upload
-    const presignResponse = await fetch("/api/upload", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        contentType: "audio/wav",
-        size: audio.byteLength,
-      }),
-    });
-
-    if (!presignResponse.ok) {
-      const errorData = await presignResponse.json();
-      throw new Error(errorData.error || "Failed to get upload URL");
+    if (remoteCaptions.length === 0) {
+      throw new Error("No transcription available for this asset");
     }
-
-    const presignData = (await presignResponse.json()) as PresignResponse;
-
-    // Upload the audio file to S3 with progress
-    await uploadWithProgress({
-      file: audioFile,
-      url: presignData.presignedUrl,
-      onProgress: ({ progress, loadedBytes, totalBytes }) => {
-        setState({
-          commitToUndoStack: false,
-          update: (prevState) => {
-            return updateCaptioningTask({
-              state: prevState,
-              taskId,
-              newStatus: {
-                type: "uploading-audio",
-                progress,
-                loadedBytes,
-                totalBytes,
-              },
-            });
-          },
-        });
-      },
-    });
 
     setState({
       commitToUndoStack: false,
-      update: (prevState) => {
-        return updateCaptioningTask({
-          state: prevState,
-          taskId,
-          newStatus: { type: "captioning" },
-        });
-      },
-    });
-
-    // Request captions using the file key
-    const res = await fetch(`/api/captions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        fileKey: presignData.fileKey,
-      }),
-    });
-    if (!res.ok) {
-      throw new Error("Failed to get captions");
-    }
-    const json = (await res.json()) as GetCaptionsResponse;
-    setState({
-      commitToUndoStack: false,
-      update: (prevState) => {
-        return updateCaptioningTask({
+      update: (prevState) =>
+        updateCaptioningTask({
           state: prevState,
           taskId,
           newStatus: {
             type: "done",
-            captions: json.captions,
+            captions: remoteCaptions,
             doneAt: Date.now(),
             captionItemId,
           },
-        });
-      },
+        }),
     });
-    return json.captions;
+    return remoteCaptions;
   } catch (err) {
     setState({
       commitToUndoStack: false,

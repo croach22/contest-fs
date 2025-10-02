@@ -1,7 +1,11 @@
 import { PlayerRef } from "@remotion/player";
 
-import React, { useMemo } from "react";
-import { MAX_AUTOSCROLL_SPEED, scrollbarStyle } from "../constants";
+import React, { useCallback, useMemo, useState } from "react";
+import {
+  MAX_AUTOSCROLL_SPEED,
+  TIMELINE_HORIZONTAL_PADDING,
+  scrollbarStyle,
+} from "../constants";
 import { DraggingTimelineItems } from "../drag-overlay";
 import { DropHandler } from "../drop-handler";
 import {
@@ -55,6 +59,9 @@ import { applyNewPositionsToState } from "./utils/drag/apply-new-positions-to-st
 import { getTracksHeight } from "./utils/drag/calculate-track-heights";
 import { remainOriginalTrackHeights } from "./utils/drag/remain-original-track-heights";
 import { useTimelineSize } from "./utils/use-timeline-size";
+import { TimelineItemPreview } from "./timeline-item/timeline-item-preview";
+import { getItemLeftOffset, getItemWidth } from "../utils/position-utils";
+import { VideoItem } from "../items/video/video-item-type";
 
 export const Timeline = ({
   playerRef,
@@ -67,6 +74,7 @@ export const Timeline = ({
   const { fps } = useFps();
   const { items: itemsInState } = useAllItems();
   const { activeSnapPoint } = useActiveTimelineSnap();
+  const [pendingDropFrame, setPendingDropFrame] = useState<number | null>(null);
 
   const visibleFrames = getVisibleFrames({
     fps,
@@ -150,6 +158,107 @@ export const Timeline = ({
 
   const { timelineWidth } = useTimelineSize();
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const handleTimelinePreview = useCallback((frame: number | null) => {
+    setPendingDropFrame((prev) => (prev === frame ? prev : frame));
+  }, []);
+
+  const dropPreviewStyle = useMemo(() => {
+    if (previewState) {
+      return null;
+    }
+
+    if (pendingDropFrame === null) {
+      return null;
+    }
+
+    if (timelineWidth === null) {
+      return null;
+    }
+
+    const visible = visibleFrames;
+    if (visible <= 0) {
+      return null;
+    }
+
+    const clampedFrame = Math.max(0, Math.min(visible, pendingDropFrame));
+    const baseLeft = getItemLeftOffset({
+      from: clampedFrame,
+      totalDurationInFrames: visible,
+      timelineWidth,
+    });
+
+    const leftWithPadding = baseLeft + TIMELINE_HORIZONTAL_PADDING;
+    const defaultDuration = Math.max(1, Math.round(fps));
+    const baseWidth = getItemWidth({
+      itemDurationInFrames: defaultDuration,
+      timelineWidth,
+      totalDurationInFrames: visible,
+    });
+
+    const trackTop = tracksAndLayout[0]?.top ?? 0;
+    const trackHeight =
+      tracksAndLayout[0]?.height ?? Math.max(40, timelineHeight - TICKS_HEIGHT);
+
+    const maxLeft = timelineWidth + TIMELINE_HORIZONTAL_PADDING;
+    const clampedLeft = Math.min(leftWithPadding, maxLeft);
+    const availableWidth = Math.max(0, maxLeft - clampedLeft);
+    if (availableWidth <= 0) {
+      return null;
+    }
+
+    const clampedWidth = Math.min(baseWidth, availableWidth);
+    const minimumWidth = Math.min(availableWidth, 12);
+    const finalWidth = Math.max(clampedWidth, minimumWidth);
+
+    return {
+      left: clampedLeft,
+      top: TICKS_HEIGHT + trackTop,
+      width: finalWidth,
+      height: trackHeight,
+      frame: clampedFrame,
+      duration: defaultDuration,
+    };
+  }, [
+    previewState,
+    pendingDropFrame,
+    timelineWidth,
+    visibleFrames,
+    fps,
+    tracksAndLayout,
+    timelineHeight,
+  ]);
+
+  const dropPreviewItem = useMemo<VideoItem | null>(() => {
+    if (!dropPreviewStyle) {
+      return null;
+    }
+
+    return {
+      id: "__drop-preview__",
+      type: "video",
+      durationInFrames: dropPreviewStyle.duration,
+      from: dropPreviewStyle.frame,
+      top: 0,
+      left: 0,
+      width: dropPreviewStyle.width,
+      height: dropPreviewStyle.height,
+      opacity: 1,
+      isDraggingInTimeline: false,
+      borderRadius: 0,
+      rotation: 0,
+      decibelAdjustment: 0,
+      playbackRate: 1,
+      audioFadeInDurationInSeconds: 0,
+      audioFadeOutDurationInSeconds: 0,
+      fadeInDurationInSeconds: 0,
+      fadeOutDurationInSeconds: 0,
+      videoStartFromInSeconds: 0,
+      keepAspectRatio: true,
+      assetId: "__drop-preview__",
+    } as VideoItem;
+  }, [dropPreviewStyle]);
+
   const {
     onPointerDown: onPointerDownEmptySpace,
     rect,
@@ -192,6 +301,7 @@ export const Timeline = ({
           compositionHeight={compositionHeight}
           compositionWidth={compositionWidth}
           context="timeline"
+          // onTimelinePreview={handleTimelinePreview}
         >
           <div
             className="flex h-full w-full overflow-x-scroll overflow-y-scroll"
@@ -243,6 +353,21 @@ export const Timeline = ({
                       />
                     ) : null}
                   </TimelineScrollableContainer>
+                  {dropPreviewStyle && dropPreviewItem ? (
+                    <div
+                      className="pointer-events-none absolute z-30 overflow-hidden rounded-sm border border-editor-starter-accent/50 bg-editor-starter-accent/10"
+                      style={{
+                        left: dropPreviewStyle.left,
+                        top: dropPreviewStyle.top,
+                        width: dropPreviewStyle.width,
+                        height: dropPreviewStyle.height,
+                      }}
+                    >
+                      <div className="h-full w-full opacity-80">
+                        <TimelineItemPreview item={dropPreviewItem} />
+                      </div>
+                    </div>
+                  ) : null}
                   <Playhead
                     visibleFrames={visibleFrames}
                     playerRef={playerRef}

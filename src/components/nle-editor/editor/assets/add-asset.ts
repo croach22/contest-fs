@@ -3,8 +3,7 @@ import { toast } from "sonner";
 import { TimelineWriteOnlyContext } from "../context-provider";
 import { makeItem } from "../items/make-item";
 import { addAssetToState } from "../state/actions/add-asset-to-state";
-import { addItem } from "../state/actions/add-item";
-import { addItemInSpace } from "../state/actions/add-item";
+import { addItem, addItemInSpace } from "../state/actions/add-item";
 import { TrackType } from "../state/types";
 import { getErrorStack, performAssetUpload } from "../utils/asset-upload-utils";
 import { isTimelineEmpty } from "../utils/is-timeline-empty";
@@ -60,9 +59,8 @@ const innerAddAsset = async ({
   // Add asset and item to state, optionally forcing a specific track
   setState({
     update: (state) => {
-      let newState = state;
       if (insertionTrackIndex === undefined || insertionTrackIndex === null) {
-        newState = addItem({
+        state = addItem({
           state,
           item: item,
           select: true,
@@ -78,7 +76,7 @@ const innerAddAsset = async ({
               !state.undoableState.tracks[insertionTrackIndex],
           },
         });
-        newState = {
+        state = {
           ...state,
           undoableState: {
             ...state.undoableState,
@@ -92,7 +90,7 @@ const innerAddAsset = async ({
         };
       }
 
-      const withAsset = addAssetToState({ state: newState, asset });
+      const withAsset = addAssetToState({ state, asset });
       return withAsset;
     },
     commitToUndoStack: true,

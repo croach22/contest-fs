@@ -4,7 +4,63 @@ import { hasAssetsWithErrors } from "../utils/asset-status-utils";
 import { hasUploadingAssets } from "../utils/upload-status";
 import { UndoableState } from "./types";
 
-const key = "remotion-editor-starter-state-v3";
+const STORAGE_KEY_PREFIX = "remotion-state";
+const PROJECT_PATH_REGEX = /\/projects\/([^/]+)/;
+
+const getProjectIdFromPath = (): string | null => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  const match = window.location.pathname.match(PROJECT_PATH_REGEX);
+  if (!match) {
+    return null;
+  }
+
+  try {
+    return decodeURIComponent(match[1]);
+  } catch {
+    return match[1];
+  }
+};
+
+const getScopedStorageKey = (projectId: string | null): string => {
+  return projectId ? `${STORAGE_KEY_PREFIX}:${projectId}` : STORAGE_KEY_PREFIX;
+};
+
+const readUndoableState = (value: string | null): UndoableState | null => {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return JSON.parse(value) as UndoableState;
+  } catch {
+    return null;
+  }
+};
+
+const readScopedState = (projectId: string | null): UndoableState | null => {
+  if (typeof localStorage === "undefined") {
+    return null;
+  }
+
+  return readUndoableState(
+    localStorage.getItem(getScopedStorageKey(projectId)),
+  );
+};
+
+const persistScopedState = (
+  projectId: string | null,
+  state: UndoableState,
+): void => {
+  if (typeof localStorage === "undefined") {
+    return;
+  }
+
+  const serializedState = JSON.stringify(state);
+  localStorage.setItem(getScopedStorageKey(projectId), serializedState);
+};
 
 export const loadState = (): UndoableState | null => {
   if (!FEATURE_SAVE_BUTTON) {
@@ -15,12 +71,8 @@ export const loadState = (): UndoableState | null => {
     return null;
   }
 
-  const state = localStorage.getItem(key);
-  if (!state) {
-    return null;
-  }
-
-  return JSON.parse(state);
+  const projectId = getProjectIdFromPath();
+  return readScopedState(projectId);
 };
 
 export const saveState = (
@@ -50,12 +102,10 @@ export const saveState = (
   console.log("Editor state to save:", state);
 
   // Persist to backend: Parse projectId from URL and call our API route
-  const path = typeof window !== "undefined" ? window.location.pathname : "";
-  const match = path.match(/\/projects\/(\d+)/);
-  const projectId = match ? match[1] : null;
+  const projectId = getProjectIdFromPath();
 
   if (!projectId) {
-    localStorage.setItem(key, JSON.stringify(state));
+    persistScopedState(projectId, state);
     // eslint-disable-next-line no-console
     console.log("Saved state to Local Storage (no projectId found).", state);
     return;
@@ -71,7 +121,7 @@ export const saveState = (
         const msg = await res.text();
         throw new Error(msg || "Failed to save");
       }
-      localStorage.setItem(key, JSON.stringify(state));
+      persistScopedState(projectId, state);
       // eslint-disable-next-line no-console
       console.log("Saved state to backend and Local Storage.", state);
     })

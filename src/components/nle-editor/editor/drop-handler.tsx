@@ -1,4 +1,3 @@
-/* eslint-disable react-hooks/exhaustive-deps */
 import { PlayerRef } from "@remotion/player";
 import React, { useCallback, useContext, useMemo } from "react";
 import { AbsoluteFill } from "remotion";
@@ -127,12 +126,9 @@ export const DropHandler: React.FC<{
       }
 
       const state = stateAsRef.current;
-      if (!state) {
-        throw new Error("Editor state is not set");
-      }
-      const tracks = state.undoableState.tracks;
-      const fpsState = state.undoableState.fps;
-      const items = state.undoableState.items;
+      const tracks = state?.undoableState.tracks ?? [];
+      const fpsState = state?.undoableState.fps ?? 30;
+      const items = state?.undoableState.items || {};
 
       // Compute hovered track index for final insertion
       let insertionTrackIndex: number | null = null;
@@ -142,9 +138,9 @@ export const DropHandler: React.FC<{
         const scrollTop = timelineScrollContainerRef.current?.scrollTop ?? 0;
         if (scrollRect) {
           const yWithin = e.clientY - scrollRect.top + scrollTop;
-          insertionTrackIndex = tracks.length; // default new track at end
+          insertionTrackIndex = tracks?.length ?? 0; // default new track at end
           let acc = 0;
-          for (let i = 0; i < tracks.length; i++) {
+          for (let i = 0; i < (tracks.length ?? 0); i++) {
             const h = getTrackHeight({ track: tracks[i], items });
             const bandEnd = acc + h + TRACK_DIVIDER_HEIGHT;
             if (yWithin < bandEnd) {
