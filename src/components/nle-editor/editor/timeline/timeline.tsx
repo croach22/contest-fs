@@ -158,6 +158,7 @@ export const Timeline = ({
 
   const { timelineWidth } = useTimelineSize();
 
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const handleTimelinePreview = useCallback((frame: number | null) => {
     setPendingDropFrame((prev) => (prev === frame ? prev : frame));
   }, []);
@@ -300,7 +301,7 @@ export const Timeline = ({
           compositionHeight={compositionHeight}
           compositionWidth={compositionWidth}
           context="timeline"
-          onTimelinePreview={handleTimelinePreview}
+          // onTimelinePreview={handleTimelinePreview}
         >
           <div
             className="flex h-full w-full overflow-x-scroll overflow-y-scroll"

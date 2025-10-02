@@ -465,7 +465,8 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                 <h2 className="text-2xl font-bold">Let&apos;s get started!</h2>
                 <p className="w-1/2 text-center">
                   Please share your video outline, or just explain what you want
-                  to create. The more detail you share the better!
+                  to create if you don&apos;t have an outline scripted. The more
+                  detail you share the better!
                 </p>
               </div>
             )}
@@ -511,11 +512,11 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                           <div className="flex my-4">
                             <Button
                               size="sm"
-                              className="text-black bg-white hover:bg-neutral-300 px-6 font-bold rounded-full flex items-center gap-2"
+                              className="text-black bg-white hover:bg-neutral-300 px-6 font-bold rounded-full flex items-center"
                               onClick={onGoToEditor}
                             >
-                              <FilmIcon className="size-4" />
-                              Open Editor
+                              <FilmIcon />
+                              Make Detailed Edits
                             </Button>
                           </div>
                         )}
