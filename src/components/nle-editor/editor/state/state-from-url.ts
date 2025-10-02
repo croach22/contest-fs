@@ -15,10 +15,11 @@ export const getStateFromUrl = (): UndoableState | null => {
     return null;
   }
 
-  const base64Decoded = atob(state);
-
   try {
-    return JSON.parse(base64Decoded);
+    const base64Decoded = atob(state);
+    const bytes = Uint8Array.from(base64Decoded, (c) => c.charCodeAt(0));
+    const unicodeDecoded = new TextDecoder().decode(bytes);
+    return JSON.parse(unicodeDecoded);
   } catch {
     return null;
   }
