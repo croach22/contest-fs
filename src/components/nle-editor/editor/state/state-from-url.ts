@@ -17,7 +17,7 @@ export const getStateFromUrl = (): UndoableState | null => {
 
   try {
     const base64Decoded = atob(state);
-    const bytes = Uint8Array.from(base64Decoded, c => c.charCodeAt(0));
+    const bytes = Uint8Array.from(base64Decoded, (c) => c.charCodeAt(0));
     const unicodeDecoded = new TextDecoder().decode(bytes);
     return JSON.parse(unicodeDecoded);
   } catch {
