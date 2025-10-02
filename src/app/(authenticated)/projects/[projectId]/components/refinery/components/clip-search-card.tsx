@@ -1,7 +1,6 @@
-/* app/components/ClipSearchCard.tsx */
 "use client";
 
-import React, { useState, useRef, useCallback } from "react";
+import React, { useState, useRef, useCallback, useMemo } from "react";
 import ReactPlayer from "react-player";
 import { cn, formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
@@ -69,6 +68,30 @@ export default function ClipSearchCard({
 
   const clipDuration = endTime - startTime;
   const opacity = isDragging ? 0.5 : 1;
+
+  // Prefer progressive URL for native drag/drop into the NLE timeline
+  const dropUrl = useMemo(() => {
+    const order = ["p720", "p480", "p360", "full", "p1080", "p240"] as const;
+    for (const key of order) {
+      const v = variants?.[key];
+      if (v?.video_url) return v.video_url as string;
+    }
+    return ""; // do not fall back to HLS for drag into NLE
+  }, [variants]);
+
+  const onNativeDragStart = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!dropUrl) return;
+    try {
+      const payload = JSON.stringify({
+        url: dropUrl,
+        filename: title || `asset-${assetId}`,
+        databaseId: assetId,
+      });
+      e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
+      e.dataTransfer.setData("text/uri-list", dropUrl);
+      e.dataTransfer.effectAllowed = "copy";
+    } catch {}
+  };
 
   // helper: compute bg-style for a given time (s)
   const bgStyleForTime = useCallback(
@@ -260,6 +283,8 @@ export default function ClipSearchCard({
         `bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 relative`,
         className ?? "",
       )}
+      draggable={Boolean(dropUrl)}
+      onDragStart={onNativeDragStart}
       style={{ opacity }}
     >
       {isProcessing ? (

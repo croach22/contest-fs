@@ -132,7 +132,7 @@ const useExport = (project: Project) => {
       setIsExporting(false);
       pollTimer.current = null;
     }, 5000);
-  }, [project.project_clips]);
+  }, [project.project_tracks]);
 
   // make sure there’s no orphan timer if component unmounts
   useEffect(() => stopPolling, []);

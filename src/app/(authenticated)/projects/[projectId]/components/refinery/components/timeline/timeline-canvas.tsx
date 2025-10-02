@@ -1,6 +1,6 @@
 "use client";
 
-import React, { FC, useEffect, useRef } from "react";
+import React, { FC, useEffect, useMemo, useRef } from "react";
 import TimelineClip from "./timeline-clip";
 import TimelineDrag from "@/components/icon/timeline-drag";
 import { InsertMode, TimelineProps } from "./types";
@@ -17,6 +17,11 @@ import { useScrubbing } from "../../hooks/use-scrubbing";
 import { useZoomWithCentering } from "../../hooks/use-zoom-with-centering";
 import { ProjectClip } from "@/types/project";
 import { chooseNiceInterval, getSecondInterval } from "@/lib/project";
+import { formatTimeSecond } from "@/lib/utils";
+import {
+  ClipSearchCardDragObject,
+  DRAG_TYPE_CLIP_SEARCH_CARD,
+} from "../../types/dnd-types";
 import useContainerWidth from "@/hooks/use-container-width";
 
 const clamp = (v: number, min: number, max: number) =>
@@ -86,8 +91,13 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     isDraggingClip,
   );
 
-  const { calculateDropIndicatorWidth, dropRef, dropIndicator, isOver } =
-    useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
+  const {
+    calculateDropIndicatorWidth,
+    dropRef,
+    dropIndicator,
+    isOver,
+    currentDragItem,
+  } = useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
 
   const { handleContainerScroll } = useScrollSync(
     containerRef,
@@ -104,6 +114,52 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     effectivePixelsPerSecond,
     zoom,
   );
+
+  const dropPreview = useMemo(() => {
+    if (!dropIndicator.show) return null;
+    if (!currentDragItem) return null;
+    if (currentDragItem.type !== DRAG_TYPE_CLIP_SEARCH_CARD) {
+      return null;
+    }
+
+    const dragItem = currentDragItem as ClipSearchCardDragObject;
+    const widthPx = calculateDropIndicatorWidth();
+    const leftPx = dropIndicator.position + TIMELINE_PADDING;
+    const topPx = 24; // matches content padding top
+    const duration = Math.max(0, dragItem.endTime - dragItem.startTime);
+
+    const timeRangeLabel = `${formatTimeSecond(dragItem.startTime)} – ${formatTimeSecond(dragItem.endTime)}`;
+    const durationLabel = `${duration.toFixed(1)}s`;
+
+    return (
+      <div
+        className="pointer-events-none absolute z-30 flex h-20 flex-col overflow-hidden rounded-md border border-cyan-400/70 bg-cyan-500/15 shadow-sm"
+        style={{
+          left: leftPx,
+          top: topPx,
+          width: Math.max(32, widthPx - 4),
+        }}
+      >
+        <div className="flex items-center justify-between bg-cyan-400/20 px-2 py-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-cyan-50">
+            Drop Preview
+          </span>
+          <span className="text-[10px] font-medium text-cyan-100">
+            {durationLabel}
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col justify-center gap-1 px-2 text-[11px] text-cyan-50">
+          <span className="font-medium">Clip</span>
+          <span className="text-[10px] text-cyan-100/90">{timeRangeLabel}</span>
+        </div>
+      </div>
+    );
+  }, [
+    calculateDropIndicatorWidth,
+    currentDragItem,
+    dropIndicator.position,
+    dropIndicator.show,
+  ]);
 
   // cmd/ctrl + scroll zoom
   useEffect(() => {
@@ -265,10 +321,12 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
             <div className="absolute inset-0 bg-neutral-800/50 pointer-events-none" />
           )}
 
+          {dropPreview}
+
           {/* Empty state */}
           {clips.length === 0 ? (
-            <div className="flex flex-row gap-2 h-28 items-center">
-              <div className="text-neutral-400 text-center w-full">
+            <div className="flex h-28 flex-row items-center gap-2">
+              <div className="w-full text-center text-neutral-400">
                 Prompt your assistant with some details on your rough cut and
                 you&apos;ll see a timeline populate here!
               </div>
@@ -283,7 +341,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                 }}
               />
               <div
-                className="absolute -top-[2px] z-20 cursor-ew-resize -translate-x-1/2 select-none"
+                className="absolute -top-[2px] z-20 -translate-x-1/2 cursor-ew-resize select-none"
                 style={{
                   left: `${currentTime * effectivePixelsPerSecond + TIMELINE_PADDING}px`,
                 }}

@@ -67,6 +67,7 @@ export default function AuthProvider({
       ),
     );
     setLoaded(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, isLoaded, setActive]);
 
   useEffect(() => {

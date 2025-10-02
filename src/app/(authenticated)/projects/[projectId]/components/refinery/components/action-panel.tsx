@@ -8,6 +8,7 @@ import { Clapperboard, FilmIcon, SearchIcon, SparkleIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatPage } from "./chat";
 import { useDndScrolling } from "react-dnd-scrolling";
+import { getVideoClips } from "@/lib/project";
 import ProjectScenes from "./storyboard/project-scenes";
 
 type Tab = "assistant" | "project-search" | "alternate-takes" | "storyboard";
@@ -96,7 +97,7 @@ export default function ActionPanel({
         <div className={cn(activeTab !== "alternate-takes" && "hidden")}>
           <AlternateTakes
             assets={assets}
-            clips={project.project_clips}
+            clips={getVideoClips(project)}
             setClips={setClips}
             setPlaybackState={handlePlaybackStateChange}
             currentTime={currentTime}
