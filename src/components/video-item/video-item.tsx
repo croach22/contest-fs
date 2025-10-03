@@ -6,6 +6,7 @@ import placeholder from "../../app/assets/images/PlaceHolder-image.svg";
 import type { Asset } from "@/types/asset";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { sheetForTime } from "@/utils/trickplay";
+import { usePlayerScrubContext } from "@/components/nle-editor/editor/context/player-scrub-context";
 
 /* sizes for the card container */
 export const sizes = ["small", "medium", "large"] as const;
@@ -17,6 +18,7 @@ interface Props {
   onClick?: () => void;
   children?: React.ReactNode;
   useScrub?: boolean;
+  controlMainPlayer?: boolean;
 }
 
 export default function NewVideoItem({
@@ -25,11 +27,15 @@ export default function NewVideoItem({
   onClick,
   children,
   useScrub = false,
+  controlMainPlayer = false,
 }: Readonly<Props>) {
   // Only use sprite sheets if scrubbing is enabled
   const { data: sheets } = useSpriteSheets(
     useScrub ? asset?.variants?.hls?.trickplay?.video_url : "",
   );
+  
+  // Get player control context
+  const { seekToTime, isAvailable } = usePlayerScrubContext();
 
   // State
   const [hover, setHover] = useState(false);
@@ -76,8 +82,14 @@ export default function NewVideoItem({
       const { left, width } = e.currentTarget.getBoundingClientRect();
       const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1);
       setCursorPct(pct);
+      
+      // Control main player if enabled
+      if (controlMainPlayer && isAvailable) {
+        const timeInSeconds = pct * totalSec;
+        seekToTime(timeInSeconds);
+      }
     },
-    [sheets],
+    [sheets, controlMainPlayer, isAvailable, seekToTime, totalSec],
   );
 
   return (
