@@ -12,7 +12,6 @@ import { AudioItem } from "../items/audio/audio-item-type";
 import { VideoItem } from "../items/video/video-item-type";
 import { addCaptionAsset } from "../state/actions/add-caption-asset";
 import { addItem } from "../state/actions/add-item";
-import { usePreferredLocalUrl } from "../utils/find-asset-by-id";
 import { generateRandomId } from "../utils/generate-random-id";
 import {
   useAssetFromItem,
@@ -40,13 +39,15 @@ export const GenerateCaptionSection: React.FC<{
   const { tracks } = useTracks();
   const { compositionWidth } = useDimensions();
 
-  const src = usePreferredLocalUrl(asset);
   const transcriptionMap = useTranscriptionMap();
 
-  const transcriptionItems = useMemo(() => {
+  const transcriptionInfo = useMemo(() => {
     const key = assetKeyFor(asset.filename, asset.size);
     return transcriptionMap.get(key) ?? null;
   }, [asset.filename, asset.size, transcriptionMap]);
+
+  const transcriptionItems = transcriptionInfo?.items ?? null;
+  const externalId = transcriptionInfo?.assetId ?? null;
 
   const hasTranscription = Boolean(
     transcriptionItems && transcriptionItems.length > 0,
@@ -63,7 +64,6 @@ export const GenerateCaptionSection: React.FC<{
     }
 
     const captions = await getCaptions({
-      src,
       setState,
       asset,
       captionItemId,
@@ -149,7 +149,6 @@ export const GenerateCaptionSection: React.FC<{
     setState,
     compositionWidth,
     tracks,
-    src,
     fps,
     asset,
     transcriptionItems,
@@ -165,7 +164,7 @@ export const GenerateCaptionSection: React.FC<{
     duration === null
       ? true
       : duration > MAX_DURATION_ALLOWING_CAPTIONING_IN_SEC;
-  const isBlockedByLimit = isOverLimit && !hasTranscription;
+  const isBlockedByLimit = isOverLimit && !hasTranscription && !externalId;
 
   const captioningDone =
     existingCaptioningTask && existingCaptioningTask.status.type === "done";

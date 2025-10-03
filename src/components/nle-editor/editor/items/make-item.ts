@@ -25,6 +25,7 @@ export const makeItem = async ({
   filename,
   remoteUrl,
   remoteFileKey,
+  overrideAssetId,
 }: {
   file: Blob;
   playerRef: React.RefObject<PlayerRef | null>;
@@ -35,8 +36,9 @@ export const makeItem = async ({
   remoteUrl: string | null;
   remoteFileKey: string | null;
   filename: string;
+  overrideAssetId?: string;
 }): Promise<{ item: EditorStarterItem; asset: EditorStarterAsset }> => {
-  const assetId = generateRandomId();
+  const assetId = overrideAssetId ?? generateRandomId();
   const url = URL.createObjectURL(file);
   setLocalUrl(assetId, url);
 

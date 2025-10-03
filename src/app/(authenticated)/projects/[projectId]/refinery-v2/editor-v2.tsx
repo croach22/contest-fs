@@ -13,9 +13,6 @@ import { PreviewSizeProvider } from "@/components/nle-editor/editor/preview-size
 import { TimelineResizer } from "@/components/nle-editor/editor/timeline-resizer";
 import { Timeline } from "@/components/nle-editor/editor/timeline/timeline";
 import { TimelineContainer } from "@/components/nle-editor/editor/timeline/timeline-container";
-import { TimelineSizeProvider } from "@/components/nle-editor/editor/timeline/timeline-size-provider";
-import { useElementSize } from "@/components/nle-editor/editor/utils/use-element-size";
-import { timelineContainerRef } from "@/components/nle-editor/editor/utils/restore-scroll-after-zoom";
 import { DragOverlayProvider } from "@/components/nle-editor/editor/drag-overlay-provider";
 import { WaitForInitialized } from "@/components/nle-editor/editor/wait-for-initialized";
 import { AutoSave } from "@/components/nle-editor/editor/auto-save";
@@ -29,6 +26,7 @@ import type { Project } from "@/types/project";
 import {
   TranscriptionMapContext,
   type TranscriptItem,
+  type TranscriptionInfo,
 } from "@/components/nle-editor/editor/captioning/transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 
@@ -44,13 +42,8 @@ export default function EditorV2({
   project: Project;
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
-  const timelineContainerSize = useElementSize(timelineContainerRef, {
-    triggerOnWindowResize: true,
-  });
-  const containerWidth = timelineContainerSize?.width ?? null;
-
   const transcriptionMap = useMemo(() => {
-    const map = new Map<string, TranscriptItem[]>();
+    const map = new Map<string, TranscriptionInfo>();
     const assets = project.project_assets ?? [];
 
     for (const projectAsset of assets) {
@@ -60,12 +53,18 @@ export default function EditorV2({
       }
 
       const rawItems = photo.transcription?.items;
-      if (!rawItems || !Array.isArray(rawItems)) {
-        continue;
-      }
+      const info: TranscriptionInfo = {
+        assetId: photo.id,
+        items:
+          rawItems && Array.isArray(rawItems)
+            ? (rawItems as TranscriptItem[])
+            : undefined,
+      };
 
       const key = assetKeyFor(photo.filename, photo.file_size_bytes);
-      map.set(key, rawItems as TranscriptItem[]);
+      if (!map.has(key)) {
+        map.set(key, info);
+      }
     }
 
     return map;
@@ -94,24 +93,19 @@ export default function EditorV2({
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
-                <TimelineSizeProvider containerWidth={containerWidth}>
-                  <TopPanelV2
-                    playerRef={playerRef}
-                    active={active}
-                    onChange={onChange}
-                    folder={folder}
-                    project={project}
-                  />
-                  <PlaybackControls playerRef={playerRef} />
-                  {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
-                  <AutoSave delay={1500} />
-                  <TimelineContainer
-                    playerRef={playerRef}
-                    provideOverlay={false}
-                  >
-                    <Timeline playerRef={playerRef} />
-                  </TimelineContainer>
-                </TimelineSizeProvider>
+                <TopPanelV2
+                  playerRef={playerRef}
+                  active={active}
+                  onChange={onChange}
+                  folder={folder}
+                  project={project}
+                />
+                <PlaybackControls playerRef={playerRef} />
+                {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+                <AutoSave delay={1500} />
+                <TimelineContainer playerRef={playerRef}>
+                  <Timeline playerRef={playerRef} />
+                </TimelineContainer>
               </DragOverlayProvider>
             </PreviewSizeProvider>
           </WaitForInitialized>

@@ -76,13 +76,17 @@ export const RemotionPlayer = ({
     [playerRef],
   );
 
+  // Ensure dimensions are positive to prevent Remotion Player errors
+  const safeCompositionWidth = Math.max(1, compositionWidth);
+  const safeCompositionHeight = Math.max(1, compositionHeight);
+
   return (
     <Player
       ref={handlePlayerRef}
       component={MainComposition}
       durationInFrames={durationInFramesToUse}
-      compositionHeight={compositionHeight}
-      compositionWidth={compositionWidth}
+      compositionHeight={safeCompositionHeight}
+      compositionWidth={safeCompositionWidth}
       controls={shouldShowPlayerControls}
       fps={fps}
       style={style}

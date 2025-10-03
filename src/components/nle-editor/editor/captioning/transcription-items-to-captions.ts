@@ -30,7 +30,7 @@ export const transcriptionItemsToCaptions = (
 
       const confidence = toConfidence(item.alternatives?.[0]?.confidence);
       captions.push({
-        text,
+        text: `${items[0] === item ? "" : " "}${text}`,
         startMs,
         endMs,
         timestampMs: startMs,
