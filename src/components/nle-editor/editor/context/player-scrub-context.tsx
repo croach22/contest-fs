@@ -1,100 +1,92 @@
-import { PlayerRef } from "@remotion/player"
-import React, { createContext, useContext, useState } from "react"
-import { usePlayerScrub } from "../utils/use-player-scrub"
+import React, { createContext, useContext, useState } from "react";
 
 interface PlayerScrubContextType {
-  seekToTime: (timeInSeconds: number) => void
-  seekToProgress: (progress: number) => void
-  loadSegmentVideo: (trickplayUrl: string, startTime: number, endTime: number, currentTime: number) => void
-  updateSegmentTime: (currentTime: number) => void
-  closeVideoOverlay: () => void
+  loadSegmentVideo: (
+    trickplayUrl: string,
+    startTime: number,
+    endTime: number,
+    currentTime: number,
+  ) => void;
+  updateSegmentTime: (currentTime: number) => void;
+  closeVideoOverlay: () => void;
   overlayState: {
-    isVisible: boolean
-    trickplayUrl: string | null
-    currentTime: number
-  }
-  isAvailable: boolean
+    isVisible: boolean;
+    trickplayUrl: string | null;
+    currentTime: number;
+  };
+  isAvailable: boolean;
 }
 
-const PlayerScrubContext = createContext<PlayerScrubContextType | null>(null)
+const PlayerScrubContext = createContext<PlayerScrubContextType | null>(null);
 
 export const usePlayerScrubContext = () => {
-  const context = useContext(PlayerScrubContext)
-  return context || {
-    seekToTime: () => {},
-    seekToProgress: () => {},
-    loadSegmentVideo: () => {},
-    updateSegmentTime: () => {},
-    closeVideoOverlay: () => {},
-    overlayState: {
-      isVisible: false,
-      trickplayUrl: null,
-      currentTime: 0,
-    },
-    isAvailable: false,
-  }
-}
+  const context = useContext(PlayerScrubContext);
+  return (
+    context || {
+      loadSegmentVideo: () => {},
+      updateSegmentTime: () => {},
+      closeVideoOverlay: () => {},
+      overlayState: {
+        isVisible: false,
+        trickplayUrl: null,
+        currentTime: 0,
+      },
+      isAvailable: false,
+    }
+  );
+};
 
 interface PlayerScrubProviderProps {
-  children: React.ReactNode
-  playerRef: React.RefObject<PlayerRef | null>
-  fps: number
-  totalDurationInSeconds: number
+  children: React.ReactNode;
 }
 
 export const PlayerScrubProvider: React.FC<PlayerScrubProviderProps> = ({
   children,
-  playerRef,
-  fps,
-  totalDurationInSeconds,
 }) => {
-  // Video overlay state
   const [overlayState, setOverlayState] = useState<{
-    isVisible: boolean
-    trickplayUrl: string | null
-    currentTime: number
+    isVisible: boolean;
+    trickplayUrl: string | null;
+    currentTime: number;
   }>({
     isVisible: false,
     trickplayUrl: null,
     currentTime: 0,
-  })
+  });
 
-  const { seekToTime, seekToProgress } = usePlayerScrub({
-    playerRef,
-    fps,
-    totalDurationInSeconds,
-  })
+  // Note: usePlayerScrub is no longer needed since we're not using seekToTime/seekToProgress
 
-  // Enhanced loadSegmentVideo that manages overlay state
-  const loadSegmentVideo = (trickplayUrl: string, startTime: number, endTime: number, currentTime: number) => {
+  const loadSegmentVideo = (
+    trickplayUrl: string,
+    startTime: number,
+    endTime: number,
+    currentTime: number,
+  ) => {
     setOverlayState({
       isVisible: true,
       trickplayUrl,
       currentTime,
-    })
-  }
+    });
+  };
 
   const updateSegmentTime = (currentTime: number) => {
-    setOverlayState(prev => ({ ...prev, currentTime }))
-  }
+    setOverlayState((prev) => ({ ...prev, currentTime }));
+  };
 
   const closeVideoOverlay = () => {
-    setOverlayState(prev => ({ ...prev, isVisible: false }))
-  }
+    setOverlayState((prev) => ({ ...prev, isVisible: false }));
+  };
 
   const value: PlayerScrubContextType = {
-    seekToTime,
-    seekToProgress,
     loadSegmentVideo,
     updateSegmentTime,
     closeVideoOverlay,
     overlayState,
     isAvailable: true,
-  }
+  };
 
   return (
     <PlayerScrubContext.Provider value={value}>
       {children}
     </PlayerScrubContext.Provider>
-  )
-}
+  );
+};

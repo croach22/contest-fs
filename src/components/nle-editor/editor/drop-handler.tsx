@@ -152,17 +152,16 @@ export const DropHandler: React.FC<{
         }
       }
 
-      // Support storyboard clip selection drops
       const storyboardClipData = e.dataTransfer.getData("application/json");
       if (storyboardClipData) {
         try {
           const clipData = JSON.parse(storyboardClipData);
-          if (clipData.type === 'storyboard-clip-selection') {
+          if (clipData.type === "storyboard-clip-selection") {
             const { itemId } = await addRemoteAsset({
-              remote: { 
-                url: clipData.sourceUrl, 
+              remote: {
+                url: clipData.sourceUrl,
                 filename: clipData.filename,
-                databaseId: clipData.assetId
+                databaseId: clipData.assetId,
               },
               timelineWriteContext: timelineWriteContext,
               playerRef,
@@ -174,15 +173,16 @@ export const DropHandler: React.FC<{
               insertionTrackIndex,
             });
 
-            // After adding the item, update it with the specific start/end times
             timelineWriteContext.setState({
               update: (state) => {
                 const item = state.undoableState.items[itemId];
-                if (item && item.type === 'video') {
+                if (item && item.type === "video") {
                   const updatedItem = {
                     ...item,
                     startInVideo: Math.round(clipData.startTime * fpsState),
-                    durationInFrames: Math.round((clipData.endTime - clipData.startTime) * fpsState),
+                    durationInFrames: Math.round(
+                      (clipData.endTime - clipData.startTime) * fpsState,
+                    ),
                   };
                   return {
                     ...state,

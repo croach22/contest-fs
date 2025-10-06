@@ -21,7 +21,7 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
   const sortedScenes = useMemo(() => {
     return scenesData?.scenes.sort((a, b) => a.position - b.position) || [];
   }, [scenesData?.scenes]);
-  
+
   const sceneHighlights = useRemotionHighlights(sortedScenes);
 
   const fetchScenes = useCallback(async () => {
@@ -106,9 +106,9 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
             sortedScenes.map((scene, index) => {
               const videoItems = sceneHighlights.get(scene.id) || [];
               return (
-                <SceneCard 
-                  key={scene.id} 
-                  scene={scene} 
+                <SceneCard
+                  key={scene.id}
+                  scene={scene}
                   sceneNumber={index + 1}
                   videoItems={videoItems}
                 />

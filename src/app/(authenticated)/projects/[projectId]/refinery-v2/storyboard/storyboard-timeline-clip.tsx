@@ -17,7 +17,10 @@ interface StoryboardTimelineClipProps {
   highlights?: HighlightInfo[];
 }
 
-function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimelineClipProps) {
+function StoryboardTimelineClip({
+  segment,
+  highlights = [],
+}: StoryboardTimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(ref);
   const clipDuration = segment.end_time - segment.start_time;
@@ -25,18 +28,25 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
     segment.photos?.variants?.hls?.trickplay?.video_url,
   );
 
-  const { seekToTime, loadSegmentVideo, updateSegmentTime, closeVideoOverlay, isAvailable } = usePlayerScrubContext();
+  const {
+    loadSegmentVideo,
+    updateSegmentTime,
+    closeVideoOverlay,
+    isAvailable,
+  } = usePlayerScrubContext();
   const [isHovering, setIsHovering] = useState(false);
   const [hoverPosition, setHoverPosition] = useState(0); // 0-1 percentage
-  
-  // Marker state for clip selection
+
   const [startMarker, setStartMarker] = useState<number | null>(null); // Position as percentage (0-1)
   const [endMarker, setEndMarker] = useState<number | null>(null); // Position as percentage (0-1)
-  
-  // Calculate if we have a valid clip selection
-  const hasValidSelection = startMarker !== null && endMarker !== null
-  const selectionStartTime = hasValidSelection ? segment.start_time + (Math.min(startMarker, endMarker) * clipDuration) : null
-  const selectionEndTime = hasValidSelection ? segment.start_time + (Math.max(startMarker, endMarker) * clipDuration) : null
+
+  const hasValidSelection = startMarker !== null && endMarker !== null;
+  const selectionStartTime = hasValidSelection
+    ? segment.start_time + Math.min(startMarker, endMarker) * clipDuration
+    : null;
+  const selectionEndTime = hasValidSelection
+    ? segment.start_time + Math.max(startMarker, endMarker) * clipDuration
+    : null;
 
   const onPointerEnter = useCallback(() => {
     setIsHovering(true);
@@ -53,19 +63,27 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
       if (!ref.current) return;
 
       const rect = ref.current.getBoundingClientRect();
-      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const pct = Math.max(
+        0,
+        Math.min(1, (e.clientX - rect.left) / rect.width),
+      );
       setHoverPosition(pct);
-      
+
       if (isAvailable) {
-        // Load this segment's trickplay sprites in overlay
-        const trickplayUrl = segment.photos?.variants?.hls?.trickplay?.video_url;
+        const trickplayUrl =
+          segment.photos?.variants?.hls?.trickplay?.video_url;
         if (trickplayUrl) {
           const segmentTime = pct * clipDuration; // Time within the segment (0 to clipDuration)
           const absoluteTime = segment.start_time + segmentTime; // Absolute time in the source video
-          
+
           // If this is the first hover, load the overlay
           if (!isHovering) {
-            loadSegmentVideo(trickplayUrl, segment.start_time, segment.end_time, absoluteTime);
+            loadSegmentVideo(
+              trickplayUrl,
+              segment.start_time,
+              segment.end_time,
+              absoluteTime,
+            );
           } else {
             // If already loaded, just update the time
             updateSegmentTime(absoluteTime);
@@ -73,7 +91,16 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
         }
       }
     },
-    [segment.start_time, segment.end_time, segment.photos?.variants, clipDuration, loadSegmentVideo, updateSegmentTime, isHovering, isAvailable]
+    [
+      segment.start_time,
+      segment.end_time,
+      segment.photos?.variants,
+      clipDuration,
+      loadSegmentVideo,
+      updateSegmentTime,
+      isHovering,
+      isAvailable,
+    ],
   );
 
   const onPointerClick = useCallback(
@@ -81,19 +108,21 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
       if (!ref.current) return;
 
       const rect = ref.current.getBoundingClientRect();
-      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      
-      // Marker placement logic
+      const pct = Math.max(
+        0,
+        Math.min(1, (e.clientX - rect.left) / rect.width),
+      );
+
       if (startMarker === null) {
-        // No start marker yet - place green start marker
+        // No start marker yet - place start marker
         setStartMarker(pct);
-        setEndMarker(null); // Clear any existing end marker
-      } else if (pct < startMarker) {
-        // Clicked to the left of start marker - remove start marker
-        setStartMarker(null);
+        setEndMarker(null);
+      } else if (pct <= startMarker) {
+        // Clicked to the left of start marker - pace start marker
+        setStartMarker(pct);
         setEndMarker(null);
       } else if (endMarker === null) {
-        // Start marker exists, no end marker - place red end marker
+        // Start marker exists, no end marker - place end marker
         setEndMarker(pct);
       } else {
         // Both markers exist - reset and place new start marker
@@ -101,7 +130,7 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
         setEndMarker(null);
       }
     },
-    [startMarker, endMarker]
+    [startMarker, endMarker],
   );
 
   const onDragStart = useCallback(
@@ -111,9 +140,8 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
         return;
       }
 
-      // Create drag data for the selected clip
       const dragData = {
-        type: 'storyboard-clip-selection',
+        type: "storyboard-clip-selection",
         segmentId: segment.id,
         assetId: segment.photo_id,
         sourceUrl: segment.photos?.variants?.p720?.video_url,
@@ -123,12 +151,11 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
         thumbnailUrl: segment.photos?.variants?.p1080?.thumbnail_url,
       };
 
-      e.dataTransfer.setData('application/json', JSON.stringify(dragData));
-      e.dataTransfer.effectAllowed = 'copy';
+      e.dataTransfer.setData("application/json", JSON.stringify(dragData));
+      e.dataTransfer.effectAllowed = "copy";
     },
-    [hasValidSelection, selectionStartTime, selectionEndTime, segment]
+    [hasValidSelection, selectionStartTime, selectionEndTime, segment],
   );
-
 
   // Calculate pixels per second based on container width and duration
   // Similar to timeline-clip.tsx but without zoom
@@ -167,7 +194,6 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
     );
   }
 
-
   return (
     <div
       ref={ref}
@@ -192,23 +218,24 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
           />
         ))}
       </div>
-      
+
       {/* Highlight overlays */}
       {highlights.map((highlight, idx) => {
         const segmentStart = segment.start_time;
         const segmentEnd = segment.end_time;
         const segmentDuration = segmentEnd - segmentStart;
-        
-        // Calculate the position and width of the highlight within this segment
+
         const highlightStart = Math.max(highlight.startTime, segmentStart);
         const highlightEnd = Math.min(highlight.endTime, segmentEnd);
-        
+
         // Only show highlight if it overlaps with this segment
         if (highlightStart >= highlightEnd) return null;
-        
-        const leftPercent = ((highlightStart - segmentStart) / segmentDuration) * 100;
-        const widthPercent = ((highlightEnd - highlightStart) / segmentDuration) * 100;
-        
+
+        const leftPercent =
+          ((highlightStart - segmentStart) / segmentDuration) * 100;
+        const widthPercent =
+          ((highlightEnd - highlightStart) / segmentDuration) * 100;
+
         return (
           <div
             key={idx}
@@ -220,7 +247,7 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
           />
         );
       })}
-      
+
       {/* Storyboard scrub indicator */}
       {isHovering && (
         <div
@@ -230,7 +257,7 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
           }}
         />
       )}
-      
+
       {/* Clip selection shading - between start and end markers */}
       {hasValidSelection && (
         <div
@@ -244,8 +271,7 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
           title="Drag to timeline"
         />
       )}
-      
-      {/* Start marker (green) */}
+
       {startMarker !== null && (
         <div
           className="absolute top-0 bottom-0 pointer-events-none z-30"
@@ -256,8 +282,7 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
           <div className="h-full w-0.5 border-l-2 border-emerald-500 border-dashed" />
         </div>
       )}
-      
-      {/* End marker (red) */}
+
       {endMarker !== null && (
         <div
           className="absolute top-0 bottom-0 pointer-events-none z-30"

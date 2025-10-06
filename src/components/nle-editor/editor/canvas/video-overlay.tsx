@@ -1,11 +1,11 @@
-import React, { useMemo } from "react"
-import { useSpriteSheets } from "@/hooks/use-sprites"
-import { sheetForTime } from "@/utils/trickplay"
+import React, { useMemo } from "react";
+import { useSpriteSheets } from "@/hooks/use-sprites";
+import { sheetForTime } from "@/utils/trickplay";
 
 interface VideoOverlayProps {
-  trickplayUrl: string | null
-  currentTime: number
-  isVisible: boolean
+  trickplayUrl: string | null;
+  currentTime: number;
+  isVisible: boolean;
 }
 
 export const VideoOverlay: React.FC<VideoOverlayProps> = ({
@@ -13,18 +13,16 @@ export const VideoOverlay: React.FC<VideoOverlayProps> = ({
   currentTime,
   isVisible,
 }) => {
-  // Load sprite sheets for the trickplay URL
-  const { data: sheets } = useSpriteSheets(trickplayUrl || "")
+  const { data: sheets } = useSpriteSheets(trickplayUrl || "");
 
-  // Calculate sprite background style for the current time
   const spriteStyle = useMemo(() => {
-    if (!sheets || !trickplayUrl) return {}
+    if (!sheets || !trickplayUrl) return {};
 
-    const { sheet, idx } = sheetForTime(currentTime, sheets)
-    const col = idx % sheet.cols
-    const row = Math.floor(idx / sheet.cols)
-    const stepX = 100 / (sheet.cols - 1)
-    const stepY = 100 / (sheet.rows - 1)
+    const { sheet, idx } = sheetForTime(currentTime, sheets);
+    const col = idx % sheet.cols;
+    const row = Math.floor(idx / sheet.cols);
+    const stepX = 100 / (sheet.cols - 1);
+    const stepY = 100 / (sheet.rows - 1);
 
     return {
       backgroundImage: `url("${sheet.url}")`,
@@ -33,10 +31,9 @@ export const VideoOverlay: React.FC<VideoOverlayProps> = ({
       backgroundRepeat: "no-repeat" as const,
       height: "100%",
       width: "100%",
-    }
-  }, [sheets, trickplayUrl, currentTime])
+    };
+  }, [sheets, trickplayUrl, currentTime]);
 
-  // Overlay styling to match RemotionPlayer
   const overlayStyle = useMemo(() => {
     return {
       position: "absolute" as const,
@@ -47,11 +44,11 @@ export const VideoOverlay: React.FC<VideoOverlayProps> = ({
       overflow: "visible" as const,
       backgroundColor: "black",
       zIndex: 100,
-    }
-  }, [])
+    };
+  }, []);
 
   if (!isVisible || !trickplayUrl) {
-    return null
+    return null;
   }
 
   return (
@@ -65,12 +62,9 @@ export const VideoOverlay: React.FC<VideoOverlayProps> = ({
             </div>
           </div>
         ) : (
-          <div
-            className="w-full h-full"
-            style={spriteStyle}
-          />
+          <div className="w-full h-full" style={spriteStyle} />
         )}
       </div>
     </div>
-  )
-}
+  );
+};

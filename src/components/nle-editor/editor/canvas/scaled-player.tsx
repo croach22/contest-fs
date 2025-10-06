@@ -74,8 +74,7 @@ export const ScaledPlayer = ({
   }, [canvasSize]);
 
   const initialized = useContext(StateInitializedContext);
-  
-  // Get overlay state from player scrub context
+
   const playerScrubContext = usePlayerScrubContext();
 
   const outer: React.CSSProperties = useMemo(() => {
@@ -137,11 +136,11 @@ export const ScaledPlayer = ({
               />
               {/* Video overlay positioned at the same level as RemotionPlayer */}
               {playerScrubContext.overlayState.isVisible && (
-              <VideoOverlay
-                trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
-                currentTime={playerScrubContext.overlayState.currentTime}
-                isVisible={playerScrubContext.overlayState.isVisible}
-              />
+                <VideoOverlay
+                  trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
+                  currentTime={playerScrubContext.overlayState.currentTime}
+                  isVisible={playerScrubContext.overlayState.isVisible}
+                />
               )}
             </div>
           </div>

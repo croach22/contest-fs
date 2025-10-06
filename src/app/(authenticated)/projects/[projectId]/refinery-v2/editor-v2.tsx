@@ -10,7 +10,7 @@ import { FEATURE_RESIZE_TIMELINE_PANEL } from "@/components/nle-editor/editor/fl
 import { ForceSpecificCursor } from "@/components/nle-editor/editor/force-specific-cursor";
 import { PlaybackControls } from "@/components/nle-editor/editor/playback-controls";
 import { PreviewSizeProvider } from "@/components/nle-editor/editor/preview-size-provider";
-import { PlayerScrubWrapper } from "@/components/nle-editor/editor/player-scrub-wrapper";
+import { PlayerScrubProvider } from "@/components/nle-editor/editor/context/player-scrub-context";
 import { TimelineResizer } from "@/components/nle-editor/editor/timeline-resizer";
 import { Timeline } from "@/components/nle-editor/editor/timeline/timeline";
 import { TimelineContainer } from "@/components/nle-editor/editor/timeline/timeline-container";
@@ -94,7 +94,7 @@ export default function EditorV2({
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
-                <PlayerScrubWrapper playerRef={playerRef}>
+                <PlayerScrubProvider>
                   <TopPanelV2
                     playerRef={playerRef}
                     active={active}
@@ -108,7 +108,7 @@ export default function EditorV2({
                   <TimelineContainer playerRef={playerRef}>
                     <Timeline playerRef={playerRef} />
                   </TimelineContainer>
-                </PlayerScrubWrapper>
+                </PlayerScrubProvider>
               </DragOverlayProvider>
             </PreviewSizeProvider>
           </WaitForInitialized>
