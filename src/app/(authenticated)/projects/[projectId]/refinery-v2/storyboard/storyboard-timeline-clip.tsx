@@ -1,8 +1,9 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useCallback, useState } from "react";
 import type { VideoSegment } from "@/types/scene";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import useContainerWidth from "@/hooks/use-container-width";
 import KeyframeTile from "@/components/keyframe-tile";
+import { usePlayerScrubContext } from "@/components/nle-editor/editor/context/player-scrub-context";
 import type { VideoItem } from "@/components/nle-editor/editor/items/video/video-item-type";
 
 interface HighlightInfo {
@@ -23,6 +24,53 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
   const { data: sheets } = useSpriteSheets(
     segment.photos?.variants?.hls?.trickplay?.video_url,
   );
+
+  const { seekToTime, loadSegmentVideo, updateSegmentTime, closeVideoOverlay, isAvailable } = usePlayerScrubContext();
+  const [isHovering, setIsHovering] = useState(false);
+  const [hoverPosition, setHoverPosition] = useState(0); // 0-1 percentage
+
+  const onPointerEnter = useCallback(() => {
+    console.log("onPointerEnter");
+    setIsHovering(true);
+  }, []);
+
+  const onPointerLeave = useCallback(() => {
+    console.log("onPointerLeave");
+    setIsHovering(false);
+    setHoverPosition(0);
+    closeVideoOverlay();
+  }, [closeVideoOverlay]);
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!ref.current) return;
+
+      console.log("onPointerMove");
+      
+      const rect = ref.current.getBoundingClientRect();
+      const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      setHoverPosition(pct);
+      
+      if (isAvailable) {
+        // Load this segment's trickplay sprites in overlay
+        const trickplayUrl = segment.photos?.variants?.hls?.trickplay?.video_url;
+        if (trickplayUrl) {
+          const segmentTime = pct * clipDuration; // Time within the segment (0 to clipDuration)
+          const absoluteTime = segment.start_time + segmentTime; // Absolute time in the source video
+          
+          // If this is the first hover, load the overlay
+          if (!isHovering) {
+            loadSegmentVideo(trickplayUrl, segment.start_time, segment.end_time, absoluteTime);
+          } else {
+            // If already loaded, just update the time
+            updateSegmentTime(absoluteTime);
+          }
+        }
+      }
+    },
+    [segment.start_time, segment.end_time, segment.photos?.variants, clipDuration, loadSegmentVideo, updateSegmentTime, isHovering, isAvailable]
+  );
+
 
   // Calculate pixels per second based on container width and duration
   // Similar to timeline-clip.tsx but without zoom
@@ -61,10 +109,14 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
     );
   }
 
+
   return (
     <div
       ref={ref}
-      className="w-full bg-neutral-900 rounded border border-neutral-700 overflow-hidden h-20 relative"
+      className="w-full bg-neutral-900 rounded border border-neutral-700 overflow-hidden h-20 relative cursor-pointer"
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+      onPointerMove={onPointerMove}
     >
       <div className="flex w-full h-full items-center gap-0 overflow-hidden">
         {keyframeTimes.map((time, idx) => (
@@ -109,6 +161,16 @@ function StoryboardTimelineClip({ segment, highlights = [] }: StoryboardTimeline
           />
         );
       })}
+      
+      {/* Storyboard scrub indicator */}
+      {isHovering && (
+        <div
+          className="absolute top-0 bottom-0 w-0.5 bg-sky-400 pointer-events-none z-20"
+          style={{
+            left: `${hoverPosition * 100}%`,
+          }}
+        />
+      )}
     </div>
   );
 }

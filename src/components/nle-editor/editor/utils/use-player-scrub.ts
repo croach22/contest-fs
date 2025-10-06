@@ -35,8 +35,26 @@ export const usePlayerScrub = ({
     [seekToTime, totalDurationInSeconds]
   )
 
+  const loadSegmentVideo = useCallback(
+    (videoUrl: string, startTime: number, endTime: number, currentTime: number) => {
+      console.log('Loading segment video:', {
+        videoUrl,
+        startTime,
+        endTime,
+        currentTime,
+        segmentDuration: endTime - startTime,
+        relativeTime: currentTime - startTime
+      })
+      
+      // For now, just log - we'll implement the actual video loading next
+      // This would involve creating a video element and showing it over the player
+    },
+    []
+  )
+
   return {
     seekToTime,
     seekToProgress,
+    loadSegmentVideo,
   }
 }

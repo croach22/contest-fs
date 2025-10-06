@@ -24,8 +24,6 @@ export default function ProjectScenes({ projectId }: ProjectScenesProps) {
   
   const sceneHighlights = useRemotionHighlights(sortedScenes);
 
-  console.log("sceneHighlights", sceneHighlights);
-
   const fetchScenes = useCallback(async () => {
     try {
       setLoading(true);
