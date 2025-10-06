@@ -152,6 +152,62 @@ export const DropHandler: React.FC<{
         }
       }
 
+      // Support storyboard clip selection drops
+      const storyboardClipData = e.dataTransfer.getData("application/json");
+      if (storyboardClipData) {
+        try {
+          const clipData = JSON.parse(storyboardClipData);
+          if (clipData.type === 'storyboard-clip-selection') {
+            const { itemId } = await addRemoteAsset({
+              remote: { 
+                url: clipData.sourceUrl, 
+                filename: clipData.filename,
+                databaseId: clipData.assetId
+              },
+              timelineWriteContext: timelineWriteContext,
+              playerRef,
+              dropPosition,
+              fps: fpsState,
+              compositionWidth,
+              compositionHeight,
+              tracks,
+              insertionTrackIndex,
+            });
+
+            // After adding the item, update it with the specific start/end times
+            timelineWriteContext.setState({
+              update: (state) => {
+                const item = state.undoableState.items[itemId];
+                if (item && item.type === 'video') {
+                  const updatedItem = {
+                    ...item,
+                    startInVideo: Math.round(clipData.startTime * fpsState),
+                    durationInFrames: Math.round((clipData.endTime - clipData.startTime) * fpsState),
+                  };
+                  return {
+                    ...state,
+                    undoableState: {
+                      ...state.undoableState,
+                      items: {
+                        ...state.undoableState.items,
+                        [itemId]: updatedItem,
+                      },
+                    },
+                  };
+                }
+                return state;
+              },
+              commitToUndoStack: true,
+            });
+
+            e.dataTransfer.clearData();
+            return;
+          }
+        } catch {
+          // ignore and fall through to other handlers
+        }
+      }
+
       // Support remote asset drops via custom payload or URI list
       const remotePayload = e.dataTransfer.getData(
         "application/x-remotion-remote-asset",

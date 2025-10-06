@@ -8,7 +8,7 @@ import { CanvasTransformationContext } from "../utils/canvas-transformation-cont
 import { Rect } from "../utils/fit-element-size-in-container";
 import { EmptyCanvasContextMenuTrigger } from "./empty-canvas-context-menu-trigger";
 import { RemotionPlayer } from "./player";
-import { VideoOverlay } from "../video-overlay";
+import { VideoOverlay } from "./video-overlay";
 import { usePlayerScrubContext } from "../context/player-scrub-context";
 
 const containerStyle = (options: {
@@ -137,16 +137,11 @@ export const ScaledPlayer = ({
               />
               {/* Video overlay positioned at the same level as RemotionPlayer */}
               {playerScrubContext.overlayState.isVisible && (
-                <VideoOverlay
-                  trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
-                  startTime={playerScrubContext.overlayState.startTime}
-                  endTime={playerScrubContext.overlayState.endTime}
-                  currentTime={playerScrubContext.overlayState.currentTime}
-                  isVisible={playerScrubContext.overlayState.isVisible}
-                  compositionWidth={compositionWidth}
-                  compositionHeight={compositionHeight}
-                  onClose={playerScrubContext.closeVideoOverlay}
-                />
+              <VideoOverlay
+                trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
+                currentTime={playerScrubContext.overlayState.currentTime}
+                isVisible={playerScrubContext.overlayState.isVisible}
+              />
               )}
             </div>
           </div>

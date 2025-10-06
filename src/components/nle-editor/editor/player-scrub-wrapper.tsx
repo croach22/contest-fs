@@ -26,7 +26,6 @@ export const PlayerScrubWrapper: React.FC<PlayerScrubWrapperProps> = ({
   
   const { fps } = fpsContext
   const { durationInFrames } = timelineContext
-  const { compositionWidth, compositionHeight } = dimensionsContext
   const totalDurationInSeconds = durationInFrames / fps
 
   return (
@@ -34,8 +33,6 @@ export const PlayerScrubWrapper: React.FC<PlayerScrubWrapperProps> = ({
       playerRef={playerRef}
       fps={fps}
       totalDurationInSeconds={totalDurationInSeconds}
-      compositionWidth={compositionWidth}
-      compositionHeight={compositionHeight}
     >
       {children}
     </PlayerScrubProvider>

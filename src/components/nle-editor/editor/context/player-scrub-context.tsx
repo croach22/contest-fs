@@ -1,7 +1,6 @@
 import { PlayerRef } from "@remotion/player"
 import React, { createContext, useContext, useState } from "react"
 import { usePlayerScrub } from "../utils/use-player-scrub"
-import { VideoOverlay } from "../video-overlay"
 
 interface PlayerScrubContextType {
   seekToTime: (timeInSeconds: number) => void
@@ -12,8 +11,6 @@ interface PlayerScrubContextType {
   overlayState: {
     isVisible: boolean
     trickplayUrl: string | null
-    startTime: number
-    endTime: number
     currentTime: number
   }
   isAvailable: boolean
@@ -32,8 +29,6 @@ export const usePlayerScrubContext = () => {
     overlayState: {
       isVisible: false,
       trickplayUrl: null,
-      startTime: 0,
-      endTime: 0,
       currentTime: 0,
     },
     isAvailable: false,
@@ -45,8 +40,6 @@ interface PlayerScrubProviderProps {
   playerRef: React.RefObject<PlayerRef | null>
   fps: number
   totalDurationInSeconds: number
-  compositionWidth: number
-  compositionHeight: number
 }
 
 export const PlayerScrubProvider: React.FC<PlayerScrubProviderProps> = ({
@@ -54,21 +47,15 @@ export const PlayerScrubProvider: React.FC<PlayerScrubProviderProps> = ({
   playerRef,
   fps,
   totalDurationInSeconds,
-  compositionWidth,
-  compositionHeight,
 }) => {
   // Video overlay state
   const [overlayState, setOverlayState] = useState<{
     isVisible: boolean
     trickplayUrl: string | null
-    startTime: number
-    endTime: number
     currentTime: number
   }>({
     isVisible: false,
     trickplayUrl: null,
-    startTime: 0,
-    endTime: 0,
     currentTime: 0,
   })
 
@@ -83,8 +70,6 @@ export const PlayerScrubProvider: React.FC<PlayerScrubProviderProps> = ({
     setOverlayState({
       isVisible: true,
       trickplayUrl,
-      startTime,
-      endTime,
       currentTime,
     })
   }
