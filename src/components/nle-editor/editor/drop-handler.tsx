@@ -177,8 +177,37 @@ export const DropHandler: React.FC<{
               update: (state) => {
                 const item = state.undoableState.items[itemId];
                 if (item && item.type === "video") {
+                  // Calculate the drop frame position from the mouse X position
+                  let dropFrame = 0;
+                  if (context === "timeline" && timelineWidth !== null) {
+                    try {
+                      const rect =
+                        timelineRightSide.current?.getBoundingClientRect();
+                      const scrollLeft =
+                        timelineScrollContainerRef.current?.scrollLeft ?? 0;
+                      if (rect) {
+                        const xWithin = e.clientX - rect.left + scrollLeft;
+                        const visible = getVisibleFrames({
+                          fps: fpsState,
+                          totalDurationInFrames: durationInFrames,
+                        });
+                        dropFrame = Math.max(
+                          0,
+                          Math.round((xWithin / timelineWidth) * visible),
+                        );
+                      }
+                    } catch {
+                      // Fall back to current playhead position or item's original position
+                      dropFrame = item.from;
+                    }
+                  } else {
+                    // For canvas drops, keep original position
+                    dropFrame = item.from;
+                  }
+
                   const updatedItem = {
                     ...item,
+                    from: dropFrame, // Position item at drop location
                     startInVideo: Math.round(clipData.startTime * fpsState),
                     durationInFrames: Math.round(
                       (clipData.endTime - clipData.startTime) * fpsState,
@@ -283,6 +312,9 @@ export const DropHandler: React.FC<{
       size,
       timelineWriteContext,
       stateAsRef,
+      timelineWidth,
+      durationInFrames,
+      fps,
     ],
   );
 
