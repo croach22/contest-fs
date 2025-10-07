@@ -1,16 +1,21 @@
 import React, { useState, useMemo } from "react";
 import { ProjectScene, VideoSegment } from "@/types/scene";
-import { ChevronDown, ChevronRight, Film, Video } from "lucide-react";
+import { ChevronDown, ChevronRight, Film, Video, Zap } from "lucide-react";
 import StoryboardTimelineClip from "./storyboard-timeline-clip";
 import { cn } from "@/lib/utils";
+import type { VideoItem } from "@/components/nle-editor/editor/items/video/video-item-type";
+import { useFps } from "@/components/nle-editor/editor/utils/use-context";
 
 interface SceneCardProps {
   scene: ProjectScene;
   sceneNumber: number;
+  videoItems?: VideoItem[];
 }
 
-function SceneCard({ scene, sceneNumber }: SceneCardProps) {
+function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
+
+  const { fps } = useFps();
 
   const toggleExpanded = () => {
     setIsExpanded(!isExpanded);
@@ -41,17 +46,33 @@ function SceneCard({ scene, sceneNumber }: SceneCardProps) {
         }
       }
 
-      // Add as new segment (create a copy to avoid mutations)
       merged.push({ ...currentSegment });
     }
 
-    // Calculate total duration for proportional sizing
     const totalDuration = merged.reduce((total, segment) => {
       return total + (segment.end_time - segment.start_time);
     }, 0);
 
     return { mergedSegments: merged, totalDuration };
   }, [scene.scene_video_segments]);
+
+  const videoItemCount = videoItems.length;
+
+  const getSegmentHighlights = useMemo(() => {
+    return (segment: VideoSegment) => {
+      const photoId = segment.photo_id;
+      const matchingVideoItems = videoItems.filter((item) => {
+        const photoIdFromAssetId = parseInt(item.assetId, 10);
+        return !isNaN(photoIdFromAssetId) && photoIdFromAssetId === photoId;
+      });
+
+      return matchingVideoItems.map((item) => ({
+        startTime: item.videoStartFromInSeconds,
+        endTime: item.videoStartFromInSeconds + item.durationInFrames / fps,
+        videoItem: item,
+      }));
+    };
+  }, [videoItems]);
 
   return (
     <div className="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden">
@@ -78,6 +99,12 @@ function SceneCard({ scene, sceneNumber }: SceneCardProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          {videoItemCount > 0 && (
+            <div className="flex items-center gap-1 text-xs text-blue-400 bg-blue-950/50 px-2 py-1 rounded">
+              <Zap className="w-3 h-3" />
+              <span>{videoItemCount} in timeline</span>
+            </div>
+          )}
           <div className="flex items-center gap-1 text-xs text-neutral-500">
             <Video className="w-3 h-3" />
             <span>
@@ -124,7 +151,10 @@ function SceneCard({ scene, sceneNumber }: SceneCardProps) {
                       minWidth: "64px", // Ensure minimum readable width
                     }}
                   >
-                    <StoryboardTimelineClip segment={segment} />
+                    <StoryboardTimelineClip
+                      segment={segment}
+                      highlights={getSegmentHighlights(segment)}
+                    />
                   </div>
                 );
               })}

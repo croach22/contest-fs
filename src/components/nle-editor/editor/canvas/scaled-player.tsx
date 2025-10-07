@@ -8,6 +8,8 @@ import { CanvasTransformationContext } from "../utils/canvas-transformation-cont
 import { Rect } from "../utils/fit-element-size-in-container";
 import { EmptyCanvasContextMenuTrigger } from "./empty-canvas-context-menu-trigger";
 import { RemotionPlayer } from "./player";
+import { VideoOverlay } from "./video-overlay";
+import { usePlayerScrubContext } from "../context/player-scrub-context";
 
 const containerStyle = (options: {
   scale: number;
@@ -73,6 +75,8 @@ export const ScaledPlayer = ({
 
   const initialized = useContext(StateInitializedContext);
 
+  const playerScrubContext = usePlayerScrubContext();
+
   const outer: React.CSSProperties = useMemo(() => {
     return {
       width: compositionWidth * canvasTransformation.scale,
@@ -130,6 +134,14 @@ export const ScaledPlayer = ({
                 durationInFrames={framesShownInTimeline}
                 fps={fps}
               />
+              {/* Video overlay positioned at the same level as RemotionPlayer */}
+              {playerScrubContext.overlayState.isVisible && (
+                <VideoOverlay
+                  trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
+                  currentTime={playerScrubContext.overlayState.currentTime}
+                  isVisible={playerScrubContext.overlayState.isVisible}
+                />
+              )}
             </div>
           </div>
         </CanvasTransformationContext.Provider>

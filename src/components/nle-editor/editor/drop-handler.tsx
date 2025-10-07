@@ -152,6 +152,91 @@ export const DropHandler: React.FC<{
         }
       }
 
+      const storyboardClipData = e.dataTransfer.getData("application/json");
+      if (storyboardClipData) {
+        try {
+          const clipData = JSON.parse(storyboardClipData);
+          if (clipData.type === "storyboard-clip-selection") {
+            const { itemId } = await addRemoteAsset({
+              remote: {
+                url: clipData.sourceUrl,
+                filename: clipData.filename,
+                databaseId: clipData.assetId,
+              },
+              timelineWriteContext: timelineWriteContext,
+              playerRef,
+              dropPosition,
+              fps: fpsState,
+              compositionWidth,
+              compositionHeight,
+              tracks,
+              insertionTrackIndex,
+            });
+
+            timelineWriteContext.setState({
+              update: (state) => {
+                const item = state.undoableState.items[itemId];
+                if (item && item.type === "video") {
+                  // Calculate the drop frame position from the mouse X position
+                  let dropFrame = 0;
+                  if (context === "timeline" && timelineWidth !== null) {
+                    try {
+                      const rect =
+                        timelineRightSide.current?.getBoundingClientRect();
+                      const scrollLeft =
+                        timelineScrollContainerRef.current?.scrollLeft ?? 0;
+                      if (rect) {
+                        const xWithin = e.clientX - rect.left + scrollLeft;
+                        const visible = getVisibleFrames({
+                          fps: fpsState,
+                          totalDurationInFrames: durationInFrames,
+                        });
+                        dropFrame = Math.max(
+                          0,
+                          Math.round((xWithin / timelineWidth) * visible),
+                        );
+                      }
+                    } catch {
+                      // Fall back to current playhead position or item's original position
+                      dropFrame = item.from;
+                    }
+                  } else {
+                    // For canvas drops, keep original position
+                    dropFrame = item.from;
+                  }
+
+                  const updatedItem = {
+                    ...item,
+                    from: dropFrame, // Position item at drop location
+                    startInVideo: Math.round(clipData.startTime * fpsState),
+                    durationInFrames: Math.round(
+                      (clipData.endTime - clipData.startTime) * fpsState,
+                    ),
+                  };
+                  return {
+                    ...state,
+                    undoableState: {
+                      ...state.undoableState,
+                      items: {
+                        ...state.undoableState.items,
+                        [itemId]: updatedItem,
+                      },
+                    },
+                  };
+                }
+                return state;
+              },
+              commitToUndoStack: true,
+            });
+
+            e.dataTransfer.clearData();
+            return;
+          }
+        } catch {
+          // ignore and fall through to other handlers
+        }
+      }
+
       // Support remote asset drops via custom payload or URI list
       const remotePayload = e.dataTransfer.getData(
         "application/x-remotion-remote-asset",
@@ -227,6 +312,9 @@ export const DropHandler: React.FC<{
       size,
       timelineWriteContext,
       stateAsRef,
+      timelineWidth,
+      durationInFrames,
+      fps,
     ],
   );
 

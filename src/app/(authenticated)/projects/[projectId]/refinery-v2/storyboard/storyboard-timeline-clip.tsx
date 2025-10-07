@@ -1,19 +1,160 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo, useRef, useCallback, useState } from "react";
 import type { VideoSegment } from "@/types/scene";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import useContainerWidth from "@/hooks/use-container-width";
 import KeyframeTile from "@/components/keyframe-tile";
+import { usePlayerScrubContext } from "@/components/nle-editor/editor/context/player-scrub-context";
+import type { VideoItem } from "@/components/nle-editor/editor/items/video/video-item-type";
+
+interface HighlightInfo {
+  startTime: number;
+  endTime: number;
+  videoItem: VideoItem;
+}
 
 interface StoryboardTimelineClipProps {
   segment: VideoSegment;
+  highlights?: HighlightInfo[];
 }
 
-function StoryboardTimelineClip({ segment }: StoryboardTimelineClipProps) {
+function StoryboardTimelineClip({
+  segment,
+  highlights = [],
+}: StoryboardTimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
   const containerWidth = useContainerWidth(ref);
   const clipDuration = segment.end_time - segment.start_time;
   const { data: sheets } = useSpriteSheets(
     segment.photos?.variants?.hls?.trickplay?.video_url,
+  );
+
+  const {
+    loadSegmentVideo,
+    updateSegmentTime,
+    closeVideoOverlay,
+    isAvailable,
+  } = usePlayerScrubContext();
+  const [isHovering, setIsHovering] = useState(false);
+  const [hoverPosition, setHoverPosition] = useState(0); // 0-1 percentage
+
+  const [startMarker, setStartMarker] = useState<number | null>(null); // Position as percentage (0-1)
+  const [endMarker, setEndMarker] = useState<number | null>(null); // Position as percentage (0-1)
+
+  const hasValidSelection = startMarker !== null && endMarker !== null;
+  const selectionStartTime = hasValidSelection
+    ? segment.start_time + Math.min(startMarker, endMarker) * clipDuration
+    : null;
+  const selectionEndTime = hasValidSelection
+    ? segment.start_time + Math.max(startMarker, endMarker) * clipDuration
+    : null;
+
+  const onPointerEnter = useCallback(() => {
+    setIsHovering(true);
+  }, []);
+
+  const onPointerLeave = useCallback(() => {
+    setIsHovering(false);
+    setHoverPosition(0);
+    closeVideoOverlay();
+  }, [closeVideoOverlay]);
+
+  const onPointerMove = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!ref.current) return;
+
+      const rect = ref.current.getBoundingClientRect();
+      const pct = Math.max(
+        0,
+        Math.min(1, (e.clientX - rect.left) / rect.width),
+      );
+      setHoverPosition(pct);
+
+      if (isAvailable) {
+        const trickplayUrl =
+          segment.photos?.variants?.hls?.trickplay?.video_url;
+        if (trickplayUrl) {
+          const segmentTime = pct * clipDuration; // Time within the segment (0 to clipDuration)
+          const absoluteTime = segment.start_time + segmentTime; // Absolute time in the source video
+
+          // If this is the first hover, load the overlay
+          if (!isHovering) {
+            loadSegmentVideo(
+              trickplayUrl,
+              segment.start_time,
+              segment.end_time,
+              absoluteTime,
+            );
+          } else {
+            // If already loaded, just update the time
+            updateSegmentTime(absoluteTime);
+          }
+        }
+      }
+    },
+    [
+      segment.start_time,
+      segment.end_time,
+      segment.photos?.variants,
+      clipDuration,
+      loadSegmentVideo,
+      updateSegmentTime,
+      isHovering,
+      isAvailable,
+    ],
+  );
+
+  const onPointerClick = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!ref.current) return;
+
+      const rect = ref.current.getBoundingClientRect();
+      const pct = Math.max(
+        0,
+        Math.min(1, (e.clientX - rect.left) / rect.width),
+      );
+
+      if (startMarker === null) {
+        // No start marker yet - place start marker
+        setStartMarker(pct);
+        setEndMarker(null);
+      } else if (pct <= startMarker) {
+        // Clicked to the left of start marker - pace start marker
+        setStartMarker(pct);
+        setEndMarker(null);
+      } else if (endMarker === null) {
+        // Start marker exists, no end marker - place end marker
+        setEndMarker(pct);
+      } else {
+        // Both markers exist - reset and place new start marker
+        setStartMarker(pct);
+        setEndMarker(null);
+      }
+    },
+    [startMarker, endMarker],
+  );
+
+  const onDragStart = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      if (!hasValidSelection || !selectionStartTime || !selectionEndTime) {
+        e.preventDefault();
+        return;
+      }
+
+      const dragData = {
+        type: "storyboard-clip-selection",
+        segmentId: segment.id,
+        assetId: segment.photo_id,
+        sourceUrl: segment.photos?.variants?.p720?.video_url,
+        startTime: selectionStartTime,
+        endTime: selectionEndTime,
+        duration: selectionEndTime - selectionStartTime,
+        thumbnailUrl: segment.photos?.variants?.p1080?.thumbnail_url,
+      };
+
+      e.dataTransfer.setData("application/json", JSON.stringify(dragData));
+      e.dataTransfer.effectAllowed = "copy";
+    },
+    [hasValidSelection, selectionStartTime, selectionEndTime, segment],
   );
 
   // Calculate pixels per second based on container width and duration
@@ -56,7 +197,11 @@ function StoryboardTimelineClip({ segment }: StoryboardTimelineClipProps) {
   return (
     <div
       ref={ref}
-      className="w-full bg-neutral-900 rounded border border-neutral-700 overflow-hidden h-20"
+      className="w-full bg-neutral-900 rounded border border-neutral-700 overflow-hidden h-20 relative cursor-pointer"
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
+      onPointerMove={onPointerMove}
+      onClick={onPointerClick}
     >
       <div className="flex w-full h-full items-center gap-0 overflow-hidden">
         {keyframeTimes.map((time, idx) => (
@@ -73,6 +218,81 @@ function StoryboardTimelineClip({ segment }: StoryboardTimelineClipProps) {
           />
         ))}
       </div>
+
+      {/* Highlight overlays */}
+      {highlights.map((highlight, idx) => {
+        const segmentStart = segment.start_time;
+        const segmentEnd = segment.end_time;
+        const segmentDuration = segmentEnd - segmentStart;
+
+        const highlightStart = Math.max(highlight.startTime, segmentStart);
+        const highlightEnd = Math.min(highlight.endTime, segmentEnd);
+
+        // Only show highlight if it overlaps with this segment
+        if (highlightStart >= highlightEnd) return null;
+
+        const leftPercent =
+          ((highlightStart - segmentStart) / segmentDuration) * 100;
+        const widthPercent =
+          ((highlightEnd - highlightStart) / segmentDuration) * 100;
+
+        return (
+          <div
+            key={idx}
+            className="absolute top-0 h-full bg-blue-500/30 border-l-2 border-r-2 border-blue-500 pointer-events-none"
+            style={{
+              left: `${leftPercent}%`,
+              width: `${widthPercent}%`,
+            }}
+          />
+        );
+      })}
+
+      {/* Storyboard scrub indicator */}
+      {isHovering && (
+        <div
+          className="absolute top-0 bottom-0 w-0.5 bg-sky-400 pointer-events-none z-20"
+          style={{
+            left: `${hoverPosition * 100}%`,
+          }}
+        />
+      )}
+
+      {/* Clip selection shading - between start and end markers */}
+      {hasValidSelection && (
+        <div
+          className="absolute top-0 h-full bg-green-700/30 cursor-grab active:cursor-grabbing z-10"
+          draggable={true}
+          onDragStart={onDragStart}
+          style={{
+            left: `${Math.min(startMarker!, endMarker!) * 100}%`,
+            width: `${Math.abs(endMarker! - startMarker!) * 100}%`,
+          }}
+          title="Drag to timeline"
+        />
+      )}
+
+      {startMarker !== null && (
+        <div
+          className="absolute top-0 bottom-0 pointer-events-none z-30"
+          style={{
+            left: `${startMarker * 100}%`,
+          }}
+        >
+          <div className="h-full w-0.5 border-l-2 border-emerald-500 border-dashed" />
+        </div>
+      )}
+
+      {endMarker !== null && (
+        <div
+          className="absolute top-0 bottom-0 pointer-events-none z-30"
+          style={{
+            left: `${endMarker * 100}%`,
+          }}
+        >
+          <div className="h-full w-0.5 border-l-2 border-red-500 border-dashed" />
+        </div>
+      )}
     </div>
   );
 }
