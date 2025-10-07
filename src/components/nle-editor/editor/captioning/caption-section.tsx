@@ -72,7 +72,7 @@ export const GenerateCaptionSection: React.FC<{
 
     const startInSeconds = getAssetStartInSeconds(item);
 
-    if (!captions) {
+    if (!captions || captions.length === 0) {
       return;
     }
 
