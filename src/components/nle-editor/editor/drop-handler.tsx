@@ -46,33 +46,37 @@ export const DropHandler: React.FC<{
   const { durationInFrames } = useTimelineContext();
   const { fps } = useFps();
 
+  const isStoryboardClipDrag = useCallback((e: React.DragEvent): boolean => {
+    // During dragover, we can't access the data, so check the types instead
+    const types = Array.from(e.dataTransfer.types);
+    return types.includes("application/json");
+  }, []);
+
   const onDragOver: React.DragEventHandler = useCallback(
     (e) => {
-      if (!FEATURE_DROP_ASSETS_ON_TIMELINE && context === "timeline") {
-        return;
+      // Always allow storyboard clip selection drags
+      const isStoryboardClip = isStoryboardClipDrag(e);
+
+      // Check feature flags only for non-storyboard drops
+      if (!isStoryboardClip) {
+        if (!FEATURE_DROP_ASSETS_ON_TIMELINE && context === "timeline") {
+          return;
+        }
+
+        if (!FEATURE_DROP_ASSETS_ON_CANVAS && context === "canvas") {
+          return;
+        }
       }
 
-      if (!FEATURE_DROP_ASSETS_ON_CANVAS && context === "canvas") {
-        return;
-      }
       e.preventDefault();
       e.stopPropagation();
       e.dataTransfer.dropEffect = "copy";
     },
-    [context],
+    [context, isStoryboardClipDrag],
   );
 
-  const onDrop: React.DragEventHandler = useCallback(
-    async (e) => {
-      if (!FEATURE_DROP_ASSETS_ON_TIMELINE && context === "timeline") {
-        return;
-      }
-
-      if (!FEATURE_DROP_ASSETS_ON_CANVAS && context === "canvas") {
-        return;
-      }
-      e.preventDefault();
-
+  const handleStoryboardClipDrop = useCallback(
+    async (e: React.DragEvent, clipData: any) => {
       const { current } = playerRef;
       if (!current) {
         throw new Error("playerRef is null");
@@ -152,88 +156,198 @@ export const DropHandler: React.FC<{
         }
       }
 
+      const { itemId } = await addRemoteAsset({
+        remote: {
+          url: clipData.sourceUrl,
+          filename: clipData.filename,
+          databaseId: clipData.assetId,
+        },
+        timelineWriteContext: timelineWriteContext,
+        playerRef,
+        dropPosition,
+        fps: fpsState,
+        compositionWidth,
+        compositionHeight,
+        tracks,
+        insertionTrackIndex,
+      });
+
+      timelineWriteContext.setState({
+        update: (state) => {
+          const item = state.undoableState.items[itemId];
+          if (item && item.type === "video") {
+            // Calculate the drop frame position from the mouse X position
+            let dropFrame = 0;
+            if (context === "timeline" && timelineWidth !== null) {
+              try {
+                const rect = timelineRightSide.current?.getBoundingClientRect();
+                const scrollLeft =
+                  timelineScrollContainerRef.current?.scrollLeft ?? 0;
+                if (rect) {
+                  const xWithin = e.clientX - rect.left + scrollLeft;
+                  const visible = getVisibleFrames({
+                    fps: fpsState,
+                    totalDurationInFrames: durationInFrames,
+                  });
+                  dropFrame = Math.max(
+                    0,
+                    Math.round((xWithin / timelineWidth) * visible),
+                  );
+                }
+              } catch {
+                // Fall back to current playhead position or item's original position
+                dropFrame = item.from;
+              }
+            } else {
+              // For canvas drops, keep original position
+              dropFrame = item.from;
+            }
+
+            const updatedItem = {
+              ...item,
+              from: dropFrame, // Position item at drop location
+              startInVideo: Math.round(clipData.startTime * fpsState),
+              durationInFrames: Math.round(
+                (clipData.endTime - clipData.startTime) * fpsState,
+              ),
+            };
+            return {
+              ...state,
+              undoableState: {
+                ...state.undoableState,
+                items: {
+                  ...state.undoableState.items,
+                  [itemId]: updatedItem,
+                },
+              },
+            };
+          }
+          return state;
+        },
+        commitToUndoStack: true,
+      });
+
+      e.dataTransfer.clearData();
+    },
+    [
+      playerRef,
+      context,
+      size,
+      compositionHeight,
+      compositionWidth,
+      previewSize.size,
+      timelineWidth,
+      fps,
+      durationInFrames,
+      stateAsRef,
+      timelineWriteContext,
+    ],
+  );
+
+  const onDrop: React.DragEventHandler = useCallback(
+    async (e) => {
+      e.preventDefault();
+
+      // Handle storyboard clip selection drops first (always enabled)
       const storyboardClipData = e.dataTransfer.getData("application/json");
       if (storyboardClipData) {
         try {
           const clipData = JSON.parse(storyboardClipData);
           if (clipData.type === "storyboard-clip-selection") {
-            const { itemId } = await addRemoteAsset({
-              remote: {
-                url: clipData.sourceUrl,
-                filename: clipData.filename,
-                databaseId: clipData.assetId,
-              },
-              timelineWriteContext: timelineWriteContext,
-              playerRef,
-              dropPosition,
-              fps: fpsState,
-              compositionWidth,
-              compositionHeight,
-              tracks,
-              insertionTrackIndex,
-            });
-
-            timelineWriteContext.setState({
-              update: (state) => {
-                const item = state.undoableState.items[itemId];
-                if (item && item.type === "video") {
-                  // Calculate the drop frame position from the mouse X position
-                  let dropFrame = 0;
-                  if (context === "timeline" && timelineWidth !== null) {
-                    try {
-                      const rect =
-                        timelineRightSide.current?.getBoundingClientRect();
-                      const scrollLeft =
-                        timelineScrollContainerRef.current?.scrollLeft ?? 0;
-                      if (rect) {
-                        const xWithin = e.clientX - rect.left + scrollLeft;
-                        const visible = getVisibleFrames({
-                          fps: fpsState,
-                          totalDurationInFrames: durationInFrames,
-                        });
-                        dropFrame = Math.max(
-                          0,
-                          Math.round((xWithin / timelineWidth) * visible),
-                        );
-                      }
-                    } catch {
-                      // Fall back to current playhead position or item's original position
-                      dropFrame = item.from;
-                    }
-                  } else {
-                    // For canvas drops, keep original position
-                    dropFrame = item.from;
-                  }
-
-                  const updatedItem = {
-                    ...item,
-                    from: dropFrame, // Position item at drop location
-                    startInVideo: Math.round(clipData.startTime * fpsState),
-                    durationInFrames: Math.round(
-                      (clipData.endTime - clipData.startTime) * fpsState,
-                    ),
-                  };
-                  return {
-                    ...state,
-                    undoableState: {
-                      ...state.undoableState,
-                      items: {
-                        ...state.undoableState.items,
-                        [itemId]: updatedItem,
-                      },
-                    },
-                  };
-                }
-                return state;
-              },
-              commitToUndoStack: true,
-            });
-
-            e.dataTransfer.clearData();
+            // This functionality should work regardless of feature flags
+            await handleStoryboardClipDrop(e, clipData);
             return;
           }
         } catch {
           // ignore and fall through to other handlers
+        }
+      }
+
+      // Check feature flags for other asset drops
+      if (!FEATURE_DROP_ASSETS_ON_TIMELINE && context === "timeline") {
+        return;
+      }
+
+      if (!FEATURE_DROP_ASSETS_ON_CANVAS && context === "canvas") {
+        return;
+      }
+
+      const { current } = playerRef;
+      if (!current) {
+        throw new Error("playerRef is null");
+      }
+
+      let dropPosition: DropPosition | null = null;
+      if (context === "canvas") {
+        const containerNode = current.getContainerNode();
+        if (!containerNode) {
+          throw new Error("containerNode is null");
+        }
+
+        const playerRect = containerNode.getBoundingClientRect();
+        if (!size) {
+          throw new Error("size is null");
+        }
+
+        const scale = calculateScale({
+          canvasSize: size,
+          compositionHeight,
+          compositionWidth,
+          previewSize: previewSize.size,
+        });
+        const dropPositionX = Math.round((e.clientX - playerRect.left) / scale);
+        const dropPositionY = Math.round((e.clientY - playerRect.top) / scale);
+        dropPosition = { x: dropPositionX, y: dropPositionY };
+      } else {
+        dropPosition = null;
+        // Map drop X to frame and seek so insertion uses cursor position
+        try {
+          if (timelineWidth !== null) {
+            const rect = timelineRightSide.current?.getBoundingClientRect();
+            const scrollLeft =
+              timelineScrollContainerRef.current?.scrollLeft ?? 0;
+            if (rect) {
+              const xWithin = e.clientX - rect.left + scrollLeft;
+              const visible = getVisibleFrames({
+                fps,
+                totalDurationInFrames: durationInFrames,
+              });
+              const frame = Math.max(
+                0,
+                Math.round((xWithin / timelineWidth) * visible),
+              );
+              playerRef.current?.seekTo(frame);
+            }
+          }
+        } catch {
+          // Ignore mapping errors and fall back to playhead
+        }
+      }
+
+      const state = stateAsRef.current;
+      const tracks = state?.undoableState.tracks ?? [];
+      const fpsState = state?.undoableState.fps ?? 30;
+      const items = state?.undoableState.items || {};
+
+      // Compute hovered track index for final insertion
+      let insertionTrackIndex: number | null = null;
+      if (context === "timeline") {
+        const scrollRect =
+          timelineScrollContainerRef.current?.getBoundingClientRect();
+        const scrollTop = timelineScrollContainerRef.current?.scrollTop ?? 0;
+        if (scrollRect) {
+          const yWithin = e.clientY - scrollRect.top + scrollTop;
+          insertionTrackIndex = tracks?.length ?? 0; // default new track at end
+          let acc = 0;
+          for (let i = 0; i < (tracks.length ?? 0); i++) {
+            const h = getTrackHeight({ track: tracks[i], items });
+            const bandEnd = acc + h + TRACK_DIVIDER_HEIGHT;
+            if (yWithin < bandEnd) {
+              insertionTrackIndex = i;
+              break;
+            }
+            acc = bandEnd;
+          }
         }
       }
 
