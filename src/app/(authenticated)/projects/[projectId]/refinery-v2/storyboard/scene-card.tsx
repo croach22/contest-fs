@@ -72,7 +72,7 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
         videoItem: item,
       }));
     };
-  }, [videoItems]);
+  }, [videoItems, fps]);
 
   return (
     <div className="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden">

@@ -25,6 +25,18 @@ import {
   timelineScrollContainerRef,
 } from "./utils/restore-scroll-after-zoom";
 
+interface StoryboardClipSelection {
+  type: "storyboard-clip-selection";
+  segmentId: string;
+  assetId: number;
+  sourceUrl: string;
+  startTime: number;
+  endTime: number;
+  duration: number;
+  thumbnailUrl: string;
+  filename?: string;
+}
+
 export const DropHandler: React.FC<{
   children: React.ReactNode;
   playerRef: React.RefObject<PlayerRef | null>;
@@ -76,7 +88,7 @@ export const DropHandler: React.FC<{
   );
 
   const handleStoryboardClipDrop = useCallback(
-    async (e: React.DragEvent, clipData: any) => {
+    async (e: React.DragEvent, clipData: StoryboardClipSelection) => {
       const { current } = playerRef;
       if (!current) {
         throw new Error("playerRef is null");
@@ -159,7 +171,7 @@ export const DropHandler: React.FC<{
       const { itemId } = await addRemoteAsset({
         remote: {
           url: clipData.sourceUrl,
-          filename: clipData.filename,
+          filename: clipData.filename || `segment_${clipData.segmentId}.mp4`,
           databaseId: clipData.assetId,
         },
         timelineWriteContext: timelineWriteContext,
@@ -252,7 +264,7 @@ export const DropHandler: React.FC<{
       const storyboardClipData = e.dataTransfer.getData("application/json");
       if (storyboardClipData) {
         try {
-          const clipData = JSON.parse(storyboardClipData);
+          const clipData = JSON.parse(storyboardClipData) as StoryboardClipSelection;
           if (clipData.type === "storyboard-clip-selection") {
             // This functionality should work regardless of feature flags
             await handleStoryboardClipDrop(e, clipData);
@@ -429,6 +441,7 @@ export const DropHandler: React.FC<{
       timelineWidth,
       durationInFrames,
       fps,
+      handleStoryboardClipDrop
     ],
   );
 
