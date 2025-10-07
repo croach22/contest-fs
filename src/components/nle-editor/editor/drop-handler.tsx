@@ -264,7 +264,9 @@ export const DropHandler: React.FC<{
       const storyboardClipData = e.dataTransfer.getData("application/json");
       if (storyboardClipData) {
         try {
-          const clipData = JSON.parse(storyboardClipData) as StoryboardClipSelection;
+          const clipData = JSON.parse(
+            storyboardClipData,
+          ) as StoryboardClipSelection;
           if (clipData.type === "storyboard-clip-selection") {
             // This functionality should work regardless of feature flags
             await handleStoryboardClipDrop(e, clipData);
@@ -441,7 +443,7 @@ export const DropHandler: React.FC<{
       timelineWidth,
       durationInFrames,
       fps,
-      handleStoryboardClipDrop
+      handleStoryboardClipDrop,
     ],
   );
 
