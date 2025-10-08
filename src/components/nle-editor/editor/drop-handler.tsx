@@ -365,35 +365,45 @@ export const DropHandler: React.FC<{
         }
       }
 
-      // Support remote asset drops via custom payload or URI list
+      // Support remote asset drops via custom payload (media-tab) or URI list
       const remotePayload = e.dataTransfer.getData(
         "application/x-remotion-remote-asset",
       );
-      if (remotePayload) {
-        try {
-          const { url, filename } = JSON.parse(remotePayload) as {
-            url: string;
-            filename: string;
-          };
-          await addRemoteAsset({
-            remote: { url, filename },
-            timelineWriteContext: timelineWriteContext,
-            playerRef,
-            dropPosition,
-            fps: fpsState,
-            compositionWidth,
-            compositionHeight,
-            tracks,
-            insertionTrackIndex,
-          });
 
-          e.dataTransfer.clearData();
-          return;
-        } catch {
-          // ignore and fall through
+      // If we're dropping onto the timeline, only allow storyboard JSON or our app-origin remote payload
+      if (context === "timeline") {
+        if (remotePayload) {
+          try {
+            const parsed = JSON.parse(remotePayload) as {
+              url: string;
+              filename: string;
+              databaseId?: number;
+            };
+            await addRemoteAsset({
+              remote: {
+                url: parsed.url,
+                filename: parsed.filename,
+                databaseId: parsed.databaseId,
+              },
+              timelineWriteContext: timelineWriteContext,
+              playerRef,
+              dropPosition,
+              fps: fpsState,
+              compositionWidth,
+              compositionHeight,
+              tracks,
+              insertionTrackIndex,
+            });
+
+            e.dataTransfer.clearData();
+            return;
+          } catch {
+            // ignore and fall through
+          }
         }
       }
 
+      // For canvas context, allow uri-list and files as before
       const uriList = e.dataTransfer.getData("text/uri-list");
       if (uriList) {
         const url =
