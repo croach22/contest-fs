@@ -41,6 +41,7 @@ import {
   useTimelineContext,
   useTimelineHeight,
   useTracks,
+  useAssets,
 } from "../utils/use-context";
 import { useTimelineContainerAutoScroll } from "../utils/use-timeline-container-auto-scroll";
 import { useDragPreview } from "./drag-preview-provider";
@@ -60,7 +61,9 @@ import { getTracksHeight } from "./utils/drag/calculate-track-heights";
 import { remainOriginalTrackHeights } from "./utils/drag/remain-original-track-heights";
 import { useTimelineSize } from "./utils/use-timeline-size";
 import { TimelineItemPreview } from "./timeline-item/timeline-item-preview";
+import { RequireCachedAsset } from "../caching/require-cached-asset";
 import { getItemLeftOffset, getItemWidth } from "../utils/position-utils";
+import { getAssetFromItem } from "../assets/utils";
 import { VideoItem } from "../items/video/video-item-type";
 
 export const Timeline = ({
@@ -259,6 +262,11 @@ export const Timeline = ({
     } as VideoItem;
   }, [dropPreviewStyle]);
 
+  const { assets } = useAssets();
+  const dropPreviewAsset = dropPreviewItem
+    ? getAssetFromItem({ item: dropPreviewItem, assets })
+    : null;
+
   const {
     onPointerDown: onPointerDownEmptySpace,
     rect,
@@ -364,7 +372,13 @@ export const Timeline = ({
                       }}
                     >
                       <div className="h-full w-full opacity-80">
-                        <TimelineItemPreview item={dropPreviewItem} />
+                        {dropPreviewAsset ? (
+                          <RequireCachedAsset asset={dropPreviewAsset}>
+                            <TimelineItemPreview item={dropPreviewItem} />
+                          </RequireCachedAsset>
+                        ) : (
+                          <div className="h-full w-full bg-editor-starter-panel" />
+                        )}
                       </div>
                     </div>
                   ) : null}
