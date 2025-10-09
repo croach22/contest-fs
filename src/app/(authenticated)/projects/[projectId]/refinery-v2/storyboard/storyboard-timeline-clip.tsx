@@ -56,6 +56,8 @@ function StoryboardTimelineClip({
     setIsHovering(false);
     setHoverPosition(0);
     closeVideoOverlay();
+    setStartMarker(null);
+    setEndMarker(null);
   }, [closeVideoOverlay]);
 
   const onPointerMove = useCallback(
@@ -140,19 +142,29 @@ function StoryboardTimelineClip({
         return;
       }
 
-      const dragData = {
-        type: "storyboard-clip-selection",
-        segmentId: segment.id,
-        assetId: segment.photo_id,
-        sourceUrl: segment.photos?.variants?.p720?.video_url,
-        startTime: selectionStartTime,
-        endTime: selectionEndTime,
-        duration: selectionEndTime - selectionStartTime,
-        thumbnailUrl: segment.photos?.variants?.p1080?.thumbnail_url,
-      };
+      // Use the same format as clip-search-card for consistency
+      const dropUrl = segment.photos?.variants?.p720?.video_url;
+      if (!dropUrl) {
+        e.preventDefault();
+        return;
+      }
 
-      e.dataTransfer.setData("application/json", JSON.stringify(dragData));
-      e.dataTransfer.effectAllowed = "copy";
+      try {
+        const payload = JSON.stringify({
+          url: dropUrl,
+          filename: segment.photos?.filename || `segment_${segment.id}.mp4`,
+          databaseId: segment.photo_id,
+          startTime: selectionStartTime,
+          endTime: selectionEndTime,
+        });
+        console.log("Setting drag data:", payload);
+        e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
+        e.dataTransfer.setData("text/uri-list", dropUrl);
+        e.dataTransfer.effectAllowed = "copy";
+      } catch (err) {
+        console.error("Failed to set drag data:", err);
+        e.preventDefault();
+      }
     },
     [hasValidSelection, selectionStartTime, selectionEndTime, segment],
   );

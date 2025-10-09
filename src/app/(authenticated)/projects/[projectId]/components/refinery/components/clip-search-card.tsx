@@ -86,6 +86,8 @@ export default function ClipSearchCard({
         url: dropUrl,
         filename: title || `asset-${assetId}`,
         databaseId: assetId,
+        startTime,
+        endTime,
       });
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", dropUrl);
