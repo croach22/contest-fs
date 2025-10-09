@@ -56,8 +56,6 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
     return { mergedSegments: merged, totalDuration };
   }, [scene.scene_video_segments]);
 
-  const videoItemCount = videoItems.length;
-
   const getSegmentHighlights = useMemo(() => {
     return (segment: VideoSegment) => {
       const photoId = segment.photo_id;
@@ -99,19 +97,6 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          {videoItemCount > 0 && (
-            <div className="flex items-center gap-1 text-xs text-blue-400 bg-blue-950/50 px-2 py-1 rounded">
-              <Zap className="w-3 h-3" />
-              <span>{videoItemCount} in timeline</span>
-            </div>
-          )}
-          <div className="flex items-center gap-1 text-xs text-neutral-500">
-            <Video className="w-3 h-3" />
-            <span>
-              {mergedSegments.length} segment
-              {mergedSegments.length > 1 ? "s" : ""}
-            </span>
-          </div>
           {isExpanded ? (
             <ChevronDown className="w-4 h-4 text-neutral-400" />
           ) : (
