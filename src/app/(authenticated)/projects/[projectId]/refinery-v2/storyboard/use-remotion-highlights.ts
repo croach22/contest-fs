@@ -28,21 +28,22 @@ export function useRemotionHighlights(scenes: ProjectScene[]) {
 
       const existing = map.get(photoIdFromAssetId) || [];
       map.set(photoIdFromAssetId, [...existing, videoItem]);
-      
+
       return map;
     }, new Map<number, VideoItem[]>());
 
     const sceneHighlights = new Map(
       scenes.map((scene) => {
         const uniquePhotoIds = new Set(
-          scene.scene_video_segments.map((svs) => svs.video_segments.photo_id)
+          scene.scene_video_segments.map((svs) => svs.video_segments.photo_id),
         );
 
-        const matchingVideoItems = Array.from(uniquePhotoIds)
-          .flatMap((photoId) => photoIdToVideoItems.get(photoId) || []);
+        const matchingVideoItems = Array.from(uniquePhotoIds).flatMap(
+          (photoId) => photoIdToVideoItems.get(photoId) || [],
+        );
 
         return [scene.id, matchingVideoItems] as const;
-      })
+      }),
     );
 
     return sceneHighlights;

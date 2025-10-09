@@ -187,7 +187,10 @@ export const DropHandler: React.FC<{
               insertionTrackIndex,
             });
 
-            if (parsed.startTime !== undefined && parsed.endTime !== undefined) {
+            if (
+              parsed.startTime !== undefined &&
+              parsed.endTime !== undefined
+            ) {
               timelineWriteContext.setState({
                 update: (state) => {
                   const item = state.undoableState.items[itemId];
