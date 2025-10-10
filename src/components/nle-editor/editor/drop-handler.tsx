@@ -227,40 +227,42 @@ export const DropHandler: React.FC<{
         }
       }
 
-      // For canvas context, allow uri-list and files as before
-      const uriList = e.dataTransfer.getData("text/uri-list");
-      if (uriList) {
-        const url =
-          uriList.split("\n").find((l) => !l.startsWith("#")) || uriList;
-        const inferredName = url.split("/").pop() || "asset";
-        await addRemoteAsset({
-          remote: { url, filename: inferredName },
-          timelineWriteContext: timelineWriteContext,
-          playerRef,
-          dropPosition,
-          fps: fpsState,
-          compositionWidth,
-          compositionHeight,
-          tracks,
-          insertionTrackIndex,
-        });
-        e.dataTransfer.clearData();
-        return;
-      }
+      if (context === "canvas") {
+        // For canvas context, allow uri-list and files as before
+        const uriList = e.dataTransfer.getData("text/uri-list");
+        if (uriList) {
+          const url =
+            uriList.split("\n").find((l) => !l.startsWith("#")) || uriList;
+          const inferredName = url.split("/").pop() || "asset";
+          await addRemoteAsset({
+            remote: { url, filename: inferredName },
+            timelineWriteContext: timelineWriteContext,
+            playerRef,
+            dropPosition,
+            fps: fpsState,
+            compositionWidth,
+            compositionHeight,
+            tracks,
+            insertionTrackIndex,
+          });
+          e.dataTransfer.clearData();
+          return;
+        }
 
-      for (const file of e.dataTransfer.files) {
-        await addAsset({
-          file,
-          compositionHeight,
-          compositionWidth,
-          tracks: tracks,
-          fps: fpsState,
-          timelineWriteContext: timelineWriteContext,
-          playerRef,
-          dropPosition,
-          filename: file.name,
-          insertionTrackIndex,
-        });
+        for (const file of e.dataTransfer.files) {
+          await addAsset({
+            file,
+            compositionHeight,
+            compositionWidth,
+            tracks: tracks,
+            fps: fpsState,
+            timelineWriteContext: timelineWriteContext,
+            playerRef,
+            dropPosition,
+            filename: file.name,
+            insertionTrackIndex,
+          });
+        }
       }
 
       e.dataTransfer.clearData();
