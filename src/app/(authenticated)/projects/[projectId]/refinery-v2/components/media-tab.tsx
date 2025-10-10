@@ -219,7 +219,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               onKeyDown={handleKeyDown}
-              className="w-full h-10 pl-16 pr-8 border border-neutral-400 bg-transparent rounded-full text-sm"
+              className="w-full h-10 pl-16 pr-8 border border-neutral-400 text-white bg-transparent rounded-full text-sm"
             />
             <Button
               onClick={() => handleSearch(searchMode)}

@@ -19,37 +19,32 @@ export function useRemotionHighlights(scenes: ProjectScene[]) {
       (item): item is VideoItem => item.type === "video",
     );
 
-    const photoIdToVideoItems = new Map<number, VideoItem[]>();
-
-    videoItems.forEach((videoItem) => {
+    const photoIdToVideoItems = videoItems.reduce((map, videoItem) => {
       const asset = assets[videoItem.assetId];
-      if (!asset) return;
+      if (!asset) return map;
 
       const photoIdFromAssetId = parseInt(videoItem.assetId, 10);
-      if (!isNaN(photoIdFromAssetId)) {
-        const existing = photoIdToVideoItems.get(photoIdFromAssetId) || [];
-        photoIdToVideoItems.set(photoIdFromAssetId, [...existing, videoItem]);
-      }
-    });
+      if (isNaN(photoIdFromAssetId)) return map;
 
-    const sceneHighlights = new Map<number, VideoItem[]>();
+      const existing = map.get(photoIdFromAssetId) || [];
+      map.set(photoIdFromAssetId, [...existing, videoItem]);
 
-    scenes.forEach((scene) => {
-      const matchingVideoItems: VideoItem[] = [];
+      return map;
+    }, new Map<number, VideoItem[]>());
 
-      scene.scene_video_segments.forEach((svs) => {
-        const photoId = svs.video_segments.photo_id;
-        const videoItems = photoIdToVideoItems.get(photoId);
+    const sceneHighlights = new Map(
+      scenes.map((scene) => {
+        const uniquePhotoIds = new Set(
+          scene.scene_video_segments.map((svs) => svs.video_segments.photo_id),
+        );
 
-        if (videoItems && videoItems.length > 0) {
-          matchingVideoItems.push(...videoItems);
-        }
-      });
+        const matchingVideoItems = Array.from(uniquePhotoIds).flatMap(
+          (photoId) => photoIdToVideoItems.get(photoId) || [],
+        );
 
-      if (matchingVideoItems.length > 0) {
-        sceneHighlights.set(scene.id, matchingVideoItems);
-      }
-    });
+        return [scene.id, matchingVideoItems] as const;
+      }),
+    );
 
     return sceneHighlights;
   }, [items, assets, scenes]);
