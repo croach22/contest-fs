@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { ProjectScene, VideoSegment } from "@/types/scene";
-import { ChevronDown, ChevronRight, Film, Video, Zap } from "lucide-react";
+import { ChevronDown, ChevronRight, Film, Video } from "lucide-react";
 import StoryboardTimelineClip from "./storyboard-timeline-clip";
 import { cn } from "@/lib/utils";
 import type { VideoItem } from "@/components/nle-editor/editor/items/video/video-item-type";
