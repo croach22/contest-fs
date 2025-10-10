@@ -6,6 +6,7 @@ import { addAssetToState } from "../state/actions/add-asset-to-state";
 import { isTimelineEmpty } from "../utils/is-timeline-empty";
 import { finishUpload } from "../state/actions/finish-upload";
 import { TrackType } from "../state/types";
+import { getObject } from "../caching/indexeddb";
 
 export type RemoteDropInput = {
   url: string;
@@ -36,11 +37,29 @@ export const addRemoteAsset = async ({
 }): Promise<{ itemId: string; assetId: string }> => {
   const { setState } = timelineWriteContext;
 
-  const res = await fetch(remote.url);
-  if (!res.ok) {
-    throw new Error(`Could not fetch asset: ${remote.url}`);
+  // Try to get from cache first if we have a database ID
+  let blob: Blob | null = null;
+  let wasCached = false;
+  const cacheKey =
+    typeof remote.databaseId === "number" ? String(remote.databaseId) : null;
+
+  if (cacheKey) {
+    try {
+      blob = await getObject({ key: cacheKey });
+      wasCached = true;
+    } catch {
+      // Cache miss or error, will fetch from remote
+    }
   }
-  const blob = await res.blob();
+
+  // If not in cache, fetch from remote URL
+  if (!blob) {
+    const res = await fetch(remote.url);
+    if (!res.ok) {
+      throw new Error(`Could not fetch asset: ${remote.url}`);
+    }
+    blob = await res.blob();
+  }
 
   const overrideAssetId =
     typeof remote.databaseId === "number"
@@ -58,6 +77,7 @@ export const addRemoteAsset = async ({
     remoteUrl: remote.url,
     remoteFileKey: "external",
     overrideAssetId,
+    skipCache: wasCached, // Don't re-cache if we just loaded from cache
   });
 
   const isEmpty = isTimelineEmpty(tracks);

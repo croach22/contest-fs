@@ -26,6 +26,7 @@ export const makeItem = async ({
   remoteUrl,
   remoteFileKey,
   overrideAssetId,
+  skipCache = false,
 }: {
   file: Blob;
   playerRef: React.RefObject<PlayerRef | null>;
@@ -37,15 +38,19 @@ export const makeItem = async ({
   remoteFileKey: string | null;
   filename: string;
   overrideAssetId?: string;
+  skipCache?: boolean;
 }): Promise<{ item: EditorStarterItem; asset: EditorStarterAsset }> => {
   const assetId = overrideAssetId ?? generateRandomId();
   const url = URL.createObjectURL(file);
   setLocalUrl(assetId, url);
 
-  await cacheAssetLocally({
-    assetId: assetId,
-    value: file,
-  });
+  // Only cache if not already cached (skip if we just loaded from cache)
+  if (!skipCache) {
+    await cacheAssetLocally({
+      assetId: assetId,
+      value: file,
+    });
+  }
 
   try {
     const metadata = await parseMediaOnWebWorker({

@@ -142,7 +142,6 @@ function StoryboardTimelineClip({
         return;
       }
 
-      // Use the same format as clip-search-card for consistency
       const dropUrl = segment.photos?.variants?.p720?.video_url;
       if (!dropUrl) {
         e.preventDefault();
@@ -157,7 +156,6 @@ function StoryboardTimelineClip({
           startTime: selectionStartTime,
           endTime: selectionEndTime,
         });
-        console.log("Setting drag data:", payload);
         e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
         e.dataTransfer.setData("text/uri-list", dropUrl);
         e.dataTransfer.effectAllowed = "copy";
