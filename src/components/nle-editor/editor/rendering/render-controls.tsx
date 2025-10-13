@@ -17,7 +17,7 @@ import { CodecOption, CodecSelector } from "./codec-selector";
 import { triggerLambdaRender } from "./render-state";
 import { TriggerRenderButton } from "./trigger-render-button";
 
-type ExportType = "video" | "premiere" | "fcp";
+type ExportType = "video" | "premiere" | "fcp" | "davinci";
 
 const PROJECT_PATH_REGEX = /\/projects\/([^/]+)/;
 
@@ -46,16 +46,16 @@ export const RenderControls: React.FC = () => {
   const [selectedCodec, setSelectedCodec] = useState<CodecOption>("h264");
   const [exportType, setExportType] = useState<ExportType>("video");
   const [isXmlExporting, setIsXmlExporting] = useState(false);
-  const legacyExportTimeout = React.useRef<ReturnType<
+  const xmlExportTimeout = React.useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
-  const legacyExportInFlight = React.useRef(false);
+  const xmlExportInFlight = React.useRef(false);
   const isMounted = React.useRef(true);
 
   const clearXmlTimeout = React.useCallback(() => {
-    if (legacyExportTimeout.current) {
-      clearTimeout(legacyExportTimeout.current);
-      legacyExportTimeout.current = null;
+    if (xmlExportTimeout.current) {
+      clearTimeout(xmlExportTimeout.current);
+      xmlExportTimeout.current = null;
     }
   }, []);
 
@@ -76,7 +76,7 @@ export const RenderControls: React.FC = () => {
   }, [clearXmlTimeout]);
 
   const startXmlExport = React.useCallback(
-    async (format: "premiere" | "fcp") => {
+    async (format: "premiere" | "fcp" | "davinci") => {
       if (isXmlExporting) {
         return;
       }
@@ -104,11 +104,11 @@ export const RenderControls: React.FC = () => {
             return;
           }
 
-          if (legacyExportInFlight.current) {
+          if (xmlExportInFlight.current) {
             return;
           }
 
-          legacyExportInFlight.current = true;
+          xmlExportInFlight.current = true;
 
           try {
             const { status, downloadUrl } =
@@ -146,7 +146,7 @@ export const RenderControls: React.FC = () => {
               return;
             }
 
-            legacyExportTimeout.current = setTimeout(() => {
+            xmlExportTimeout.current = setTimeout(() => {
               void poll();
             }, 3000);
           } catch (err) {
@@ -163,7 +163,7 @@ export const RenderControls: React.FC = () => {
             );
             setXmlExportingSafe(false);
           } finally {
-            legacyExportInFlight.current = false;
+            xmlExportInFlight.current = false;
           }
         };
 
@@ -224,6 +224,12 @@ export const RenderControls: React.FC = () => {
         : "Export Final Cut Pro XML";
     }
 
+    if (exportType === "davinci") {
+      return isXmlExporting
+        ? "Exporting Davinci XML..."
+        : "Export Davinci XML";
+    }
+
     return "Render video";
   }, [exportType, isXmlExporting]);
 
@@ -277,6 +283,9 @@ const ExportTypeSelector: React.FC<{
         </SelectItem>
         <SelectItem value="fcp">
           <span className="text-xs text-neutral-300">Final Cut Pro XML</span>
+        </SelectItem>
+        <SelectItem value="davinci">
+          <span className="text-xs text-neutral-300">Davinci XML</span>
         </SelectItem>
       </SelectContent>
     </Select>
