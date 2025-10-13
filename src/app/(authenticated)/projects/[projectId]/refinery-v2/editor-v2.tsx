@@ -10,6 +10,7 @@ import { FEATURE_RESIZE_TIMELINE_PANEL } from "@/components/nle-editor/editor/fl
 import { ForceSpecificCursor } from "@/components/nle-editor/editor/force-specific-cursor";
 import { PlaybackControls } from "@/components/nle-editor/editor/playback-controls";
 import { PreviewSizeProvider } from "@/components/nle-editor/editor/preview-size-provider";
+import { PlayerScrubProvider } from "@/components/nle-editor/editor/context/player-scrub-context";
 import { TimelineResizer } from "@/components/nle-editor/editor/timeline-resizer";
 import { Timeline } from "@/components/nle-editor/editor/timeline/timeline";
 import { TimelineContainer } from "@/components/nle-editor/editor/timeline/timeline-container";
@@ -93,19 +94,21 @@ export default function EditorV2({
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
-                <TopPanelV2
-                  playerRef={playerRef}
-                  active={active}
-                  onChange={onChange}
-                  folder={folder}
-                  project={project}
-                />
-                <PlaybackControls playerRef={playerRef} />
-                {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
-                <AutoSave delay={1500} />
-                <TimelineContainer playerRef={playerRef}>
-                  <Timeline playerRef={playerRef} />
-                </TimelineContainer>
+                <PlayerScrubProvider>
+                  <TopPanelV2
+                    playerRef={playerRef}
+                    active={active}
+                    onChange={onChange}
+                    folder={folder}
+                    project={project}
+                  />
+                  <PlaybackControls playerRef={playerRef} />
+                  {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+                  <AutoSave delay={1500} />
+                  <TimelineContainer playerRef={playerRef}>
+                    <Timeline playerRef={playerRef} />
+                  </TimelineContainer>
+                </PlayerScrubProvider>
               </DragOverlayProvider>
             </PreviewSizeProvider>
           </WaitForInitialized>

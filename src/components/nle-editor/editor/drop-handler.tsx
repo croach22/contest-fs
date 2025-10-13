@@ -55,6 +55,7 @@ export const DropHandler: React.FC<{
       if (!FEATURE_DROP_ASSETS_ON_CANVAS && context === "canvas") {
         return;
       }
+
       e.preventDefault();
       e.stopPropagation();
       e.dataTransfer.dropEffect = "copy";
@@ -64,6 +65,9 @@ export const DropHandler: React.FC<{
 
   const onDrop: React.DragEventHandler = useCallback(
     async (e) => {
+      e.preventDefault();
+
+      // Check feature flags for asset drops
       if (!FEATURE_DROP_ASSETS_ON_TIMELINE && context === "timeline") {
         return;
       }
@@ -71,7 +75,6 @@ export const DropHandler: React.FC<{
       if (!FEATURE_DROP_ASSETS_ON_CANVAS && context === "canvas") {
         return;
       }
-      e.preventDefault();
 
       const { current } = playerRef;
       if (!current) {
@@ -152,18 +155,87 @@ export const DropHandler: React.FC<{
         }
       }
 
-      // Support remote asset drops via custom payload or URI list
+      // Support remote asset drops via custom payload (media-tab, storyboard) or URI list
       const remotePayload = e.dataTransfer.getData(
         "application/x-remotion-remote-asset",
       );
-      if (remotePayload) {
-        try {
-          const { url, filename } = JSON.parse(remotePayload) as {
-            url: string;
-            filename: string;
-          };
+
+      // If we're dropping onto the timeline, only allow storyboard JSON or our app-origin remote payload
+      if (context === "timeline") {
+        if (remotePayload) {
+          try {
+            const parsed = JSON.parse(remotePayload) as {
+              url: string;
+              filename: string;
+              databaseId?: number;
+              startTime?: number;
+              endTime?: number;
+            };
+            const { itemId } = await addRemoteAsset({
+              remote: {
+                url: parsed.url,
+                filename: parsed.filename,
+                databaseId: parsed.databaseId,
+              },
+              timelineWriteContext: timelineWriteContext,
+              playerRef,
+              dropPosition,
+              fps: fpsState,
+              compositionWidth,
+              compositionHeight,
+              tracks,
+              insertionTrackIndex,
+            });
+
+            if (
+              parsed.startTime !== undefined &&
+              parsed.endTime !== undefined
+            ) {
+              timelineWriteContext.setState({
+                update: (state) => {
+                  const item = state.undoableState.items[itemId];
+                  if (item && item.type === "video") {
+                    const updatedItem = {
+                      ...item,
+                      videoStartFromInSeconds: parsed.startTime!,
+                      durationInFrames: Math.round(
+                        (parsed.endTime! - parsed.startTime!) * fpsState,
+                      ),
+                    };
+                    return {
+                      ...state,
+                      undoableState: {
+                        ...state.undoableState,
+                        items: {
+                          ...state.undoableState.items,
+                          [itemId]: updatedItem,
+                        },
+                      },
+                    };
+                  }
+                  return state;
+                },
+                commitToUndoStack: true,
+              });
+            }
+
+            e.dataTransfer.clearData();
+            return;
+          } catch {
+            // ignore and fall through
+          }
+        }
+      }
+
+      if (context === "canvas") {
+        // For canvas context, allow uri-list and files as before
+        const uriList = e.dataTransfer.getData("text/uri-list");
+        if (uriList) {
+          const url =
+            uriList.split("\n").find((l) => !l.startsWith("#")) || uriList;
+          const inferredName = url.split("/").pop() || "asset";
           await addRemoteAsset({
-            remote: { url, filename },
+            remote: { url, filename: inferredName },
             timelineWriteContext: timelineWriteContext,
             playerRef,
             dropPosition,
@@ -173,47 +245,24 @@ export const DropHandler: React.FC<{
             tracks,
             insertionTrackIndex,
           });
-
           e.dataTransfer.clearData();
           return;
-        } catch {
-          // ignore and fall through
         }
-      }
 
-      const uriList = e.dataTransfer.getData("text/uri-list");
-      if (uriList) {
-        const url =
-          uriList.split("\n").find((l) => !l.startsWith("#")) || uriList;
-        const inferredName = url.split("/").pop() || "asset";
-        await addRemoteAsset({
-          remote: { url, filename: inferredName },
-          timelineWriteContext: timelineWriteContext,
-          playerRef,
-          dropPosition,
-          fps: fpsState,
-          compositionWidth,
-          compositionHeight,
-          tracks,
-          insertionTrackIndex,
-        });
-        e.dataTransfer.clearData();
-        return;
-      }
-
-      for (const file of e.dataTransfer.files) {
-        await addAsset({
-          file,
-          compositionHeight,
-          compositionWidth,
-          tracks: tracks,
-          fps: fpsState,
-          timelineWriteContext: timelineWriteContext,
-          playerRef,
-          dropPosition,
-          filename: file.name,
-          insertionTrackIndex,
-        });
+        for (const file of e.dataTransfer.files) {
+          await addAsset({
+            file,
+            compositionHeight,
+            compositionWidth,
+            tracks: tracks,
+            fps: fpsState,
+            timelineWriteContext: timelineWriteContext,
+            playerRef,
+            dropPosition,
+            filename: file.name,
+            insertionTrackIndex,
+          });
+        }
       }
 
       e.dataTransfer.clearData();
@@ -227,6 +276,9 @@ export const DropHandler: React.FC<{
       size,
       timelineWriteContext,
       stateAsRef,
+      timelineWidth,
+      durationInFrames,
+      fps,
     ],
   );
 

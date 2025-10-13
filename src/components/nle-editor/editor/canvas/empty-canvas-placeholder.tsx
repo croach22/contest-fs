@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { AbsoluteFill } from "remotion";
 import { useDimensions } from "../utils/use-context";
 
-const text = "Drop videos and images here to get started.";
+const text = "Add videos to your project to get started.";
 
 export const EmptyCanvasPlaceholder = () => {
   const { compositionWidth } = useDimensions();

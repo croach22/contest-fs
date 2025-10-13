@@ -141,10 +141,6 @@ export const getCaptions = async ({
           )
         : [];
 
-    if (remoteCaptions.length === 0) {
-      throw new Error("No transcription available for this asset");
-    }
-
     setState({
       commitToUndoStack: false,
       update: (prevState) =>

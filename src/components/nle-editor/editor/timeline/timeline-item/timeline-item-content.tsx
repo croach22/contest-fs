@@ -93,7 +93,13 @@ export const TimelineItemContent = memo(
 
     return (
       <div className="absolute h-full w-full">
-        <TimelineItemPreview item={item} />
+        {asset ? (
+          <RequireCachedAsset asset={asset}>
+            <TimelineItemPreview item={item} />
+          </RequireCachedAsset>
+        ) : (
+          <TimelineItemPreview item={item} />
+        )}
         {item.type === "video" && FEATURE_FILMSTRIP && asset && (
           <RequireCachedAsset asset={asset}>
             <TimelineItemFilmStrip
