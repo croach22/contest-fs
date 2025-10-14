@@ -104,14 +104,13 @@ export default function RefineryPage({
   }, []);
 
   const autosave = (clips: ProjectClip[]) => {
-    const next = withVideoClips(project, clips);
     const payload: UpdateProject = {
       id: project.id,
       name: project.name,
       organization_id: project.organization_id,
       folder_id: project.folder_id,
       project_assets: project.project_assets ?? [],
-      project_tracks: next.project_tracks ?? [],
+      project_clips: clips,
       created_time: project.created_time,
       modified_time: project.modified_time,
       step: project.step,
