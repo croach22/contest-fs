@@ -33,8 +33,7 @@ export interface UpdateProject {
   // New: Persisted NLE state
   remotion_metadata?: unknown;
   project_assets?: Partial<ProjectAsset>[];
-  // Nested track model for updates
-  project_tracks?: Partial<ProjectTrack>[];
+  project_clips?: Partial<ProjectClip>[];
   created_time: string;
   modified_time: string;
   step: ProjectStep;
