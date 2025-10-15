@@ -1,4 +1,5 @@
 /* eslint-disable react/display-name */
+import { PlayerRef } from "@remotion/player";
 import React, { memo, useMemo, useRef } from "react";
 import { FEATURE_VISUAL_FADE_CONTROL } from "../../flags";
 import { AudioItem } from "../../items/audio/audio-item-type";
@@ -29,10 +30,18 @@ type TimelineItemProps = {
   top: number;
   height: number;
   trackMuted: boolean;
+  playerRef: React.RefObject<PlayerRef | null>;
 };
 
 const TimelineItemInner = memo(
-  ({ item, visibleFrames, top, height, trackMuted }: TimelineItemProps) => {
+  ({
+    item,
+    visibleFrames,
+    top,
+    height,
+    trackMuted,
+    playerRef,
+  }: TimelineItemProps) => {
     const { timelineWidth } = useTimelineSize();
     if (timelineWidth === null) {
       throw new Error("Timeline width is null");
@@ -97,6 +106,7 @@ const TimelineItemInner = memo(
             width={width}
             timelineWidth={timelineWidth}
             height={height}
+            playerRef={playerRef}
           />
           {shouldShowAudioFadeControl({ item }) ? (
             <ItemFadeHandles
@@ -129,12 +139,14 @@ export const TimelineItem = memo(
     top,
     height,
     trackMuted,
+    playerRef,
   }: {
     item: EditorStarterItem;
     visibleFrames: number;
     top: number;
     height: number;
     trackMuted: boolean;
+    playerRef: React.RefObject<PlayerRef | null>;
   }) => {
     // Hide the item if it's being dragged
     if (item.isDraggingInTimeline) {
@@ -148,6 +160,7 @@ export const TimelineItem = memo(
         top={top}
         height={height}
         trackMuted={trackMuted}
+        playerRef={playerRef}
       />
     );
   },

@@ -72,7 +72,8 @@ export const getMaximumDurationWhenExtendingRight = ({
   fps,
   asset,
   prevItem,
-  visibleFrames,
+  initialDurationInFrames,
+  allowOverlapWithNext = false,
 }: {
   trackItemsSorted: string[];
   items: Record<string, EditorStarterItem>;
@@ -81,15 +82,17 @@ export const getMaximumDurationWhenExtendingRight = ({
   fps: number;
   asset: EditorStarterAsset | null;
   prevItem: EditorStarterItem;
-  visibleFrames: number;
+  initialDurationInFrames: number;
+  allowOverlapWithNext?: boolean;
 }) => {
-  const maxDurationBeforeNextItem =
-    getMaximumDurationWhenExtendingRightBasedOnNextItem({
-      trackItemsSorted,
-      items,
-      itemIndex,
-      initialFrom,
-    });
+  const maxDurationBeforeNextItem = allowOverlapWithNext
+    ? Infinity
+    : getMaximumDurationWhenExtendingRightBasedOnNextItem({
+        trackItemsSorted,
+        items,
+        itemIndex,
+        initialFrom,
+      });
 
   const assetMaxDuration = getMaximumDurationWhenExtendingRightBasedOnAsset({
     asset,
@@ -97,11 +100,12 @@ export const getMaximumDurationWhenExtendingRight = ({
     prevItem,
   });
 
-  return Math.min(
+  const potentialMax = Math.min(
     maxDurationBeforeNextItem,
     assetMaxDuration,
-    visibleFrames - initialFrom,
   );
+
+  return Math.max(initialDurationInFrames, potentialMax);
 };
 
 export const extendRight = ({
@@ -115,7 +119,7 @@ export const extendRight = ({
   initialDurationInFrames,
   initialFrom,
   pixelsPerFrame,
-  visibleFrames,
+  allowOverlapWithNext = false,
 }: {
   prevItem: EditorStarterItem;
   offsetInFrames: number;
@@ -127,7 +131,7 @@ export const extendRight = ({
   initialDurationInFrames: number;
   initialFrom: number;
   pixelsPerFrame: number;
-  visibleFrames: number;
+  allowOverlapWithNext?: boolean;
 }): EditorStarterItem => {
   const maxDuration = getMaximumDurationWhenExtendingRight({
     trackItemsSorted,
@@ -137,7 +141,8 @@ export const extendRight = ({
     fps,
     asset,
     prevItem,
-    visibleFrames,
+    initialDurationInFrames,
+    allowOverlapWithNext,
   });
 
   const newDurationInFrames = clamp({

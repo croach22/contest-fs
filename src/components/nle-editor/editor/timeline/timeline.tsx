@@ -223,6 +223,7 @@ export const Timeline = ({
                     <TimelineTracks
                       tracks={tracksAndLayout}
                       visibleFrames={visibleFrames}
+                      playerRef={playerRef}
                     />
                     {previewState && !previewsTrackInsertionInbetween ? (
                       <TimelineUnderlayPreviews

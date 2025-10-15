@@ -1,3 +1,4 @@
+import { PlayerRef } from "@remotion/player";
 import React from "react";
 import { TimelineTrack } from "./timeline-track/timeline-track";
 import { TimelineTrackAndLayout } from "./utils/drag/calculate-track-heights";
@@ -5,7 +6,8 @@ import { TimelineTrackAndLayout } from "./utils/drag/calculate-track-heights";
 const TimelineTracksUnmemoized: React.FC<{
   tracks: TimelineTrackAndLayout[];
   visibleFrames: number;
-}> = ({ tracks, visibleFrames }) => {
+  playerRef: React.RefObject<PlayerRef | null>;
+}> = ({ tracks, visibleFrames, playerRef }) => {
   return tracks.map((trackAndLayout) => {
     return (
       <TimelineTrack
@@ -14,6 +16,7 @@ const TimelineTracksUnmemoized: React.FC<{
         visibleFrames={visibleFrames}
         top={trackAndLayout.top}
         height={trackAndLayout.height}
+        playerRef={playerRef}
       />
     );
   });

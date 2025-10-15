@@ -1,3 +1,4 @@
+import { PlayerRef } from "@remotion/player";
 import {
   getAssetFromItem,
   getAssetMaxDurationInFramesFromItem,
@@ -8,6 +9,7 @@ import {
   forceSpecificCursor,
   stopForcingSpecificCursor,
 } from "../../../force-specific-cursor";
+import { EditorStarterItem } from "../../../items/item-type";
 import { getItemPlaybackRate } from "../../../items/get-item-playback-rate";
 import { applySnapPoint } from "../../../state/actions/apply-snap-point";
 import { changeItem } from "../../../state/actions/change-item";
@@ -21,6 +23,7 @@ import {
   unmarkItemAsBeingTrimmed,
 } from "../../../state/actions/mark-item-as-being-trimmed";
 import { setSelectedItems } from "../../../state/actions/set-selected-items";
+import { updateItemTimings } from "../../../state/actions/update-item-timings";
 import { EditorState } from "../../../state/types";
 import { getCompositionDuration } from "../../../utils/get-composition-duration";
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
@@ -36,6 +39,97 @@ import {
   collectSnapPoints,
   SnapPoint,
 } from "../../utils/snap-points";
+
+const computeMaxShiftLeft = ({
+  trackItemsSorted,
+  itemIndex,
+  liveItems,
+  currentItem,
+}: {
+  trackItemsSorted: string[];
+  itemIndex: number;
+  liveItems: Record<string, EditorStarterItem>;
+  currentItem: EditorStarterItem;
+}) => {
+  if (itemIndex <= 0) {
+    return Math.max(0, currentItem.from);
+  }
+
+  let minStart = currentItem.from;
+
+  for (let idx = 0; idx < itemIndex; idx++) {
+    const itemId = trackItemsSorted[idx];
+    const item = liveItems[itemId];
+    if (!item) {
+      continue;
+    }
+    minStart = Math.min(minStart, item.from);
+  }
+
+  return Math.max(0, minStart);
+};
+
+const shiftFollowingItems = ({
+  state,
+  trackItemsSorted,
+  startingIndex,
+  delta,
+}: {
+  state: EditorState;
+  trackItemsSorted: string[];
+  startingIndex: number;
+  delta: number;
+}): EditorState => {
+  if (delta <= 0) {
+    return state;
+  }
+
+  let updatedState = state;
+
+  for (let idx = startingIndex + 1; idx < trackItemsSorted.length; idx++) {
+    const itemId = trackItemsSorted[idx];
+    updatedState = changeItem(updatedState, itemId, (prevItem) => {
+      return updateItemTimings({
+        item: prevItem,
+        newDurationInFrames: prevItem.durationInFrames,
+        newFrom: prevItem.from + delta,
+      });
+    });
+  }
+
+  return updatedState;
+};
+
+const shiftPrecedingItems = ({
+  state,
+  trackItemsSorted,
+  startingIndex,
+  delta,
+}: {
+  state: EditorState;
+  trackItemsSorted: string[];
+  startingIndex: number;
+  delta: number;
+}): EditorState => {
+  if (delta <= 0) {
+    return state;
+  }
+
+  let updatedState = state;
+
+  for (let idx = 0; idx < startingIndex; idx++) {
+    const itemId = trackItemsSorted[idx];
+    updatedState = changeItem(updatedState, itemId, (prevItem) => {
+      return updateItemTimings({
+        item: prevItem,
+        newDurationInFrames: prevItem.durationInFrames,
+        newFrom: Math.max(0, prevItem.from - delta),
+      });
+    });
+  }
+
+  return updatedState;
+};
 
 type ExtendType =
   | {
@@ -55,6 +149,7 @@ export const onExtendHandler = ({
   extend,
   height,
   onDragEnd,
+  playerRef,
 }: {
   pointerDownEvent: React.PointerEvent<HTMLDivElement>;
   setState: SetState;
@@ -63,6 +158,7 @@ export const onExtendHandler = ({
   extend: ExtendType;
   height: number;
   onDragEnd: () => void;
+  playerRef?: React.RefObject<PlayerRef | null> | null;
 }) => {
   // Handle selection with multi-select support
   const multiSelect = pointerDownEvent.metaKey || pointerDownEvent.shiftKey;
@@ -146,18 +242,10 @@ export const onExtendHandler = ({
 
   let lastOffsetInFrames = 0;
 
-  // Precompute snap points for this trim gesture
-  const snapPoints = collectSnapPoints({
-    tracks,
-    items,
-    excludeItemIds: newSelectedItems,
-  });
-
   const fromPointerEvent = (
     pointerEvent: PointerEvent,
     commitToUndoStack: boolean,
   ) => {
-    // Account for timeline container scroll changes during dragging
     const currentScrollLeft =
       timelineScrollContainerRef.current?.scrollLeft ?? 0;
     const scrollDelta = currentScrollLeft - initialScrollLeft;
@@ -166,81 +254,115 @@ export const onExtendHandler = ({
     let offsetInFrames = Math.round((offsetX / timelineWidth) * visibleFrames);
     const pixelsPerFrame = timelineWidth / visibleFrames;
 
-    // Apply snapping if enabled
-    const currentState = stateAsRef.current;
-    let snapPointToApply: SnapPoint | null = null;
+    const currentSnapshot = stateAsRef.current;
+    const liveUndoableState = currentSnapshot?.undoableState ?? undoableState;
+    const liveItems = liveUndoableState.items;
+    const liveTracks = liveUndoableState.tracks;
+    const isSnappingEnabled = currentSnapshot?.isSnappingEnabled === true;
+
+    const trimmedItem =
+      liveItems[extend.clickedItemId] ?? items[extend.clickedItemId];
+
+    if (!trimmedItem) {
+      return;
+    }
+
+    const trackIndex = getTrackIndexOfItem({
+      itemId: extend.clickedItemId,
+      tracks: liveTracks,
+    });
+
+    const trackItemsSortedLive =
+      trackIndex >= 0
+        ? liveTracks[trackIndex].items
+            .slice()
+            .sort(
+              (a, b) =>
+                (liveItems[a]?.from ?? items[a].from) -
+                (liveItems[b]?.from ?? items[b].from),
+            )
+        : [];
 
     if (
-      currentState &&
-      currentState.isSnappingEnabled === true &&
-      newSelectedItems.length > 0
+      isSnappingEnabled &&
+      extend.type === "left" &&
+      offsetInFrames < 0 &&
+      trackIndex >= 0
     ) {
-      // Get the item being trimmed
-      const trimmedItem = items[extend.clickedItemId];
-      if (trimmedItem) {
-        // Calculate what the new duration would be after this offset
-        let wouldBeValidTrim = true;
-        let newDurationAfterOffset: number;
-        let newFromAfterOffset: number;
+      const itemIndexInTrack = trackItemsSortedLive.findIndex(
+        (id) => id === extend.clickedItemId,
+      );
+      if (itemIndexInTrack !== -1) {
+        const maxShiftLeft = computeMaxShiftLeft({
+          trackItemsSorted: trackItemsSortedLive,
+          itemIndex: itemIndexInTrack,
+          liveItems,
+          currentItem: trimmedItem,
+        });
+        offsetInFrames = Math.max(offsetInFrames, -maxShiftLeft);
+      }
+    }
 
-        if (extend.type === "left") {
-          // For left trim, duration changes inversely with offset
-          newDurationAfterOffset =
-            trimmedItem.durationInFrames - offsetInFrames;
-          newFromAfterOffset = trimmedItem.from + offsetInFrames;
+    let snapPointToApply: SnapPoint | null = null;
 
-          // Check for collision with previous item
-          const trackIndex = getTrackIndexOfItem({
-            itemId: extend.clickedItemId,
-            tracks,
-          });
-          if (trackIndex >= 0) {
-            const trackItemsSorted = tracks[trackIndex].items
-              .slice()
-              .sort((a, b) => items[a].from - items[b].from);
-            const itemIndex = trackItemsSorted.findIndex(
-              (id) => id === extend.clickedItemId,
-            );
+    if (isSnappingEnabled && newSelectedItems.length > 0) {
+      const snapPoints = collectSnapPoints({
+        tracks: liveTracks,
+        items: liveItems,
+        excludeItemIds: newSelectedItems,
+      });
+
+      let wouldBeValidTrim = true;
+      let newDurationAfterOffset: number;
+      let newFromAfterOffset: number;
+
+      const allowOverlap =
+        isSnappingEnabled && extend.clickedItemId === trimmedItem.id;
+
+      if (extend.type === "left") {
+        newDurationAfterOffset = trimmedItem.durationInFrames - offsetInFrames;
+        newFromAfterOffset = trimmedItem.from + offsetInFrames;
+
+        if (!allowOverlap && trackIndex >= 0) {
+          const itemIndex = trackItemsSortedLive.findIndex(
+            (id) => id === extend.clickedItemId,
+          );
+          const previousItemId =
+            itemIndex > 0 ? trackItemsSortedLive[itemIndex - 1] : null;
+
+          if (previousItemId) {
             const previousItem =
-              itemIndex > 0 ? trackItemsSorted[itemIndex - 1] : null;
-
+              liveItems[previousItemId] ?? items[previousItemId];
             if (previousItem) {
               const previousItemEnd =
-                items[previousItem].from + items[previousItem].durationInFrames;
+                previousItem.from + previousItem.durationInFrames;
               if (newFromAfterOffset < previousItemEnd) {
                 wouldBeValidTrim = false;
               }
             }
           }
+        }
 
-          // Check if new from would be negative
-          if (newFromAfterOffset < 0) {
-            wouldBeValidTrim = false;
-          }
-        } else {
-          // For right trim, duration changes directly with offset
-          newDurationAfterOffset =
-            trimmedItem.durationInFrames + offsetInFrames;
+        if (newFromAfterOffset < 0) {
+          wouldBeValidTrim = false;
+        }
+      } else {
+        newDurationAfterOffset = trimmedItem.durationInFrames + offsetInFrames;
+        newFromAfterOffset = trimmedItem.from;
 
-          // Check for collision with next item
-          const trackIndex = getTrackIndexOfItem({
-            itemId: extend.clickedItemId,
-            tracks,
-          });
-          if (trackIndex >= 0) {
-            const trackItemsSorted = tracks[trackIndex].items
-              .slice()
-              .sort((a, b) => items[a].from - items[b].from);
-            const itemIndex = trackItemsSorted.findIndex(
-              (id) => id === extend.clickedItemId,
-            );
-            const nextItem =
-              itemIndex < trackItemsSorted.length - 1
-                ? trackItemsSorted[itemIndex + 1]
-                : null;
+        if (!allowOverlap && trackIndex >= 0) {
+          const itemIndex = trackItemsSortedLive.findIndex(
+            (id) => id === extend.clickedItemId,
+          );
+          const nextItemId =
+            itemIndex >= 0 && itemIndex < trackItemsSortedLive.length - 1
+              ? trackItemsSortedLive[itemIndex + 1]
+              : null;
 
+          if (nextItemId) {
+            const nextItem = liveItems[nextItemId] ?? items[nextItemId];
             if (nextItem) {
-              const nextItemStart = items[nextItem].from;
+              const nextItemStart = nextItem.from;
               const newEnd = trimmedItem.from + newDurationAfterOffset;
               if (newEnd > nextItemStart) {
                 wouldBeValidTrim = false;
@@ -248,104 +370,164 @@ export const onExtendHandler = ({
             }
           }
         }
+      }
 
-        // Check if the trim would result in a valid duration (minimum 1 frame)
-        if (newDurationAfterOffset < 1) {
-          wouldBeValidTrim = false;
+      if (newDurationAfterOffset < 1) {
+        wouldBeValidTrim = false;
+      }
+
+      if (wouldBeValidTrim) {
+        const targetFrame =
+          extend.type === "left"
+            ? trimmedItem.from + offsetInFrames
+            : trimmedItem.from +
+              trimmedItem.durationInFrames +
+              offsetInFrames;
+
+        const { snappedFrame, activeSnapPoint } = applySnapping({
+          targetFrame,
+          snapPoints,
+          pixelThreshold: DEFAULT_TIMELINE_SNAPPING_THRESHOLD_PIXELS,
+          timelineWidth,
+          visibleFrames,
+          isSnappingEnabled,
+        });
+        if (!commitToUndoStack) {
+          snapPointToApply = activeSnapPoint;
         }
 
-        // Only apply snapping if the trim operation would be valid
-        if (wouldBeValidTrim) {
-          // Calculate target position based on trim side
-          let targetFrame: number;
-          if (extend.type === "left") {
-            // For left trim, we're adjusting the start position
-            targetFrame = trimmedItem.from + offsetInFrames;
-          } else {
-            // For right trim, we're adjusting the end position
-            targetFrame =
-              trimmedItem.from + trimmedItem.durationInFrames + offsetInFrames;
-          }
-
-          // Apply snapping
-          const { snappedFrame, activeSnapPoint } = applySnapping({
-            targetFrame,
-            snapPoints: snapPoints,
-            pixelThreshold: DEFAULT_TIMELINE_SNAPPING_THRESHOLD_PIXELS,
-            timelineWidth,
-            visibleFrames,
-            isSnappingEnabled: currentState.isSnappingEnabled,
-          });
-          if (!commitToUndoStack) {
-            snapPointToApply = activeSnapPoint;
-          }
-
-          // Adjust offset based on snapping
-          if (extend.type === "left") {
-            offsetInFrames = snappedFrame - trimmedItem.from;
-          } else {
-            offsetInFrames =
-              snappedFrame - (trimmedItem.from + trimmedItem.durationInFrames);
-          }
+        if (extend.type === "left") {
+          offsetInFrames = snappedFrame - trimmedItem.from;
+        } else {
+          offsetInFrames =
+            snappedFrame -
+            (trimmedItem.from + trimmedItem.durationInFrames);
         }
       }
     }
+
     if (offsetInFrames === lastOffsetInFrames && !commitToUndoStack) {
       return;
     }
 
     lastOffsetInFrames = offsetInFrames;
 
+    if (playerRef?.current) {
+      const handleFrame =
+        extend.type === "left"
+          ? trimmedItem.from + offsetInFrames
+          : trimmedItem.from +
+            trimmedItem.durationInFrames +
+            offsetInFrames;
+      const clampedFrame = Math.max(0, Math.round(handleFrame));
+      playerRef.current.seekTo(clampedFrame);
+    }
+
     setState({
       update: (state) => {
         let newState = state;
+        const stateFps = state.undoableState.fps;
+        const isMagnetic = state.isSnappingEnabled;
+
         for (const itemId of newSelectedItems) {
-          const item = items[itemId];
-          const trackIndex = getTrackIndexOfItem({
+          const stateItems = newState.undoableState.items;
+          const stateTracks = newState.undoableState.tracks;
+          const currentItem = stateItems[itemId];
+          if (!currentItem) {
+            continue;
+          }
+
+          const currentTrackIndex = getTrackIndexOfItem({
             itemId,
-            tracks,
+            tracks: stateTracks,
           });
-          // it's better to not rely on the order of the items in the track items array
-          // but ensure we're getting the previous item by sorting them by their `from` property
-          // Avoid mutating the original array as it is part of state
-          const trackItemsSorted = tracks[trackIndex].items
+          if (currentTrackIndex < 0) {
+            continue;
+          }
+
+          const trackItemsSorted = stateTracks[currentTrackIndex].items
             .slice()
-            .sort((a, b) => items[a].from - items[b].from);
+            .sort(
+              (a, b) => stateItems[a].from - stateItems[b].from,
+            );
+          const itemIndexInTrack = trackItemsSorted.findIndex(
+            (trackItem) => trackItem === itemId,
+          );
+
+          if (itemIndexInTrack === -1) {
+            continue;
+          }
+
+          const allowOverlap = isMagnetic && itemId === extend.clickedItemId;
+
           if (extend.type === "left") {
-            newState = changeItem(newState, item.id, (prevItem) => {
+            const previousFrom = currentItem.from;
+            const previousDuration = currentItem.durationInFrames;
+
+            newState = changeItem(newState, itemId, (prevItem) => {
               return extendLeft({
                 prevItem,
                 trackItemsSorted,
-                itemIndex: trackItemsSorted.findIndex(
-                  (trackItem) => trackItem === item.id,
-                ),
-                initialFrom: item.from,
-                fps,
-                items,
-                initialDurationInFrames: item.durationInFrames,
+                itemIndex: itemIndexInTrack,
+                initialFrom: previousFrom,
+                fps: stateFps,
+                items: stateItems,
+                initialDurationInFrames: previousDuration,
                 offsetInFrames,
                 pixelsPerFrame,
+                allowOverlapWithPrevious: allowOverlap,
               });
             });
-          }
-          if (extend.type === "right") {
-            newState = changeItem(newState, item.id, (prevItem) => {
+
+            if (allowOverlap) {
+              const updatedItem = newState.undoableState.items[itemId];
+              if (updatedItem) {
+                const delta = previousFrom - updatedItem.from;
+                if (delta > 0) {
+                  newState = shiftPrecedingItems({
+                    state: newState,
+                    trackItemsSorted,
+                    startingIndex: itemIndexInTrack,
+                    delta,
+                  });
+                }
+              }
+            }
+          } else {
+            const previousDuration = currentItem.durationInFrames;
+            const previousFrom = currentItem.from;
+
+            newState = changeItem(newState, itemId, (prevItem) => {
               return extendRight({
-                initialDurationInFrames: item.durationInFrames,
-                initialFrom: item.from,
+                initialDurationInFrames: previousDuration,
+                initialFrom: previousFrom,
                 prevItem,
                 trackItemsSorted,
-                itemIndex: trackItemsSorted.findIndex(
-                  (trackItem) => trackItem === item.id,
-                ),
-                asset: getAssetFromItem({ item, assets }),
-                items,
-                fps,
+                itemIndex: itemIndexInTrack,
+                asset: getAssetFromItem({ item: prevItem, assets }),
+                items: stateItems,
+                fps: stateFps,
                 offsetInFrames,
                 pixelsPerFrame,
-                visibleFrames,
+                allowOverlapWithNext: allowOverlap,
               });
             });
+
+            if (allowOverlap) {
+              const updatedItem = newState.undoableState.items[itemId];
+              if (updatedItem) {
+                const delta =
+                  updatedItem.durationInFrames - previousDuration;
+                if (delta > 0) {
+                  newState = shiftFollowingItems({
+                    state: newState,
+                    trackItemsSorted,
+                    startingIndex: itemIndexInTrack,
+                    delta,
+                  });
+                }
+              }
+            }
           }
 
           newState = applySnapPoint({

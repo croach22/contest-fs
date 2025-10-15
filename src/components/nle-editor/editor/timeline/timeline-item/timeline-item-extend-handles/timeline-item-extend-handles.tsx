@@ -1,3 +1,4 @@
+import { PlayerRef } from "@remotion/player";
 import React, { memo, useCallback, useMemo, useState } from "react";
 import { EditorStarterItem } from "../../../items/item-type";
 import { isLeftClick } from "../../../utils/is-left-click";
@@ -14,12 +15,19 @@ interface TimelineItemExtendHandles {
   timelineWidth: number;
   width: number;
   height: number;
+  playerRef: React.RefObject<PlayerRef | null>;
 }
 
 const EXTEND_HANDLE_TARGET_WIDTH = 6;
 
 export const TimelineItemExtendHandles = memo(
-  ({ item, timelineWidth, width, height }: TimelineItemExtendHandles) => {
+  ({
+    item,
+    timelineWidth,
+    width,
+    height,
+    playerRef,
+  }: TimelineItemExtendHandles) => {
     const { setState } = useWriteContext();
     const stateAsRef = useCurrentStateAsRef();
     const [isDragging, setIsDragging] = useState(false);
@@ -51,9 +59,10 @@ export const TimelineItemExtendHandles = memo(
           },
           height,
           onDragEnd: () => setIsDragging(false),
+          playerRef,
         });
       },
-      [setState, stateAsRef, timelineWidth, item.id, height],
+      [setState, stateAsRef, timelineWidth, item.id, height, playerRef],
     );
 
     const onPointerDownHandleRight = useCallback(
@@ -78,9 +87,10 @@ export const TimelineItemExtendHandles = memo(
           },
           height,
           onDragEnd: () => setIsDragging(false),
+          playerRef,
         });
       },
-      [setState, stateAsRef, timelineWidth, item.id, height],
+      [setState, stateAsRef, timelineWidth, item.id, height, playerRef],
     );
 
     const leftStyle = useMemo(() => {

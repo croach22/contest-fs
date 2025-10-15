@@ -82,7 +82,6 @@ export const rollEdit = ({
         offsetInFrames: clampedOffsetInFrames,
         asset: firstItemAsset,
         pixelsPerFrame,
-        visibleFrames,
       });
     });
 
@@ -126,7 +125,6 @@ export const rollEdit = ({
         initialDurationInFrames: firstItemInitialDurationInFrames,
         items: firstEdit.undoableState.items,
         pixelsPerFrame,
-        visibleFrames,
       });
     });
   }

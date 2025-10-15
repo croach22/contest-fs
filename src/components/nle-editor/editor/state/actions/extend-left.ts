@@ -48,19 +48,22 @@ export const getMinimumFromWhenExtendingLeft = ({
   itemIndex,
   fps,
   prevItem,
+  allowOverlapWithPrevious = false,
 }: {
   trackItemsSorted: string[];
   items: Record<string, EditorStarterItem>;
   itemIndex: number;
   fps: number;
   prevItem: EditorStarterItem;
+  allowOverlapWithPrevious?: boolean;
 }) => {
-  const minimumFromBasedOnPreviousItem =
-    getMinimumFromWhenExtendingLeftBasedOnPreviousItem({
-      trackItemsSorted,
-      items,
-      itemIndex,
-    });
+  const minimumFromBasedOnPreviousItem = allowOverlapWithPrevious
+    ? 0
+    : getMinimumFromWhenExtendingLeftBasedOnPreviousItem({
+        trackItemsSorted,
+        items,
+        itemIndex,
+      });
   const minimumFromBasedOnAsset = getMinimumFromWhenExtendingLeftBasedOnAsset({
     fps,
     prevItem,
@@ -79,6 +82,7 @@ export const extendLeft = ({
   items,
   initialDurationInFrames,
   pixelsPerFrame,
+  allowOverlapWithPrevious = false,
 }: {
   prevItem: EditorStarterItem;
   offsetInFrames: number;
@@ -89,6 +93,7 @@ export const extendLeft = ({
   items: Record<string, EditorStarterItem>;
   initialDurationInFrames: number;
   pixelsPerFrame: number;
+  allowOverlapWithPrevious?: boolean;
 }): EditorStarterItem => {
   const minFrom = getMinimumFromWhenExtendingLeft({
     trackItemsSorted,
@@ -96,6 +101,7 @@ export const extendLeft = ({
     itemIndex,
     fps,
     prevItem,
+    allowOverlapWithPrevious,
   });
 
   const maxFrom = initialFrom + initialDurationInFrames - 1;
