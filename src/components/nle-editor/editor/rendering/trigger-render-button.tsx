@@ -1,18 +1,20 @@
 import React from "react";
-import { TextButton } from "../action-row/text-button";
 import { isTimelineEmpty } from "../utils/is-timeline-empty";
 import { useTracks } from "../utils/use-context";
+import { TextButton } from "../action-row/text-button";
 
 export const TriggerRenderButton: React.FC<{
   onTrigger: () => void;
-}> = ({ onTrigger }) => {
+  disabled?: boolean;
+  label?: string;
+}> = ({ onTrigger, disabled = false, label = "Render video" }) => {
   const { tracks } = useTracks();
 
-  const disabled = isTimelineEmpty(tracks);
+  const isDisabled = disabled || isTimelineEmpty(tracks);
 
   return (
-    <TextButton onClick={onTrigger} disabled={disabled}>
-      <div>Render video</div>
+    <TextButton onClick={onTrigger} disabled={isDisabled}>
+      <div>{label}</div>
     </TextButton>
   );
 };
