@@ -46,9 +46,9 @@ export const RenderControls: React.FC = () => {
   const [selectedCodec, setSelectedCodec] = useState<CodecOption>("h264");
   const [exportType, setExportType] = useState<ExportType>("video");
   const [isXmlExporting, setIsXmlExporting] = useState(false);
-  const xmlExportTimeout = React.useRef<ReturnType<
-    typeof setTimeout
-  > | null>(null);
+  const xmlExportTimeout = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const xmlExportInFlight = React.useRef(false);
   const isMounted = React.useRef(true);
 
@@ -225,9 +225,7 @@ export const RenderControls: React.FC = () => {
     }
 
     if (exportType === "davinci") {
-      return isXmlExporting
-        ? "Exporting Davinci XML..."
-        : "Export Davinci XML";
+      return isXmlExporting ? "Exporting Davinci XML..." : "Export Davinci XML";
     }
 
     return "Render video";
