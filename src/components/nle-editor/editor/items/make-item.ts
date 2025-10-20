@@ -27,6 +27,7 @@ export const makeItem = async ({
   remoteFileKey,
   overrideAssetId,
   skipCache = false,
+  trickplayUrl,
 }: {
   file: Blob;
   playerRef: React.RefObject<PlayerRef | null>;
@@ -39,6 +40,7 @@ export const makeItem = async ({
   filename: string;
   overrideAssetId?: string;
   skipCache?: boolean;
+  trickplayUrl?: string | null;
 }): Promise<{ item: EditorStarterItem; asset: EditorStarterAsset }> => {
   const assetId = overrideAssetId ?? generateRandomId();
   const url = URL.createObjectURL(file);
@@ -98,6 +100,7 @@ export const makeItem = async ({
       filename,
       remoteUrl,
       remoteFileKey,
+      trickplayUrl,
     });
 
     return { item, asset };

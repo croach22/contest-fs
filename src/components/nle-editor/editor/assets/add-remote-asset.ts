@@ -12,6 +12,7 @@ export type RemoteDropInput = {
   url: string;
   filename: string;
   databaseId?: number;
+  trickplayUrl?: string | null;
 };
 
 export const addRemoteAsset = async ({
@@ -78,6 +79,7 @@ export const addRemoteAsset = async ({
     remoteFileKey: "external",
     overrideAssetId,
     skipCache: wasCached, // Don't re-cache if we just loaded from cache
+    trickplayUrl: remote.trickplayUrl,
   });
 
   const isEmpty = isTimelineEmpty(tracks);

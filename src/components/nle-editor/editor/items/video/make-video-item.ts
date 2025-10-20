@@ -19,6 +19,7 @@ export const makeVideoItem = ({
   filename,
   remoteUrl,
   remoteFileKey,
+  trickplayUrl,
 }: {
   file: Blob;
   fps: number;
@@ -33,6 +34,7 @@ export const makeVideoItem = ({
   filename: string;
   remoteUrl: string | null;
   remoteFileKey: string | null;
+  trickplayUrl?: string | null;
 }): { item: VideoItem; asset: VideoAsset } => {
   const id = generateRandomId();
   const durationInFrames = Math.floor(durationInSeconds * fps);
@@ -57,6 +59,7 @@ export const makeVideoItem = ({
     mimeType: file.type,
     width,
     height,
+    trickplayUrl,
   };
 
   const item: VideoItem = {

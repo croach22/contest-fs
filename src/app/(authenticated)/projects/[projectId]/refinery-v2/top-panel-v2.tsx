@@ -90,8 +90,10 @@ export default function TopPanelV2({
             </div>
           )}
 
-          <Canvas playerRef={playerRef} loop={loop} />
-          <Inspector />
+          <div className="flex flex-1 flex-row bg-editor-starter-bg">
+            <Canvas playerRef={playerRef} loop={loop} />
+            {active === "editor" ? <Inspector /> : null}
+          </div>
         </div>
       </div>
     </div>

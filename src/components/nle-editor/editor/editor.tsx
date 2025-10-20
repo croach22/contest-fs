@@ -17,6 +17,7 @@ import { Timeline } from "./timeline/timeline";
 import { TimelineContainer } from "./timeline/timeline-container";
 import { TopPanel } from "./top-panel";
 import { WaitForInitialized } from "./wait-for-initialized";
+import { PlayerScrubProvider } from "./context/player-scrub-context";
 
 export const Editor: React.FC = () => {
   const playerRef = useRef<PlayerRef | null>(null);
@@ -25,15 +26,17 @@ export const Editor: React.FC = () => {
     <div className="bg-editor-starter-bg flex h-screen w-screen flex-col items-center justify-between">
       <ContextProvider>
         <WaitForInitialized>
-          <PreviewSizeProvider>
-            <ActionRow playerRef={playerRef} />
-            <TopPanel playerRef={playerRef} />
-          </PreviewSizeProvider>
-          <PlaybackControls playerRef={playerRef} />
-          {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
-          <TimelineContainer playerRef={playerRef}>
-            <Timeline playerRef={playerRef} />
-          </TimelineContainer>
+          <PlayerScrubProvider>
+            <PreviewSizeProvider>
+              <ActionRow playerRef={playerRef} />
+              <TopPanel playerRef={playerRef} />
+            </PreviewSizeProvider>
+            <PlaybackControls playerRef={playerRef} />
+            {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+            <TimelineContainer playerRef={playerRef}>
+              <Timeline playerRef={playerRef} />
+            </TimelineContainer>
+          </PlayerScrubProvider>
         </WaitForInitialized>
         <ForceSpecificCursor />
         <DownloadRemoteAssets />

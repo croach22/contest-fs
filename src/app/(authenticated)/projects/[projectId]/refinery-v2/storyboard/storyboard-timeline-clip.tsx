@@ -155,10 +155,18 @@ function StoryboardTimelineClip({
           databaseId: segment.photo_id,
           startTime: selectionStartTime,
           endTime: selectionEndTime,
+          trickplayUrl:
+            segment.photos?.variants?.hls?.trickplay?.video_url ?? null,
         });
         e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
         e.dataTransfer.setData("text/uri-list", dropUrl);
         e.dataTransfer.effectAllowed = "copy";
+        if (e.dataTransfer.setDragImage) {
+          const transparent = new Image();
+          transparent.src =
+            "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+          e.dataTransfer.setDragImage(transparent, 0, 0);
+        }
       } catch (err) {
         console.error("Failed to set drag data:", err);
         e.preventDefault();

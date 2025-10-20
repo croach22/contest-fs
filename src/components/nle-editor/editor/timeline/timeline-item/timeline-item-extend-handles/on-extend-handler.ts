@@ -1,3 +1,4 @@
+import type { PlayerRef } from "@remotion/player";
 import {
   getAssetFromItem,
   getAssetMaxDurationInFramesFromItem,
@@ -47,6 +48,68 @@ type ExtendType =
       clickedItemId: string;
     };
 
+export type TrimPreviewCallbacks = {
+  update: (timeInSeconds: number) => void;
+  close: () => void;
+};
+
+const shiftItemsByDelta = ({
+  state,
+  itemIds,
+  delta,
+}: {
+  state: EditorState;
+  itemIds: string[];
+  delta: number;
+}): EditorState => {
+  if (delta === 0 || itemIds.length === 0) {
+    return state;
+  }
+
+  let updatedState = state;
+
+  for (const id of itemIds) {
+    updatedState = changeItem(updatedState, id, (prevItem) => {
+      const newFrom = prevItem.from + delta;
+
+      if (newFrom === prevItem.from) {
+        return prevItem;
+      }
+
+      return {
+        ...prevItem,
+        from: newFrom,
+      };
+    });
+  }
+
+  return updatedState;
+};
+
+const rebaseTimelineStartToZero = (state: EditorState): EditorState => {
+  const entries = Object.entries(state.undoableState.items);
+  if (entries.length === 0) {
+    return state;
+  }
+
+  let minFrom = Infinity;
+  for (const [, item] of entries) {
+    if (item.from < minFrom) {
+      minFrom = item.from;
+    }
+  }
+
+  if (!Number.isFinite(minFrom) || minFrom === 0) {
+    return state;
+  }
+
+  return shiftItemsByDelta({
+    state,
+    itemIds: entries.map(([itemId]) => itemId),
+    delta: -minFrom,
+  });
+};
+
 export const onExtendHandler = ({
   pointerDownEvent,
   setState,
@@ -55,6 +118,8 @@ export const onExtendHandler = ({
   extend,
   height,
   onDragEnd,
+  previewCallbacks,
+  playerRef,
 }: {
   pointerDownEvent: React.PointerEvent<HTMLDivElement>;
   setState: SetState;
@@ -63,6 +128,8 @@ export const onExtendHandler = ({
   extend: ExtendType;
   height: number;
   onDragEnd: () => void;
+  previewCallbacks?: TrimPreviewCallbacks;
+  playerRef?: React.RefObject<PlayerRef | null>;
 }) => {
   // Handle selection with multi-select support
   const multiSelect = pointerDownEvent.metaKey || pointerDownEvent.shiftKey;
@@ -145,6 +212,8 @@ export const onExtendHandler = ({
   });
 
   let lastOffsetInFrames = 0;
+  let lastPreviewTime: number | null = null;
+  let lastPreviewFrame: number | null = null;
 
   // Precompute snap points for this trim gesture
   const snapPoints = collectSnapPoints({
@@ -181,72 +250,15 @@ export const onExtendHandler = ({
         // Calculate what the new duration would be after this offset
         let wouldBeValidTrim = true;
         let newDurationAfterOffset: number;
-        let newFromAfterOffset: number;
 
         if (extend.type === "left") {
           // For left trim, duration changes inversely with offset
           newDurationAfterOffset =
             trimmedItem.durationInFrames - offsetInFrames;
-          newFromAfterOffset = trimmedItem.from + offsetInFrames;
-
-          // Check for collision with previous item
-          const trackIndex = getTrackIndexOfItem({
-            itemId: extend.clickedItemId,
-            tracks,
-          });
-          if (trackIndex >= 0) {
-            const trackItemsSorted = tracks[trackIndex].items
-              .slice()
-              .sort((a, b) => items[a].from - items[b].from);
-            const itemIndex = trackItemsSorted.findIndex(
-              (id) => id === extend.clickedItemId,
-            );
-            const previousItem =
-              itemIndex > 0 ? trackItemsSorted[itemIndex - 1] : null;
-
-            if (previousItem) {
-              const previousItemEnd =
-                items[previousItem].from + items[previousItem].durationInFrames;
-              if (newFromAfterOffset < previousItemEnd) {
-                wouldBeValidTrim = false;
-              }
-            }
-          }
-
-          // Check if new from would be negative
-          if (newFromAfterOffset < 0) {
-            wouldBeValidTrim = false;
-          }
         } else {
           // For right trim, duration changes directly with offset
           newDurationAfterOffset =
             trimmedItem.durationInFrames + offsetInFrames;
-
-          // Check for collision with next item
-          const trackIndex = getTrackIndexOfItem({
-            itemId: extend.clickedItemId,
-            tracks,
-          });
-          if (trackIndex >= 0) {
-            const trackItemsSorted = tracks[trackIndex].items
-              .slice()
-              .sort((a, b) => items[a].from - items[b].from);
-            const itemIndex = trackItemsSorted.findIndex(
-              (id) => id === extend.clickedItemId,
-            );
-            const nextItem =
-              itemIndex < trackItemsSorted.length - 1
-                ? trackItemsSorted[itemIndex + 1]
-                : null;
-
-            if (nextItem) {
-              const nextItemStart = items[nextItem].from;
-              const newEnd = trimmedItem.from + newDurationAfterOffset;
-              if (newEnd > nextItemStart) {
-                wouldBeValidTrim = false;
-              }
-            }
-          }
         }
 
         // Check if the trim would result in a valid duration (minimum 1 frame)
@@ -296,37 +308,188 @@ export const onExtendHandler = ({
 
     lastOffsetInFrames = offsetInFrames;
 
+    const previewTrim = () => {
+      if (!previewCallbacks) {
+        return;
+      }
+
+      const trimmedItem = items[extend.clickedItemId];
+      if (!trimmedItem || trimmedItem.type !== "video") {
+        return;
+      }
+      const itemFps = fps === 0 ? 1 : fps;
+      const trackIndex = getTrackIndexOfItem({
+        itemId: extend.clickedItemId,
+        tracks,
+      });
+      if (trackIndex < 0) {
+        return;
+      }
+
+      const trackItemsSorted = tracks[trackIndex].items
+        .slice()
+        .sort((a, b) => items[a].from - items[b].from);
+      const itemIndex = trackItemsSorted.findIndex(
+        (id) => id === extend.clickedItemId,
+      );
+      if (itemIndex === -1) {
+        return;
+      }
+
+      let simulatedItem: typeof trimmedItem = trimmedItem;
+
+      if (extend.type === "left") {
+        simulatedItem = extendLeft({
+          prevItem: trimmedItem,
+          trackItemsSorted,
+          itemIndex,
+          initialFrom: trimmedItem.from,
+          fps,
+          items,
+          initialDurationInFrames: trimmedItem.durationInFrames,
+          offsetInFrames,
+          pixelsPerFrame,
+          ignoreTrackBlocking: true,
+        }) as typeof trimmedItem;
+      } else {
+        const asset = getAssetFromItem({
+          item: trimmedItem,
+          assets,
+        });
+        if (!asset || asset.type !== "video") {
+          return;
+        }
+
+        simulatedItem = extendRight({
+          prevItem: trimmedItem,
+          trackItemsSorted,
+          itemIndex,
+          initialDurationInFrames: trimmedItem.durationInFrames,
+          initialFrom: trimmedItem.from,
+          asset,
+          items,
+          fps,
+          offsetInFrames,
+          pixelsPerFrame,
+          visibleFrames,
+          ignoreTrackBlocking: true,
+        }) as typeof trimmedItem;
+      }
+
+      const targetFrame =
+        extend.type === "left"
+          ? simulatedItem.from
+          : simulatedItem.from + simulatedItem.durationInFrames - 1;
+
+      if (!Number.isFinite(targetFrame)) {
+        return;
+      }
+
+      if (previewCallbacks) {
+        const previewTime =
+          extend.type === "left"
+            ? simulatedItem.videoStartFromInSeconds
+            : simulatedItem.videoStartFromInSeconds +
+              simulatedItem.durationInFrames / itemFps;
+
+        if (!Number.isFinite(previewTime)) {
+          return;
+        }
+
+        if (!commitToUndoStack && lastPreviewTime === previewTime) {
+          return;
+        }
+
+        lastPreviewTime = previewTime;
+        previewCallbacks.update(previewTime);
+        return;
+      }
+
+      const player = playerRef?.current;
+      if (!player) {
+        return;
+      }
+
+      const roundedFrame = Math.max(0, Math.round(targetFrame));
+
+      if (!commitToUndoStack && lastPreviewFrame === roundedFrame) {
+        return;
+      }
+
+      lastPreviewFrame = roundedFrame;
+      player.seekTo(roundedFrame);
+    };
+
+    previewTrim();
+
     setState({
       update: (state) => {
         let newState = state;
+        let workingItems = state.undoableState.items;
         for (const itemId of newSelectedItems) {
           const item = items[itemId];
+          if (!item) {
+            continue;
+          }
+
+          const stateItemsForComputation = workingItems;
+          const previousItemState = stateItemsForComputation[itemId];
+
           const trackIndex = getTrackIndexOfItem({
             itemId,
             tracks,
           });
+          if (trackIndex < 0) {
+            continue;
+          }
+
           // it's better to not rely on the order of the items in the track items array
           // but ensure we're getting the previous item by sorting them by their `from` property
           // Avoid mutating the original array as it is part of state
           const trackItemsSorted = tracks[trackIndex].items
             .slice()
-            .sort((a, b) => items[a].from - items[b].from);
+            .sort(
+              (a, b) =>
+                stateItemsForComputation[a].from -
+                stateItemsForComputation[b].from,
+            );
+          const itemIndex = trackItemsSorted.findIndex(
+            (trackItem) => trackItem === item.id,
+          );
+          if (itemIndex === -1) {
+            continue;
+          }
+
           if (extend.type === "left") {
             newState = changeItem(newState, item.id, (prevItem) => {
               return extendLeft({
                 prevItem,
                 trackItemsSorted,
-                itemIndex: trackItemsSorted.findIndex(
-                  (trackItem) => trackItem === item.id,
-                ),
+                itemIndex,
                 initialFrom: item.from,
                 fps,
-                items,
+                items: stateItemsForComputation,
                 initialDurationInFrames: item.durationInFrames,
                 offsetInFrames,
                 pixelsPerFrame,
+                ignoreTrackBlocking: true,
               });
             });
+            workingItems = newState.undoableState.items;
+
+            if (itemId === extend.clickedItemId && previousItemState) {
+              const updatedItem = workingItems[itemId];
+              const startDelta = updatedItem.from - previousItemState.from;
+              if (startDelta !== 0) {
+                const itemsBefore = trackItemsSorted.slice(0, itemIndex);
+                newState = shiftItemsByDelta({
+                  state: newState,
+                  itemIds: itemsBefore,
+                  delta: startDelta,
+                });
+                workingItems = newState.undoableState.items;
+              }
+            }
           }
           if (extend.type === "right") {
             newState = changeItem(newState, item.id, (prevItem) => {
@@ -335,23 +498,44 @@ export const onExtendHandler = ({
                 initialFrom: item.from,
                 prevItem,
                 trackItemsSorted,
-                itemIndex: trackItemsSorted.findIndex(
-                  (trackItem) => trackItem === item.id,
-                ),
+                itemIndex,
                 asset: getAssetFromItem({ item, assets }),
-                items,
+                items: stateItemsForComputation,
                 fps,
                 offsetInFrames,
                 pixelsPerFrame,
                 visibleFrames,
+                ignoreTrackBlocking: true,
               });
             });
+            workingItems = newState.undoableState.items;
+
+            if (itemId === extend.clickedItemId && previousItemState) {
+              const updatedItem = workingItems[itemId];
+              const durationDelta =
+                updatedItem.durationInFrames -
+                previousItemState.durationInFrames;
+              if (durationDelta !== 0) {
+                const itemsAfter = trackItemsSorted.slice(itemIndex + 1);
+                newState = shiftItemsByDelta({
+                  state: newState,
+                  itemIds: itemsAfter,
+                  delta: durationDelta,
+                });
+                workingItems = newState.undoableState.items;
+              }
+            }
           }
 
           newState = applySnapPoint({
             state: newState,
             snapPoint: snapPointToApply,
           });
+          workingItems = newState.undoableState.items;
+        }
+
+        if (commitToUndoStack) {
+          newState = rebaseTimelineStartToZero(newState);
         }
 
         return newState;
@@ -409,6 +593,9 @@ export const onExtendHandler = ({
     });
 
     onDragEnd?.();
+    previewCallbacks?.close();
+    lastPreviewTime = null;
+    lastPreviewFrame = null;
 
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerup", onPointerUp);

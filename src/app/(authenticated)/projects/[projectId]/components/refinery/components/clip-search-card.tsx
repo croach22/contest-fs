@@ -88,10 +88,20 @@ export default function ClipSearchCard({
         databaseId: assetId,
         startTime,
         endTime,
+        trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
       });
+
+      console.log("payload", payload);
+
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", dropUrl);
       e.dataTransfer.effectAllowed = "copy";
+      if (e.dataTransfer.setDragImage) {
+        const transparent = new Image();
+        transparent.src =
+          "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
+        e.dataTransfer.setDragImage(transparent, 0, 0);
+      }
     } catch {}
   };
 

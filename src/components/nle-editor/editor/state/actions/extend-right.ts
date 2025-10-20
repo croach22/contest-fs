@@ -73,6 +73,7 @@ export const getMaximumDurationWhenExtendingRight = ({
   asset,
   prevItem,
   visibleFrames,
+  ignoreTrackBlocking = false,
 }: {
   trackItemsSorted: string[];
   items: Record<string, EditorStarterItem>;
@@ -82,14 +83,16 @@ export const getMaximumDurationWhenExtendingRight = ({
   asset: EditorStarterAsset | null;
   prevItem: EditorStarterItem;
   visibleFrames: number;
+  ignoreTrackBlocking?: boolean;
 }) => {
-  const maxDurationBeforeNextItem =
-    getMaximumDurationWhenExtendingRightBasedOnNextItem({
-      trackItemsSorted,
-      items,
-      itemIndex,
-      initialFrom,
-    });
+  const maxDurationBeforeNextItem = ignoreTrackBlocking
+    ? Infinity
+    : getMaximumDurationWhenExtendingRightBasedOnNextItem({
+        trackItemsSorted,
+        items,
+        itemIndex,
+        initialFrom,
+      });
 
   const assetMaxDuration = getMaximumDurationWhenExtendingRightBasedOnAsset({
     asset,
@@ -116,6 +119,7 @@ export const extendRight = ({
   initialFrom,
   pixelsPerFrame,
   visibleFrames,
+  ignoreTrackBlocking = false,
 }: {
   prevItem: EditorStarterItem;
   offsetInFrames: number;
@@ -128,6 +132,7 @@ export const extendRight = ({
   initialFrom: number;
   pixelsPerFrame: number;
   visibleFrames: number;
+  ignoreTrackBlocking?: boolean;
 }): EditorStarterItem => {
   const maxDuration = getMaximumDurationWhenExtendingRight({
     trackItemsSorted,
@@ -138,6 +143,7 @@ export const extendRight = ({
     asset,
     prevItem,
     visibleFrames,
+    ignoreTrackBlocking,
   });
 
   const newDurationInFrames = clamp({

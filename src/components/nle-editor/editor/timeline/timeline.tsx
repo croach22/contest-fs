@@ -1,6 +1,6 @@
 import { PlayerRef } from "@remotion/player";
 
-import React, { useMemo } from "react";
+import React, { useCallback, useMemo } from "react";
 import { MAX_AUTOSCROLL_SPEED, scrollbarStyle } from "../constants";
 import { DraggingTimelineItems } from "../drag-overlay";
 import { DropHandler } from "../drop-handler";
@@ -181,6 +181,26 @@ export const Timeline = ({
 
   const snapPoint = previewState?.snapPoint ?? activeSnapPoint;
 
+  const handleWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
+    if (!event.metaKey) {
+      return;
+    }
+
+    const container = timelineScrollContainerRef.current;
+    if (!container) {
+      return;
+    }
+
+    event.preventDefault();
+
+    const delta =
+      Math.abs(event.deltaY) > Math.abs(event.deltaX)
+        ? event.deltaY
+        : event.deltaX;
+
+    container.scrollLeft += delta;
+  }, []);
+
   return (
     <>
       <div
@@ -197,6 +217,7 @@ export const Timeline = ({
             className="flex h-full w-full overflow-x-scroll overflow-y-scroll"
             style={containerStyles}
             ref={timelineScrollContainerRef}
+            onWheel={handleWheel}
             onPointerDown={onPointerDownEmptySpace}
           >
             {timelineWidth !== null ? (
@@ -223,6 +244,7 @@ export const Timeline = ({
                     <TimelineTracks
                       tracks={tracksAndLayout}
                       visibleFrames={visibleFrames}
+                      playerRef={playerRef}
                     />
                     {previewState && !previewsTrackInsertionInbetween ? (
                       <TimelineUnderlayPreviews
