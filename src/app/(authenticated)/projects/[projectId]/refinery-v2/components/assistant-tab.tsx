@@ -37,6 +37,7 @@ import type { Project } from "@/types/project";
 import Outline from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/chat/outline";
 import { addRemoteAsset } from "@/components/nle-editor/editor/assets/add-remote-asset";
 import { TrackType } from "@/components/nle-editor/editor/state/types";
+import { runWithAutoSaveBlocker } from "@/components/nle-editor/editor/state/auto-save-guard";
 import {
   useCurrentStateAsRef,
   useDimensions,
@@ -179,137 +180,139 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
 
   const applyOutlineToTimeline = useCallback(
     async (outline: VideoOutline) => {
-      if (!playerRef.current) {
-        throw new Error("Player reference is not ready");
-      }
-
-      timelineWriteContext.setState({
-        update: (prev) => ({
-          ...prev,
-          undoableState: {
-            ...prev.undoableState,
-            tracks: [],
-            items: {},
-            assets: {},
-          },
-          assetStatus: {},
-          selectedItems: [],
-        }),
-        commitToUndoStack: true,
-      });
-
-      let workingTracks: TrackType[] = [];
-      let cumulativeFrame = 0;
-
-      for (const clip of outline.clips) {
-        if (clip.end_time <= clip.start_time) {
-          continue;
+      await runWithAutoSaveBlocker(async () => {
+        if (!playerRef.current) {
+          throw new Error("Player reference is not ready");
         }
-
-        const asset = assetMap.get(clip.fileId);
-        const clipVariants =
-          asset?.variants ?? (clip.variants as Asset["variants"] | undefined);
-        const remoteUrl = pickProgressiveUrl(clipVariants);
-
-        if (!remoteUrl) {
-          throw new Error(
-            `Unable to resolve media URL for asset ${clip.fileId}`,
-          );
-        }
-
-        const filename =
-          clip.filename ||
-          asset?.display_name ||
-          asset?.filename ||
-          `asset-${clip.fileId}`;
-
-        try {
-          playerRef.current.seekTo(cumulativeFrame);
-        } catch {
-          // ignore seek errors and proceed
-        }
-
-        const currentState = stateRef.current;
-        if (currentState) {
-          workingTracks = currentState.undoableState.tracks;
-        }
-
-        const { itemId } = await addRemoteAsset({
-          remote: {
-            url: remoteUrl,
-            filename,
-            databaseId: clip.fileId,
-          },
-          timelineWriteContext,
-          playerRef,
-          dropPosition: null,
-          fps: currentState?.undoableState.fps ?? fps,
-          compositionWidth,
-          compositionHeight,
-          tracks: workingTracks,
-          insertionTrackIndex: 0,
-        });
-
-        const postAddState = stateRef.current;
-        if (postAddState) {
-          workingTracks = postAddState.undoableState.tracks;
-        }
-
-        const durationSeconds = Math.max(
-          clip.end_time - clip.start_time,
-          MIN_CLIP_DURATION_SECONDS,
-        );
-        const durationInFrames = Math.max(
-          1,
-          Math.round(
-            durationSeconds * (postAddState?.undoableState.fps ?? fps),
-          ),
-        );
-        const startFrame = Math.max(0, Math.round(cumulativeFrame));
-        cumulativeFrame += durationInFrames;
 
         timelineWriteContext.setState({
-          update: (prev) => {
-            const existing = prev.undoableState.items[itemId];
-            if (!existing || existing.type !== "video") {
-              return prev;
-            }
+          update: (prev) => ({
+            ...prev,
+            undoableState: {
+              ...prev.undoableState,
+              tracks: [],
+              items: {},
+              assets: {},
+            },
+            assetStatus: {},
+            selectedItems: [],
+          }),
+          commitToUndoStack: true,
+        });
 
-            const updated: VideoItem = {
-              ...existing,
-              durationInFrames,
-              from: startFrame,
-              videoStartFromInSeconds: clip.start_time,
-            };
+        let workingTracks: TrackType[] = [];
+        let cumulativeFrame = 0;
 
-            return {
-              ...prev,
-              undoableState: {
-                ...prev.undoableState,
-                items: {
-                  ...prev.undoableState.items,
-                  [itemId]: updated,
+        for (const clip of outline.clips) {
+          if (clip.end_time <= clip.start_time) {
+            continue;
+          }
+
+          const asset = assetMap.get(clip.fileId);
+          const clipVariants =
+            asset?.variants ?? (clip.variants as Asset["variants"] | undefined);
+          const remoteUrl = pickProgressiveUrl(clipVariants);
+
+          if (!remoteUrl) {
+            throw new Error(
+              `Unable to resolve media URL for asset ${clip.fileId}`,
+            );
+          }
+
+          const filename =
+            clip.filename ||
+            asset?.display_name ||
+            asset?.filename ||
+            `asset-${clip.fileId}`;
+
+          try {
+            playerRef.current.seekTo(cumulativeFrame);
+          } catch {
+            // ignore seek errors and proceed
+          }
+
+          const currentState = stateRef.current;
+          if (currentState) {
+            workingTracks = currentState.undoableState.tracks;
+          }
+
+          const { itemId } = await addRemoteAsset({
+            remote: {
+              url: remoteUrl,
+              filename,
+              databaseId: clip.fileId,
+            },
+            timelineWriteContext,
+            playerRef,
+            dropPosition: null,
+            fps: currentState?.undoableState.fps ?? fps,
+            compositionWidth,
+            compositionHeight,
+            tracks: workingTracks,
+            insertionTrackIndex: 0,
+          });
+
+          const postAddState = stateRef.current;
+          if (postAddState) {
+            workingTracks = postAddState.undoableState.tracks;
+          }
+
+          const durationSeconds = Math.max(
+            clip.end_time - clip.start_time,
+            MIN_CLIP_DURATION_SECONDS,
+          );
+          const durationInFrames = Math.max(
+            1,
+            Math.round(
+              durationSeconds * (postAddState?.undoableState.fps ?? fps),
+            ),
+          );
+          const startFrame = Math.max(0, Math.round(cumulativeFrame));
+          cumulativeFrame += durationInFrames;
+
+          timelineWriteContext.setState({
+            update: (prev) => {
+              const existing = prev.undoableState.items[itemId];
+              if (!existing || existing.type !== "video") {
+                return prev;
+              }
+
+              const updated: VideoItem = {
+                ...existing,
+                durationInFrames,
+                from: startFrame,
+                videoStartFromInSeconds: clip.start_time,
+              };
+
+              return {
+                ...prev,
+                undoableState: {
+                  ...prev.undoableState,
+                  items: {
+                    ...prev.undoableState.items,
+                    [itemId]: updated,
+                  },
                 },
-              },
-            };
-          },
+              };
+            },
+            commitToUndoStack: false,
+          });
+        }
+
+        timelineWriteContext.setState({
+          update: (prev) => ({
+            ...prev,
+            selectedItems: [],
+          }),
           commitToUndoStack: false,
         });
-      }
 
-      timelineWriteContext.setState({
-        update: (prev) => ({
-          ...prev,
-          selectedItems: [],
-        }),
-        commitToUndoStack: false,
+        try {
+          playerRef.current.seekTo(0);
+        } catch {
+          // ignore seek errors on final reset
+        }
       });
-
-      try {
-        playerRef.current.seekTo(0);
-      } catch {
-        // ignore seek errors on final reset
-      }
     },
     [
       assetMap,
