@@ -91,8 +91,6 @@ export default function ClipSearchCard({
         trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
       });
 
-      console.log("payload", payload);
-
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", dropUrl);
       e.dataTransfer.effectAllowed = "copy";
