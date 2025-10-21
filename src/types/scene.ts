@@ -6,6 +6,7 @@ export interface Photo {
   created_time: string;
   filename: string;
   file_size_bytes: number;
+  capture_time: string | null;
 }
 
 export interface VideoSegment {

@@ -50,7 +50,11 @@ function SceneCard({ scene, sceneNumber }: SceneCardProps) {
       return total + (segment.end_time - segment.start_time);
     }, 0);
 
-    return { mergedSegments: merged, totalDuration };
+    const mergedSortedSegments = merged.sort((a, b) => {
+      return new Date(a.photos.capture_time || "").getTime() - new Date(b.photos.capture_time || "").getTime();
+    });
+
+    return { mergedSegments: mergedSortedSegments, totalDuration };
   }, [scene.scene_video_segments]);
 
   return (
