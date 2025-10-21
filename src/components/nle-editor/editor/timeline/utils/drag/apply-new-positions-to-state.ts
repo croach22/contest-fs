@@ -106,7 +106,6 @@ const applyPositionsToMaps = ({
       ...items[newPos.id],
       from: newPos.from,
       durationInFrames: newPos.durationInFrames,
-      isDraggingInTimeline: false,
     };
   }
 

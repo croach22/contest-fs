@@ -13,7 +13,6 @@ import { EditorStarterItem } from "../../items/item-type";
 import { VideoItem } from "../../items/video/video-item-type";
 import { TRACK_PADDING } from "../../state/items";
 import { getCanFadeVisual } from "../../utils/fade";
-import { shouldShowItemHeader } from "../../utils/position-utils";
 import { useAssetIfApplicable, useFps } from "../../utils/use-context";
 import { useTimelineSize } from "../utils/use-timeline-size";
 import { FadeCurve } from "./timeline-item-fade-control/fade-curve";
@@ -21,7 +20,6 @@ import {
   FILMSTRIP_HEIGHT_IF_THERE_IS_AUDIO,
   TimelineItemFilmStrip,
 } from "./timeline-item-film-strip";
-import { TimelineItemHeader } from "./timeline-item-header";
 import { TIMELINE_ITEM_BORDER_WIDTH } from "./timeline-item-layout";
 import { TimelineItemPreview } from "./timeline-item-preview";
 import { TimelineItemVolumeControl } from "./timeline-item-volume-control/timeline-item-volume-control";
@@ -141,9 +139,6 @@ export const TimelineItemContent = memo(
               ) : null}
             </TimelineItemWaveform>
           </RequireCachedAsset>
-        ) : null}
-        {shouldShowItemHeader(item) && asset && asset.filename ? (
-          <TimelineItemHeader filename={asset.filename} />
         ) : null}
       </div>
     );

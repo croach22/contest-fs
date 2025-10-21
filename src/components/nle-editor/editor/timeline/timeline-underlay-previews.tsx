@@ -71,8 +71,11 @@ export const TimelineUnderlayPreviews: React.FC<{
           top: top + TICKS_HEIGHT,
           width: roundedWidth,
           height,
-          background: "rgba(100,100,100,0.4)",
           borderRadius: 4,
+          border: "1px solid var(--color-editor-starter-accent)",
+          backgroundColor: "rgba(11, 132, 243, 0.2)",
+          boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.2)",
+          pointerEvents: "none",
         };
 
         return <div key={pos.id} style={style} />;

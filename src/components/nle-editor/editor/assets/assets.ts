@@ -53,6 +53,7 @@ export type VideoAsset = BaseAsset & {
   hasAudioTrack: boolean;
   width: number;
   height: number;
+  trickplayUrl?: string | null;
 };
 
 export type GifAsset = BaseAsset & {

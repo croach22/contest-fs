@@ -29,23 +29,25 @@ const DragOverlayItem: React.FC<{
   const style: React.CSSProperties = useMemo(() => {
     let left: number;
 
+    const scrollable = timelineScrollableContainerRef.current;
+
     if (snappedFrame !== undefined) {
       // When snapping, calculate absolute position based on snapped frame
-      const containerRect =
-        timelineScrollableContainerRef.current?.getBoundingClientRect();
+      const containerRect = scrollable?.getBoundingClientRect();
       if (!containerRect) {
         throw new Error("Container rect not found");
       }
+      const scrollLeft = scrollable?.scrollLeft ?? 0;
       const itemLeft = getItemLeftOffset({
         timelineWidth,
         totalDurationInFrames: visibleFrames,
         from: snappedFrame,
       });
       left = containerRect.left + itemLeft + TIMELINE_HORIZONTAL_PADDING;
+      left -= scrollLeft;
     } else {
       // No snapping, use cursor position with offset
-      left =
-        cursorPosition.x - meta.initialOffset.x + TIMELINE_HORIZONTAL_PADDING;
+      left = cursorPosition.x - meta.initialOffset.x;
     }
 
     return {

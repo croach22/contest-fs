@@ -1,3 +1,4 @@
+import type { PlayerRef } from "@remotion/player";
 import React, { useMemo } from "react";
 import { FEATURE_HIDE_TRACKS, FEATURE_ROLLING_EDITS } from "../../flags";
 import { TrackType } from "../../state/types";
@@ -10,11 +11,13 @@ const TimelineTrackUnmemoized = ({
   visibleFrames,
   top,
   height,
+  playerRef,
 }: {
   track: TrackType;
   visibleFrames: number;
   top: number;
   height: number;
+  playerRef: React.RefObject<PlayerRef | null>;
 }) => {
   const { items } = useAllItems();
 
@@ -39,6 +42,7 @@ const TimelineTrackUnmemoized = ({
             top={top}
             height={height}
             trackMuted={track.muted}
+            playerRef={playerRef}
           />
         );
       })}

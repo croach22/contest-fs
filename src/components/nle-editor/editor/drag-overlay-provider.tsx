@@ -6,7 +6,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { MAX_AUTOSCROLL_SPEED } from "./constants";
+import { MAX_AUTOSCROLL_SPEED, TIMELINE_HORIZONTAL_PADDING } from "./constants";
 import { EditorStarterItem } from "./items/item-type";
 import { getTrackHeight } from "./state/items";
 import { TrackType } from "./state/types";
@@ -145,15 +145,18 @@ export const DragOverlayProvider: React.FC<DragOverlayProviderProps> = ({
       }
 
       // Get the timeline container using the existing ref
-      const containerRect =
-        timelineScrollableContainerRef.current?.getBoundingClientRect();
+      const scrollable = timelineScrollableContainerRef.current;
+      const containerRect = scrollable?.getBoundingClientRect();
 
-      if (!containerRect) {
+      if (!scrollable || !containerRect) {
         return;
       }
 
       // Build metadata for each dragged item
       const itemsMeta: ItemMeta[] = [];
+
+      const scrollLeft = scrollable.scrollLeft ?? 0;
+      const scrollTop = scrollable.scrollTop ?? 0;
 
       for (const itemId of itemIds) {
         // Find the item and its track
@@ -190,9 +193,14 @@ export const DragOverlayProvider: React.FC<DragOverlayProviderProps> = ({
 
         // Calculate the absolute position of the timeline item
         const itemTop =
-          containerRect.top +
+          containerRect.top -
+          scrollTop +
           getOffsetOfTrack({ trackIndex: foundTrackIndex, tracks, items });
-        const itemAbsoluteLeft = containerRect.left + itemLeft;
+        const itemAbsoluteLeft =
+          containerRect.left +
+          TIMELINE_HORIZONTAL_PADDING -
+          scrollLeft +
+          itemLeft;
 
         // Calculate the offset from click position to item's top-left corner
         const offsetX = clickX - itemAbsoluteLeft;
