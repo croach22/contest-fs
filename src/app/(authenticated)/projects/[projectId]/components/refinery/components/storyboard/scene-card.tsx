@@ -51,7 +51,10 @@ function SceneCard({ scene, sceneNumber }: SceneCardProps) {
     }, 0);
 
     const mergedSortedSegments = merged.sort((a, b) => {
-      return new Date(a.photos.capture_time || "").getTime() - new Date(b.photos.capture_time || "").getTime();
+      return (
+        new Date(a.photos.capture_time || "").getTime() -
+        new Date(b.photos.capture_time || "").getTime()
+      );
     });
 
     return { mergedSegments: mergedSortedSegments, totalDuration };
