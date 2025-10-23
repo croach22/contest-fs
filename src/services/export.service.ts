@@ -3,7 +3,7 @@ import { ExportInfo } from "@/utils/export.helpers";
 
 export interface ExportParams {
   projectId: number;
-  format: "mp4" | "premiere" | "fcp" | "davinci";
+  format: "mp4" | "premiere" | "fcp" | "davinci" | "premiere-v1" | "fcp-v1" | "davinci-v1";
   projectName?: string;
   hash?: string;
   clips?: ProjectClip[];
