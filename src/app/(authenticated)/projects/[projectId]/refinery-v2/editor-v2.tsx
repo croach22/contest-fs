@@ -25,6 +25,7 @@ import { ChevronLeft } from "lucide-react";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
 import {
+  TranscriptSegment,
   TranscriptionMapContext,
   type TranscriptItem,
   type TranscriptionInfo,
@@ -54,11 +55,16 @@ export default function EditorV2({
       }
 
       const rawItems = photo.transcription?.items;
+      const rawSegments = photo.transcription?.audio_segments;
       const info: TranscriptionInfo = {
         assetId: photo.id,
         items:
           rawItems && Array.isArray(rawItems)
             ? (rawItems as TranscriptItem[])
+            : undefined,
+        segments:
+          rawSegments && Array.isArray(rawSegments)
+            ? (rawSegments as TranscriptSegment[])
             : undefined,
       };
 
