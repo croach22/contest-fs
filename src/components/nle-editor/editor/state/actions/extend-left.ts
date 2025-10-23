@@ -48,25 +48,31 @@ export const getMinimumFromWhenExtendingLeft = ({
   itemIndex,
   fps,
   prevItem,
+  ignoreTrackBlocking = false,
 }: {
   trackItemsSorted: string[];
   items: Record<string, EditorStarterItem>;
   itemIndex: number;
   fps: number;
   prevItem: EditorStarterItem;
+  ignoreTrackBlocking?: boolean;
 }) => {
-  const minimumFromBasedOnPreviousItem =
-    getMinimumFromWhenExtendingLeftBasedOnPreviousItem({
-      trackItemsSorted,
-      items,
-      itemIndex,
-    });
+  const minimumFromBasedOnPreviousItem = ignoreTrackBlocking
+    ? Number.NEGATIVE_INFINITY
+    : getMinimumFromWhenExtendingLeftBasedOnPreviousItem({
+        trackItemsSorted,
+        items,
+        itemIndex,
+      });
   const minimumFromBasedOnAsset = getMinimumFromWhenExtendingLeftBasedOnAsset({
     fps,
     prevItem,
   });
 
-  return Math.max(minimumFromBasedOnPreviousItem, minimumFromBasedOnAsset ?? 0);
+  return Math.max(
+    minimumFromBasedOnPreviousItem,
+    minimumFromBasedOnAsset ?? Number.NEGATIVE_INFINITY,
+  );
 };
 
 export const extendLeft = ({
@@ -79,6 +85,7 @@ export const extendLeft = ({
   items,
   initialDurationInFrames,
   pixelsPerFrame,
+  ignoreTrackBlocking = false,
 }: {
   prevItem: EditorStarterItem;
   offsetInFrames: number;
@@ -89,6 +96,7 @@ export const extendLeft = ({
   items: Record<string, EditorStarterItem>;
   initialDurationInFrames: number;
   pixelsPerFrame: number;
+  ignoreTrackBlocking?: boolean;
 }): EditorStarterItem => {
   const minFrom = getMinimumFromWhenExtendingLeft({
     trackItemsSorted,
@@ -96,6 +104,7 @@ export const extendLeft = ({
     itemIndex,
     fps,
     prevItem,
+    ignoreTrackBlocking,
   });
 
   const maxFrom = initialFrom + initialDurationInFrames - 1;

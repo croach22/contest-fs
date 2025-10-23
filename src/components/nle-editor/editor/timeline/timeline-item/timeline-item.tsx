@@ -1,27 +1,20 @@
 /* eslint-disable react/display-name */
-import React, { memo, useMemo, useRef } from "react";
-import { FEATURE_VISUAL_FADE_CONTROL } from "../../flags";
-import { AudioItem } from "../../items/audio/audio-item-type";
+import type { PlayerRef } from "@remotion/player";
+import React, { memo, useMemo } from "react";
 import { EditorStarterItem } from "../../items/item-type";
-import { VideoItem } from "../../items/video/video-item-type";
 import { TRACK_PADDING } from "../../state/items";
-import { getCanFadeVisual } from "../../utils/fade";
 import {
   getItemLeftOffset,
   getItemRoundedPosition,
   getItemWidth,
 } from "../../utils/position-utils";
 import { useSelectedItems } from "../../utils/use-context";
-import { useFadeControlHoverState } from "../../utils/use-fade-control-hover-state";
 import { useTimelineSize } from "../utils/use-timeline-size";
 import { TimelineItemContent } from "./timeline-item-content";
 import { ItemContextMenuTrigger } from "./timeline-item-context-menu-trigger";
 import { TimelineItemExtendHandles } from "./timeline-item-extend-handles/timeline-item-extend-handles";
-import { ItemFadeHandles } from "./timeline-item-fade-control/item-fade-handles";
-import { shouldShowAudioFadeControl } from "./timeline-item-fade-control/should-show-audio-fade-control";
 import { TimelineItemIsBeingTrimmedIndicator } from "./timeline-item-is-being-trimmed-indicator";
 import { TimelineItemContainer } from "./timeline-item-layout";
-import { getWaveformHeight } from "./timeline-item-waveform";
 
 type TimelineItemProps = {
   item: EditorStarterItem;
@@ -29,10 +22,18 @@ type TimelineItemProps = {
   top: number;
   height: number;
   trackMuted: boolean;
+  playerRef: React.RefObject<PlayerRef | null>;
 };
 
 const TimelineItemInner = memo(
-  ({ item, visibleFrames, top, height, trackMuted }: TimelineItemProps) => {
+  ({
+    item,
+    visibleFrames,
+    top,
+    height,
+    trackMuted,
+    playerRef,
+  }: TimelineItemProps) => {
     const { timelineWidth } = useTimelineSize();
     if (timelineWidth === null) {
       throw new Error("Timeline width is null");
@@ -52,8 +53,6 @@ const TimelineItemInner = memo(
       from: item.from,
     });
 
-    const pixelsPerFrame = timelineWidth / visibleFrames;
-
     const { roundedLeft, width, roundedDifference } = getItemRoundedPosition(
       timelineItemLeft,
       timelineItemWidth,
@@ -70,17 +69,10 @@ const TimelineItemInner = memo(
     }, [width, roundedLeft, top, height]);
 
     const isSelected = selectedItems.includes(item.id);
-    const hoverRef = useRef<HTMLDivElement | null>(null);
-    const hover = useFadeControlHoverState(
-      hoverRef,
-      getWaveformHeight({ item, trackHeight: height }),
-    );
-
-    const itemWidthPx = item.durationInFrames * pixelsPerFrame;
 
     return (
       <ItemContextMenuTrigger item={item}>
-        <div ref={hoverRef} style={style}>
+        <div style={style}>
           <TimelineItemContainer isSelected={isSelected} item={item}>
             <TimelineItemContent
               item={item}
@@ -97,25 +89,8 @@ const TimelineItemInner = memo(
             width={width}
             timelineWidth={timelineWidth}
             height={height}
+            playerRef={playerRef}
           />
-          {shouldShowAudioFadeControl({ item }) ? (
-            <ItemFadeHandles
-              item={item as AudioItem | VideoItem}
-              width={itemWidthPx}
-              itemHeight={height}
-              hovered={hover === "audio-section"}
-              fadeType="audio"
-            />
-          ) : null}
-          {getCanFadeVisual(item) && FEATURE_VISUAL_FADE_CONTROL ? (
-            <ItemFadeHandles
-              item={item}
-              width={itemWidthPx}
-              itemHeight={height}
-              hovered={hover === "video-section"}
-              fadeType="visual"
-            />
-          ) : null}
         </div>
       </ItemContextMenuTrigger>
     );
@@ -129,12 +104,14 @@ export const TimelineItem = memo(
     top,
     height,
     trackMuted,
+    playerRef,
   }: {
     item: EditorStarterItem;
     visibleFrames: number;
     top: number;
     height: number;
     trackMuted: boolean;
+    playerRef: React.RefObject<PlayerRef | null>;
   }) => {
     // Hide the item if it's being dragged
     if (item.isDraggingInTimeline) {
@@ -148,6 +125,7 @@ export const TimelineItem = memo(
         top={top}
         height={height}
         trackMuted={trackMuted}
+        playerRef={playerRef}
       />
     );
   },

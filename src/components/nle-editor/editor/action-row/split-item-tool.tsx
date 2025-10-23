@@ -1,7 +1,10 @@
 import { PlayerRef } from "@remotion/player";
 import React, { useCallback, useMemo } from "react";
 import { ScissorsIcon } from "../icons/scissors";
+import { TrimLeftIcon } from "../icons/trim-left";
+import { TrimRightIcon } from "../icons/trim-right";
 import { splitItem } from "../state/actions/split-item";
+import { trimItemsAtFrame } from "../state/actions/trim-items-at-frame";
 import {
   useAllItems,
   useSelectedItems,
@@ -72,6 +75,26 @@ export function SplitItemTool({
 
   const canSplit = itemsToSplit.length > 0;
 
+  const handleTrim = useCallback(
+    (direction: "left" | "right") => {
+      if (!canSplit) {
+        return;
+      }
+
+      timelineWriteContext.setState({
+        update: (state) =>
+          trimItemsAtFrame({
+            state,
+            frame: currentFrame,
+            direction,
+            itemIds: itemsToSplit,
+          }),
+        commitToUndoStack: true,
+      });
+    },
+    [canSplit, currentFrame, itemsToSplit, timelineWriteContext],
+  );
+
   const handleSplitClip = useCallback(() => {
     if (!canSplit) return;
 
@@ -102,14 +125,34 @@ export function SplitItemTool({
   }, [canSplit, timelineWriteContext, itemsToSplit, items, currentFrame]);
 
   return (
-    <button
-      onClick={handleSplitClip}
-      disabled={!canSplit}
-      className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-      title="Split Clip at Playhead"
-      aria-label="Split Clip at Playhead"
-    >
-      <ScissorsIcon className="w-4" />
-    </button>
+    <div className="flex items-center gap-2">
+      <button
+        onClick={() => handleTrim("left")}
+        disabled={!canSplit}
+        className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        title="Trim Left"
+        aria-label="Trim Clip Left"
+      >
+        <TrimLeftIcon className="w-4" />
+      </button>
+      <button
+        onClick={handleSplitClip}
+        disabled={!canSplit}
+        className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        title="Split Clip at Playhead"
+        aria-label="Split Clip at Playhead"
+      >
+        <ScissorsIcon className="w-4" />
+      </button>
+      <button
+        onClick={() => handleTrim("right")}
+        disabled={!canSplit}
+        className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+        title="Trim Right"
+        aria-label="Trim Clip Right"
+      >
+        <TrimRightIcon className="w-4" />
+      </button>
+    </div>
   );
 }

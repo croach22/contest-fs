@@ -1,5 +1,5 @@
 import { PlayerRef } from "@remotion/player";
-import React, { useCallback, useContext, useMemo } from "react";
+import React, { useCallback, useContext, useMemo, useState } from "react";
 import { AbsoluteFill } from "remotion";
 import { addAsset, DropPosition } from "./assets/add-asset";
 import { addRemoteAsset } from "./assets/add-remote-asset";
@@ -18,6 +18,7 @@ import {
   useFps,
 } from "./utils/use-context";
 import { getTrackHeight, TRACK_DIVIDER_HEIGHT } from "./state/items";
+import { TICKS_HEIGHT } from "./timeline/ticks/constants";
 import { useTimelineSize } from "./timeline/utils/use-timeline-size";
 import { getVisibleFrames } from "./utils/get-visible-frames";
 import {
@@ -45,6 +46,83 @@ export const DropHandler: React.FC<{
   const { timelineWidth } = useTimelineSize();
   const { durationInFrames } = useTimelineContext();
   const { fps } = useFps();
+  const visibleFrames = useMemo(() => {
+    return getVisibleFrames({
+      fps,
+      totalDurationInFrames: durationInFrames,
+    });
+  }, [durationInFrames, fps]);
+
+  const [timelinePreview, setTimelinePreview] = useState<{
+    x: number;
+    trackTop: number;
+    trackHeight: number;
+  } | null>(null);
+
+  const updateTimelinePreview = useCallback(
+    (event: React.DragEvent) => {
+      if (context !== "timeline" || timelineWidth === null) {
+        setTimelinePreview(null);
+        return;
+      }
+
+      const scrollContainer = timelineScrollContainerRef.current;
+      const timelineRect = timelineRightSide.current?.getBoundingClientRect();
+
+      if (!scrollContainer || !timelineRect || visibleFrames <= 0) {
+        setTimelinePreview(null);
+        return;
+      }
+
+      const state = stateAsRef.current;
+      const tracks = state?.undoableState.tracks ?? [];
+      const items = state?.undoableState.items ?? {};
+
+      const scrollLeft = scrollContainer.scrollLeft ?? 0;
+      const scrollTop = scrollContainer.scrollTop ?? 0;
+
+      const xWithin = event.clientX - timelineRect.left + scrollLeft;
+      const ratio = Math.max(0, Math.min(xWithin / timelineWidth, 1));
+      const frame = Math.round(ratio * visibleFrames);
+      const snappedX = (frame / Math.max(1, visibleFrames)) * timelineWidth;
+      const localX = snappedX - scrollLeft;
+
+      const yWithin = event.clientY - timelineRect.top + scrollTop;
+      let trackOffset = 0;
+      let trackHeight = tracks.length
+        ? getTrackHeight({ track: tracks[tracks.length - 1], items })
+        : 80;
+
+      for (let i = 0; i < tracks.length; i++) {
+        const height = getTrackHeight({ track: tracks[i], items });
+        const bandEnd = trackOffset + height + TRACK_DIVIDER_HEIGHT;
+        if (yWithin < bandEnd) {
+          trackHeight = height;
+          break;
+        }
+        trackOffset = bandEnd;
+      }
+
+      const localTrackTop = TICKS_HEIGHT + trackOffset - scrollTop;
+
+      const clampedX = Math.max(0, Math.min(localX, timelineRect.width));
+      const clampedTrackTop = Math.max(
+        -TICKS_HEIGHT,
+        Math.min(localTrackTop, timelineRect.height),
+      );
+
+      setTimelinePreview({
+        x: clampedX,
+        trackTop: clampedTrackTop,
+        trackHeight,
+      });
+    },
+    [context, stateAsRef, timelineWidth, visibleFrames],
+  );
+
+  const clearTimelinePreview = useCallback(() => {
+    setTimelinePreview(null);
+  }, []);
 
   const onDragOver: React.DragEventHandler = useCallback(
     (e) => {
@@ -59,13 +137,17 @@ export const DropHandler: React.FC<{
       e.preventDefault();
       e.stopPropagation();
       e.dataTransfer.dropEffect = "copy";
+      if (context === "timeline") {
+        updateTimelinePreview(e);
+      }
     },
-    [context],
+    [context, updateTimelinePreview],
   );
 
   const onDrop: React.DragEventHandler = useCallback(
     async (e) => {
       e.preventDefault();
+      clearTimelinePreview();
 
       // Check feature flags for asset drops
       if (!FEATURE_DROP_ASSETS_ON_TIMELINE && context === "timeline") {
@@ -170,12 +252,14 @@ export const DropHandler: React.FC<{
               databaseId?: number;
               startTime?: number;
               endTime?: number;
+              trickplayUrl?: string | null;
             };
             const { itemId } = await addRemoteAsset({
               remote: {
                 url: parsed.url,
                 filename: parsed.filename,
                 databaseId: parsed.databaseId,
+                trickplayUrl: parsed.trickplayUrl,
               },
               timelineWriteContext: timelineWriteContext,
               playerRef,
@@ -268,6 +352,7 @@ export const DropHandler: React.FC<{
       e.dataTransfer.clearData();
     },
     [
+      clearTimelinePreview,
       compositionHeight,
       compositionWidth,
       context,
@@ -292,9 +377,46 @@ export const DropHandler: React.FC<{
     return {};
   }, [context]);
 
+  const handleDragLeave: React.DragEventHandler = useCallback(
+    (event) => {
+      if (context !== "timeline") {
+        clearTimelinePreview();
+        return;
+      }
+
+      const related = event.relatedTarget as Node | null;
+      if (related && event.currentTarget.contains(related)) {
+        return;
+      }
+
+      clearTimelinePreview();
+    },
+    [clearTimelinePreview, context],
+  );
+
   return (
-    <AbsoluteFill onDragOver={onDragOver} onDrop={onDrop} style={style}>
+    <AbsoluteFill
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragLeave={handleDragLeave}
+      style={style}
+    >
       {children}
+      {context === "timeline" && timelinePreview ? (
+        <AbsoluteFill style={{ pointerEvents: "none" }}>
+          <div
+            className="absolute left-0 right-0 rounded-md border border-sky-500/40 bg-sky-500/10"
+            style={{
+              transform: `translateY(${timelinePreview.trackTop}px)`,
+              height: `${timelinePreview.trackHeight}px`,
+            }}
+          />
+          <div
+            className="absolute top-0 bottom-0 w-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
+            style={{ transform: `translateX(${timelinePreview.x}px)` }}
+          />
+        </AbsoluteFill>
+      ) : null}
     </AbsoluteFill>
   );
 };

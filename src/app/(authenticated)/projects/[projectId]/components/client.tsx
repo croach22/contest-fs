@@ -111,7 +111,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("premiere");
+                        handleExport("premiere-v1");
                         setExportSelectOpen(false);
                       }}
                     >
@@ -120,7 +120,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("davinci");
+                        handleExport("davinci-v1");
                         setExportSelectOpen(false);
                       }}
                     >
@@ -129,7 +129,7 @@ export default function ProjectClient({
                     <DropdownMenuItem
                       className="hover:!bg-neutral-700"
                       onClick={() => {
-                        handleExport("fcp");
+                        handleExport("fcp-v1");
                         setExportSelectOpen(false);
                       }}
                     >
