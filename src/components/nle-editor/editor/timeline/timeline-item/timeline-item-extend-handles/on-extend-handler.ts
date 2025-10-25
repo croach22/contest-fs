@@ -86,28 +86,49 @@ const shiftItemsByDelta = ({
   return updatedState;
 };
 
-const rebaseTimelineStartToZero = (state: EditorState): EditorState => {
-  const entries = Object.entries(state.undoableState.items);
-  if (entries.length === 0) {
+const rebaseTimelineStartToZero = (
+  state: EditorState,
+  trackIndexes: number[],
+): EditorState => {
+  if (trackIndexes.length === 0) {
     return state;
   }
 
-  let minFrom = Infinity;
-  for (const [, item] of entries) {
-    if (item.from < minFrom) {
-      minFrom = item.from;
+  let updatedState = state;
+  for (const trackIndex of trackIndexes) {
+    const track = updatedState.undoableState.tracks[trackIndex];
+    if (!track) {
+      continue;
     }
+
+    const itemsOnTrack = track.items;
+    if (itemsOnTrack.length === 0) {
+      continue;
+    }
+
+    let minFrom = Infinity;
+    for (const itemId of itemsOnTrack) {
+      const item = updatedState.undoableState.items[itemId];
+      if (!item) {
+        continue;
+      }
+      if (item.from < minFrom) {
+        minFrom = item.from;
+      }
+    }
+
+    if (!Number.isFinite(minFrom) || minFrom >= 0) {
+      continue;
+    }
+
+    updatedState = shiftItemsByDelta({
+      state: updatedState,
+      itemIds: itemsOnTrack,
+      delta: -minFrom,
+    });
   }
 
-  if (!Number.isFinite(minFrom) || minFrom === 0) {
-    return state;
-  }
-
-  return shiftItemsByDelta({
-    state,
-    itemIds: entries.map(([itemId]) => itemId),
-    delta: -minFrom,
-  });
+  return updatedState;
 };
 
 export const onExtendHandler = ({
@@ -426,6 +447,7 @@ export const onExtendHandler = ({
       update: (state) => {
         let newState = state;
         let workingItems = state.undoableState.items;
+        const affectedTrackIndexes = new Set<number>();
         for (const itemId of newSelectedItems) {
           const item = items[itemId];
           if (!item) {
@@ -442,6 +464,7 @@ export const onExtendHandler = ({
           if (trackIndex < 0) {
             continue;
           }
+           affectedTrackIndexes.add(trackIndex);
 
           // it's better to not rely on the order of the items in the track items array
           // but ensure we're getting the previous item by sorting them by their `from` property
@@ -535,7 +558,10 @@ export const onExtendHandler = ({
         }
 
         if (commitToUndoStack) {
-          newState = rebaseTimelineStartToZero(newState);
+          newState = rebaseTimelineStartToZero(
+            newState,
+            Array.from(affectedTrackIndexes),
+          );
         }
 
         return newState;

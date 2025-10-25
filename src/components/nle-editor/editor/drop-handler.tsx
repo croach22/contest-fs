@@ -57,6 +57,9 @@ export const DropHandler: React.FC<{
     x: number;
     trackTop: number;
     trackHeight: number;
+    timelineLeft: number;
+    timelineWidth: number;
+    previewWidth: number | null;
   } | null>(null);
 
   const updateTimelinePreview = useCallback(
@@ -68,8 +71,15 @@ export const DropHandler: React.FC<{
 
       const scrollContainer = timelineScrollContainerRef.current;
       const timelineRect = timelineRightSide.current?.getBoundingClientRect();
+      const dropHandlerRect = (event.currentTarget as HTMLElement | null)
+        ?.getBoundingClientRect?.();
 
-      if (!scrollContainer || !timelineRect || visibleFrames <= 0) {
+      if (
+        !scrollContainer ||
+        !timelineRect ||
+        !dropHandlerRect ||
+        visibleFrames <= 0
+      ) {
         setTimelinePreview(null);
         return;
       }
@@ -89,12 +99,13 @@ export const DropHandler: React.FC<{
 
       const yWithin = event.clientY - timelineRect.top + scrollTop;
       let trackOffset = 0;
-      let trackHeight = tracks.length
-        ? getTrackHeight({ track: tracks[tracks.length - 1], items })
+      const lastTrack = tracks.at(-1);
+      let trackHeight = lastTrack
+        ? getTrackHeight({ track: lastTrack, items })
         : 80;
 
-      for (let i = 0; i < tracks.length; i++) {
-        const height = getTrackHeight({ track: tracks[i], items });
+      for (const track of tracks) {
+        const height = getTrackHeight({ track, items });
         const bandEnd = trackOffset + height + TRACK_DIVIDER_HEIGHT;
         if (yWithin < bandEnd) {
           trackHeight = height;
@@ -111,13 +122,54 @@ export const DropHandler: React.FC<{
         Math.min(localTrackTop, timelineRect.height),
       );
 
+      let previewWidth: number | null = null;
+      const remotePayload = event.dataTransfer.getData(
+        "application/x-remotion-remote-asset",
+      );
+
+      if (remotePayload) {
+        try {
+          const parsed = JSON.parse(remotePayload) as {
+            startTime?: number;
+            endTime?: number;
+          };
+
+          if (
+            typeof parsed.startTime === "number" &&
+            typeof parsed.endTime === "number"
+          ) {
+            const durationSeconds = Math.max(
+              0,
+              parsed.endTime - parsed.startTime,
+            );
+            const pixelsPerFrame =
+              timelineWidth / Math.max(1, visibleFrames);
+            const durationInFrames = Math.max(
+              1,
+              Math.round(durationSeconds * fps),
+            );
+            previewWidth = durationInFrames * pixelsPerFrame;
+          }
+        } catch {
+          // ignore payload parse issues
+        }
+      }
+
+      if (previewWidth !== null) {
+        const maxWidth = timelineRect.width - clampedX;
+        previewWidth = Math.max(2, Math.min(previewWidth, maxWidth));
+      }
+
       setTimelinePreview({
         x: clampedX,
         trackTop: clampedTrackTop,
         trackHeight,
+        timelineLeft: timelineRect.left - dropHandlerRect.left,
+        timelineWidth: timelineRect.width,
+        previewWidth,
       });
     },
-    [context, stateAsRef, timelineWidth, visibleFrames],
+    [context, fps, stateAsRef, timelineWidth, visibleFrames],
   );
 
   const clearTimelinePreview = useCallback(() => {
@@ -405,16 +457,49 @@ export const DropHandler: React.FC<{
       {context === "timeline" && timelinePreview ? (
         <AbsoluteFill style={{ pointerEvents: "none" }}>
           <div
-            className="absolute left-0 right-0 rounded-md border border-sky-500/40 bg-sky-500/10"
+            className="absolute top-0 bottom-0"
             style={{
-              transform: `translateY(${timelinePreview.trackTop}px)`,
-              height: `${timelinePreview.trackHeight}px`,
+              left: timelinePreview.timelineLeft,
+              width: timelinePreview.timelineWidth,
             }}
-          />
-          <div
-            className="absolute top-0 bottom-0 w-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
-            style={{ transform: `translateX(${timelinePreview.x}px)` }}
-          />
+          >
+            <div
+              className="absolute left-0 right-0 rounded-md border border-sky-500/40"
+              style={{
+                top: timelinePreview.trackTop,
+                height: timelinePreview.trackHeight,
+              }}
+            />
+            {timelinePreview.previewWidth === null
+              ? null
+              : (
+                  <div
+                    className="absolute h-[3px] -translate-y-1/2 rounded-full bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.5)]"
+                    style={{
+                      top:
+                        timelinePreview.trackTop +
+                        timelinePreview.trackHeight / 2,
+                      left: Math.max(
+                        0,
+                        Math.min(
+                          timelinePreview.x,
+                          timelinePreview.timelineWidth,
+                        ),
+                      ),
+                      width: timelinePreview.previewWidth,
+                    }}
+                  />
+                )}
+            <div
+              className="absolute top-0 bottom-0 w-[2px] bg-sky-400 shadow-[0_0_8px_rgba(56,189,248,0.7)]"
+              style={{
+                left: Math.max(
+                  0,
+                  Math.min(timelinePreview.x + 1, timelinePreview.timelineWidth),
+                ),
+              }}
+            />
+          </div>
         </AbsoluteFill>
       ) : null}
     </AbsoluteFill>
