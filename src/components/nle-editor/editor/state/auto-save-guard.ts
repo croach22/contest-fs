@@ -3,18 +3,43 @@ type Listener = () => void;
 let blockerCount = 0;
 const listeners = new Set<Listener>();
 
+const validators = new Set<() => boolean>();
+
 const notify = () => {
   for (const listener of listeners) {
     listener();
   }
 };
 
-export const hasAutoSaveBlockers = () => blockerCount > 0;
+const isValidStateForAutoSave = () => {
+  if (blockerCount > 0) {
+    return false;
+  }
+
+  for (const validator of validators) {
+    if (!validator()) {
+      return false;
+    }
+  }
+
+  return true;
+};
+
+export const hasAutoSaveBlockers = () => !isValidStateForAutoSave();
 
 export const subscribeAutoSaveBlockers = (listener: Listener) => {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+  };
+};
+
+export const registerAutoSaveValidator = (validator: () => boolean) => {
+  validators.add(validator);
+  notify();
+  return () => {
+    validators.delete(validator);
+    notify();
   };
 };
 

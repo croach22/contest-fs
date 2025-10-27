@@ -44,6 +44,7 @@ import {
   IsAnImageError,
   parseMediaOnWebWorker,
 } from "@remotion/media-parser/worker";
+import { registerAutoSaveValidator } from "./state/auto-save-guard";
 
 const isVideoAsset = (asset: EditorStarterAsset): asset is VideoAsset =>
   asset.type === "video";
@@ -371,6 +372,16 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
     // eslint-disable-next-line no-console
     initialize().catch(console.error);
   }, [initialize]);
+
+  useEffect(() => {
+    return registerAutoSaveValidator(() => {
+      const undoable = imperativeState.current.undoableState;
+      const hasItems = Object.keys(undoable.items).length > 0;
+      const hasAssets = Object.keys(undoable.assets).length > 0;
+      const hasDeleted = (undoable.deletedAssets ?? []).length > 0;
+      return hasItems || hasAssets || hasDeleted;
+    });
+  }, []);
 
   useEffect(() => {
     if (!state.initialized) {
