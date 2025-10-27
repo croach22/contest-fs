@@ -214,7 +214,11 @@ export function useDropIndicator(
         for (const metric of clipMetrics) {
           const replaceStart = metric.start + REPLACE_EDGE_PADDING;
           const replaceEnd = metric.end - REPLACE_EDGE_PADDING;
-          if (replaceEnd > replaceStart && adjustedX >= replaceStart && adjustedX <= replaceEnd) {
+          if (
+            replaceEnd > replaceStart &&
+            adjustedX >= replaceStart &&
+            adjustedX <= replaceEnd
+          ) {
             insertMode = InsertMode.REPLACE;
             targetClipId = metric.clip.id;
             insertPositionPx = metric.start;
@@ -285,7 +289,8 @@ export function useDropIndicator(
     if (currentDragItem.type === DRAG_TYPE_TIMELINE_CLIP) {
       const timelineItem = currentDragItem as TimelineClipDragObject;
       const fallbackClip =
-        clips[timelineItem.index] ?? clips.find((c) => c.id === timelineItem.clipId);
+        clips[timelineItem.index] ??
+        clips.find((c) => c.id === timelineItem.clipId);
       const duration =
         timelineItem.durationSec ||
         (fallbackClip ? fallbackClip.end_time - fallbackClip.start_time : 5);

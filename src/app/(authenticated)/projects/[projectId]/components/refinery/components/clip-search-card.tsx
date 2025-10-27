@@ -1,6 +1,12 @@
 "use client";
 
-import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
+import React, {
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+  useEffect,
+} from "react";
 import ReactPlayer from "react-player";
 import { cn, formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
@@ -105,10 +111,10 @@ export default function ClipSearchCard({
         filename: title || `asset-${assetId}`,
         databaseId: assetId,
         startTime,
-          endTime,
-          durationSec: clipDuration,
-          trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
-        });
+        endTime,
+        durationSec: clipDuration,
+        trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
+      });
 
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", dropUrl);

@@ -86,12 +86,8 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     isDraggingClip,
   );
 
-  const {
-    calculateDropIndicatorWidth,
-    dropRef,
-    dropIndicator,
-    isOver,
-  } = useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
+  const { calculateDropIndicatorWidth, dropRef, dropIndicator, isOver } =
+    useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
 
   const { handleContainerScroll } = useScrollSync(
     containerRef,
@@ -381,8 +377,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                     />
                   );
                   if (dropIndicator.show && (isNearLeft || isNearRight)) {
-                    const dropJsx =
-                      dropIndicator.show &&
+                    const dropJsx = dropIndicator.show &&
                       dropIndicator.mode === InsertMode.NORMAL && (
                         <div
                           className="h-20 rounded-md border-2 border-dashed border-cyan-400 bg-cyan-400/10 pointer-events-none"

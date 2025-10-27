@@ -67,7 +67,8 @@ const assetNeedsMetadataRepair = (asset: EditorStarterAsset): boolean => {
 
   if (isVideoAsset(asset) || isGifAsset(asset)) {
     return (
-      !asset.durationInSeconds || asset.durationInSeconds <= 0 ||
+      !asset.durationInSeconds ||
+      asset.durationInSeconds <= 0 ||
       asset.width <= 0 ||
       asset.height <= 0
     );
@@ -142,7 +143,8 @@ const repairAssetMetadata = async (
       });
 
       if (isAudioAsset(asset)) {
-        const duration = metadata.slowDurationInSeconds ?? asset.durationInSeconds;
+        const duration =
+          metadata.slowDurationInSeconds ?? asset.durationInSeconds;
         return {
           ...asset,
           durationInSeconds: duration,
@@ -175,7 +177,11 @@ const repairAssetMetadata = async (
         } as GifAsset;
       }
     } catch (error) {
-      if (error instanceof IsAnImageError && error.dimensions && isGifAsset(asset)) {
+      if (
+        error instanceof IsAnImageError &&
+        error.dimensions &&
+        isGifAsset(asset)
+      ) {
         return {
           ...asset,
           width: error.dimensions.width ?? asset.width,

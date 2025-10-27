@@ -35,7 +35,10 @@ const maybeGetFixedMetadata = (
   if (!source) return null;
 
   const meta: Partial<EditorStarterAsset> = {};
-  if ((!timelineAsset.size || timelineAsset.size <= 0) && source.file_size_bytes) {
+  if (
+    (!timelineAsset.size || timelineAsset.size <= 0) &&
+    source.file_size_bytes
+  ) {
     meta.size = source.file_size_bytes;
   }
 
@@ -111,7 +114,8 @@ export const hydrateRemotionStateWithRemoteUrls = (
       continue;
     }
 
-    const remoteUrl = pickProgressiveUrl(source) ?? timelineAsset.remoteUrl ?? null;
+    const remoteUrl =
+      pickProgressiveUrl(source) ?? timelineAsset.remoteUrl ?? null;
     const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
 
     if (!remoteUrl && !metadataFix) {

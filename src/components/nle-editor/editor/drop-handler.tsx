@@ -74,7 +74,11 @@ export const DropHandler: React.FC<{
 
   const computeTimelineDropMetrics = useCallback(
     (event: React.DragEvent) => {
-      if (context !== "timeline" || timelineWidth === null || visibleFrames <= 0) {
+      if (
+        context !== "timeline" ||
+        timelineWidth === null ||
+        visibleFrames <= 0
+      ) {
         return null;
       }
 
@@ -136,10 +140,7 @@ export const DropHandler: React.FC<{
       }
 
       const fpsSafe = Math.max(1, fps);
-      const durationFrames = Math.max(
-        1,
-        Math.round(durationSeconds * fpsSafe),
-      );
+      const durationFrames = Math.max(1, Math.round(durationSeconds * fpsSafe));
 
       if (lastDurationFrames !== durationFrames) {
         setLastDurationFrames(durationFrames);
@@ -213,10 +214,10 @@ export const DropHandler: React.FC<{
       const timelineItemWidth =
         (durationFrames / Math.max(1, visibleFrames)) * timelineWidth;
 
-      const {
-        roundedLeft,
-        width: roundedWidth,
-      } = getItemRoundedPosition(timelineItemLeft, timelineItemWidth);
+      const { roundedLeft, width: roundedWidth } = getItemRoundedPosition(
+        timelineItemLeft,
+        timelineItemWidth,
+      );
 
       const leftWithinViewport =
         roundedLeft + TIMELINE_HORIZONTAL_PADDING - scrollLeft;
@@ -400,8 +401,7 @@ export const DropHandler: React.FC<{
         } else {
           const scrollRect =
             timelineScrollContainerRef.current?.getBoundingClientRect();
-          const scrollTop =
-            timelineScrollContainerRef.current?.scrollTop ?? 0;
+          const scrollTop = timelineScrollContainerRef.current?.scrollTop ?? 0;
           if (scrollRect) {
             const yWithin = e.clientY - scrollRect.top + scrollTop;
             insertionTrackIndex = tracks.length ?? 0; // default new track at end
@@ -423,17 +423,15 @@ export const DropHandler: React.FC<{
       const remotePayloadRaw = e.dataTransfer.getData(
         "application/x-remotion-remote-asset",
       );
-      let remotePayload:
-        | {
-            url: string;
-            filename: string;
-            databaseId?: number;
-            startTime?: number;
-            endTime?: number;
-            durationSec?: number;
-            trickplayUrl?: string | null;
-          }
-        | null = null;
+      let remotePayload: {
+        url: string;
+        filename: string;
+        databaseId?: number;
+        startTime?: number;
+        endTime?: number;
+        durationSec?: number;
+        trickplayUrl?: string | null;
+      } | null = null;
       if (remotePayloadRaw) {
         try {
           remotePayload = JSON.parse(remotePayloadRaw);
