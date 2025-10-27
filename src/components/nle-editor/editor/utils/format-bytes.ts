@@ -42,9 +42,11 @@ Formats the given number using `Number#toLocaleString`.
 - If locale is true, the system default locale is used for translation.
 - If no value for locale is specified, the number is returned unmodified.
 */
+type LocaleOption = string | string[] | true | undefined;
+
 const toLocaleString = (
   number: number,
-  locale: string,
+  locale: LocaleOption,
   options?: Intl.NumberFormatOptions,
 ): string => {
   if (typeof locale === "string" || Array.isArray(locale)) {
@@ -59,7 +61,7 @@ const toLocaleString = (
 };
 
 export const formatBytes = (
-  number: number,
+  value: number | string,
   options: Intl.NumberFormatOptions & {
     locale: string;
     bits?: boolean;
@@ -71,6 +73,20 @@ export const formatBytes = (
     maximumFractionDigits: 1,
   },
 ) => {
+  let number = value;
+
+  if (typeof number === "string") {
+    const trimmed = number.trim();
+    if (trimmed.length === 0) {
+      throw new TypeError("Expected a finite number, got an empty string");
+    }
+    const parsed = Number.parseFloat(trimmed);
+    if (!Number.isFinite(parsed)) {
+      throw new TypeError(`Expected a finite number, got string: ${number}`);
+    }
+    number = parsed;
+  }
+
   if (!Number.isFinite(number)) {
     throw new TypeError(
       `Expected a finite number, got ${typeof number}: ${number}`,
@@ -88,9 +104,7 @@ export const formatBytes = (
       : BYTE_UNITS;
 
   if (options.signed && number === 0) {
-    return `0 $ {
-            UNITS[0]
-        }`;
+    return `0 ${UNITS[0]}`;
   }
 
   const isNegative = number < 0;
