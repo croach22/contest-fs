@@ -79,16 +79,14 @@ const fetchAssetByExternalId = async (
 export const getCaptions = async ({
   setState,
   asset,
-  captionItemId,
   transcriptionItems,
 }: {
   setState: SetState;
   asset: AudioAsset | VideoAsset;
-  captionItemId: string;
   transcriptionItems?: TranscriptItem[];
 }) => {
   const taskId = generateRandomId();
-  const transcriptCaptions =
+  const transcriptCaptions: Caption[] | null =
     transcriptionItems && transcriptionItems.length > 0
       ? transcriptionItemsToCaptions(transcriptionItems)
       : null;
@@ -96,40 +94,7 @@ export const getCaptions = async ({
     transcriptCaptions !== null && transcriptCaptions.length > 0;
 
   try {
-    setState({
-      commitToUndoStack: false,
-      update: (prevState) =>
-        addCaptioningTask({
-          state: prevState,
-          newTask: {
-            id: taskId,
-            assetId: asset.id,
-            filename: asset.filename,
-            assetType: asset.type,
-            status: { type: "captioning" },
-            startedAt: Date.now(),
-            type: "captioning",
-          },
-        }),
-    });
-
-    taskIndicatorRef.current?.open();
-
     if (hasExistingTranscription && transcriptCaptions) {
-      setState({
-        commitToUndoStack: false,
-        update: (prevState) =>
-          updateCaptioningTask({
-            state: prevState,
-            taskId,
-            newStatus: {
-              type: "done",
-              captions: transcriptCaptions,
-              doneAt: Date.now(),
-              captionItemId,
-            },
-          }),
-      });
       return transcriptCaptions;
     }
     const assetDetails = await fetchAssetByExternalId(asset.id);
@@ -140,21 +105,6 @@ export const getCaptions = async ({
             remoteItems as unknown as TranscriptItem[],
           )
         : [];
-
-    setState({
-      commitToUndoStack: false,
-      update: (prevState) =>
-        updateCaptioningTask({
-          state: prevState,
-          taskId,
-          newStatus: {
-            type: "done",
-            captions: remoteCaptions,
-            doneAt: Date.now(),
-            captionItemId,
-          },
-        }),
-    });
     return remoteCaptions;
   } catch (err) {
     setState({

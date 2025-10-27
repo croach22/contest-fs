@@ -66,7 +66,6 @@ export const GenerateCaptionSection: React.FC<{
     const captions = await getCaptions({
       setState,
       asset,
-      captionItemId,
       transcriptionItems: transcriptionItems ?? undefined,
     });
 

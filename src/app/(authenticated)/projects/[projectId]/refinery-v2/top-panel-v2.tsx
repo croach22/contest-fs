@@ -6,12 +6,23 @@ import { Inspector } from "@/components/nle-editor/editor/inspector/inspector";
 import { useLoop } from "@/components/nle-editor/editor/utils/use-context";
 import type { Album } from "@/types/album";
 import type { Project, ProjectClip } from "@/types/project";
-import { SparkleIcon, FilmIcon, SearchIcon, LayoutGrid, Captions, CaptionsIcon } from "lucide-react";
+import {
+  SparkleIcon,
+  FilmIcon,
+  SearchIcon,
+  LayoutGrid,
+  CaptionsIcon,
+} from "lucide-react";
 import ProjectScenes from "./storyboard/project-scenes";
 import MediaTab from "./components/media-tab";
 import AssistantTab from "./components/assistant-tab";
 
-export type V2Tab = "editor" | "assistant" | "media" | "storyboard" | "captions";
+export type V2Tab =
+  | "editor"
+  | "assistant"
+  | "media"
+  | "storyboard"
+  | "captions";
 
 const INSPECTOR_OPEN_TABS: V2Tab[] = ["editor", "captions"];
 
@@ -95,7 +106,9 @@ export default function TopPanelV2({
 
           <div className="flex flex-1 flex-row bg-editor-starter-bg">
             <Canvas playerRef={playerRef} loop={loop} />
-            {INSPECTOR_OPEN_TABS.includes(active) ? <Inspector /> : null}
+            {INSPECTOR_OPEN_TABS.includes(active) ? (
+              <Inspector active={active} />
+            ) : null}
           </div>
         </div>
       </div>

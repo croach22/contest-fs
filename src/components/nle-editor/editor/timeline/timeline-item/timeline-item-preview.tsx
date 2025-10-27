@@ -1,7 +1,9 @@
-import React, { ComponentProps, PropsWithChildren } from "react";
+import React, { ComponentProps, PropsWithChildren, useMemo } from "react";
 import { ITEM_COLORS } from "../../constants";
 import { EditorStarterItem } from "../../items/item-type";
 import { SolidItem } from "../../items/solid/solid-item-type";
+import { CaptionsItem } from "../../items/captions/captions-item-type";
+import { useAssetFromItem, useFps } from "../../utils/use-context";
 
 export const SimplePreview = ({ children, style }: ComponentProps<"div">) => {
   return (
@@ -20,10 +22,37 @@ const Text = ({ children }: PropsWithChildren) => {
 
 SimplePreview.Text = Text;
 
-const CaptionsPreview: React.FC = () => {
+const CaptionsPreview: React.FC<{ item: CaptionsItem }> = ({ item }) => {
+  const asset = useAssetFromItem(item);
+  const { fps } = useFps();
+
+  if (asset.type !== "caption") {
+    throw new Error("Expected caption asset");
+  }
+
+  const previewText = useMemo(() => {
+    const startTimeMs = item.captionStartInSeconds * 1000;
+    const endTimeMs = startTimeMs + (item.durationInFrames / fps) * 1000;
+
+    // Filter captions that are visible during this item's timeline duration
+    const visibleCaptions = asset.captions.filter((caption) => {
+      return caption.startMs > startTimeMs && caption.endMs < endTimeMs;
+    });
+
+    if (visibleCaptions.length === 0) {
+      return "";
+    }
+
+    // Concatenate all visible captions with spaces
+    return visibleCaptions
+      .map((caption) => caption.text)
+      .join(" ")
+      .toLowerCase();
+  }, [asset.captions, item.captionStartInSeconds, item.durationInFrames, fps]);
+
   return (
     <SimplePreview style={{ background: "#FF7F50" }}>
-      <SimplePreview.Text>Captions</SimplePreview.Text>
+      <SimplePreview.Text>{previewText}</SimplePreview.Text>
     </SimplePreview>
   );
 };
@@ -102,7 +131,7 @@ export const TimelineItemPreview: React.FC<{
   }
 
   if (item.type === "captions") {
-    return <CaptionsPreview />;
+    return <CaptionsPreview item={item} />;
   }
 
   if (item.type === "audio") {

@@ -91,7 +91,7 @@ export const TimelineItemContent = memo(
 
     return (
       <div className="absolute h-full w-full">
-        {asset ? (
+        {asset && asset.type !== "caption" ? (
           <RequireCachedAsset asset={asset}>
             <TimelineItemPreview item={item} />
           </RequireCachedAsset>
