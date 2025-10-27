@@ -25,8 +25,9 @@ export interface ClipSearchCardDragObject extends BaseDragItem {
 
 export interface TimelineClipDragObject extends BaseDragItem {
   type: typeof DRAG_TYPE_TIMELINE_CLIP;
-  id: number;
+  clipId: number;
   index: number;
+  durationSec: number;
 }
 
 export type TimelineDragObject =

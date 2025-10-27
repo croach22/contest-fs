@@ -17,11 +17,6 @@ import { useScrubbing } from "../../hooks/use-scrubbing";
 import { useZoomWithCentering } from "../../hooks/use-zoom-with-centering";
 import { ProjectClip } from "@/types/project";
 import { chooseNiceInterval, getSecondInterval } from "@/lib/project";
-import { formatTimeSecond } from "@/lib/utils";
-import {
-  ClipSearchCardDragObject,
-  DRAG_TYPE_CLIP_SEARCH_CARD,
-} from "../../types/dnd-types";
 import useContainerWidth from "@/hooks/use-container-width";
 
 const clamp = (v: number, min: number, max: number) =>
@@ -91,13 +86,8 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
     isDraggingClip,
   );
 
-  const {
-    calculateDropIndicatorWidth,
-    dropRef,
-    dropIndicator,
-    isOver,
-    currentDragItem,
-  } = useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
+  const { calculateDropIndicatorWidth, dropRef, dropIndicator, isOver } =
+    useDropIndicator(clips, setClips, effectivePixelsPerSecond, timelineRef);
 
   const { handleContainerScroll } = useScrollSync(
     containerRef,
@@ -117,46 +107,27 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
 
   const dropPreview = useMemo(() => {
     if (!dropIndicator.show) return null;
-    if (!currentDragItem) return null;
-    if (currentDragItem.type !== DRAG_TYPE_CLIP_SEARCH_CARD) {
-      return null;
-    }
+    if (dropIndicator.mode !== InsertMode.NORMAL) return null;
+    if (clips.length > 0) return null;
 
-    const dragItem = currentDragItem as ClipSearchCardDragObject;
     const widthPx = calculateDropIndicatorWidth();
-    const leftPx = dropIndicator.position + TIMELINE_PADDING;
+    const leftPx = dropIndicator.position;
     const topPx = 24; // matches content padding top
-    const duration = Math.max(0, dragItem.endTime - dragItem.startTime);
-
-    const timeRangeLabel = `${formatTimeSecond(dragItem.startTime)} – ${formatTimeSecond(dragItem.endTime)}`;
-    const durationLabel = `${duration.toFixed(1)}s`;
 
     return (
       <div
-        className="pointer-events-none absolute z-30 flex h-20 flex-col overflow-hidden rounded-md border border-cyan-400/70 bg-cyan-500/15 shadow-sm"
+        className="pointer-events-none absolute z-30 h-20 rounded-md border-2 border-dashed border-cyan-400 bg-cyan-400/10"
         style={{
           left: leftPx,
           top: topPx,
-          width: Math.max(32, widthPx - 4),
+          width: Math.max(16, widthPx),
         }}
-      >
-        <div className="flex items-center justify-between bg-cyan-400/20 px-2 py-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-cyan-50">
-            Drop Preview
-          </span>
-          <span className="text-[10px] font-medium text-cyan-100">
-            {durationLabel}
-          </span>
-        </div>
-        <div className="flex flex-1 flex-col justify-center gap-1 px-2 text-[11px] text-cyan-50">
-          <span className="font-medium">Clip</span>
-          <span className="text-[10px] text-cyan-100/90">{timeRangeLabel}</span>
-        </div>
-      </div>
+      />
     );
   }, [
     calculateDropIndicatorWidth,
-    currentDragItem,
+    clips.length,
+    dropIndicator.mode,
     dropIndicator.position,
     dropIndicator.show,
   ]);
@@ -395,7 +366,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                         dropIndicator.mode === InsertMode.REPLACE &&
                         dropIndicator.targetClipId === clip.id
                       }
-                      isDropTargetLeft={isNearLeft && index > 0}
+                      isDropTargetLeft={isNearLeft}
                       isDropTargetRight={isNearRight}
                       onMouseUpDrag={() => {
                         setTimeout(() => {
@@ -409,8 +380,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                     const dropJsx = dropIndicator.show &&
                       dropIndicator.mode === InsertMode.NORMAL && (
                         <div
-                          className="border-2 border-dashed h-20 rounded-md
-                                border-cyan-400 bg-cyan-400/10 pointer-events-none"
+                          className="h-20 rounded-md border-2 border-dashed border-cyan-400 bg-cyan-400/10 pointer-events-none"
                           style={{
                             width: calculateDropIndicatorWidth(),
                           }}
@@ -418,6 +388,7 @@ export const TimelineCanvas: FC<TimelineCanvasProps> = ({
                       );
                     return (
                       <React.Fragment key={clip.id}>
+                        {isNearLeft && dropJsx}
                         {clipJsx}
                         {isNearRight && dropJsx}
                       </React.Fragment>

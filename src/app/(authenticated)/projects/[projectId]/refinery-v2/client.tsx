@@ -24,7 +24,7 @@ export default function V2Client({
       const hydrated = hydrateRemotionStateWithRemoteUrls(project, raw);
       return btoa(
         String.fromCharCode(
-          ...new TextEncoder().encode(JSON.stringify(hydrated)),
+          ...new TextEncoder().encode(JSON.stringify(hydrated.state)),
         ),
       );
     } catch {

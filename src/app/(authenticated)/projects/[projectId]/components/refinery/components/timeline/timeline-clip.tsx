@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useDrag, useDrop } from "react-dnd";
 import type { Asset } from "@/types/asset";
 import { ArrowLeftRight, Trash2 } from "lucide-react";
@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { DRAG_TYPE_TIMELINE_CLIP } from "../../types/dnd-types";
 import KeyframeTile from "@/components/keyframe-tile";
+import { getEmptyImage } from "react-dnd-html5-backend";
 interface TimelineClipProps {
   clip: ProjectClip;
   index: number;
@@ -44,11 +45,21 @@ export default function TimelineClip({
   onMouseUpDrag,
 }: TimelineClipProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const [{ isDragging }, drag] = useDrag({
+  const clipDuration = clip.end_time - clip.start_time;
+  const [{ isDragging }, drag, preview] = useDrag(() => ({
     type: DRAG_TYPE_TIMELINE_CLIP,
-    item: { index },
+    item: {
+      type: DRAG_TYPE_TIMELINE_CLIP,
+      clipId: clip.id,
+      index,
+      durationSec: clipDuration,
+    },
     collect: (monitor) => ({ isDragging: monitor.isDragging() }),
-  });
+  }));
+
+  useEffect(() => {
+    preview(getEmptyImage(), { captureDraggingState: true });
+  }, [preview]);
   const [, drop] = useDrop({
     accept: DRAG_TYPE_TIMELINE_CLIP,
     hover: (item: { index: number }) => {
@@ -65,7 +76,6 @@ export default function TimelineClip({
     [clip.asset_id, assets],
   );
   const totalDurationSec = (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000;
-  const clipDuration = clip.end_time - clip.start_time;
   const widthPx = clipDuration * pixelsPerSecond;
   const { data: sheets } = useSpriteSheets(
     asset?.variants?.hls?.trickplay?.video_url,
@@ -150,7 +160,7 @@ export default function TimelineClip({
         isDropTargetLeft && "bg-gradient-to-l from-current to-blue-500",
         isDropTargetRight && "bg-gradient-to-r from-current to-blue-500",
       )}
-      style={{ width: `${widthPx - 4}px`, opacity: isDragging ? 0.4 : 1 }}
+      style={{ width: `${widthPx - 4}px`, opacity: isDragging ? 0 : 1 }}
       onClick={handleClipClick}
     >
       {isReplacing && (

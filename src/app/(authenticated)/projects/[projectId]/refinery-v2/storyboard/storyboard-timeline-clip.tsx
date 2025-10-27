@@ -5,6 +5,10 @@ import useContainerWidth from "@/hooks/use-container-width";
 import KeyframeTile from "@/components/keyframe-tile";
 import { usePlayerScrubContext } from "@/components/nle-editor/editor/context/player-scrub-context";
 import type { VideoItem } from "@/components/nle-editor/editor/items/video/video-item-type";
+import {
+  clearDragPreviewMeta,
+  setDragPreviewMeta,
+} from "@/lib/drag-preview-meta";
 
 interface HighlightInfo {
   startTime: number;
@@ -149,12 +153,16 @@ function StoryboardTimelineClip({
       }
 
       try {
+        setDragPreviewMeta({
+          durationSec: selectionEndTime - selectionStartTime,
+        });
         const payload = JSON.stringify({
           url: dropUrl,
           filename: segment.photos?.filename || `segment_${segment.id}.mp4`,
           databaseId: segment.photo_id,
           startTime: selectionStartTime,
           endTime: selectionEndTime,
+          durationSec: selectionEndTime - selectionStartTime,
           trickplayUrl:
             segment.photos?.variants?.hls?.trickplay?.video_url ?? null,
         });
@@ -174,6 +182,10 @@ function StoryboardTimelineClip({
     },
     [hasValidSelection, selectionStartTime, selectionEndTime, segment],
   );
+
+  const onDragEnd = useCallback(() => {
+    clearDragPreviewMeta();
+  }, []);
 
   // Calculate pixels per second based on container width and duration
   // Similar to timeline-clip.tsx but without zoom
@@ -282,6 +294,7 @@ function StoryboardTimelineClip({
           className="absolute top-0 h-full bg-green-700/30 cursor-grab active:cursor-grabbing z-10"
           draggable={true}
           onDragStart={onDragStart}
+          onDragEnd={onDragEnd}
           style={{
             left: `${Math.min(startMarker!, endMarker!) * 100}%`,
             width: `${Math.abs(endMarker! - startMarker!) * 100}%`,

@@ -6,7 +6,14 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { AssetState, EditorStarterAsset } from "./assets/assets";
+import {
+  AssetState,
+  AudioAsset,
+  EditorStarterAsset,
+  GifAsset,
+  ImageAsset,
+  VideoAsset,
+} from "./assets/assets";
 import { getKeys } from "./caching/indexeddb";
 import { loadToBlobUrlOnce } from "./caching/load-to-blob-url";
 import { CaptioningTask } from "./captioning/caption-state";
@@ -33,6 +40,168 @@ import { createAssetStatusFromUndoableState } from "./utils/asset-status-utils";
 import { getCompositionDuration } from "./utils/get-composition-duration";
 import { TimelineZoomProvider } from "./utils/timeline-zoom-provider";
 import { useUndoRedo } from "./utils/undo-redo";
+import {
+  IsAnImageError,
+  parseMediaOnWebWorker,
+} from "@remotion/media-parser/worker";
+import { registerAutoSaveValidator } from "./state/auto-save-guard";
+
+const isVideoAsset = (asset: EditorStarterAsset): asset is VideoAsset =>
+  asset.type === "video";
+
+const isGifAsset = (asset: EditorStarterAsset): asset is GifAsset =>
+  asset.type === "gif";
+
+const isImageAsset = (asset: EditorStarterAsset): asset is ImageAsset =>
+  asset.type === "image";
+
+const isAudioAsset = (asset: EditorStarterAsset): asset is AudioAsset =>
+  asset.type === "audio";
+
+const assetNeedsMetadataRepair = (asset: EditorStarterAsset): boolean => {
+  if (!asset.remoteUrl) return false;
+
+  if (!asset.size || asset.size <= 0) {
+    return true;
+  }
+
+  if (isVideoAsset(asset) || isGifAsset(asset)) {
+    return (
+      !asset.durationInSeconds ||
+      asset.durationInSeconds <= 0 ||
+      asset.width <= 0 ||
+      asset.height <= 0
+    );
+  }
+
+  if (isImageAsset(asset)) {
+    return asset.width <= 0 || asset.height <= 0;
+  }
+
+  if (isAudioAsset(asset)) {
+    return !asset.durationInSeconds || asset.durationInSeconds <= 0;
+  }
+
+  return false;
+};
+
+const repairAssetMetadata = async (
+  asset: EditorStarterAsset,
+): Promise<EditorStarterAsset | null> => {
+  if (!asset.remoteUrl) {
+    return null;
+  }
+
+  try {
+    const response = await fetch(asset.remoteUrl, { cache: "no-cache" });
+    if (!response.ok) {
+      throw new Error(`Failed to fetch asset: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const size = blob.size > 0 ? blob.size : asset.size;
+
+    // Handle image assets separately via the IsAnImageError helper
+    if (isImageAsset(asset)) {
+      try {
+        const metadata = await parseMediaOnWebWorker({
+          src: blob,
+          fields: { dimensions: true },
+          acknowledgeRemotionLicense: true,
+        });
+        const width = metadata.dimensions?.width ?? asset.width;
+        const height = metadata.dimensions?.height ?? asset.height;
+        return {
+          ...asset,
+          width,
+          height,
+          size,
+        } as ImageAsset;
+      } catch (error) {
+        if (error instanceof IsAnImageError && error.dimensions) {
+          return {
+            ...asset,
+            width: error.dimensions.width ?? asset.width,
+            height: error.dimensions.height ?? asset.height,
+            size,
+          } as ImageAsset;
+        }
+        throw error;
+      }
+    }
+
+    try {
+      const metadata = await parseMediaOnWebWorker({
+        src: blob,
+        fields: {
+          slowDurationInSeconds: true,
+          dimensions: true,
+          videoCodec: true,
+          audioCodec: true,
+        },
+        acknowledgeRemotionLicense: true,
+      });
+
+      if (isAudioAsset(asset)) {
+        const duration =
+          metadata.slowDurationInSeconds ?? asset.durationInSeconds;
+        return {
+          ...asset,
+          durationInSeconds: duration,
+          size,
+        } as AudioAsset;
+      }
+
+      const width = metadata.dimensions?.width;
+      const height = metadata.dimensions?.height;
+      const duration = metadata.slowDurationInSeconds;
+
+      if (isVideoAsset(asset)) {
+        return {
+          ...asset,
+          width: width ?? asset.width,
+          height: height ?? asset.height,
+          durationInSeconds: duration ?? asset.durationInSeconds,
+          hasAudioTrack: metadata.audioCodec !== null,
+          size,
+        } as VideoAsset;
+      }
+
+      if (isGifAsset(asset)) {
+        return {
+          ...asset,
+          width: width ?? asset.width,
+          height: height ?? asset.height,
+          durationInSeconds: duration ?? asset.durationInSeconds,
+          size,
+        } as GifAsset;
+      }
+    } catch (error) {
+      if (
+        error instanceof IsAnImageError &&
+        error.dimensions &&
+        isGifAsset(asset)
+      ) {
+        return {
+          ...asset,
+          width: error.dimensions.width ?? asset.width,
+          height: error.dimensions.height ?? asset.height,
+          size,
+        } as GifAsset;
+      }
+      throw error;
+    }
+
+    return {
+      ...asset,
+      size,
+    } as EditorStarterAsset;
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.warn("Failed to repair asset metadata", error);
+    return null;
+  }
+};
 
 export type SetState = (options: {
   update: EditorState | ((state: EditorState) => EditorState);
@@ -137,6 +306,9 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
   const imperativeState = useRef(state);
   imperativeState.current = state;
 
+  const repairingAssetsRef = useRef<Set<string>>(new Set());
+  const failedRepairsRef = useRef<Set<string>>(new Set());
+
   const loadAssetsFromCache = useCallback(
     async (assets: Record<string, EditorStarterAsset>) => {
       const keys = await getKeys();
@@ -206,6 +378,73 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
     // eslint-disable-next-line no-console
     initialize().catch(console.error);
   }, [initialize]);
+
+  useEffect(() => {
+    return registerAutoSaveValidator(() => {
+      const undoable = imperativeState.current.undoableState;
+      const hasItems = Object.keys(undoable.items).length > 0;
+      const hasAssets = Object.keys(undoable.assets).length > 0;
+      const hasDeleted = (undoable.deletedAssets ?? []).length > 0;
+      return hasItems || hasAssets || hasDeleted;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!state.initialized) {
+      return;
+    }
+
+    const entries = Object.entries(state.undoableState.assets);
+    for (const [assetId, asset] of entries) {
+      if (repairingAssetsRef.current.has(assetId)) {
+        continue;
+      }
+
+      if (failedRepairsRef.current.has(assetId)) {
+        continue;
+      }
+
+      if (!assetNeedsMetadataRepair(asset)) {
+        continue;
+      }
+
+      repairingAssetsRef.current.add(assetId);
+
+      void (async () => {
+        const repaired = await repairAssetMetadata(asset);
+        if (!repaired) {
+          failedRepairsRef.current.add(assetId);
+          repairingAssetsRef.current.delete(assetId);
+          return;
+        }
+
+        setStateWithoutHistory((prev) => {
+          const currentAsset = prev.undoableState.assets[assetId];
+          if (!currentAsset) {
+            repairingAssetsRef.current.delete(assetId);
+            failedRepairsRef.current.delete(assetId);
+            return prev;
+          }
+
+          const nextAssets = {
+            ...prev.undoableState.assets,
+            [assetId]: repaired,
+          };
+
+          repairingAssetsRef.current.delete(assetId);
+          failedRepairsRef.current.delete(assetId);
+
+          return {
+            ...prev,
+            undoableState: {
+              ...prev.undoableState,
+              assets: nextAssets,
+            },
+          };
+        });
+      })();
+    }
+  }, [setStateWithoutHistory, state.initialized, state.undoableState.assets]);
 
   const { undo, redo, pushHistory, canUndo, canRedo } = useUndoRedo(
     setStateWithoutHistory,
