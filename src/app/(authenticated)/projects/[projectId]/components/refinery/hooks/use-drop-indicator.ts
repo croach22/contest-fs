@@ -10,8 +10,10 @@ import {
   DRAG_TYPE_TIMELINE_CLIP,
   LibraryItemDragObject,
   TimelineDragObject,
+  TimelineClipDragObject,
 } from "../types/dnd-types";
 import { InsertMode } from "../components/timeline/types";
+import { TIMELINE_PADDING } from "../components/timeline/constants";
 
 export function useDropIndicator(
   clips: ProjectClip[],
@@ -28,10 +30,12 @@ export function useDropIndicator(
     position: number;
     mode: InsertMode;
     targetClipId?: number;
+    insertIndex?: number;
   }>({
     show: false,
-    position: 0,
+    position: TIMELINE_PADDING,
     mode: InsertMode.NONE,
+    insertIndex: undefined,
   });
 
   const [{ isOver }, drop] = useDrop({
@@ -56,10 +60,9 @@ export function useDropIndicator(
 
         if (!clientOffset) return;
 
-        const { position, mode, targetClipId } = calculateInsertPosition(
+        const { mode, targetClipId, insertIndex } = calculateInsertPosition(
           clientOffset.x,
         );
-        const insertTime = position / (effectivePixelsPerSecond - 2); // Add 2px for the border
 
         if (mode === InsertMode.REPLACE && targetClipId !== undefined) {
           const targetIndex = clips.findIndex(
@@ -110,20 +113,10 @@ export function useDropIndicator(
         }
 
         if (mode === InsertMode.NORMAL) {
-          let accumulatedTime = 0;
-          let insertIndex = clips.findIndex((clip) => {
-            const clipDuration = clip.end_time - clip.start_time;
-            if (accumulatedTime + clipDuration > insertTime) {
-              return true;
-            }
-            accumulatedTime += clipDuration;
-            return false;
-          });
-
-          // If no suitable index is found, set insertIndex to the end of the array
-          if (insertIndex === -1) {
-            insertIndex = clips.length;
-          }
+          const targetIndex =
+            insertIndex !== undefined
+              ? Math.min(Math.max(insertIndex, 0), clips.length)
+              : clips.length;
 
           const newClipId =
             clips.length > 0 ? Math.min(...clips.map((c) => c.id)) - 1 : -1;
@@ -141,12 +134,12 @@ export function useDropIndicator(
                 asset_id: libraryItem.assetId,
                 start_time: 0,
                 end_time: defaultDuration,
-                position: insertIndex,
+                position: targetIndex,
                 search_mode: "visual",
               };
 
               const updated = [...clips];
-              updated.splice(insertIndex, 0, newClip);
+              updated.splice(targetIndex, 0, newClip);
               setClips(updated.map((c, idx) => ({ ...c, position: idx })));
 
               break;
@@ -160,13 +153,13 @@ export function useDropIndicator(
                 asset_id: searchClip.assetId,
                 start_time: searchClip.startTime,
                 end_time: searchClip.endTime,
-                position: insertIndex,
+                position: targetIndex,
                 overview: searchClip.overview,
                 search_mode: searchClip.searchMode,
               };
 
               const updated = [...clips];
-              updated.splice(insertIndex, 0, newClip);
+              updated.splice(targetIndex, 0, newClip);
               setClips(updated.map((c, idx) => ({ ...c, position: idx })));
 
               break;
@@ -187,38 +180,76 @@ export function useDropIndicator(
   const calculateInsertPosition = useCallback(
     (clientX: number) => {
       if (!timelineRef.current) {
-        return { show: false, position: 0, mode: InsertMode.NONE };
+        return {
+          show: false,
+          position: TIMELINE_PADDING,
+          mode: InsertMode.NONE,
+          insertIndex: undefined,
+        };
       }
 
       const timelineRect = timelineRef.current.getBoundingClientRect();
       const relativeX = clientX - timelineRect.left;
 
-      const adjustedX = Math.max(0, relativeX);
+      const adjustedX = Math.max(TIMELINE_PADDING, relativeX);
 
       let insertPositionPx = adjustedX;
       let insertMode: InsertMode = InsertMode.NORMAL;
       let targetClipId: number | undefined;
+      let insertIndex: number | undefined;
       const showIndicator = true;
 
-      if (clips.length > 0) {
-        for (let i = 0; i < clips.length; i++) {
-          const clip = clips[i];
-          const clipDur = clip.end_time - clip.start_time;
-          const clipWidthPx = clipDur * effectivePixelsPerSecond;
-          const startClips = clips.slice(0, i);
-          const clipStartPx =
-            startClips.reduce(
-              (acc, c) => acc + (c.end_time - c.start_time),
-              0,
-            ) * effectivePixelsPerSecond;
-          const clipEndPx = clipStartPx + clipWidthPx;
+      let runningPosition = TIMELINE_PADDING;
+      const clipMetrics = clips.map((clip, index) => {
+        const clipDur = Math.max(0, clip.end_time - clip.start_time);
+        const clipWidthPx = clipDur * effectivePixelsPerSecond;
+        const start = runningPosition;
+        const end = start + clipWidthPx;
+        runningPosition = end;
+        return { clip, index, start, end };
+      });
 
-          if (adjustedX >= clipStartPx + 20 && adjustedX <= clipEndPx - 20) {
+      const REPLACE_EDGE_PADDING = 8;
+      if (clips.length > 0) {
+        for (const metric of clipMetrics) {
+          const replaceStart = metric.start + REPLACE_EDGE_PADDING;
+          const replaceEnd = metric.end - REPLACE_EDGE_PADDING;
+          if (replaceEnd > replaceStart && adjustedX >= replaceStart && adjustedX <= replaceEnd) {
             insertMode = InsertMode.REPLACE;
-            targetClipId = clip.id;
-            insertPositionPx = clipStartPx;
+            targetClipId = metric.clip.id;
+            insertPositionPx = metric.start;
+            insertIndex = metric.index;
             break;
           }
+        }
+      }
+
+      if (insertMode === InsertMode.NORMAL) {
+        const boundaries: Array<{ position: number; index: number }> = [
+          { position: TIMELINE_PADDING, index: 0 },
+        ];
+        clipMetrics.forEach((metric) => {
+          boundaries.push({
+            position: metric.end,
+            index: metric.index + 1,
+          });
+        });
+
+        if (boundaries.length > 0) {
+          let closest = boundaries[0];
+          let minDistance = Math.abs(adjustedX - closest.position);
+          for (const boundary of boundaries) {
+            const distance = Math.abs(adjustedX - boundary.position);
+            if (distance < minDistance) {
+              minDistance = distance;
+              closest = boundary;
+            }
+          }
+          insertPositionPx = closest.position;
+          insertIndex = closest.index;
+        } else {
+          insertPositionPx = TIMELINE_PADDING;
+          insertIndex = 0;
         }
       }
 
@@ -227,6 +258,7 @@ export function useDropIndicator(
         position: insertPositionPx,
         mode: insertMode,
         targetClipId,
+        insertIndex,
       };
     },
     [clips, effectivePixelsPerSecond, timelineRef],
@@ -250,15 +282,26 @@ export function useDropIndicator(
       return clipDuration * effectivePixelsPerSecond;
     }
 
+    if (currentDragItem.type === DRAG_TYPE_TIMELINE_CLIP) {
+      const timelineItem = currentDragItem as TimelineClipDragObject;
+      const fallbackClip =
+        clips[timelineItem.index] ?? clips.find((c) => c.id === timelineItem.clipId);
+      const duration =
+        timelineItem.durationSec ||
+        (fallbackClip ? fallbackClip.end_time - fallbackClip.start_time : 5);
+      return Math.max(0.1, duration) * effectivePixelsPerSecond;
+    }
+
     return 5 * effectivePixelsPerSecond;
-  }, [currentDragItem, effectivePixelsPerSecond]);
+  }, [clips, currentDragItem, effectivePixelsPerSecond]);
 
   const resetIndicator = () => {
     setDropIndicator({
       show: false,
-      position: 0,
+      position: TIMELINE_PADDING,
       mode: InsertMode.NONE,
       targetClipId: undefined,
+      insertIndex: undefined,
     });
     setCurrentDragItem(null);
   };
@@ -267,9 +310,10 @@ export function useDropIndicator(
     if (!isOver && dropIndicator.show) {
       setDropIndicator({
         show: false,
-        position: 0,
+        position: TIMELINE_PADDING,
         mode: InsertMode.NONE,
         targetClipId: undefined,
+        insertIndex: undefined,
       });
     }
   }, [isOver, dropIndicator.show]);
@@ -279,6 +323,5 @@ export function useDropIndicator(
     dropIndicator,
     dropRef,
     isOver,
-    currentDragItem,
   };
 }

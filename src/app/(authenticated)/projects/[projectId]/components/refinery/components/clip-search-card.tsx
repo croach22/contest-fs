@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useCallback, useMemo } from "react";
+import React, { useState, useRef, useCallback, useMemo, useEffect } from "react";
 import ReactPlayer from "react-player";
 import { cn, formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
@@ -11,6 +11,11 @@ import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
 import { sheetForTime } from "@/utils/trickplay";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { SearchMode } from "@/types/search";
+import { getEmptyImage } from "react-dnd-html5-backend";
+import {
+  clearDragPreviewMeta,
+  setDragPreviewMeta,
+} from "@/lib/drag-preview-meta";
 
 interface ClipSearchCardProps {
   assetId: number;
@@ -46,12 +51,25 @@ export default function ClipSearchCard({
   isProcessing = false,
 }: Readonly<ClipSearchCardProps>) {
   /* dnd */
-  const [{ isDragging }, dragRef] = useDrag({
+  const clipDuration = endTime - startTime;
+  const [{ isDragging }, dragRef, preview] = useDrag(() => ({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
-    item: { assetId, startTime, endTime, overview, searchMode },
+    item: {
+      type: DRAG_TYPE_CLIP_SEARCH_CARD,
+      assetId,
+      startTime,
+      endTime,
+      durationSec: clipDuration,
+      overview,
+      searchMode,
+    },
     collect: (m) => ({ isDragging: m.isDragging() }),
     canDrag: () => draggable && !isProcessing,
-  });
+  }));
+
+  useEffect(() => {
+    preview(getEmptyImage(), { captureDraggingState: true });
+  }, [preview]);
 
   /* multi-sheet meta */
   const { data: sheets } = useSpriteSheets(
@@ -66,7 +84,6 @@ export default function ClipSearchCard({
 
   const playerRef = useRef<ReactPlayer>(null);
 
-  const clipDuration = endTime - startTime;
   const opacity = isDragging ? 0.5 : 1;
 
   // Prefer progressive URL for native drag/drop into the NLE timeline
@@ -82,14 +99,16 @@ export default function ClipSearchCard({
   const onNativeDragStart = (e: React.DragEvent<HTMLDivElement>) => {
     if (!dropUrl) return;
     try {
+      setDragPreviewMeta({ durationSec: clipDuration });
       const payload = JSON.stringify({
         url: dropUrl,
         filename: title || `asset-${assetId}`,
         databaseId: assetId,
         startTime,
-        endTime,
-        trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
-      });
+          endTime,
+          durationSec: clipDuration,
+          trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
+        });
 
       e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
       e.dataTransfer.setData("text/uri-list", dropUrl);
@@ -101,6 +120,10 @@ export default function ClipSearchCard({
         e.dataTransfer.setDragImage(transparent, 0, 0);
       }
     } catch {}
+  };
+
+  const onNativeDragEnd = () => {
+    clearDragPreviewMeta();
   };
 
   // helper: compute bg-style for a given time (s)
@@ -295,6 +318,7 @@ export default function ClipSearchCard({
       )}
       draggable={Boolean(dropUrl)}
       onDragStart={onNativeDragStart}
+      onDragEnd={onNativeDragEnd}
       style={{ opacity }}
     >
       {isProcessing ? (
