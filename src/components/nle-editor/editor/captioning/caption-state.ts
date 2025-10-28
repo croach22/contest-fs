@@ -3,9 +3,7 @@ import { AudioAsset, VideoAsset } from "../assets/assets";
 import { SetState } from "../context-provider";
 import { getVideoDetails } from "@/app/api/services/photo";
 import type { Asset } from "@/types/asset";
-import {
-  updateCaptioningTask,
-} from "../state/actions/set-caption-state";
+import { updateCaptioningTask } from "../state/actions/set-caption-state";
 import { generateRandomId } from "../utils/generate-random-id";
 import { transcriptionItemsToCaptions } from "./transcription-items-to-captions";
 import type { TranscriptItem } from "./transcription-map-context";
