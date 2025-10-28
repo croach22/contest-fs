@@ -6,12 +6,26 @@ import { Inspector } from "@/components/nle-editor/editor/inspector/inspector";
 import { useLoop } from "@/components/nle-editor/editor/utils/use-context";
 import type { Album } from "@/types/album";
 import type { Project, ProjectClip } from "@/types/project";
-import { SparkleIcon, FilmIcon, SearchIcon, LayoutGrid } from "lucide-react";
+import {
+  SparkleIcon,
+  FilmIcon,
+  SearchIcon,
+  LayoutGrid,
+  CaptionsIcon,
+} from "lucide-react";
 import ProjectScenes from "./storyboard/project-scenes";
 import MediaTab from "./components/media-tab";
 import AssistantTab from "./components/assistant-tab";
+import CaptionsPanel from "./components/captions-panel";
 
-export type V2Tab = "editor" | "assistant" | "media" | "storyboard";
+export type V2Tab =
+  | "editor"
+  | "assistant"
+  | "media"
+  | "storyboard"
+  | "captions";
+
+const INSPECTOR_OPEN_TABS: V2Tab[] = ["editor", "captions"];
 
 export default function TopPanelV2({
   playerRef,
@@ -61,38 +75,42 @@ export default function TopPanelV2({
           <TabButton tab="assistant" icon={SparkleIcon} label="Assistant" />
           <TabButton tab="media" icon={SearchIcon} label="Search" />
           <TabButton tab="storyboard" icon={LayoutGrid} label="Storyboard" />
+          <TabButton tab="captions" icon={CaptionsIcon} label="Captions" />
         </div>
 
         {/* Main content + player + inspector */}
         <div className="flex flex-1 flex-row">
-          {active !== "editor" && (
+          {active === "captions" && <CaptionsPanel />}
+          {active === "media" && (
             <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
-              {active === "media" && (
-                <MediaTab
-                  project={project}
-                  folder={localFolder}
-                  setFolder={setLocalFolder}
-                  selectedClip={null as unknown as ProjectClip | null}
-                  onClipSelection={() => {}}
-                  setPlaybackState={() => {}}
-                />
-              )}
-              {active === "assistant" && (
-                <AssistantTab
-                  project={project}
-                  playerRef={playerRef}
-                  onGoToEditor={() => onChange("editor")}
-                />
-              )}
-              {active === "storyboard" && (
-                <ProjectScenes projectId={project.id} />
-              )}
+              <MediaTab
+                project={project}
+                folder={localFolder}
+                setFolder={setLocalFolder}
+                selectedClip={null as unknown as ProjectClip | null}
+                onClipSelection={() => {}}
+                setPlaybackState={() => {}}
+              />
+            </div>
+          )}
+          {active === "assistant" && (
+            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+              <AssistantTab
+                project={project}
+                playerRef={playerRef}
+                onGoToEditor={() => onChange("editor")}
+              />
+            </div>
+          )}
+          {active === "storyboard" && (
+            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+              <ProjectScenes projectId={project.id} />
             </div>
           )}
 
           <div className="flex flex-1 flex-row bg-editor-starter-bg">
             <Canvas playerRef={playerRef} loop={loop} />
-            {active === "editor" ? <Inspector /> : null}
+            {INSPECTOR_OPEN_TABS.includes(active) ? <Inspector /> : null}
           </div>
         </div>
       </div>

@@ -28,6 +28,7 @@ import {
 import { AlignmentControls } from "./controls/alignment-controls";
 import { PageDurationControls } from "./controls/caption-controls/page-duration-controls";
 import { TokensControls } from "./controls/caption-controls/tokens-controls";
+import { FullTextEditor } from "./controls/caption-controls/full-text-editor";
 import { DimensionsControls } from "./controls/dimensions-controls";
 import { FontFamilyControl } from "./controls/font-family-controls/font-family-controls";
 import { FontSizeControls } from "./controls/font-size-controls";
@@ -47,6 +48,11 @@ const CaptionsInspectorUnmemoized: React.FC<{
 }> = ({ item }) => {
   return (
     <div>
+      <InspectorSection>
+        <InspectorLabel>Full Text</InspectorLabel>
+        <FullTextEditor item={item} />
+      </InspectorSection>
+      <InspectorDivider />
       <InspectorSection>
         <InspectorLabel>Layout</InspectorLabel>
         <AlignmentControls itemId={item.id} />

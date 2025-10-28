@@ -1,14 +1,10 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useState } from "react";
 import { CaptioningTask } from "../../captioning/caption-state";
 import { IconButton } from "../../icon-button";
 import { CheckIcon } from "../../icons/check";
 import { WaveformIcon } from "../../icons/waveform";
 import { deleteCaptioningTask } from "../../state/actions/set-caption-state";
-import { setSelectedItems } from "../../state/actions/set-selected-items";
-import {
-  useOptionalAssetFromAssetId,
-  useWriteContext,
-} from "../../utils/use-context";
+import { useWriteContext } from "../../utils/use-context";
 import { CaptionProgressBottomLine } from "./caption-progress-bottom-line";
 import { IconContainer } from "./icon-container";
 import { TaskContainer } from "./task-container";
@@ -20,34 +16,15 @@ import { taskIndicatorRef } from "./tasks-indicator";
 export const CaptionProgress: React.FC<{
   captionTask: CaptioningTask;
 }> = ({ captionTask }) => {
-  const asset = useOptionalAssetFromAssetId(captionTask.assetId);
   const { setState } = useWriteContext();
 
-  const title = useMemo(() => {
-    return `Transcribing ${asset ? asset.filename : captionTask.filename}`;
-  }, [asset, captionTask.filename]);
+  const title = "Captioning Full Video";
 
   const onClick = useCallback(() => {
-    if (!asset) {
-      return;
+    if (captionTask.status.type === "done") {
+      taskIndicatorRef.current?.close();
     }
-
-    setState({
-      commitToUndoStack: false,
-      update: (prevState) => {
-        if (captionTask.status.type !== "done") {
-          return prevState;
-        }
-
-        if (!prevState.undoableState.items[captionTask.status.captionItemId]) {
-          return prevState;
-        }
-
-        return setSelectedItems(prevState, [captionTask.status.captionItemId]);
-      },
-    });
-    taskIndicatorRef.current?.close();
-  }, [asset, captionTask, setState]);
+  }, [captionTask.status.type]);
 
   const onDismiss = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {

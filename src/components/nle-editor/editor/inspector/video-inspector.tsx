@@ -1,5 +1,4 @@
 import React from "react";
-import { GenerateCaptionSection } from "../captioning/caption-section";
 import {
   FEATURE_ALIGNMENT_CONTROL,
   FEATURE_AUDIO_FADE_CONTROL,
@@ -114,8 +113,6 @@ const VideoInspectorUnmemoized: React.FC<{
               />
             )}
           </InspectorSection>
-          <InspectorDivider />
-          <GenerateCaptionSection item={item} />
         </>
       ) : null}
     </div>

@@ -1,5 +1,4 @@
 import React from "react";
-import { GenerateCaptionSection } from "../captioning/caption-section";
 import {
   FEATURE_AUDIO_FADE_CONTROL,
   FEATURE_PLAYBACKRATE_CONTROL,
@@ -8,10 +7,7 @@ import {
 } from "../flags";
 import { AudioItem } from "../items/audio/audio-item-type";
 import { InspectorLabel } from "./components/inspector-label";
-import {
-  InspectorDivider,
-  InspectorSection,
-} from "./components/inspector-section";
+import { InspectorSection } from "./components/inspector-section";
 import { AudioFadeControls } from "./controls/audio-fade-controls";
 import { PlaybackRateControls } from "./controls/playback-rate-controls";
 import { SourceControls } from "./controls/source-info/source-info";
@@ -47,8 +43,6 @@ const AudioInspectorUnmemoized: React.FC<{
           />
         )}
       </InspectorSection>
-      <InspectorDivider />
-      <GenerateCaptionSection item={item} />
     </div>
   );
 };

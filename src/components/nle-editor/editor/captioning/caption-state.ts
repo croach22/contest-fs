@@ -1,13 +1,9 @@
 import { Caption } from "@remotion/captions";
-import { taskIndicatorRef } from "../action-row/tasks-indicator/tasks-indicator";
 import { AudioAsset, VideoAsset } from "../assets/assets";
 import { SetState } from "../context-provider";
 import { getVideoDetails } from "@/app/api/services/photo";
 import type { Asset } from "@/types/asset";
-import {
-  addCaptioningTask,
-  updateCaptioningTask,
-} from "../state/actions/set-caption-state";
+import { updateCaptioningTask } from "../state/actions/set-caption-state";
 import { generateRandomId } from "../utils/generate-random-id";
 import { transcriptionItemsToCaptions } from "./transcription-items-to-captions";
 import type { TranscriptItem } from "./transcription-map-context";
@@ -39,9 +35,8 @@ export type CaptioningTaskStatus =
 
 export type CaptioningTask = {
   id: string;
-  assetId: string;
-  filename: string;
-  assetType: "video" | "audio";
+  totalAssets: number;
+  processedAssets: number;
   status: CaptioningTaskStatus;
   startedAt: number;
   type: "captioning";
@@ -79,58 +74,18 @@ const fetchAssetByExternalId = async (
 export const getCaptions = async ({
   setState,
   asset,
-  captionItemId,
-  transcriptionItems,
+  captions,
 }: {
   setState: SetState;
   asset: AudioAsset | VideoAsset;
-  captionItemId: string;
-  transcriptionItems?: TranscriptItem[];
+  captions?: Caption[];
 }) => {
   const taskId = generateRandomId();
-  const transcriptCaptions =
-    transcriptionItems && transcriptionItems.length > 0
-      ? transcriptionItemsToCaptions(transcriptionItems)
-      : null;
-  const hasExistingTranscription =
-    transcriptCaptions !== null && transcriptCaptions.length > 0;
+  const hasExistingTranscription = captions != null && captions.length > 0;
 
   try {
-    setState({
-      commitToUndoStack: false,
-      update: (prevState) =>
-        addCaptioningTask({
-          state: prevState,
-          newTask: {
-            id: taskId,
-            assetId: asset.id,
-            filename: asset.filename,
-            assetType: asset.type,
-            status: { type: "captioning" },
-            startedAt: Date.now(),
-            type: "captioning",
-          },
-        }),
-    });
-
-    taskIndicatorRef.current?.open();
-
-    if (hasExistingTranscription && transcriptCaptions) {
-      setState({
-        commitToUndoStack: false,
-        update: (prevState) =>
-          updateCaptioningTask({
-            state: prevState,
-            taskId,
-            newStatus: {
-              type: "done",
-              captions: transcriptCaptions,
-              doneAt: Date.now(),
-              captionItemId,
-            },
-          }),
-      });
-      return transcriptCaptions;
+    if (hasExistingTranscription) {
+      return captions;
     }
     const assetDetails = await fetchAssetByExternalId(asset.id);
     const remoteItems = assetDetails.transcription?.items ?? [];
@@ -140,21 +95,6 @@ export const getCaptions = async ({
             remoteItems as unknown as TranscriptItem[],
           )
         : [];
-
-    setState({
-      commitToUndoStack: false,
-      update: (prevState) =>
-        updateCaptioningTask({
-          state: prevState,
-          taskId,
-          newStatus: {
-            type: "done",
-            captions: remoteCaptions,
-            doneAt: Date.now(),
-            captionItemId,
-          },
-        }),
-    });
     return remoteCaptions;
   } catch (err) {
     setState({
