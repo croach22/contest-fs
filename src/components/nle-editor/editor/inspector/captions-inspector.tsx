@@ -44,72 +44,87 @@ import { TextAlignmentControls } from "./controls/text-alignment-controls";
 import { TextDirectionControls } from "./controls/text-direction-controls";
 
 const CaptionsInspectorUnmemoized: React.FC<{
-  item: CaptionsItem;
-}> = ({ item }) => {
+  displayItem: CaptionsItem;
+  items: CaptionsItem[];
+}> = ({ displayItem, items }) => {
+  const itemIds = items.map((i) => i.id);
   return (
     <div>
       <InspectorSection>
         <InspectorLabel>Full Text</InspectorLabel>
-        <FullTextEditor item={item} />
+        <FullTextEditor item={displayItem} />
       </InspectorSection>
       <InspectorDivider />
       <InspectorSection>
         <InspectorLabel>Layout</InspectorLabel>
-        <AlignmentControls itemId={item.id} />
+        <AlignmentControls itemIds={itemIds} />
         {FEATURE_POSITION_CONTROL && (
-          <PositionControl left={item.left} top={item.top} itemId={item.id} />
+          <PositionControl
+            left={displayItem.left}
+            top={displayItem.top}
+            itemIds={itemIds}
+          />
         )}
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
-            itemId={item.id}
-            height={item.height}
-            width={item.width}
+            itemId={displayItem.id}
+            height={displayItem.height}
+            width={displayItem.width}
           />
         )}
         {FEATURE_ROTATION_CONTROL && (
-          <RotationControl rotation={item.rotation} itemId={item.id} />
+          <RotationControl rotation={displayItem.rotation} itemIds={itemIds} />
         )}
       </InspectorSection>
       <InspectorDivider />
       <InspectorSection>
         <InspectorLabel>Typography</InspectorLabel>
         {FEATURE_FONT_FAMILY_CONTROL && (
-          <FontFamilyControl fontFamily={item.fontFamily} itemId={item.id} />
+          <FontFamilyControl
+            fontFamily={displayItem.fontFamily}
+            itemIds={itemIds}
+          />
         )}
         {FEATURE_FONT_STYLE_CONTROL && (
           <FontStyleControls
-            fontFamily={item.fontFamily}
-            fontStyle={item.fontStyle}
-            itemId={item.id}
+            fontFamily={displayItem.fontFamily}
+            fontStyle={displayItem.fontStyle}
+            itemIds={itemIds}
           />
         )}
         {FEATURE_TEXT_FONT_SIZE_CONTROL && (
           <FontSizeControls
-            fontSize={item.fontSize}
-            itemId={item.id}
+            fontSize={displayItem.fontSize}
+            itemIds={itemIds}
             itemType="captions"
           />
         )}
 
         <div className="flex flex-row gap-2">
           {FEATURE_TEXT_LINE_HEIGHT_CONTROL && (
-            <LineHeightControls lineHeight={item.lineHeight} itemId={item.id} />
+            <LineHeightControls
+              lineHeight={displayItem.lineHeight}
+              itemIds={itemIds}
+            />
           )}
           {FEATURE_TEXT_LETTER_SPACING_CONTROL && (
             <LetterSpacingControls
-              letterSpacing={item.letterSpacing}
-              itemId={item.id}
+              letterSpacing={displayItem.letterSpacing}
+              itemIds={itemIds}
             />
           )}
         </div>
         <div className="flex flex-row gap-2">
           {FEATURE_TEXT_ALIGNMENT_CONTROL && (
-            <TextAlignmentControls align={item.align} itemId={item.id} />
+            <TextAlignmentControls
+              align={displayItem.align}
+              itemIds={itemIds}
+            />
           )}
           {FEATURE_TEXT_DIRECTION_CONTROL && (
             <TextDirectionControls
-              direction={item.direction}
-              itemId={item.id}
+              direction={displayItem.direction}
+              itemIds={itemIds}
             />
           )}
         </div>
@@ -119,21 +134,21 @@ const CaptionsInspectorUnmemoized: React.FC<{
         <InspectorSection>
           <InspectorLabel>Fill</InspectorLabel>
           {FEATURE_OPACITY_CONTROL && (
-            <OpacityControls opacity={item.opacity} itemId={item.id} />
+            <OpacityControls opacity={displayItem.opacity} itemIds={itemIds} />
           )}
           <div className="flex flex-row gap-2">
             {FEATURE_COLOR_CONTROL && (
               <ColorInspector
-                color={item.color}
-                itemId={item.id}
+                color={displayItem.color}
+                itemIds={itemIds}
                 colorType="color"
                 accessibilityLabel="Fill color"
               />
             )}
             {FEATURE_COLOR_CONTROL && (
               <ColorInspector
-                color={item.highlightColor}
-                itemId={item.id}
+                color={displayItem.highlightColor}
+                itemIds={itemIds}
                 colorType="highlightColor"
                 accessibilityLabel="Highlight color"
               />
@@ -146,14 +161,14 @@ const CaptionsInspectorUnmemoized: React.FC<{
         <InspectorLabel>Stroke</InspectorLabel>
         {FEATURE_TEXT_STROKE_WIDTH_CONTROL && (
           <StrokeWidthControls
-            strokeWidth={item.strokeWidth}
-            itemId={item.id}
+            strokeWidth={displayItem.strokeWidth}
+            itemIds={itemIds}
           />
         )}
         {FEATURE_TEXT_STROKE_COLOR_CONTROL && (
           <ColorInspector
-            color={item.strokeColor}
-            itemId={item.id}
+            color={displayItem.strokeColor}
+            itemIds={itemIds}
             colorType="strokeColor"
             accessibilityLabel="Stroke color"
           />
@@ -164,16 +179,16 @@ const CaptionsInspectorUnmemoized: React.FC<{
         <InspectorLabel>Captions</InspectorLabel>
         {FEATURE_CAPTIONS_PAGE_DURATION_CONTROL && (
           <PageDurationControls
-            pageDurationInMilliseconds={item.pageDurationInMilliseconds}
-            itemId={item.id}
+            pageDurationInMilliseconds={displayItem.pageDurationInMilliseconds}
+            itemIds={itemIds}
           />
         )}
         {FEATURE_TEXT_MAX_LINES_CONTROL && (
-          <MaxLinesControls maxLines={item.maxLines} itemId={item.id} />
+          <MaxLinesControls maxLines={displayItem.maxLines} itemIds={itemIds} />
         )}
       </InspectorSection>
       <InspectorDivider />
-      {FEATURE_TOKENS_CONTROL && <TokensControls item={item} />}
+      {FEATURE_TOKENS_CONTROL && <TokensControls item={displayItem} />}
     </div>
   );
 };

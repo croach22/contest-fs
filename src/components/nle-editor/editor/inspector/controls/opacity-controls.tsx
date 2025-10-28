@@ -1,41 +1,36 @@
 import React, { memo, useCallback } from "react";
 import { EditorStarterItem } from "../../items/item-type";
 import { Slider } from "../../slider";
-import { changeItem } from "../../state/actions/change-item";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 
 const OpacityControlsUnmemoized: React.FC<{
   opacity: number;
-  itemId: string;
-}> = ({ opacity, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ opacity, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const setOpacity = useCallback(
-    (newOpacity: number, commitToUndoStack: boolean) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            const prev = i as EditorStarterItem;
-            if (prev.opacity === newOpacity) {
-              return prev;
-            }
-            return {
-              ...prev,
-              opacity: newOpacity,
-            };
-          });
-        },
-        commitToUndoStack,
+    (newOpacity: number) => {
+      changeItems((i) => {
+        const prev = i as EditorStarterItem;
+        if (prev.opacity === newOpacity) {
+          return prev;
+        }
+        return {
+          ...prev,
+          opacity: newOpacity,
+        };
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   const handleSliderChange = useCallback(
-    (value: number, commitToUndoStack: boolean) => {
+    (value: number) => {
       const newOpacity = value / 100;
-      setOpacity(newOpacity, commitToUndoStack);
+      setOpacity(newOpacity);
     },
     [setOpacity],
   );
