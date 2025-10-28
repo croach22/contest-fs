@@ -88,9 +88,30 @@ export const loadFontFromTextItem = async (item: LoadFontInfo) => {
     fontInfosDuringRendering: item.fontInfosDuringRendering,
   });
 
-  await loadFontFromInfo(fontInfo, item.fontVariant, {
-    weights: [item.fontWeight],
-  }).waitUntilDone();
+  try {
+    await loadFontFromInfo(fontInfo, item.fontVariant, {
+      weights: [item.fontWeight],
+    }).waitUntilDone();
+  } catch (error) {
+    // Font doesn't have this weight/variant combo, try fallback to normal 400
+    // eslint-disable-next-line no-console
+    console.warn(
+      `Failed to load font ${item.fontFamily} with variant ${item.fontVariant} weight ${item.fontWeight}, falling back to normal 400`,
+      error,
+    );
+    try {
+      await loadFontFromInfo(fontInfo, "normal", {
+        weights: ["400"],
+      }).waitUntilDone();
+    } catch (fallbackError) {
+      // Even fallback failed, log but don't throw - render will use system font
+      // eslint-disable-next-line no-console
+      console.error(
+        `Failed to load fallback font for ${item.fontFamily}`,
+        fallbackError,
+      );
+    }
+  }
 };
 
 export const useLoadFontFromTextItem = ({

@@ -255,7 +255,7 @@ const FontFamilyControlUnmemoized: React.FC<{
           fontWeight: "400",
           fontInfosDuringRendering: null,
         });
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
       } catch (error) {
         return;
       }

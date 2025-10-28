@@ -82,6 +82,7 @@ const CaptionsInspectorUnmemoized: React.FC<{
         {FEATURE_FONT_FAMILY_CONTROL && (
           <FontFamilyControl
             fontFamily={displayItem.fontFamily}
+            itemId={displayItem.id}
             itemIds={itemIds}
           />
         )}
@@ -89,6 +90,7 @@ const CaptionsInspectorUnmemoized: React.FC<{
           <FontStyleControls
             fontFamily={displayItem.fontFamily}
             fontStyle={displayItem.fontStyle}
+            itemId={displayItem.id}
             itemIds={itemIds}
           />
         )}
