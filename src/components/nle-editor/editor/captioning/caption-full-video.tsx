@@ -36,7 +36,6 @@ export const CaptionFullVideoSection: React.FC = () => {
 
   const transcriptionMap = useTranscriptionMap();
 
-  // Get all video and audio items from all tracks
   const allMediaItems = useMemo(() => {
     const mediaItems: Array<{
       item: VideoItem | AudioItem;
@@ -52,7 +51,6 @@ export const CaptionFullVideoSection: React.FC = () => {
       });
     });
 
-    // Sort by start time (from property)
     return mediaItems.sort((a, b) => a.item.from - b.item.from);
   }, [tracks, items]);
 
@@ -67,11 +65,9 @@ export const CaptionFullVideoSection: React.FC = () => {
     const defaultMaxLines = 2;
     const width = Math.min(compositionWidth, 900) - 40;
 
-    // Group items by asset ID to avoid generating captions multiple times for the same asset
     const assetIds = new Set(allMediaItems.map(({ item }) => item.assetId));
     const captionsByAssetId = new Map<string, Caption[]>();
 
-    // Create a task for the full video captioning
     const taskId = generateRandomId();
     setState({
       commitToUndoStack: false,
@@ -81,10 +77,10 @@ export const CaptionFullVideoSection: React.FC = () => {
           ...state.captioningTasks,
           {
             id: taskId,
-            type: "captioning" as const,
+            type: "captioning",
             totalAssets: assetIds.size,
             processedAssets: 0,
-            status: { type: "captioning" as const },
+            status: { type: "captioning" },
             startedAt: Date.now(),
           },
         ],
@@ -156,21 +152,16 @@ export const CaptionFullVideoSection: React.FC = () => {
       }
     }
 
-    // Add all caption items to the timeline in a single state update
     setState({
       commitToUndoStack: true,
       update: (state) => {
-        // Create caption assets and items
         const captionItemsById: Record<string, CaptionsItem> = {};
         const captionItemIds: string[] = [];
         let currentAssets = state.undoableState.assets;
 
-        // Track caption asset IDs by source asset ID to reuse them
         const captionAssetIdBySourceAssetId = new Map<string, string>();
 
-        // First pass: find existing caption assets or create new ones
         for (const [assetId, captions] of captionsByAssetId.entries()) {
-          // Check if a caption asset already exists for this source asset
           const existingCaptionAsset = Object.values(currentAssets).find(
             (asset) =>
               asset.type === "caption" &&
@@ -181,7 +172,6 @@ export const CaptionFullVideoSection: React.FC = () => {
             // Reuse existing caption asset
             captionAssetIdBySourceAssetId.set(assetId, existingCaptionAsset.id);
           } else {
-            // Create new caption asset
             const { state: stateWithAsset, asset: captionAsset } =
               addCaptionAsset({
                 state: {
@@ -200,7 +190,6 @@ export const CaptionFullVideoSection: React.FC = () => {
           }
         }
 
-        // Second pass: create caption items using the caption assets
         for (const { item, captionItemId } of captionResults) {
           const startInSeconds = getAssetStartInSeconds(item);
           const captionAssetId = captionAssetIdBySourceAssetId.get(
@@ -249,7 +238,6 @@ export const CaptionFullVideoSection: React.FC = () => {
           captionItemIds.push(captionItemId);
         }
 
-        // Create a new caption track
         const captionTrack: TrackType = {
           id: generateRandomId(),
           items: captionItemIds,
@@ -262,7 +250,6 @@ export const CaptionFullVideoSection: React.FC = () => {
             ? [captionTrack, ...state.undoableState.tracks]
             : state.undoableState.tracks;
 
-        // Insert the caption track at the beginning (topmost)
         return {
           ...state,
           undoableState: {
@@ -278,7 +265,6 @@ export const CaptionFullVideoSection: React.FC = () => {
       },
     });
 
-    // Mark task as done
     setState({
       commitToUndoStack: false,
       update: (state) => ({

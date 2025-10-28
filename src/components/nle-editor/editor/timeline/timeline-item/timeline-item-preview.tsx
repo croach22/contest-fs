@@ -34,7 +34,6 @@ const CaptionsPreview: React.FC<{ item: CaptionsItem }> = ({ item }) => {
     const startTimeMs = item.captionStartInSeconds * 1000;
     const endTimeMs = startTimeMs + (item.durationInFrames / fps) * 1000;
 
-    // Filter captions that are visible during this item's timeline duration
     const visibleCaptions = asset.captions.filter((caption) => {
       return caption.startMs > startTimeMs && caption.endMs < endTimeMs;
     });
@@ -43,7 +42,6 @@ const CaptionsPreview: React.FC<{ item: CaptionsItem }> = ({ item }) => {
       return "";
     }
 
-    // Concatenate all visible captions with spaces
     return visibleCaptions
       .map((caption) => caption.text)
       .join(" ")

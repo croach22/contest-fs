@@ -35,9 +35,8 @@ export type CaptioningTaskStatus =
 
 export type CaptioningTask = {
   id: string;
-  assetId: string;
-  filename: string;
-  assetType: "video" | "audio";
+  totalAssets: number;
+  processedAssets: number;
   status: CaptioningTaskStatus;
   startedAt: number;
   type: "captioning";
@@ -75,23 +74,18 @@ const fetchAssetByExternalId = async (
 export const getCaptions = async ({
   setState,
   asset,
-  transcriptionItems,
+  captions,
 }: {
   setState: SetState;
   asset: AudioAsset | VideoAsset;
-  transcriptionItems?: TranscriptItem[];
+  captions?: Caption[];
 }) => {
   const taskId = generateRandomId();
-  const transcriptCaptions: Caption[] | null =
-    transcriptionItems && transcriptionItems.length > 0
-      ? transcriptionItemsToCaptions(transcriptionItems)
-      : null;
-  const hasExistingTranscription =
-    transcriptCaptions !== null && transcriptCaptions.length > 0;
+  const hasExistingTranscription = captions != null && captions.length > 0;
 
   try {
-    if (hasExistingTranscription && transcriptCaptions) {
-      return transcriptCaptions;
+    if (hasExistingTranscription) {
+      return captions;
     }
     const assetDetails = await fetchAssetByExternalId(asset.id);
     const remoteItems = assetDetails.transcription?.items ?? [];

@@ -15,7 +15,6 @@ export const FullTextEditor: React.FC<{
   const captionAsset = useAssetFromAssetId(item.assetId) as CaptionAsset;
   const allCaptions = captionAsset.captions;
 
-  // Filter to only captions within this item's time range
   const captions = useMemo(() => {
     const startTimeMs = item.captionStartInSeconds * 1000;
     const endTimeMs = startTimeMs + (item.durationInFrames / fps) * 1000;
@@ -25,7 +24,6 @@ export const FullTextEditor: React.FC<{
     });
   }, [allCaptions, item.captionStartInSeconds, item.durationInFrames, fps]);
 
-  // Concatenate all caption text (captions already have space prefixes)
   const fullText = useMemo(() => {
     return captions
       .map((c) => c.text)
@@ -36,7 +34,6 @@ export const FullTextEditor: React.FC<{
   const [editedText, setEditedText] = useState(fullText);
   const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
-  // Update local state when captions change
   React.useEffect(() => {
     setEditedText(fullText);
   }, [fullText]);
