@@ -23,7 +23,6 @@ import { getCaptions } from "./caption-state";
 import { useTranscriptionMap } from "./transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { findAssetById } from "../utils/find-asset-by-id";
-import { EditorStarterAsset } from "../assets/assets";
 
 const DEFAULT_HIGHLIGHT_COLOR = "#39E508";
 

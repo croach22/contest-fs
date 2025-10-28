@@ -1,4 +1,3 @@
-import { Caption } from "@remotion/captions";
 import React, { useCallback, useMemo, useState } from "react";
 import { CaptionAsset } from "../../../assets/assets";
 import { CaptionsItem } from "../../../items/captions/captions-item-type";
@@ -7,8 +6,6 @@ import {
   useFps,
   useWriteContext,
 } from "../../../utils/use-context";
-import { InspectorLabel } from "../../components/inspector-label";
-import { InspectorSection } from "../../components/inspector-section";
 
 export const FullTextEditor: React.FC<{
   item: CaptionsItem;
@@ -66,10 +63,6 @@ export const FullTextEditor: React.FC<{
 
     if (captions.length === 0) return;
 
-    // Detect if the original text started with a space (for non-first captions)
-    const startsWithSpace = fullText.startsWith(" ");
-
-    // Trim and split into words
     const newWords = editedText
       .trim()
       .split(/\s+/)
@@ -78,7 +71,6 @@ export const FullTextEditor: React.FC<{
 
     if (totalWords === 0) return;
 
-    // Calculate how many words per caption segment
     const wordsPerSegment = totalWords / captions.length;
 
     setState({
@@ -86,7 +78,6 @@ export const FullTextEditor: React.FC<{
         const updatedCaptions = [...allCaptions];
 
         captions.forEach((originalCaption, segmentIndex) => {
-          // Find this caption in the full array
           const fullArrayIndex = allCaptions.findIndex(
             (c) =>
               c.startMs === originalCaption.startMs &&
@@ -95,7 +86,6 @@ export const FullTextEditor: React.FC<{
 
           if (fullArrayIndex === -1) return;
 
-          // Calculate word range for this segment
           const startWordIndex = Math.floor(segmentIndex * wordsPerSegment);
           const endWordIndex =
             segmentIndex === captions.length - 1
@@ -133,7 +123,7 @@ export const FullTextEditor: React.FC<{
       },
       commitToUndoStack: true,
     });
-  }, [editedText, captions, allCaptions, setState, item.assetId, fullText]);
+  }, [editedText, captions, allCaptions, setState, item.assetId]);
 
   const onKeyDown = useCallback((e: React.KeyboardEvent) => {
     e.stopPropagation();

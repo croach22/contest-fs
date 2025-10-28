@@ -25,7 +25,6 @@ import { ChevronLeft } from "lucide-react";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
 import {
-  TranscriptSegment,
   TranscriptionMapContext,
   type TranscriptItem,
   type TranscriptionInfo,
