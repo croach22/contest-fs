@@ -1,12 +1,12 @@
 import { createContext, useContext } from "react";
 import type { Transcript } from "@/types/transcript";
+import { Caption } from "@remotion/captions";
 
 export type TranscriptItem = Transcript["items"][number];
 export type TranscriptSegment = Transcript["audio_segments"][number];
 export type TranscriptionInfo = {
   assetId: number | string;
-  items?: TranscriptItem[];
-  segments?: TranscriptSegment[];
+  items: Caption[];
 };
 export type TranscriptionMap = Map<string, TranscriptionInfo>;
 

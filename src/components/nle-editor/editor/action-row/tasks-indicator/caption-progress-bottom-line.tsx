@@ -2,12 +2,12 @@ import { CaptioningTask } from "../../captioning/caption-state";
 import { DevelopingEllipsis } from "../../captioning/developing-ellipsis";
 import { formatRelativeTime } from "../../rendering/format-relative-time";
 import { useCurrentTime } from "../../rendering/use-current-time";
-import { formatBytes } from "../../utils/format-bytes";
 
 export const CaptionProgressBottomLine: React.FC<{
   captionTask: CaptioningTask;
 }> = ({ captionTask }) => {
   const time = useCurrentTime();
+
   if (captionTask.status.type === "done") {
     return (
       <div className="text-xs opacity-50">
@@ -21,29 +21,11 @@ export const CaptionProgressBottomLine: React.FC<{
     );
   }
 
-  if (captionTask.status.type === "uploading-audio") {
-    return (
-      <div className="text-xs opacity-50">
-        {formatBytes(captionTask.status.loadedBytes)} /{" "}
-        {formatBytes(captionTask.status.totalBytes)} (
-        {Math.round(captionTask.status.progress)}%)
-      </div>
-    );
-  }
-
-  if (captionTask.status.type === "extracting-audio") {
-    return (
-      <div className="text-xs opacity-50">
-        Extracting audio
-        <DevelopingEllipsis />
-      </div>
-    );
-  }
-
   if (captionTask.status.type === "captioning") {
     return (
       <div className="text-xs opacity-50">
-        In progress
+        Processing {captionTask.processedAssets}/{captionTask.totalAssets}{" "}
+        assets
         <DevelopingEllipsis />
       </div>
     );
@@ -57,8 +39,5 @@ export const CaptionProgressBottomLine: React.FC<{
     );
   }
 
-  throw new Error(
-    "Unknown caption task status: " +
-      JSON.stringify(captionTask.status satisfies never),
-  );
+  return null;
 };

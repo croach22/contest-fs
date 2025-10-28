@@ -31,6 +31,7 @@ import {
   type TranscriptionInfo,
 } from "@/components/nle-editor/editor/captioning/transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
+import { transcriptionItemsToCaptions } from "@/components/nle-editor/editor/captioning/transcription-items-to-captions";
 
 export default function EditorV2({
   active,
@@ -55,17 +56,18 @@ export default function EditorV2({
       }
 
       const rawItems = photo.transcription?.items;
-      const rawSegments = photo.transcription?.audio_segments;
+      const transcriptItems =
+        rawItems && Array.isArray(rawItems)
+          ? (rawItems as TranscriptItem[])
+          : undefined;
+      const captions =
+        transcriptItems != null
+          ? transcriptionItemsToCaptions(transcriptItems)
+          : [];
+
       const info: TranscriptionInfo = {
         assetId: photo.id,
-        items:
-          rawItems && Array.isArray(rawItems)
-            ? (rawItems as TranscriptItem[])
-            : undefined,
-        segments:
-          rawSegments && Array.isArray(rawSegments)
-            ? (rawSegments as TranscriptSegment[])
-            : undefined,
+        items: captions,
       };
 
       const key = assetKeyFor(photo.filename, photo.file_size_bytes);

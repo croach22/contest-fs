@@ -23,6 +23,7 @@ import { getCaptions } from "./caption-state";
 import { useTranscriptionMap } from "./transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { findAssetById } from "../utils/find-asset-by-id";
+import { EditorStarterAsset } from "../assets/assets";
 
 const DEFAULT_HIGHLIGHT_COLOR = "#39E508";
 
@@ -67,7 +68,78 @@ export const CaptionFullVideoSection: React.FC = () => {
     const defaultMaxLines = 2;
     const width = Math.min(compositionWidth, 900) - 40;
 
-    // Process all items and generate captions
+    // Group items by asset ID to avoid generating captions multiple times for the same asset
+    const assetIds = new Set(allMediaItems.map(({ item }) => item.assetId));
+    const captionsByAssetId = new Map<string, Caption[]>();
+
+    // Create a task for the full video captioning
+    const taskId = generateRandomId();
+    setState({
+      commitToUndoStack: false,
+      update: (state) => ({
+        ...state,
+        captioningTasks: [
+          ...state.captioningTasks,
+          {
+            id: taskId,
+            type: "captioning" as const,
+            totalAssets: assetIds.size,
+            processedAssets: 0,
+            status: { type: "captioning" as const },
+            startedAt: Date.now(),
+          },
+        ],
+      }),
+    });
+
+    taskIndicatorRef.current?.open();
+
+    let processedCount = 0;
+    for (const assetId of assetIds) {
+      const asset = findAssetById(assets, assetId);
+      if (!asset || (asset.type !== "audio" && asset.type !== "video")) {
+        continue;
+      }
+
+      const key = assetKeyFor(asset.filename, asset.size);
+      const transcriptionInfo = transcriptionMap.get(key) ?? null;
+      const captionItems = transcriptionInfo?.items ?? null;
+
+      try {
+        const captions = await getCaptions({
+          setState,
+          asset,
+          captions: captionItems ?? undefined,
+        });
+
+        if (captions && captions.length > 0) {
+          captionsByAssetId.set(assetId, captions);
+        }
+
+        processedCount++;
+
+        // Update progress
+        setState({
+          commitToUndoStack: false,
+          update: (state) => ({
+            ...state,
+            captioningTasks: state.captioningTasks.map((task) =>
+              task.id === taskId && task.type === "captioning"
+                ? { ...task, processedAssets: processedCount }
+                : task,
+            ),
+          }),
+        });
+      } catch (error) {
+        console.error(
+          `Failed to generate captions for asset ${assetId}:`,
+          error,
+        );
+        processedCount++;
+      }
+    }
+
+    // Create caption results for all items using cached captions
     const captionResults: Array<{
       item: VideoItem | AudioItem;
       captions: Caption[];
@@ -75,36 +147,13 @@ export const CaptionFullVideoSection: React.FC = () => {
     }> = [];
 
     for (const { item } of allMediaItems) {
-      const asset = findAssetById(assets, item.assetId);
-      if (!asset || (asset.type !== "audio" && asset.type !== "video")) {
-        continue;
-      }
-
-      const key = assetKeyFor(asset.filename, asset.size);
-      const transcriptionInfo = transcriptionMap.get(key) ?? null;
-      const transcriptionItems = transcriptionInfo?.items ?? null;
-
-      const captionItemId = generateRandomId();
-
-      try {
-        const captions = await getCaptions({
-          setState,
-          asset,
-          transcriptionItems: transcriptionItems ?? undefined,
+      const captions = captionsByAssetId.get(item.assetId);
+      if (captions && captions.length > 0) {
+        captionResults.push({
+          item,
+          captions,
+          captionItemId: generateRandomId(),
         });
-
-        if (captions && captions.length > 0) {
-          captionResults.push({
-            item,
-            captions,
-            captionItemId,
-          });
-        }
-      } catch (error) {
-        console.error(
-          `Failed to generate captions for item ${item.id}:`,
-          error,
-        );
       }
     }
 
@@ -117,27 +166,55 @@ export const CaptionFullVideoSection: React.FC = () => {
         const captionItemIds: string[] = [];
         let currentAssets = state.undoableState.assets;
 
-        for (const { item, captions, captionItemId } of captionResults) {
-          const startInSeconds = getAssetStartInSeconds(item);
+        // Track caption asset IDs by source asset ID to reuse them
+        const captionAssetIdBySourceAssetId = new Map<string, string>();
 
-          const { state: stateWithAsset, asset: captionAsset } =
-            addCaptionAsset({
-              state: {
-                ...state,
-                undoableState: {
-                  ...state.undoableState,
-                  assets: currentAssets,
+        // First pass: find existing caption assets or create new ones
+        for (const [assetId, captions] of captionsByAssetId.entries()) {
+          // Check if a caption asset already exists for this source asset
+          const existingCaptionAsset = Object.values(currentAssets).find(
+            (asset) =>
+              asset.type === "caption" &&
+              asset.filename === `captions-${assetId}.srt`,
+          );
+
+          if (existingCaptionAsset) {
+            // Reuse existing caption asset
+            captionAssetIdBySourceAssetId.set(assetId, existingCaptionAsset.id);
+          } else {
+            // Create new caption asset
+            const { state: stateWithAsset, asset: captionAsset } =
+              addCaptionAsset({
+                state: {
+                  ...state,
+                  undoableState: {
+                    ...state.undoableState,
+                    assets: currentAssets,
+                  },
                 },
-              },
-              captions,
-              filename: `captions-${item.id}.srt`,
-            });
+                captions,
+                filename: `captions-${assetId}.srt`,
+              });
 
-          currentAssets = stateWithAsset.undoableState.assets;
+            currentAssets = stateWithAsset.undoableState.assets;
+            captionAssetIdBySourceAssetId.set(assetId, captionAsset.id);
+          }
+        }
+
+        // Second pass: create caption items using the caption assets
+        for (const { item, captionItemId } of captionResults) {
+          const startInSeconds = getAssetStartInSeconds(item);
+          const captionAssetId = captionAssetIdBySourceAssetId.get(
+            item.assetId,
+          );
+
+          if (!captionAssetId) {
+            continue;
+          }
 
           const captionItem = {
             type: "captions" as const,
-            assetId: captionAsset.id,
+            assetId: captionAssetId,
             durationInFrames: item.durationInFrames,
             from: item.from,
             height: defaultFontSize * defaultLineHeight * defaultMaxLines,
@@ -181,12 +258,17 @@ export const CaptionFullVideoSection: React.FC = () => {
           muted: false,
         };
 
+        const newTracks =
+          captionItemIds.length > 0
+            ? [captionTrack, ...state.undoableState.tracks]
+            : state.undoableState.tracks;
+
         // Insert the caption track at the beginning (topmost)
         return {
           ...state,
           undoableState: {
             ...state.undoableState,
-            tracks: [captionTrack, ...state.undoableState.tracks],
+            tracks: newTracks,
             assets: currentAssets,
             items: {
               ...state.undoableState.items,
@@ -196,25 +278,32 @@ export const CaptionFullVideoSection: React.FC = () => {
         };
       },
     });
+
+    // Mark task as done
+    setState({
+      commitToUndoStack: false,
+      update: (state) => ({
+        ...state,
+        captioningTasks: state.captioningTasks.map((task) =>
+          task.id === taskId && task.type === "captioning"
+            ? {
+                ...task,
+                status: {
+                  type: "done" as const,
+                  captions: [],
+                  doneAt: Date.now(),
+                  captionItemId: "",
+                },
+              }
+            : task,
+        ),
+      }),
+    });
   }, [allMediaItems, setState, compositionWidth, assets, transcriptionMap]);
 
   const hasAnyCaptioningInProgress = useMemo(() => {
-    return allMediaItems.some(({ item }) => {
-      const asset = findAssetById(assets, item.assetId);
-      if (!asset) return false;
-
-      const existingCaptioningTask = captionState.find(
-        (task) => task.assetId === asset.id,
-      );
-
-      return (
-        existingCaptioningTask &&
-        (existingCaptioningTask.status.type === "extracting-audio" ||
-          existingCaptioningTask.status.type === "uploading-audio" ||
-          existingCaptioningTask.status.type === "captioning")
-      );
-    });
-  }, [allMediaItems, assets, captionState]);
+    return captionState.some((task) => task.status.type === "captioning");
+  }, [captionState]);
 
   if (allMediaItems.length === 0) {
     return (

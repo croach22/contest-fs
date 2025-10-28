@@ -12,11 +12,6 @@ export const InspectorContent: React.FC<{
 }> = ({ itemId }) => {
   const item = useItem(itemId);
 
-  if (item?.type == null) {
-    console.error("Item type is null", itemId);
-    return null;
-  }
-
   if (item.type === "image") {
     return <ImgInspector item={item} />;
   }

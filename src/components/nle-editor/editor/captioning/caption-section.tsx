@@ -1,5 +1,4 @@
 import React, { useCallback, useMemo } from "react";
-import { taskIndicatorRef } from "../action-row/tasks-indicator/tasks-indicator";
 import { TextButton } from "../action-row/text-button";
 import {
   getAssetDurationInSeconds,
@@ -15,7 +14,6 @@ import { addItem } from "../state/actions/add-item";
 import { generateRandomId } from "../utils/generate-random-id";
 import {
   useAssetFromItem,
-  useCaptionState,
   useDimensions,
   useFps,
   useTracks,
@@ -34,7 +32,6 @@ export const GenerateCaptionSection: React.FC<{
   const asset = useAssetFromItem(item);
 
   const { fps } = useFps();
-  const captionState = useCaptionState();
   const { setState } = useWriteContext();
   const { tracks } = useTracks();
   const { compositionWidth } = useDimensions();
@@ -55,7 +52,6 @@ export const GenerateCaptionSection: React.FC<{
 
   const caption = useCallback(async () => {
     const captionItemId = generateRandomId();
-    taskIndicatorRef.current?.open();
 
     if (asset.type !== "audio" && asset.type !== "video") {
       throw new Error(
@@ -66,7 +62,7 @@ export const GenerateCaptionSection: React.FC<{
     const captions = await getCaptions({
       setState,
       asset,
-      transcriptionItems: transcriptionItems ?? undefined,
+      captions: transcriptionItems ?? undefined,
     });
 
     const startInSeconds = getAssetStartInSeconds(item);
@@ -153,10 +149,6 @@ export const GenerateCaptionSection: React.FC<{
     transcriptionItems,
   ]);
 
-  const existingCaptioningTask = captionState.find(
-    (task) => task.assetId === asset.id,
-  );
-
   const duration = getAssetDurationInSeconds(asset);
 
   const isOverLimit =
@@ -165,23 +157,14 @@ export const GenerateCaptionSection: React.FC<{
       : duration > MAX_DURATION_ALLOWING_CAPTIONING_IN_SEC;
   const isBlockedByLimit = isOverLimit && !hasTranscription && !externalId;
 
-  const captioningDone =
-    existingCaptioningTask && existingCaptioningTask.status.type === "done";
-  const captioningInProgress =
-    existingCaptioningTask &&
-    (existingCaptioningTask.status.type === "extracting-audio" ||
-      existingCaptioningTask.status.type === "uploading-audio" ||
-      existingCaptioningTask.status.type === "captioning");
+  // Since this component is being deprecated in favor of caption-full-video,
+  // we don't need to check for captioning task status anymore
+  const captioningInProgress = false;
 
   return (
     <InspectorSection>
       <InspectorLabel>Captions</InspectorLabel>
       <div className="h-2"></div>
-      {captioningDone ? (
-        <div className="mb-2 text-xs text-neutral-400">
-          Captions already generated
-        </div>
-      ) : null}
 
       {isBlockedByLimit ? (
         <div className="mb-2 text-xs text-neutral-400 italic">
@@ -189,11 +172,7 @@ export const GenerateCaptionSection: React.FC<{
         </div>
       ) : (
         <TextButton onClick={caption} disabled={captioningInProgress}>
-          {captioningInProgress
-            ? "Generating captions..."
-            : captioningDone
-              ? "Regenerate captions"
-              : `Caption ${item.type === "video" ? "video" : "audio"}`}{" "}
+          {`Caption ${item.type === "video" ? "video" : "audio"}`}
         </TextButton>
       )}
     </InspectorSection>

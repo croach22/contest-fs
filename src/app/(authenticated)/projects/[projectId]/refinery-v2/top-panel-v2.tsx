@@ -16,6 +16,7 @@ import {
 import ProjectScenes from "./storyboard/project-scenes";
 import MediaTab from "./components/media-tab";
 import AssistantTab from "./components/assistant-tab";
+import CaptionsPanel from "./components/captions-panel";
 
 export type V2Tab =
   | "editor"
@@ -79,36 +80,37 @@ export default function TopPanelV2({
 
         {/* Main content + player + inspector */}
         <div className="flex flex-1 flex-row">
-          {INSPECTOR_OPEN_TABS.includes(active) == false && (
+          {active === "captions" && <CaptionsPanel />}
+          {active === "media" && (
             <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
-              {active === "media" && (
-                <MediaTab
-                  project={project}
-                  folder={localFolder}
-                  setFolder={setLocalFolder}
-                  selectedClip={null as unknown as ProjectClip | null}
-                  onClipSelection={() => {}}
-                  setPlaybackState={() => {}}
-                />
-              )}
-              {active === "assistant" && (
-                <AssistantTab
-                  project={project}
-                  playerRef={playerRef}
-                  onGoToEditor={() => onChange("editor")}
-                />
-              )}
-              {active === "storyboard" && (
-                <ProjectScenes projectId={project.id} />
-              )}
+              <MediaTab
+                project={project}
+                folder={localFolder}
+                setFolder={setLocalFolder}
+                selectedClip={null as unknown as ProjectClip | null}
+                onClipSelection={() => {}}
+                setPlaybackState={() => {}}
+              />
+            </div>
+          )}
+          {active === "assistant" && (
+            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+              <AssistantTab
+                project={project}
+                playerRef={playerRef}
+                onGoToEditor={() => onChange("editor")}
+              />
+            </div>
+          )}
+          {active === "storyboard" && (
+            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+              <ProjectScenes projectId={project.id} />
             </div>
           )}
 
           <div className="flex flex-1 flex-row bg-editor-starter-bg">
             <Canvas playerRef={playerRef} loop={loop} />
-            {INSPECTOR_OPEN_TABS.includes(active) ? (
-              <Inspector active={active} />
-            ) : null}
+            {INSPECTOR_OPEN_TABS.includes(active) ? <Inspector /> : null}
           </div>
         </div>
       </div>
