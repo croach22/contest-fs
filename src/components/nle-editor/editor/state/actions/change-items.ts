@@ -9,7 +9,6 @@ export const changeItems = (
   let updated = false;
   const updatedItems: Record<string, EditorStarterItem> = {};
 
-  // Update all items in one pass
   for (const itemId of itemIds) {
     const existingItem = state.undoableState.items[itemId];
     if (!existingItem) continue;
@@ -21,7 +20,6 @@ export const changeItems = (
     }
   }
 
-  // Only create new state if something actually changed
   if (updated) {
     return {
       ...state,

@@ -17,11 +17,9 @@ export const useMultiItemChange = (itemId?: string, itemIds?: string[]) => {
 
       setState({
         update: (state) => {
-          // Use optimized single-item path if only one item
           if (ids.length === 1) {
             return changeItem(state, ids[0], updater);
           }
-          // Use batch update for multiple items
           return changeItems(state, ids, updater);
         },
         commitToUndoStack: true,

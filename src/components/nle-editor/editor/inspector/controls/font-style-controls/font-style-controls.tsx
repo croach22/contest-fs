@@ -114,21 +114,13 @@ const FontStyleControlsUnmemoized: React.FC<{
   const onValueChange = useCallback(
     async (value: string) => {
       const [variant, weight] = value.split("-");
-      try {
-        await loadFontFromTextItem({
-          fontFamily: fontFamily,
-          fontVariant: variant,
-          fontWeight: weight,
-          fontInfosDuringRendering: null,
-        });
-      } catch (error) {
-        // Font might not support this weight, continue anyway
-        // eslint-disable-next-line no-console
-        console.warn(
-          `Font ${fontFamily} doesn't support weight ${weight}:`,
-          error,
-        );
-      }
+      await loadFontFromTextItem({
+        fontFamily: fontFamily,
+        fontVariant: variant,
+        fontWeight: weight,
+        fontInfosDuringRendering: null,
+      });
+
       applyFontStyle(value);
     },
     [applyFontStyle, fontFamily],

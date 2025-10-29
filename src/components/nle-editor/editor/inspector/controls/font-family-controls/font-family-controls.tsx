@@ -164,18 +164,12 @@ const FontFamilyControlUnmemoized: React.FC<{
 
   const onFontChange = useCallback(
     async (family: string) => {
-      try {
-        await loadFontFromTextItem({
-          fontFamily: family,
-          fontVariant: "normal",
-          fontWeight: "400",
-          fontInfosDuringRendering: null,
-        });
-      } catch (error) {
-        // Font might not support this variant/weight, continue anyway
-        // eslint-disable-next-line no-console
-        console.warn(`Font ${family} loading failed:`, error);
-      }
+      await loadFontFromTextItem({
+        fontFamily: family,
+        fontVariant: "normal",
+        fontWeight: "400",
+        fontInfosDuringRendering: null,
+      });
       applyFontFamily(family);
     },
     [applyFontFamily],
@@ -248,17 +242,12 @@ const FontFamilyControlUnmemoized: React.FC<{
       if (!previewItemId) return;
 
       previewedFont.current = fontFamilyToPreview;
-      try {
-        await loadFontFromTextItem({
-          fontFamily: fontFamilyToPreview,
-          fontVariant: "normal",
-          fontWeight: "400",
-          fontInfosDuringRendering: null,
-        });
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      } catch (error) {
-        return;
-      }
+      await loadFontFromTextItem({
+        fontFamily: fontFamilyToPreview,
+        fontVariant: "normal",
+        fontWeight: "400",
+        fontInfosDuringRendering: null,
+      });
 
       if (previewedFont.current === fontFamilyToPreview) {
         setState({
