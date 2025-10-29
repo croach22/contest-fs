@@ -17,20 +17,25 @@ export default function V2Client({
   const [bootstrapped, setBootstrapped] = useState(false);
   const [active, setActive] = useState<V2Tab>("editor");
 
+  const encodeToBase64 = (str: string): string => {
+    const bytes = new TextEncoder().encode(str);
+    const chunkSize = 8192;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      const chunk = bytes.slice(i, i + chunkSize);
+      binary += String.fromCharCode(...chunk);
+    }
+    return btoa(binary);
+  };
+
   const stateString = useMemo(() => {
     const raw = project.remotion_metadata as UndoableState | undefined;
     if (!raw) return "";
     try {
       const hydrated = hydrateRemotionStateWithRemoteUrls(project, raw);
-      return btoa(
-        String.fromCharCode(
-          ...new TextEncoder().encode(JSON.stringify(hydrated)),
-        ),
-      );
+      return encodeToBase64(JSON.stringify(hydrated.state));
     } catch {
-      return btoa(
-        String.fromCharCode(...new TextEncoder().encode(JSON.stringify(raw))),
-      );
+      return encodeToBase64(JSON.stringify(raw));
     }
   }, [project]);
 

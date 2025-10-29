@@ -2,37 +2,30 @@ import React, { memo, useCallback } from "react";
 import { LeftToRightIcon } from "../../icons/left-to-right";
 import { RightToLeftIcon } from "../../icons/right-to-left";
 import { TextDirection } from "../../items/text/text-item-type";
-import { changeItem } from "../../state/actions/change-item";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 
 const TextDirectionControlsUnmemoized: React.FC<{
   direction: TextDirection;
-  itemId: string;
-}> = ({ direction, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ direction, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const setDirection = useCallback(
     (newDirection: TextDirection) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            if (i.type !== "text" && i.type !== "captions") {
-              throw new Error(
-                "Text direction can only be changed for text items",
-              );
-            }
+      changeItems((i) => {
+        if (i.type !== "text" && i.type !== "captions") {
+          throw new Error("Text direction can only be changed for text items");
+        }
 
-            return {
-              ...i,
-              direction: newDirection,
-            };
-          });
-        },
-        commitToUndoStack: true,
+        return {
+          ...i,
+          direction: newDirection,
+        };
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

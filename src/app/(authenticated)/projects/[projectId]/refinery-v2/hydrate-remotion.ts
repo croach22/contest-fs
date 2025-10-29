@@ -1,6 +1,9 @@
 import type { Project } from "@/types/project";
 import type { Asset } from "@/types/asset";
-import type { UndoableState } from "@/components/nle-editor/editor/state/types";
+import type {
+  EditorState,
+  UndoableState,
+} from "@/components/nle-editor/editor/state/types";
 import type { EditorStarterAsset } from "@/components/nle-editor/editor/assets/assets";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 
@@ -25,55 +28,138 @@ const pickProgressiveUrl = (a: Asset): string | null => {
   return null;
 };
 
+const maybeGetFixedMetadata = (
+  source: Asset,
+  timelineAsset: EditorStarterAsset,
+): Partial<EditorStarterAsset> | null => {
+  if (!source) return null;
+
+  const meta: Partial<EditorStarterAsset> = {};
+  if (
+    (!timelineAsset.size || timelineAsset.size <= 0) &&
+    source.file_size_bytes
+  ) {
+    meta.size = source.file_size_bytes;
+  }
+
+  if (!timelineAsset.filename && source.filename) {
+    meta.filename = source.filename;
+  }
+
+  const durationMs =
+    source.variants?.p1080?.duration_in_ms ??
+    source.variants?.p720?.duration_in_ms ??
+    source.variants?.p480?.duration_in_ms ??
+    null;
+
+  if (durationMs && durationMs > 0 && "durationInSeconds" in timelineAsset) {
+    (meta as Partial<Record<"durationInSeconds", number>>).durationInSeconds =
+      durationMs / 1000;
+  }
+
+  return Object.keys(meta).length > 0 ? meta : null;
+};
+
+export type HydratedStateResult = {
+  state: UndoableState;
+  assetsUpdated: boolean;
+};
+
 export const hydrateRemotionStateWithRemoteUrls = (
   project: Project,
   state: UndoableState,
-): UndoableState => {
-  // Build lookup index from project assets by filename+size
+): HydratedStateResult => {
   const projectAssets: Asset[] = [
     ...((project.project_assets ?? [])
       .map((pa) => pa.photos)
       .filter(Boolean) as Asset[]),
   ];
 
-  const urlByKey = new Map<string, string>();
-  const urlByName = new Map<string, string>();
-  for (const a of projectAssets) {
-    const url = pickProgressiveUrl(a);
-    if (!url) continue;
-    const nameKey = (a.filename ?? "").toLowerCase();
-    urlByKey.set(assetKeyFor(a.filename, a.file_size_bytes), url);
-    if (!urlByName.has(nameKey)) {
-      urlByName.set(nameKey, url);
-    }
+  if (!projectAssets.length) {
+    return { state, assetsUpdated: false };
   }
 
-  if (urlByKey.size === 0) return state;
+  const assetIndex = new Map<string, Asset>();
+  const indexByName = new Map<string, Asset>();
+
+  for (const asset of projectAssets) {
+    const key = assetKeyFor(asset.filename, asset.file_size_bytes);
+    if (key) {
+      assetIndex.set(key, asset);
+    }
+    if (asset.filename) {
+      const lower = asset.filename.toLowerCase();
+      if (!indexByName.has(lower)) {
+        indexByName.set(lower, asset);
+      }
+    }
+  }
 
   const nextAssets: Record<string, EditorStarterAsset> = { ...state.assets };
-  let changed = false;
+  const updatedAssetIds: string[] = [];
 
-  for (const [id, asset] of Object.entries(state.assets)) {
-    if (asset.type === "caption" || asset.remoteUrl) continue;
-    const k = assetKeyFor(asset.filename, asset.size);
-    let remoteUrl = urlByKey.get(k);
-    if (!remoteUrl && asset.filename) {
-      remoteUrl = urlByName.get(asset.filename.toLowerCase()) ?? undefined;
+  for (const [id, timelineAsset] of Object.entries(state.assets)) {
+    if (!timelineAsset || timelineAsset.type === "caption") {
+      continue;
     }
-    if (remoteUrl) {
-      nextAssets[id] = {
-        ...asset,
-        remoteUrl,
-        remoteFileKey: "external",
-      } as EditorStarterAsset;
-      changed = true;
+
+    const lookupKey = assetKeyFor(timelineAsset.filename, timelineAsset.size);
+    let source = lookupKey ? assetIndex.get(lookupKey) : undefined;
+
+    if (!source && timelineAsset.filename) {
+      source = indexByName.get(timelineAsset.filename.toLowerCase());
     }
+
+    if (!source) {
+      continue;
+    }
+
+    const remoteUrl =
+      pickProgressiveUrl(source) ?? timelineAsset.remoteUrl ?? null;
+    const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
+
+    if (!remoteUrl && !metadataFix) {
+      continue;
+    }
+
+    nextAssets[id] = {
+      ...timelineAsset,
+      ...(remoteUrl
+        ? {
+            remoteUrl,
+            remoteFileKey: "external",
+            filename: timelineAsset.filename ?? source.filename ?? undefined,
+          }
+        : {}),
+      ...(metadataFix ?? {}),
+    } as EditorStarterAsset;
+
+    updatedAssetIds.push(id);
   }
 
-  if (!changed) return state;
+  if (updatedAssetIds.length === 0) {
+    return { state, assetsUpdated: false };
+  }
 
   return {
-    ...state,
-    assets: nextAssets,
+    state: {
+      ...state,
+      assets: nextAssets,
+    },
+    assetsUpdated: true,
+  };
+};
+
+export const applyHydratedState = (
+  editorState: EditorState,
+  hydration: HydratedStateResult | null,
+): EditorState => {
+  if (!hydration || !hydration.assetsUpdated) {
+    return editorState;
+  }
+
+  return {
+    ...editorState,
+    undoableState: hydration.state,
   };
 };

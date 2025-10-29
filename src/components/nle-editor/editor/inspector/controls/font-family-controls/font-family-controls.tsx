@@ -15,7 +15,9 @@ import {
   FEATURE_FONT_FAMILY_CONTROLS_PREVIEW_ON_HOVER,
   FEATURE_FONT_FAMILY_DROPDOWN_RENDER_IN_FONT,
 } from "../../../flags";
+import { EditorStarterItem } from "../../../items/item-type";
 import { changeItem } from "../../../state/actions/change-item";
+import { changeItems } from "../../../state/actions/change-items";
 import { editAndRelayoutText } from "../../../state/actions/edit-and-relayout-text";
 import { setTextItemHoverPreview } from "../../../state/actions/set-hover-preview";
 import { loadFontFromTextItem } from "../../../utils/text/load-font-from-text-item";
@@ -29,8 +31,9 @@ const FONT_ITEM_HEIGHT = 30;
 
 const FontFamilyControlUnmemoized: React.FC<{
   fontFamily: string;
-  itemId: string;
-}> = ({ fontFamily, itemId }) => {
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ fontFamily, itemId, itemIds }) => {
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [highlightedIndex, setHighlightedIndex] = useState(-1);
@@ -95,9 +98,11 @@ const FontFamilyControlUnmemoized: React.FC<{
 
   const applyFontFamily = useCallback(
     (newFontFamily: string) => {
+      const ids = itemIds || (itemId ? [itemId] : []);
+
       setState({
         update: (state) => {
-          const newState = changeItem(state, itemId, (i) => {
+          const updater = (i: EditorStarterItem) => {
             if (i.type === "text") {
               return editAndRelayoutText(i, () => {
                 if (
@@ -139,7 +144,12 @@ const FontFamilyControlUnmemoized: React.FC<{
             throw new Error(
               "Item type does not implement font change: " + JSON.stringify(i),
             );
-          });
+          };
+
+          const newState =
+            ids.length === 1
+              ? changeItem(state, ids[0], updater)
+              : changeItems(state, ids, updater);
 
           return setTextItemHoverPreview({
             state: newState,
@@ -149,7 +159,7 @@ const FontFamilyControlUnmemoized: React.FC<{
         commitToUndoStack: true,
       });
     },
-    [itemId, setState],
+    [itemId, itemIds, setState],
   );
 
   const onFontChange = useCallback(
@@ -226,6 +236,11 @@ const FontFamilyControlUnmemoized: React.FC<{
         return;
       }
 
+      // Only preview for single item
+      if (!itemId && !itemIds) return;
+      const previewItemId = itemId || itemIds?.[0];
+      if (!previewItemId) return;
+
       previewedFont.current = fontFamilyToPreview;
       await loadFontFromTextItem({
         fontFamily: fontFamilyToPreview,
@@ -240,7 +255,7 @@ const FontFamilyControlUnmemoized: React.FC<{
             return {
               ...state,
               textItemHoverPreview: {
-                itemId,
+                itemId: previewItemId,
                 fontFamily: fontFamilyToPreview,
                 type: "font-family",
               },
@@ -250,7 +265,7 @@ const FontFamilyControlUnmemoized: React.FC<{
         });
       }
     },
-    [itemId, setState],
+    [itemId, itemIds, setState],
   );
 
   const handleKeyDown = useCallback(

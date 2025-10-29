@@ -1,33 +1,28 @@
 import React from "react";
 import { ClockIcon } from "../../../icons/clock";
-import { changeItem } from "../../../state/actions/change-item";
 import { updatePageDurationInMillseconds } from "../../../state/actions/update-page-duration";
-import { useWriteContext } from "../../../utils/use-context";
+import { useMultiItemChange } from "../../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../../components/inspector-label";
 import { NumberControl, NumberControlUpdateHandler } from "../number-controls";
 
 const PageDurationControlsUnmemoized: React.FC<{
-  itemId: string;
+  itemId?: string;
+  itemIds?: string[];
   pageDurationInMilliseconds: number;
-}> = ({ pageDurationInMilliseconds, itemId }) => {
-  const { setState } = useWriteContext();
+}> = ({ pageDurationInMilliseconds, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onPageDurationInMilliseconds: NumberControlUpdateHandler =
     React.useCallback(
-      ({ num, commitToUndoStack }) => {
-        setState({
-          update: (state) => {
-            return changeItem(state, itemId, (i) =>
-              updatePageDurationInMillseconds({
-                item: i,
-                pageDurationInMilliseconds: num,
-              }),
-            );
-          },
-          commitToUndoStack,
-        });
+      ({ num }) => {
+        changeItems((i) =>
+          updatePageDurationInMillseconds({
+            item: i,
+            pageDurationInMilliseconds: num,
+          }),
+        );
       },
-      [setState, itemId],
+      [changeItems],
     );
 
   return (

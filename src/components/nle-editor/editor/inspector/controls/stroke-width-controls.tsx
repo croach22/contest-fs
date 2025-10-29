@@ -1,34 +1,29 @@
 import React, { memo } from "react";
 import { RotateIcon } from "../../icons/rotate";
-import { changeItem } from "../../state/actions/change-item";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 
 export const StrokeWidthControlsUnmemoized: React.FC<{
   strokeWidth: number;
-  itemId: string;
-}> = ({ strokeWidth, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ strokeWidth, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onStrokeWidth: NumberControlUpdateHandler = React.useCallback(
-    ({ num, commitToUndoStack }) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            if (i.type !== "text" && i.type !== "captions") {
-              throw new Error("Item is not a text or caption");
-            }
-            return {
-              ...i,
-              strokeWidth: num,
-            };
-          });
-        },
-        commitToUndoStack,
+    ({ num }) => {
+      changeItems((i) => {
+        if (i.type !== "text" && i.type !== "captions") {
+          throw new Error("Item is not a text or caption");
+        }
+        return {
+          ...i,
+          strokeWidth: num,
+        };
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

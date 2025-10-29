@@ -8,109 +8,81 @@ import { AlignRight } from "../../icons/align-right";
 import { AlignTop } from "../../icons/align-top";
 import { EditorStarterItem } from "../../items/item-type";
 import { BaseItem } from "../../items/shared";
-import { changeItem } from "../../state/actions/change-item";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
+import { useCurrentStateAsRef } from "../../utils/use-context";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { ControlsPadding } from "./controls-padding";
 
 const AlignmentControlsUnmemoized: React.FC<{
-  itemId: string;
-}> = ({ itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
+  const stateRef = useCurrentStateAsRef();
 
   const onLeft = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          const updatedItem: BaseItem = {
-            ...(i as BaseItem),
-            left: 0,
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+    changeItems((i) => {
+      const updatedItem: BaseItem = {
+        ...(i as BaseItem),
+        left: 0,
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems]);
 
   const onTop = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          const updatedItem: BaseItem = {
-            ...(i as BaseItem),
-            top: 0,
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+    changeItems((i) => {
+      const updatedItem: BaseItem = {
+        ...(i as BaseItem),
+        top: 0,
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems]);
 
   const onHorizontalCenter = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          const updatedItem: BaseItem = {
-            ...(i as BaseItem),
-            left: Math.round(
-              (state.undoableState.compositionWidth - i.width) / 2,
-            ),
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+    changeItems((i) => {
+      const updatedItem: BaseItem = {
+        ...(i as BaseItem),
+        left: Math.round(
+          (stateRef.current!.undoableState.compositionWidth - i.width) / 2,
+        ),
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems, stateRef]);
 
   const onRight = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          const updatedItem: BaseItem = {
-            ...(i as BaseItem),
-            left: state.undoableState.compositionWidth - i.width,
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+    changeItems((i) => {
+      const updatedItem: BaseItem = {
+        ...(i as BaseItem),
+        left: stateRef.current!.undoableState.compositionWidth - i.width,
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems, stateRef]);
 
   const onBottom = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          const updatedItem: BaseItem = {
-            ...(i as BaseItem),
-            top: state.undoableState.compositionHeight - i.height,
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+    changeItems((i) => {
+      const updatedItem: BaseItem = {
+        ...(i as BaseItem),
+        top: stateRef.current!.undoableState.compositionHeight - i.height,
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems, stateRef]);
 
   const onVerticalCenter = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          const updatedItem: BaseItem = {
-            ...(i as BaseItem),
-            top: Math.round(
-              (state.undoableState.compositionHeight - i.height) / 2,
-            ),
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+    changeItems((i) => {
+      const updatedItem: BaseItem = {
+        ...(i as BaseItem),
+        top: Math.round(
+          (stateRef.current!.undoableState.compositionHeight - i.height) / 2,
+        ),
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems, stateRef]);
 
   return (
     <div>

@@ -1,4 +1,4 @@
-import { useItem } from "../utils/use-context";
+import { useAllItems, useItem } from "../utils/use-context";
 import { AudioInspector } from "./audio-inspector";
 import { CaptionsInspector } from "./captions-inspector";
 import { GifInspector } from "./gif-inspector";
@@ -11,13 +11,17 @@ export const InspectorContent: React.FC<{
   itemId: string;
 }> = ({ itemId }) => {
   const item = useItem(itemId);
+  const items = useAllItems();
 
   if (item.type === "image") {
     return <ImgInspector item={item} />;
   }
 
   if (item.type === "captions") {
-    return <CaptionsInspector item={item} />;
+    const captionsItems = Object.values(items.items).filter(
+      (i) => i.type === "captions",
+    );
+    return <CaptionsInspector displayItem={item} items={captionsItems} />;
   }
 
   if (item.type === "video") {

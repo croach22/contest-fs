@@ -1,9 +1,10 @@
 import { Caption } from "@remotion/captions";
-import React, { useCallback } from "react";
+import React, { useCallback, useMemo } from "react";
 import { CaptionAsset } from "../../../assets/assets";
 import { CaptionsItem } from "../../../items/captions/captions-item-type";
 import {
   useAssetFromAssetId,
+  useFps,
   useWriteContext,
 } from "../../../utils/use-context";
 import { InspectorLabel } from "../../components/inspector-label";
@@ -14,16 +15,34 @@ export const TokensControls: React.FC<{
   item: CaptionsItem;
 }> = ({ item }) => {
   const { setState } = useWriteContext();
+  const { fps } = useFps();
   const captionAsset = useAssetFromAssetId(item.assetId) as CaptionAsset;
-  const captions = captionAsset.captions;
+  const allCaptions = captionAsset.captions;
+
+  const captions = useMemo(() => {
+    const startTimeMs = item.captionStartInSeconds * 1000;
+    const endTimeMs = startTimeMs + (item.durationInFrames / fps) * 1000;
+
+    return allCaptions.filter((caption) => {
+      return caption.startMs >= startTimeMs && caption.endMs <= endTimeMs;
+    });
+  }, [allCaptions, item.captionStartInSeconds, item.durationInFrames, fps]);
 
   const onChange = useCallback(
     (text: string, startMs: number, endMs: number, index: number) => {
       setState({
         update: (state) => {
-          const updatedCaptions = captions.map(
+          // Find the actual index in allCaptions array
+          const captionToUpdate = captions[index];
+          const actualIndex = allCaptions.findIndex(
+            (c) =>
+              c.startMs === captionToUpdate.startMs &&
+              c.endMs === captionToUpdate.endMs,
+          );
+
+          const updatedCaptions = allCaptions.map(
             (caption: Caption, idx: number) => {
-              if (idx === index) {
+              if (idx === actualIndex) {
                 return {
                   ...caption,
                   text,
@@ -53,7 +72,7 @@ export const TokensControls: React.FC<{
         commitToUndoStack: true,
       });
     },
-    [setState, item.assetId, captions],
+    [setState, item.assetId, captions, allCaptions],
   );
 
   return (
