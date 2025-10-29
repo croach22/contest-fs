@@ -92,7 +92,7 @@ export const loadFontFromTextItem = async (item: LoadFontInfo) => {
     await loadFontFromInfo(fontInfo, item.fontVariant, {
       weights: [item.fontWeight],
     }).waitUntilDone();
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (error) {
     // Font doesn't have this weight/variant combo, try fallback to normal 400
     try {

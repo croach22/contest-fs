@@ -67,14 +67,12 @@ export const FontStyleSelectionItem: React.FC<{
 
   const onMouseEnter = useCallback(async () => {
     hovered.current = true;
-
     await loadFontFromTextItem({
       fontFamily,
       fontVariant: variant.variant,
       fontWeight: variant.weight,
       fontInfosDuringRendering: null,
     });
-
     if (!hovered.current) {
       return; // After loading, it is not hovered anymore
     }
