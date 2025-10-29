@@ -29,7 +29,7 @@ export const Inspector: React.FC = () => {
       style={style}
       ref={ref}
     >
-      {selectedItems.length > 1 ? null : selectedItems.length === 1 ? (
+      {selectedItems.length >= 1 ? (
         <InspectorContent itemId={selectedItems[0]} />
       ) : initialized ? (
         <CompositionInspector />

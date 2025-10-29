@@ -3,35 +3,30 @@ import { TextAlignCenterIcon } from "../../icons/text-align-center";
 import { TextAlignLeftIcon } from "../../icons/text-align-left";
 import { TextAlignRightIcon } from "../../icons/text-align-right";
 import { TextAlign } from "../../items/text/text-item-type";
-import { changeItem } from "../../state/actions/change-item";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 
 const TextAlignmentControlsUnmemoized: React.FC<{
   align: TextAlign;
-  itemId: string;
-}> = ({ align, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ align, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const setAlign = useCallback(
     (newAlign: TextAlign) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            if (i.type !== "text" && i.type !== "captions") {
-              throw new Error("Text align can only be changed for text items");
-            }
+      changeItems((i) => {
+        if (i.type !== "text" && i.type !== "captions") {
+          throw new Error("Text align can only be changed for text items");
+        }
 
-            return {
-              ...i,
-              align: newAlign,
-            };
-          });
-        },
-        commitToUndoStack: true,
+        return {
+          ...i,
+          align: newAlign,
+        };
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

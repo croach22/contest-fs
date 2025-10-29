@@ -1,65 +1,60 @@
 import { useCallback } from "react";
 import { FontSizeIcon } from "../../icons/font-size";
 import { DEFAULT_FONT_SIZE } from "../../items/text/create-text-item";
-import { changeItem } from "../../state/actions/change-item";
 import { editAndRelayoutText } from "../../state/actions/edit-and-relayout-text";
 import { relayoutCaptions } from "../../state/actions/relayout-captions";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 
 export const FontSizeControls: React.FC<{
   fontSize: number;
-  itemId: string;
+  itemId?: string;
+  itemIds?: string[];
   itemType: "text" | "captions";
-}> = ({ fontSize, itemId, itemType }) => {
-  const { setState } = useWriteContext();
+}> = ({ fontSize, itemId, itemIds, itemType }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onFontSizeChange: NumberControlUpdateHandler = useCallback(
-    ({ num, commitToUndoStack }) => {
+    ({ num }) => {
       const validFontSize = Math.max(
         1,
         Math.min(500, isNaN(num) ? DEFAULT_FONT_SIZE : num),
       );
 
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            if (i.type === "text") {
-              return editAndRelayoutText(i, () => {
-                if (i.fontSize === validFontSize) {
-                  return i;
-                }
-
-                return {
-                  ...i,
-                  fontSize: validFontSize,
-                };
-              });
+      changeItems((i) => {
+        if (i.type === "text") {
+          return editAndRelayoutText(i, () => {
+            if (i.fontSize === validFontSize) {
+              return i;
             }
 
-            if (i.type === "captions") {
-              if (i.fontSize === validFontSize) {
-                return i;
-              }
-
-              const newItem = {
-                ...i,
-                fontSize: validFontSize,
-              };
-
-              return relayoutCaptions(newItem);
-            }
-
-            throw new Error(
-              "Font size can only be changed for text and captions items",
-            );
+            return {
+              ...i,
+              fontSize: validFontSize,
+            };
           });
-        },
-        commitToUndoStack,
+        }
+
+        if (i.type === "captions") {
+          if (i.fontSize === validFontSize) {
+            return i;
+          }
+
+          const newItem = {
+            ...i,
+            fontSize: validFontSize,
+          };
+
+          return relayoutCaptions(newItem);
+        }
+
+        throw new Error(
+          "Font size can only be changed for text and captions items",
+        );
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

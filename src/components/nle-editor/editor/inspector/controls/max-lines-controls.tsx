@@ -1,44 +1,39 @@
 import { memo, useCallback } from "react";
-import { changeItem } from "../../state/actions/change-item";
 import { relayoutCaptions } from "../../state/actions/relayout-captions";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 
 const MaxLinesControlsUnmemoized: React.FC<{
   maxLines: number;
-  itemId: string;
-}> = ({ maxLines, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ maxLines, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onMaxLinesChange: NumberControlUpdateHandler = useCallback(
-    ({ num, commitToUndoStack }) => {
+    ({ num }) => {
       // Ensure maxLines is a valid positive integer
       const validMaxLines = Math.max(1, Math.min(10, Math.round(num)));
 
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            if (i.type === "captions") {
-              if (i.maxLines === validMaxLines) {
-                return i;
-              }
+      changeItems((i) => {
+        if (i.type === "captions") {
+          if (i.maxLines === validMaxLines) {
+            return i;
+          }
 
-              const newItem = {
-                ...i,
-                maxLines: validMaxLines,
-              };
+          const newItem = {
+            ...i,
+            maxLines: validMaxLines,
+          };
 
-              return relayoutCaptions(newItem);
-            }
+          return relayoutCaptions(newItem);
+        }
 
-            throw new Error("Max lines can only be changed for captions items");
-          });
-        },
-        commitToUndoStack,
+        throw new Error("Max lines can only be changed for captions items");
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

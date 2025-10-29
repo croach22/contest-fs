@@ -1,61 +1,56 @@
 import { memo, useCallback } from "react";
 import { LineHeightIcon } from "../../icons/line-height";
-import { changeItem } from "../../state/actions/change-item";
 import { editAndRelayoutText } from "../../state/actions/edit-and-relayout-text";
 import { relayoutCaptions } from "../../state/actions/relayout-captions";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 
 const LineHeightControlsUnmemoized: React.FC<{
   lineHeight: number;
-  itemId: string;
-}> = ({ lineHeight, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ lineHeight, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onLineHeightChange: NumberControlUpdateHandler = useCallback(
-    ({ num, commitToUndoStack }) => {
+    ({ num }) => {
       // Ensure lineHeight is a valid positive number
       const validLineHeight = Math.max(0.1, Math.min(5, num));
 
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            if (i.type === "text") {
-              return editAndRelayoutText(i, () => {
-                if (i.lineHeight === validLineHeight) {
-                  return i;
-                }
-
-                return {
-                  ...i,
-                  lineHeight: validLineHeight,
-                };
-              });
+      changeItems((i) => {
+        if (i.type === "text") {
+          return editAndRelayoutText(i, () => {
+            if (i.lineHeight === validLineHeight) {
+              return i;
             }
 
-            if (i.type === "captions") {
-              if (i.lineHeight === validLineHeight) {
-                return i;
-              }
-
-              const newItem = {
-                ...i,
-                lineHeight: validLineHeight,
-              };
-
-              return relayoutCaptions(newItem);
-            }
-
-            throw new Error(
-              "Line height can only be changed for text and captions items",
-            );
+            return {
+              ...i,
+              lineHeight: validLineHeight,
+            };
           });
-        },
-        commitToUndoStack,
+        }
+
+        if (i.type === "captions") {
+          if (i.lineHeight === validLineHeight) {
+            return i;
+          }
+
+          const newItem = {
+            ...i,
+            lineHeight: validLineHeight,
+          };
+
+          return relayoutCaptions(newItem);
+        }
+
+        throw new Error(
+          "Line height can only be changed for text and captions items",
+        );
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

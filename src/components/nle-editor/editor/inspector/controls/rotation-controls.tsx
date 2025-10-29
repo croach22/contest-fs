@@ -5,54 +5,44 @@ import { RotateIcon } from "../../icons/rotate";
 import { RotateRight } from "../../icons/rotate-right";
 import { EditorStarterItem } from "../../items/item-type";
 import { CanHaveRotation } from "../../items/shared";
-import { changeItem } from "../../state/actions/change-item";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorIconButton } from "../components/inspector-icon-button";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 
 const RotationControlUnmemoized: React.FC<{
   rotation: number;
-  itemId: string;
-}> = ({ rotation, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ rotation, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onRotation: NumberControlUpdateHandler = React.useCallback(
-    ({ num, commitToUndoStack }) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            const updatedItem: CanHaveRotation = {
-              ...(i as CanHaveRotation),
-              rotation: num,
-            };
-            return updatedItem as EditorStarterItem;
-          });
-        },
-        commitToUndoStack,
+    ({ num }) => {
+      changeItems((i) => {
+        const updatedItem: CanHaveRotation = {
+          ...(i as CanHaveRotation),
+          rotation: num,
+        };
+        return updatedItem as EditorStarterItem;
       });
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   const onRotateRight = React.useCallback(() => {
-    setState({
-      update: (state) => {
-        return changeItem(state, itemId, (i) => {
-          if (!("rotation" in i)) {
-            return i;
-          }
+    changeItems((i) => {
+      if (!("rotation" in i)) {
+        return i;
+      }
 
-          const updatedItem: CanHaveRotation = {
-            ...(i as CanHaveRotation),
-            rotation: (i.rotation + 90) % 360,
-          };
-          return updatedItem as EditorStarterItem;
-        });
-      },
-      commitToUndoStack: true,
+      const updatedItem: CanHaveRotation = {
+        ...(i as CanHaveRotation),
+        rotation: (i.rotation + 90) % 360,
+      };
+      return updatedItem as EditorStarterItem;
     });
-  }, [setState, itemId]);
+  }, [changeItems]);
 
   return (
     <div>

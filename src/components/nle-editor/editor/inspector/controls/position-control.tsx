@@ -1,10 +1,9 @@
 import React, { memo } from "react";
-import { changeItem } from "../../state/actions/change-item";
 import {
   setPositionLeft,
   setPositionTop,
 } from "../../state/actions/set-position";
-import { useWriteContext } from "../../utils/use-context";
+import { useMultiItemChange } from "../../utils/use-multi-item-change";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { ControlsPadding } from "./controls-padding";
 import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
@@ -12,36 +11,23 @@ import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 const PositionControlUnmemoized: React.FC<{
   left: number;
   top: number;
-  itemId: string;
-}> = ({ left, top, itemId }) => {
-  const { setState } = useWriteContext();
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ left, top, itemId, itemIds }) => {
+  const changeItems = useMultiItemChange(itemId, itemIds);
 
   const onLeft: NumberControlUpdateHandler = React.useCallback(
-    ({ num, commitToUndoStack }) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) =>
-            setPositionLeft({ item: i, left: num }),
-          );
-        },
-        commitToUndoStack,
-      });
+    ({ num }) => {
+      changeItems((i) => setPositionLeft({ item: i, left: num }));
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   const onTop: NumberControlUpdateHandler = React.useCallback(
-    ({ num, commitToUndoStack }) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) =>
-            setPositionTop({ item: i, top: num }),
-          );
-        },
-        commitToUndoStack,
-      });
+    ({ num }) => {
+      changeItems((i) => setPositionTop({ item: i, top: num }));
     },
-    [setState, itemId],
+    [changeItems],
   );
 
   return (

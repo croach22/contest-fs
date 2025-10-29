@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useEffect, useState } from "react";
+import { EditorStarterItem } from "../../../items/item-type";
 import { FontStyle } from "../../../items/text/text-item-type";
 import {
   Select,
@@ -8,6 +9,7 @@ import {
   SelectValue,
 } from "../../../select";
 import { changeItem } from "../../../state/actions/change-item";
+import { changeItems } from "../../../state/actions/change-items";
 import { editAndRelayoutText } from "../../../state/actions/edit-and-relayout-text";
 import { setTextItemHoverPreview } from "../../../state/actions/set-hover-preview";
 import {
@@ -35,8 +37,9 @@ export const turnFontStyleIntoCss = (
 const FontStyleControlsUnmemoized: React.FC<{
   fontFamily: string;
   fontStyle: FontStyle;
-  itemId: string;
-}> = ({ fontFamily, fontStyle, itemId }) => {
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ fontFamily, fontStyle, itemId, itemIds }) => {
   const { setState } = useWriteContext();
   const [variants, setVariants] = useState<FontStyle[][] | null>([]);
 
@@ -54,10 +57,11 @@ const FontStyleControlsUnmemoized: React.FC<{
   const applyFontStyle = useCallback(
     (value: string) => {
       const [variant, weight] = value.split("-");
+      const ids = itemIds || (itemId ? [itemId] : []);
 
       setState({
         update: (state) => {
-          const newState = changeItem(state, itemId, (i) => {
+          const updater = (i: EditorStarterItem) => {
             if (i.type === "text") {
               return editAndRelayoutText(i, () => {
                 if (
@@ -89,7 +93,12 @@ const FontStyleControlsUnmemoized: React.FC<{
             throw new Error(
               `Font style can only be changed for text and captions items`,
             );
-          });
+          };
+
+          const newState =
+            ids.length === 1
+              ? changeItem(state, ids[0], updater)
+              : changeItems(state, ids, updater);
 
           return setTextItemHoverPreview({
             state: newState,
@@ -99,7 +108,7 @@ const FontStyleControlsUnmemoized: React.FC<{
         commitToUndoStack: true,
       });
     },
-    [setState, itemId],
+    [setState, itemIds, itemId],
   );
 
   const onValueChange = useCallback(
@@ -111,6 +120,7 @@ const FontStyleControlsUnmemoized: React.FC<{
         fontWeight: weight,
         fontInfosDuringRendering: null,
       });
+
       applyFontStyle(value);
     },
     [applyFontStyle, fontFamily],
@@ -139,12 +149,17 @@ const FontStyleControlsUnmemoized: React.FC<{
 
   const previewFontStyle = useCallback(
     (newFontStyle: FontStyle) => {
+      // Only preview for single item
+      if (!itemId && !itemIds) return;
+      const previewItemId = itemId || itemIds?.[0];
+      if (!previewItemId) return;
+
       setState({
         update: (state) => {
           return {
             ...state,
             textItemHoverPreview: {
-              itemId,
+              itemId: previewItemId,
               type: "font-style",
               fontStyle: newFontStyle,
             },
@@ -153,7 +168,7 @@ const FontStyleControlsUnmemoized: React.FC<{
         commitToUndoStack: false,
       });
     },
-    [setState, itemId],
+    [setState, itemId, itemIds],
   );
 
   if (!variants) {
