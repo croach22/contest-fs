@@ -94,34 +94,37 @@ export const CaptionsLayer = ({
   return (
     <div style={style} className="select-none">
       {pages.map((page, index) => {
-        const nextPage = pages[index + 1] ?? null
-        const captionOffsetInSeconds = item.captionStartInSeconds
+        const nextPage = pages[index + 1] ?? null;
+        const captionOffsetInSeconds = item.captionStartInSeconds;
 
         const rawStartFrame =
-          (page.startMs / 1000) * fps - captionOffsetInSeconds * fps
-        const clampedStartFrame = Math.max(0, Math.ceil(rawStartFrame))
+          (page.startMs / 1000) * fps - captionOffsetInSeconds * fps;
+        const clampedStartFrame = Math.max(0, Math.ceil(rawStartFrame));
 
         // Determine natural end of this page in ms: last token end, capped by next page start
         const lastTokenEndMs = page.tokens.reduce((max, t) => {
-          return Math.max(max, t.toMs)
-        }, page.startMs)
-        const clipStartMs = item.captionStartInSeconds * 1000
-        const clipEndMs = clipStartMs + (item.durationInFrames / fps) * 1000
+          return Math.max(max, t.toMs);
+        }, page.startMs);
+        const clipStartMs = item.captionStartInSeconds * 1000;
+        const clipEndMs = clipStartMs + (item.durationInFrames / fps) * 1000;
         const naturalPageEndMs = Math.min(
           nextPage ? nextPage.startMs : Number.POSITIVE_INFINITY,
           lastTokenEndMs,
-        )
-        const finalEndMs = Math.min(naturalPageEndMs, clipEndMs)
+        );
+        const finalEndMs = Math.min(naturalPageEndMs, clipEndMs);
 
-        const rawEndFrame = (finalEndMs / 1000) * fps - captionOffsetInSeconds * fps
-        const clampedEndFrame = Math.floor(Math.min(rawEndFrame, item.durationInFrames))
+        const rawEndFrame =
+          (finalEndMs / 1000) * fps - captionOffsetInSeconds * fps;
+        const clampedEndFrame = Math.floor(
+          Math.min(rawEndFrame, item.durationInFrames),
+        );
 
         // Offset between page start and clip start in ms, used by CaptionPage timing
-        const sequenceStartOffsetMs = Math.max(0, clipStartMs - page.startMs)
+        const sequenceStartOffsetMs = Math.max(0, clipStartMs - page.startMs);
 
-        const durationInFrames = clampedEndFrame - clampedStartFrame
+        const durationInFrames = clampedEndFrame - clampedStartFrame;
         if (durationInFrames <= 0) {
-          return null
+          return null;
         }
 
         return (

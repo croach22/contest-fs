@@ -72,28 +72,28 @@ export const CaptionPage: React.FC<{
         <span>
           {page.tokens
             // Hide tokens that start strictly before the clipped page start
-            .filter((t) => t.fromMs - page.startMs >= sequenceStartOffsetMs )
+            .filter((t) => t.fromMs - page.startMs >= sequenceStartOffsetMs)
             .map((t) => {
-            const startRelativeToSequence = t.fromMs - page.startMs;
-            const endRelativeToSequence = t.toMs - page.startMs;
+              const startRelativeToSequence = t.fromMs - page.startMs;
+              const endRelativeToSequence = t.toMs - page.startMs;
 
-            const active =
-              startRelativeToSequence <= timeInMs &&
-              endRelativeToSequence > timeInMs;
+              const active =
+                startRelativeToSequence <= timeInMs &&
+                endRelativeToSequence > timeInMs;
 
-            return (
-              <span
-                key={t.fromMs + t.text}
-                style={{
-                  display: "inline",
-                  whiteSpace: "pre-wrap",
-                  color: active ? highlightColor : color,
-                }}
-              >
-                {t.text}
-              </span>
-            );
-          })}
+              return (
+                <span
+                  key={t.fromMs + t.text}
+                  style={{
+                    display: "inline",
+                    whiteSpace: "pre-wrap",
+                    color: active ? highlightColor : color,
+                  }}
+                >
+                  {t.text}
+                </span>
+              );
+            })}
         </span>
       </div>
     </AbsoluteFill>
