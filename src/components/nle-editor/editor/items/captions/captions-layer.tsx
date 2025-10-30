@@ -14,8 +14,6 @@ import {
 import { CaptionPage } from "./caption-page";
 import { overrideCaptionsItemWithHoverPreview } from "./override-captions-item-with-hover-preview";
 
-const SWITCH_CAPTIONS_EVERY_MS = 1200;
-
 export const CaptionsLayer = ({
   item: itemWithoutHoverPreview,
 }: {
@@ -98,15 +96,33 @@ export const CaptionsLayer = ({
       {pages.map((page, index) => {
         const nextPage = pages[index + 1] ?? null;
         const captionOffsetInSeconds = item.captionStartInSeconds;
-        const subtitleStartFrame =
+
+        const rawStartFrame =
           (page.startMs / 1000) * fps - captionOffsetInSeconds * fps;
-        const subtitleEndFrame = Math.min(
-          nextPage
-            ? (nextPage.startMs / 1000) * fps - captionOffsetInSeconds * fps
-            : Infinity,
-          subtitleStartFrame + SWITCH_CAPTIONS_EVERY_MS,
+        const clampedStartFrame = Math.max(0, Math.ceil(rawStartFrame));
+
+        // Determine natural end of this page in ms: last token end, capped by next page start
+        const lastTokenEndMs = page.tokens.reduce((max, t) => {
+          return Math.max(max, t.toMs);
+        }, page.startMs);
+        const clipStartMs = item.captionStartInSeconds * 1000;
+        const clipEndMs = clipStartMs + (item.durationInFrames / fps) * 1000;
+        const naturalPageEndMs = Math.min(
+          nextPage ? nextPage.startMs : Number.POSITIVE_INFINITY,
+          lastTokenEndMs,
         );
-        const durationInFrames = subtitleEndFrame - subtitleStartFrame;
+        const finalEndMs = Math.min(naturalPageEndMs, clipEndMs);
+
+        const rawEndFrame =
+          (finalEndMs / 1000) * fps - captionOffsetInSeconds * fps;
+        const clampedEndFrame = Math.floor(
+          Math.min(rawEndFrame, item.durationInFrames),
+        );
+
+        // Offset between page start and clip start in ms, used by CaptionPage timing
+        const sequenceStartOffsetMs = Math.max(0, clipStartMs - page.startMs);
+
+        const durationInFrames = clampedEndFrame - clampedStartFrame;
         if (durationInFrames <= 0) {
           return null;
         }
@@ -114,7 +130,7 @@ export const CaptionsLayer = ({
         return (
           <Sequence
             key={index}
-            from={subtitleStartFrame}
+            from={clampedStartFrame}
             durationInFrames={durationInFrames}
           >
             <CaptionPage
@@ -131,6 +147,7 @@ export const CaptionsLayer = ({
               fontSize={item.fontSize}
               highlightColor={item.highlightColor}
               maxLines={item.maxLines}
+              sequenceStartOffsetMs={sequenceStartOffsetMs}
             />
           </Sequence>
         );
