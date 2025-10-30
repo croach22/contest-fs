@@ -99,7 +99,7 @@ const repairAssetMetadata = async (
     }
 
     const blob = await response.blob();
-    const size = blob.size > 0 ? blob.size : asset.size;
+    const size = blob.size > 0 ? blob.size : Number(asset.size);
 
     // Handle image assets separately via the IsAnImageError helper
     if (isImageAsset(asset)) {

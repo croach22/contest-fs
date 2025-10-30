@@ -1,3 +1,4 @@
+import type { PlayerRef } from "@remotion/player";
 import { useCallback, useMemo, useState } from "react";
 import { isLeftClick } from "../../utils/is-left-click";
 import { getItemLeftOffset } from "../../utils/position-utils";
@@ -19,7 +20,8 @@ export const TimelineTrackRollingEdit: React.FC<{
   visibleFrames: number;
   top: number;
   height: number;
-}> = ({ adjacency, visibleFrames, top, height }) => {
+  playerRef: React.RefObject<PlayerRef | null>;
+}> = ({ adjacency, visibleFrames, top, height, playerRef }) => {
   const { timelineWidth } = useTimelineSize();
   const { setState } = useWriteContext();
   const stateAsRef = useCurrentStateAsRef();
@@ -69,10 +71,11 @@ export const TimelineTrackRollingEdit: React.FC<{
         stateAsRef,
         adjacency,
         height,
+        playerRef,
         onDragEnd: () => setIsDragging(false),
       });
     },
-    [timelineWidth, setState, stateAsRef, adjacency, height],
+    [timelineWidth, setState, stateAsRef, adjacency, height, playerRef],
   );
 
   return <div style={style} onPointerDown={onPointerDown} />;

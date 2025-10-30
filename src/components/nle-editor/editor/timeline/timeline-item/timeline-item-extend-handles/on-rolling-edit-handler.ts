@@ -1,3 +1,4 @@
+import type { PlayerRef } from "@remotion/player";
 import {
   getAssetFromItem,
   getAssetMaxDurationInFramesFromItem,
@@ -30,6 +31,7 @@ export const onRollingEditHandler = ({
   stateAsRef,
   adjacency,
   height,
+  playerRef,
   onDragEnd,
 }: {
   pointerDownEvent: React.PointerEvent<HTMLDivElement>;
@@ -38,6 +40,7 @@ export const onRollingEditHandler = ({
   stateAsRef: React.RefObject<EditorState>;
   adjacency: TimelineItemAdjacency;
   height: number;
+  playerRef: React.RefObject<PlayerRef | null>;
   onDragEnd?: () => void;
 }) => {
   const currentState = stateAsRef.current;
@@ -131,6 +134,7 @@ export const onRollingEditHandler = ({
   });
 
   let lastOffsetInFrames = 0;
+  let lastPreviewFrame: number | null = null;
 
   const fromPointerEvent = (
     pointerEvent: PointerEvent,
@@ -154,26 +158,38 @@ export const onRollingEditHandler = ({
 
     lastOffsetInFrames = offsetInFrames;
 
+    // Calculate and seek to the target frame for the rolling edit boundary
+    const firstItem = items[adjacency.previous];
+    const secondItem = items[adjacency.next];
+    
+    // For rolling edits, scrub to the second item's new start position (left side of boundary)
+    // This represents what the edit point is "revealing" on the left side
+    const targetFrame = secondItem.from + offsetInFrames;
+
+    const player = playerRef?.current;
+    if (player && !commitToUndoStack && lastPreviewFrame !== targetFrame) {
+      const roundedFrame = Math.max(0, Math.round(targetFrame));
+      lastPreviewFrame = roundedFrame;
+      player.seekTo(roundedFrame);
+    }
+
+    // it's better to not rely on the order of the items in the track items array
+    // but ensure we're getting the previous item by sorting them by their `from` property
+    const trackItemsSorted = [...tracks[trackIndex].items].sort(
+      (a, b) => items[a].from - items[b].from,
+    );
+  
+    const firstItemIndex = trackItemsSorted.findIndex(
+      (trackItem) => trackItem === firstItem.id,
+    );
+    const secondItemIndex = trackItemsSorted.findIndex(
+      (trackItem) => trackItem === secondItem.id,
+    );
+
+    const firstItemAsset = getAssetFromItem({ item: firstItem, assets });
+
     setState({
       update: (state) => {
-        const firstItem = items[adjacency.previous];
-        const secondItem = items[adjacency.next];
-
-        // it's better to not rely on the order of the items in the track items array
-        // but ensure we're getting the previous item by sorting them by their `from` property
-        const trackItemsSorted = tracks[trackIndex].items.sort(
-          (a, b) => items[a].from - items[b].from,
-        );
-
-        const firstItemIndex = trackItemsSorted.findIndex(
-          (trackItem) => trackItem === firstItem.id,
-        );
-        const secondItemIndex = trackItemsSorted.findIndex(
-          (trackItem) => trackItem === secondItem.id,
-        );
-
-        const firstItemAsset = getAssetFromItem({ item: firstItem, assets });
-
         return rollEdit({
           state,
           adjacency,
