@@ -18,6 +18,7 @@ export const CaptionPage: React.FC<{
   align: TextAlign;
   fontSize: number;
   maxLines: number;
+  sequenceStartOffsetMs?: number;
 }> = ({
   page,
   captionWidth,
@@ -31,10 +32,11 @@ export const CaptionPage: React.FC<{
   align,
   fontSize: desiredFontSize,
   maxLines,
+  sequenceStartOffsetMs = 0,
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const timeInMs = (frame / fps) * 1000;
+  const timeInMs = (frame / fps) * 1000 + sequenceStartOffsetMs;
 
   const fittedText = fitTextOnNLines({
     fontFamily,
@@ -68,7 +70,10 @@ export const CaptionPage: React.FC<{
     <AbsoluteFill>
       <div dir={direction} style={style}>
         <span>
-          {page.tokens.map((t) => {
+          {page.tokens
+            // Hide tokens that start strictly before the clipped page start
+            .filter((t) => t.fromMs - page.startMs >= sequenceStartOffsetMs )
+            .map((t) => {
             const startRelativeToSequence = t.fromMs - page.startMs;
             const endRelativeToSequence = t.toMs - page.startMs;
 
