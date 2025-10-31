@@ -1,10 +1,6 @@
 import React from "react";
-import {
-  FEATURE_RENDERING,
-  FEATURE_SWAP_COMPOSITION_DIMENSIONS_BUTTON,
-} from "../flags";
+import { FEATURE_SWAP_COMPOSITION_DIMENSIONS_BUTTON } from "../flags";
 import { RotateRight } from "../icons/rotate-right";
-import { RenderControls } from "../rendering/render-controls";
 import { renderFrame } from "../utils/render-frame";
 import {
   useDimensions,
@@ -145,7 +141,7 @@ export const CompositionInspector: React.FC = () => {
         </div>
       </InspectorSection>
       <InspectorDivider />
-      {FEATURE_RENDERING ? <RenderControls /> : null}
+      {/* {FEATURE_RENDERING ? <RenderControls /> : null} */}
     </div>
   );
 };

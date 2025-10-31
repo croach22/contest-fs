@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useRef } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import type { PlayerRef } from "@remotion/player";
 import { Toaster } from "sonner";
 import { ActionRow } from "@/components/nle-editor/editor/action-row/action-row";
@@ -21,7 +21,7 @@ import "@/components/nle-editor/editor/editor-starter.css";
 import TopPanelV2, { type V2Tab } from "./top-panel-v2";
 import Link from "next/link";
 import ClikLogo from "@/components/icon/clicklogo";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ChevronDown } from "lucide-react";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
 import {
@@ -31,6 +31,152 @@ import {
 } from "@/components/nle-editor/editor/captioning/transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { transcriptionItemsToCaptions } from "@/components/nle-editor/editor/captioning/transcription-items-to-captions";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Button } from "@/components/ui/button";
+import { Icon } from "@iconify/react";
+import { toast } from "@/hooks/use-toast";
+import {
+  useWriteContext,
+  useCurrentStateAsRef,
+} from "@/components/nle-editor/editor/utils/use-context";
+import { getCompositionDuration } from "@/components/nle-editor/editor/utils/get-composition-duration";
+import { triggerLambdaRender } from "@/components/nle-editor/editor/rendering/render-state";
+import { useXmlExport } from "@/components/nle-editor/editor/rendering/use-xml-export";
+
+const ExportDropdown = ({ project }: { project: Project }) => {
+  const [exportSelectOpen, setExportSelectOpen] = useState(false);
+  const [isVideoExporting, setIsVideoExporting] = useState(false);
+  const { setState } = useWriteContext();
+  const stateRef = useCurrentStateAsRef();
+  const { startXmlExport, isXmlExporting } = useXmlExport({
+    projectId: project.id,
+  });
+
+  const handleVideoExport = useCallback(async () => {
+    if (isVideoExporting) {
+      return;
+    }
+
+    const currentState = stateRef.current;
+    if (!currentState) {
+      toast({
+        title: "Export unavailable",
+        description: "Editor state is not ready yet. Try again shortly.",
+      });
+      return;
+    }
+
+    const {
+      undoableState: {
+        assets,
+        tracks,
+        items,
+        compositionHeight,
+        compositionWidth,
+        fps,
+      },
+    } = currentState;
+
+    const durationInFrames = getCompositionDuration(Object.values(items));
+
+    setExportSelectOpen(false);
+    setIsVideoExporting(true);
+
+    try {
+      await triggerLambdaRender({
+        compositionHeight,
+        compositionWidth,
+        compositionDurationInSeconds: durationInFrames / fps,
+        tracks,
+        setState,
+        assets,
+        items,
+        codec: "h264",
+      });
+      toast({
+        title: "Render started",
+        description: "Rendering started. Track progress in the tasks panel.",
+      });
+    } catch (err) {
+      toast({
+        title: "Render failed",
+        description: "There was an error starting the render. Please retry.",
+      });
+      // eslint-disable-next-line no-console
+      console.error("Error triggering remotion render:", err);
+    } finally {
+      setIsVideoExporting(false);
+    }
+  }, [isVideoExporting, setExportSelectOpen, setState, stateRef]);
+
+  const handleXmlExport = useCallback(
+    (format: "premiere" | "davinci" | "fcp") => {
+      setExportSelectOpen(false);
+      void startXmlExport(format);
+    },
+    [startXmlExport],
+  );
+
+  const isAnyExporting = isVideoExporting || isXmlExporting;
+
+  return (
+    <DropdownMenu open={exportSelectOpen} onOpenChange={setExportSelectOpen}>
+      <DropdownMenuTrigger asChild>
+        <Button
+          size="sm"
+          className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors disabled:cursor-not-allowed disabled:opacity-70"
+          disabled={isAnyExporting}
+        >
+          <Icon
+            icon={
+              isAnyExporting ? "lucide:loader-2" : "bi:file-earmark-arrow-down"
+            }
+            className={`size-4 ${isAnyExporting ? "animate-spin" : ""}`}
+          />
+          {isAnyExporting ? "Exporting..." : "Export"}
+          <ChevronDown className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">
+        <DropdownMenuItem
+          className="hover:!bg-neutral-700"
+          disabled={isVideoExporting}
+          onClick={() => {
+            void handleVideoExport();
+          }}
+        >
+          MP4
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="hover:!bg-neutral-700"
+          disabled={isXmlExporting}
+          onClick={() => handleXmlExport("premiere")}
+        >
+          Premiere XML
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="hover:!bg-neutral-700"
+          disabled={isXmlExporting}
+          onClick={() => handleXmlExport("davinci")}
+        >
+          DaVinci Resolve XML
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="hover:!bg-neutral-700"
+          disabled={isXmlExporting}
+          onClick={() => handleXmlExport("fcp")}
+        >
+          Final Cut Pro XML
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};
 
 export default function EditorV2({
   active,
@@ -89,7 +235,7 @@ export default function EditorV2({
                   <ChevronLeft className="size-5 text-neutral-100" />
                   <ClikLogo className="h-7 w-20" />
                 </Link>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 min-w-0">
                   <ActionRow playerRef={playerRef} />
                   <div className="text-xs text-neutral-400 hidden md:block">
                     Auto saved on{" "}
@@ -98,6 +244,9 @@ export default function EditorV2({
                   <h3 className="font-semibold text-white truncate max-w-[40vw]">
                     {project.name}
                   </h3>
+                  <div className="hidden lg:flex flex-col items-start gap-2">
+                    <ExportDropdown project={project} />
+                  </div>
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
