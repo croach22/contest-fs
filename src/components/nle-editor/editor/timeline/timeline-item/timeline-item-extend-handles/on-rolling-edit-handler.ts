@@ -304,7 +304,6 @@ export const onRollingEditHandler = ({
       commitToUndoStack: false,
     });
 
-    // Close the preview overlay
     previewCallbacks?.close();
 
     window.removeEventListener("pointermove", onPointerMove);
