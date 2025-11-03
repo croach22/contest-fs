@@ -53,7 +53,6 @@ const TimelineTrackUnmemoized = ({
           visibleFrames={visibleFrames}
           top={top}
           height={height}
-          playerRef={playerRef}
         />
       )}
     </div>

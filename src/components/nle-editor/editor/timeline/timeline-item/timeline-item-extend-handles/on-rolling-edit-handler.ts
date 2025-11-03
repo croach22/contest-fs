@@ -1,4 +1,3 @@
-import type { PlayerRef } from "@remotion/player";
 import {
   getAssetFromItem,
   getAssetMaxDurationInFramesFromItem,
@@ -9,6 +8,7 @@ import {
   stopForcingSpecificCursor,
 } from "../../../force-specific-cursor";
 import { getItemPlaybackRate } from "../../../items/get-item-playback-rate";
+import { EditorStarterItem } from "../../../items/item-type";
 import { getMinimumFromWhenExtendingLeftBasedOnAsset } from "../../../state/actions/extend-left";
 import {
   markItemAsBeingTrimmed,
@@ -24,6 +24,11 @@ import { hasExceededMoveThreshold } from "../../../utils/selection-utils";
 import { TimelineItemAdjacency } from "../../timeline-track/timeline-track-rolling-edit";
 import { getTrackIndexOfItem } from "../../utils/get-track-index-of-item";
 
+export type TrimPreviewCallbacks = {
+  update: (timeInSeconds: number) => void;
+  close: () => void;
+};
+
 export const onRollingEditHandler = ({
   pointerDownEvent,
   setState,
@@ -31,7 +36,7 @@ export const onRollingEditHandler = ({
   stateAsRef,
   adjacency,
   height,
-  playerRef,
+  previewCallbacks,
   onDragEnd,
 }: {
   pointerDownEvent: React.PointerEvent<HTMLDivElement>;
@@ -40,7 +45,7 @@ export const onRollingEditHandler = ({
   stateAsRef: React.RefObject<EditorState>;
   adjacency: TimelineItemAdjacency;
   height: number;
-  playerRef: React.RefObject<PlayerRef | null>;
+  previewCallbacks?: TrimPreviewCallbacks;
   onDragEnd?: () => void;
 }) => {
   const currentState = stateAsRef.current;
@@ -48,7 +53,7 @@ export const onRollingEditHandler = ({
     return;
   }
 
-  const { undoableState } = currentState;
+  const { undoableState, selectedItems } = currentState;
   const { tracks, items, fps, assets } = undoableState;
 
   const trackIndex = getTrackIndexOfItem({
@@ -134,7 +139,7 @@ export const onRollingEditHandler = ({
   });
 
   let lastOffsetInFrames = 0;
-  let lastPreviewFrame: number | null = null;
+  let lastPreviewTime: number | null = null;
 
   const fromPointerEvent = (
     pointerEvent: PointerEvent,
@@ -158,38 +163,81 @@ export const onRollingEditHandler = ({
 
     lastOffsetInFrames = offsetInFrames;
 
-    // Calculate and seek to the target frame for the rolling edit boundary
     const firstItem = items[adjacency.previous];
     const secondItem = items[adjacency.next];
-    
-    // For rolling edits, scrub to the second item's new start position (left side of boundary)
-    // This represents what the edit point is "revealing" on the left side
-    const targetFrame = secondItem.from + offsetInFrames;
 
-    const player = playerRef?.current;
-    if (player && !commitToUndoStack && lastPreviewFrame !== targetFrame) {
-      const roundedFrame = Math.max(0, Math.round(targetFrame));
-      lastPreviewFrame = roundedFrame;
-      player.seekTo(roundedFrame);
-    }
+    // Preview logic - update the video overlay based on which clip is being trimmed
+    const previewRoll = () => {
+      if (!previewCallbacks) {
+        return;
+      }
 
-    // it's better to not rely on the order of the items in the track items array
-    // but ensure we're getting the previous item by sorting them by their `from` property
-    const trackItemsSorted = [...tracks[trackIndex].items].sort(
-      (a, b) => items[a].from - items[b].from,
-    );
-  
-    const firstItemIndex = trackItemsSorted.findIndex(
-      (trackItem) => trackItem === firstItem.id,
-    );
-    const secondItemIndex = trackItemsSorted.findIndex(
-      (trackItem) => trackItem === secondItem.id,
-    );
+      const itemFps = fps === 0 ? 1 : fps;
 
-    const firstItemAsset = getAssetFromItem({ item: firstItem, assets });
+      // Determine which clip to preview based on selection
+      const isFirstSelected = selectedItems.includes(adjacency.previous);
+      const isSecondSelected = selectedItems.includes(adjacency.next);
+
+      let itemToPreview: EditorStarterItem;
+      let isFirstItem: boolean;
+
+      if (isSecondSelected && !isFirstSelected) {
+        itemToPreview = secondItem;
+        isFirstItem = false;
+      } else {
+        itemToPreview = firstItem;
+        isFirstItem = true;
+      }
+
+      if (itemToPreview.type !== "video") {
+        return;
+      }
+
+      // For rolling edits, calculate preview time based on which item:
+      // - First item: show the end being adjusted
+      // - Second item: show the start being adjusted
+      let newStartTime: number;
+      if (isFirstItem) {
+        newStartTime =
+          itemToPreview.videoStartFromInSeconds +
+          itemToPreview.durationInFrames / itemFps +
+          offsetInFrames / itemFps;
+      } else {
+        newStartTime =
+          itemToPreview.videoStartFromInSeconds + offsetInFrames / itemFps;
+      }
+
+      if (!Number.isFinite(newStartTime)) {
+        return;
+      }
+
+      if (!commitToUndoStack && lastPreviewTime === newStartTime) {
+        return;
+      }
+
+      lastPreviewTime = newStartTime;
+      previewCallbacks.update(newStartTime);
+    };
+
+    previewRoll();
 
     setState({
       update: (state) => {
+        // it's better to not rely on the order of the items in the track items array
+        // but ensure we're getting the previous item by sorting them by their `from` property
+        const trackItemsSorted = [...tracks[trackIndex].items].sort(
+          (a, b) => items[a].from - items[b].from,
+        );
+
+        const firstItemIndex = trackItemsSorted.findIndex(
+          (trackItem) => trackItem === firstItem.id,
+        );
+        const secondItemIndex = trackItemsSorted.findIndex(
+          (trackItem) => trackItem === secondItem.id,
+        );
+
+        const firstItemAsset = getAssetFromItem({ item: firstItem, assets });
+
         return rollEdit({
           state,
           adjacency,
@@ -255,6 +303,9 @@ export const onRollingEditHandler = ({
       },
       commitToUndoStack: false,
     });
+
+    // Close the preview overlay
+    previewCallbacks?.close();
 
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerup", onPointerUp);

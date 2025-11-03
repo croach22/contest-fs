@@ -1,4 +1,3 @@
-import type { PlayerRef } from "@remotion/player";
 import React, { useMemo } from "react";
 import { EditorStarterItem } from "../../items/item-type";
 import {
@@ -12,8 +11,7 @@ export const TimelineTrackRollingEdits: React.FC<{
   visibleFrames: number;
   top: number;
   height: number;
-  playerRef: React.RefObject<PlayerRef | null>;
-}> = ({ items, allItems, visibleFrames, top, height, playerRef }) => {
+}> = ({ items, allItems, visibleFrames, top, height }) => {
   const itemsSortedByStartTime = React.useMemo(() => {
     return [...items].sort((a, b) => {
       return allItems[a].from - allItems[b].from;
@@ -51,7 +49,7 @@ export const TimelineTrackRollingEdits: React.FC<{
         visibleFrames={visibleFrames}
         top={top}
         height={height}
-        playerRef={playerRef}
+        allItems={allItems}
       />
     );
   });
