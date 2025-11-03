@@ -26,11 +26,13 @@ export const getDownloadTasks = ({
         return 0;
       }
       const value = downloadProgresses[assetId];
+      const sizeNumber = Number(asset.size);
+      const safeSize = Number.isFinite(sizeNumber) ? sizeNumber : 0;
       if (value === null || value === undefined) {
-        return asset.size;
+        return safeSize;
       }
 
-      return asset.size - value;
+      return safeSize - value;
     })
     .reduce((acc, bytes) => acc + bytes, 0);
 
@@ -39,7 +41,10 @@ export const getDownloadTasks = ({
   }
 
   const totalSize = Object.keys(assets)
-    .map((assetId) => assets[assetId].size)
+    .map((assetId) => {
+      const sizeNumber = Number(assets[assetId].size);
+      return Number.isFinite(sizeNumber) ? sizeNumber : 0;
+    })
     .reduce((acc, size) => acc + size, 0);
 
   return {

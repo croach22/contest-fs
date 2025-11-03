@@ -8,6 +8,7 @@ import {
   stopForcingSpecificCursor,
 } from "../../../force-specific-cursor";
 import { getItemPlaybackRate } from "../../../items/get-item-playback-rate";
+import { EditorStarterItem } from "../../../items/item-type";
 import { getMinimumFromWhenExtendingLeftBasedOnAsset } from "../../../state/actions/extend-left";
 import {
   markItemAsBeingTrimmed,
@@ -23,6 +24,11 @@ import { hasExceededMoveThreshold } from "../../../utils/selection-utils";
 import { TimelineItemAdjacency } from "../../timeline-track/timeline-track-rolling-edit";
 import { getTrackIndexOfItem } from "../../utils/get-track-index-of-item";
 
+export type TrimPreviewCallbacks = {
+  update: (timeInSeconds: number) => void;
+  close: () => void;
+};
+
 export const onRollingEditHandler = ({
   pointerDownEvent,
   setState,
@@ -30,6 +36,7 @@ export const onRollingEditHandler = ({
   stateAsRef,
   adjacency,
   height,
+  previewCallbacks,
   onDragEnd,
 }: {
   pointerDownEvent: React.PointerEvent<HTMLDivElement>;
@@ -38,6 +45,7 @@ export const onRollingEditHandler = ({
   stateAsRef: React.RefObject<EditorState>;
   adjacency: TimelineItemAdjacency;
   height: number;
+  previewCallbacks?: TrimPreviewCallbacks;
   onDragEnd?: () => void;
 }) => {
   const currentState = stateAsRef.current;
@@ -45,7 +53,7 @@ export const onRollingEditHandler = ({
     return;
   }
 
-  const { undoableState } = currentState;
+  const { undoableState, selectedItems } = currentState;
   const { tracks, items, fps, assets } = undoableState;
 
   const trackIndex = getTrackIndexOfItem({
@@ -131,6 +139,7 @@ export const onRollingEditHandler = ({
   });
 
   let lastOffsetInFrames = 0;
+  let lastPreviewTime: number | null = null;
 
   const fromPointerEvent = (
     pointerEvent: PointerEvent,
@@ -154,14 +163,69 @@ export const onRollingEditHandler = ({
 
     lastOffsetInFrames = offsetInFrames;
 
+    const firstItem = items[adjacency.previous];
+    const secondItem = items[adjacency.next];
+
+    // Preview logic - update the video overlay based on which clip is being trimmed
+    const previewRoll = () => {
+      if (!previewCallbacks) {
+        return;
+      }
+
+      const itemFps = fps === 0 ? 1 : fps;
+
+      // Determine which clip to preview based on selection
+      const isFirstSelected = selectedItems.includes(adjacency.previous);
+      const isSecondSelected = selectedItems.includes(adjacency.next);
+
+      let itemToPreview: EditorStarterItem;
+      let isFirstItem: boolean;
+
+      if (isSecondSelected && !isFirstSelected) {
+        itemToPreview = secondItem;
+        isFirstItem = false;
+      } else {
+        itemToPreview = firstItem;
+        isFirstItem = true;
+      }
+
+      if (itemToPreview.type !== "video") {
+        return;
+      }
+
+      // For rolling edits, calculate preview time based on which item:
+      // - First item: show the end being adjusted
+      // - Second item: show the start being adjusted
+      let newStartTime: number;
+      if (isFirstItem) {
+        newStartTime =
+          itemToPreview.videoStartFromInSeconds +
+          itemToPreview.durationInFrames / itemFps +
+          offsetInFrames / itemFps;
+      } else {
+        newStartTime =
+          itemToPreview.videoStartFromInSeconds + offsetInFrames / itemFps;
+      }
+
+      if (!Number.isFinite(newStartTime)) {
+        return;
+      }
+
+      if (!commitToUndoStack && lastPreviewTime === newStartTime) {
+        return;
+      }
+
+      lastPreviewTime = newStartTime;
+      previewCallbacks.update(newStartTime);
+    };
+
+    previewRoll();
+
     setState({
       update: (state) => {
-        const firstItem = items[adjacency.previous];
-        const secondItem = items[adjacency.next];
-
         // it's better to not rely on the order of the items in the track items array
         // but ensure we're getting the previous item by sorting them by their `from` property
-        const trackItemsSorted = tracks[trackIndex].items.sort(
+        const trackItemsSorted = [...tracks[trackIndex].items].sort(
           (a, b) => items[a].from - items[b].from,
         );
 
@@ -239,6 +303,8 @@ export const onRollingEditHandler = ({
       },
       commitToUndoStack: false,
     });
+
+    previewCallbacks?.close();
 
     window.removeEventListener("pointermove", onPointerMove);
     window.removeEventListener("pointerup", onPointerUp);
