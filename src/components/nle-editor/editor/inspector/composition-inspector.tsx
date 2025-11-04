@@ -1,5 +1,5 @@
 import React from "react";
-import { FEATURE_SWAP_COMPOSITION_DIMENSIONS_BUTTON } from "../flags";
+import { FEATURE_RENDERING, FEATURE_SWAP_COMPOSITION_DIMENSIONS_BUTTON } from "../flags";
 import { RotateRight } from "../icons/rotate-right";
 import { renderFrame } from "../utils/render-frame";
 import {
@@ -18,6 +18,7 @@ import {
   NumberControl,
   NumberControlUpdateHandler,
 } from "./controls/number-controls";
+import { RenderControls } from '../rendering/render-controls';
 
 export const CompositionInspector: React.FC = () => {
   const { durationInFrames } = useTimelineContext();
@@ -141,7 +142,7 @@ export const CompositionInspector: React.FC = () => {
         </div>
       </InspectorSection>
       <InspectorDivider />
-      {/* {FEATURE_RENDERING ? <RenderControls /> : null} */}
+      {FEATURE_RENDERING ? <RenderControls /> : null}
     </div>
   );
 };
