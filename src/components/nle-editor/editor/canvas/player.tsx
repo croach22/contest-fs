@@ -95,6 +95,7 @@ export const RemotionPlayer = ({
       overflowVisible
       moveToBeginningWhenEnded={false}
       browserMediaControlsBehavior={browserMediaControlsBehavior}
+      acknowledgeRemotionLicense
     />
   );
 };

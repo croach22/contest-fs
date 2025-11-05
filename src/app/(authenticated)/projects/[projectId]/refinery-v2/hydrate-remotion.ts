@@ -116,9 +116,13 @@ export const hydrateRemotionStateWithRemoteUrls = (
 
     const remoteUrl =
       pickProgressiveUrl(source) ?? timelineAsset.remoteUrl ?? null;
+    const trickplayUrl = source.variants?.hls?.trickplay?.video_url ?? null;
     const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
 
-    if (!remoteUrl && !metadataFix) {
+
+    console.log("trickplayUrl", trickplayUrl);
+    
+    if (!remoteUrl && !metadataFix && !trickplayUrl) {
       continue;
     }
 
@@ -130,6 +134,9 @@ export const hydrateRemotionStateWithRemoteUrls = (
             remoteFileKey: "external",
             filename: timelineAsset.filename ?? source.filename ?? undefined,
           }
+        : {}),
+      ...(trickplayUrl && timelineAsset.type === "video"
+        ? { trickplayUrl }
         : {}),
       ...(metadataFix ?? {}),
     } as EditorStarterAsset;
