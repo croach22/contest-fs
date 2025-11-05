@@ -323,9 +323,6 @@ export const WebCodecsFilmStrip: React.FC<{
   readonly height: number;
   readonly src: string;
   durationOfAssetInSeconds: number;
-  shouldDebug?: boolean;
-  itemId?: string;
-  assetId?: string;
 }> = ({
   aspectRatio,
   pxPerSecond,
@@ -335,9 +332,6 @@ export const WebCodecsFilmStrip: React.FC<{
   height,
   src,
   durationOfAssetInSeconds,
-  shouldDebug = false,
-  itemId,
-  assetId,
 }) => {
   const durationOfOneImage = getDurationOfOneImage({
     aspectRatio,
@@ -356,13 +350,6 @@ export const WebCodecsFilmStrip: React.FC<{
   const [error, setError] = useState<Error | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const extractionInProgress = useRef(false);
-
-  const debugKey = shouldDebug ? `item:${itemId}_asset:${assetId}_${fromSeconds.toFixed(2)}` : '';
-  
-  if (shouldDebug) {
-    // eslint-disable-next-line no-console
-    console.log(`[Filmstrip] Render - extractionInProgress: ${extractionInProgress.current}`);
-  }
 
   const widthOfOneFrame = Math.round(height * aspectRatio);
   const visualizationWidth = widthOfOneFrame * timestampTargets.length;
@@ -413,36 +400,6 @@ export const WebCodecsFilmStrip: React.FC<{
     const maxDistanceInWebCodecsUnits =
       getMaxDistanceInWebCodecsUnits(durationOfOneImage);
 
-    if (shouldDebug) {
-      // eslint-disable-next-line no-console
-      console.log(`[Filmstrip] ===== DEBUGGING FILMSTRIP =====`);
-      // eslint-disable-next-line no-console
-      console.log(`[Filmstrip] Item ID: ${itemId}, Asset ID: ${assetId}`);
-      // eslint-disable-next-line no-console
-      console.log(`[Filmstrip] Initial state:`, {
-        src,
-        fromSeconds,
-        toSeconds,
-        clipDuration: toSeconds - fromSeconds,
-        durationOfOneImage: durationOfOneImage / WEBCODECS_TIMESCALE,
-        maxDistanceSeconds: maxDistanceInWebCodecsUnits / WEBCODECS_TIMESCALE,
-        allSlots: timestampTargetSplit.map(t => t / WEBCODECS_TIMESCALE),
-        totalSlots: timestampTargetSplit.length,
-      });
-      
-      // Log the calculation details for the first few slots to understand the snapping
-      // eslint-disable-next-line no-console
-      console.log(`[Filmstrip] First slot calculation details:`, {
-        firstIndex,
-        widthOfOneFrame,
-        virtualOffset,
-        pxOffset,
-        xOfFirstSlot,
-        rawFirstTarget: fromSeconds * WEBCODECS_TIMESCALE,
-        snappedFirstSlot: timestampTargetSplit[0] / WEBCODECS_TIMESCALE,
-      });
-    }
-
     fillWithCachedFrames({
       ctx,
       filledSlots,
@@ -455,22 +412,6 @@ export const WebCodecsFilmStrip: React.FC<{
       (timestamp) => filledSlots.get(timestamp) === undefined,
     );
 
-    if (shouldDebug) {
-      const filled = Array.from(filledSlots.keys()).filter(
-        (timestamp) => filledSlots.get(timestamp) !== undefined,
-      );
-      // eslint-disable-next-line no-console
-      console.log(`[Filmstrip] After cache fill:`, {
-        filledCount: filled.length,
-        unfilledCount: unfilled.length,
-        firstFilledSlots: filled.map(t => ({
-          slot: t / WEBCODECS_TIMESCALE,
-          actual: filledSlots.get(t)! / WEBCODECS_TIMESCALE,
-        })),
-        firstUnfilledSlots: unfilled.map(t => t / WEBCODECS_TIMESCALE),
-      });
-    }
-
     // Don't extract frames if all slots are filled
     if (unfilled.length === 0) {
       return cleanup;
@@ -480,11 +421,6 @@ export const WebCodecsFilmStrip: React.FC<{
 
     const controller = new AbortController();
     extractionInProgress.current = true;
-
-    if (shouldDebug) {
-      // eslint-disable-next-line no-console
-      console.log(`[Filmstrip] Starting frame extraction...`);
-    }
 
     extractFramesOnWebWorker({
       acknowledgeRemotionLicense: true,
@@ -502,14 +438,6 @@ export const WebCodecsFilmStrip: React.FC<{
           Math.min(timestamp / WEBCODECS_TIMESCALE, durationOfAssetInSeconds),
         );
 
-        if (shouldDebug) {
-          // eslint-disable-next-line no-console
-          console.log(`[Filmstrip] Requesting extraction for ${requestedTimestamps.length} frames:`, {
-            firstTen: requestedTimestamps.slice(0, 10),
-            clipStartSeconds: fromSeconds,
-          });
-        }
-
         return requestedTimestamps;
       },
       src,
@@ -523,38 +451,12 @@ export const WebCodecsFilmStrip: React.FC<{
           timestamp: frame.timestamp,
         });
 
-        const beforeFill = shouldDebug ? Array.from(filledSlots.keys()).filter(
-          (timestamp) => filledSlots.get(timestamp) === undefined,
-        ).length : 0;
-
-        const beforeUnfilledSlots = shouldDebug ? Array.from(filledSlots.keys()).filter(
-          (timestamp) => filledSlots.get(timestamp) === undefined,
-        ) : [];
-
         fillFrameWhereItFits({
           ctx,
           filledSlots,
           frame: transformed,
           durationOfOneImage,
         });
-
-        const afterFill = shouldDebug ? Array.from(filledSlots.keys()).filter(
-          (timestamp) => filledSlots.get(timestamp) === undefined,
-        ).length : 0;
-
-        if (shouldDebug) {
-          const slotsFilled = beforeFill - afterFill;
-          if (slotsFilled > 0) {
-            const whichSlots = beforeUnfilledSlots.filter(
-              t => filledSlots.get(t) !== undefined
-            ).map(t => t / WEBCODECS_TIMESCALE);
-            // eslint-disable-next-line no-console
-            console.log(`[Filmstrip] Frame at ${frame.timestamp / WEBCODECS_TIMESCALE}s filled ${slotsFilled} slot(s): ${whichSlots.join(', ')}`);
-          } else {
-            // eslint-disable-next-line no-console
-            console.warn(`[Filmstrip] Frame at ${frame.timestamp / WEBCODECS_TIMESCALE}s did NOT fill any slots (too far from all targets, maxDist: ${maxDistanceInWebCodecsUnits / WEBCODECS_TIMESCALE}s)`);
-          }
-        }
       },
       signal: controller.signal,
     })
@@ -565,29 +467,10 @@ export const WebCodecsFilmStrip: React.FC<{
           (timestamp) => filledSlots.get(timestamp) === undefined,
         );
 
-        if (shouldDebug) {
-          // eslint-disable-next-line no-console
-          console.log(`[Filmstrip] After extraction, unfilled slots:`, {
-            count: unfilledNow.length,
-            allUnfilledSlots: unfilledNow.map(t => t / WEBCODECS_TIMESCALE),
-          });
-        }
-
         if (unfilledNow.length > 0) {
           const keys = getKeysFromFrameDatabase().filter((k) =>
             k.startsWith(src),
           );
-
-          if (shouldDebug) {
-            const allDbFrames = keys.map(k => getTimestampFromFrameDatabaseKey(k) / WEBCODECS_TIMESCALE).sort((a, b) => a - b);
-            // eslint-disable-next-line no-console
-            console.log(`[Filmstrip] Available frames in DB for cloning:`, {
-              count: keys.length,
-              allFrames: allDbFrames,
-              firstUnfilledSlot: unfilledNow[0] / WEBCODECS_TIMESCALE,
-              clipStartSeconds: fromSeconds,
-            });
-          }
 
           for (const timestamp of unfilledNow) {
             const best = getBestFrameFromDatabase({
@@ -596,22 +479,12 @@ export const WebCodecsFilmStrip: React.FC<{
             });
 
             if (!best) {
-              if (shouldDebug) {
-                // eslint-disable-next-line no-console
-                console.warn(`[Filmstrip] No frame found for slot at ${timestamp / WEBCODECS_TIMESCALE}s`);
-              }
               continue;
             }
 
             const frame = getFrameFromFrameDatabase(best.bestKey);
             if (!frame) {
               throw new Error("Frame not found");
-            }
-
-            if (shouldDebug) {
-              const frameTs = getTimestampFromFrameDatabaseKey(best.bestKey);
-              // eslint-disable-next-line no-console
-              console.log(`[Filmstrip] Cloning frame ${frameTs / WEBCODECS_TIMESCALE}s for slot ${timestamp / WEBCODECS_TIMESCALE}s (distance: ${best.bestDistance / WEBCODECS_TIMESCALE}s)`);
             }
 
             const clonedFrame = saveFrameToDatabase({
@@ -644,45 +517,12 @@ export const WebCodecsFilmStrip: React.FC<{
           maxDistanceInWebCodecsUnits: relaxedMaxDistance,
         });
 
-        if (shouldDebug) {
-          const stillUnfilled = Array.from(filledSlots.keys()).filter(
-            (timestamp) => filledSlots.get(timestamp) === undefined,
-          );
-          const filled = Array.from(filledSlots.entries()).filter(
-            // eslint-disable-next-line @typescript-eslint/no-unused-vars
-            ([_, value]) => value !== undefined,
-          );
-          // eslint-disable-next-line no-console
-          console.log(`[Filmstrip] Final state:`, {
-            totalSlots: filledSlots.size,
-            filled: filled.length,
-            unfilled: stillUnfilled.length,
-            unfilledSlots: stillUnfilled.map(t => t / WEBCODECS_TIMESCALE),
-            filledSlots: filled.map(([slot, actual]) => ({
-              slot: slot / WEBCODECS_TIMESCALE,
-              actualFrame: actual! / WEBCODECS_TIMESCALE,
-              diff: Math.abs(slot - actual!) / WEBCODECS_TIMESCALE,
-            })),
-          });
-          
-          if (stillUnfilled.length > 0) {
-            // eslint-disable-next-line no-console
-            console.error(`[Filmstrip] ⚠️ ${stillUnfilled.length} SLOTS REMAIN BLACK - these will appear as black keyframes`);
-          }
-          
-          // eslint-disable-next-line no-console
-          console.log(`[Filmstrip] ===== EXTRACTION COMPLETE =====`);
-        }
         extractionInProgress.current = false;
       })
       .catch((e) => {
         extractionInProgress.current = false;
-        
+
         if (hasBeenAborted(e)) {
-          if (shouldDebug) {
-            // eslint-disable-next-line no-console
-            console.warn(`[Filmstrip] ===== EXTRACTION ABORTED =====`);
-          }
           return;
         }
 
@@ -711,10 +551,6 @@ export const WebCodecsFilmStrip: React.FC<{
       });
 
     return () => {
-      if (shouldDebug && extractionInProgress.current) {
-        // eslint-disable-next-line no-console
-        console.warn(`[Filmstrip] ⚠️ CLEANUP ABORTING IN-PROGRESS EXTRACTION - Effect re-running due to dependency change`);
-      }
       controller.abort();
       cleanup();
     };
@@ -729,12 +565,8 @@ export const WebCodecsFilmStrip: React.FC<{
     widthOfOneFrame,
     durationOfOneImage,
     durationOfAssetInSeconds,
-    debugKey,
-    shouldDebug,
     fromSeconds,
     toSeconds,
-    itemId,
-    assetId,
     firstIndex,
     virtualOffset,
     pxOffset,
@@ -800,7 +632,6 @@ export const TimelineItemFilmStrip: React.FC<{
 
   // Route to trickplay if available, otherwise WebCodecs
   if (asset.trickplayUrl) {
-    console.log("asset.trickplayUrl", asset.trickplayUrl);
     return (
       <TrickplayFilmStrip
         aspectRatio={asset.width / asset.height}
@@ -812,16 +643,9 @@ export const TimelineItemFilmStrip: React.FC<{
         item={item}
       />
     );
-  } else {
-    console.log("no trickplayUrl for item", item.id);
   }
-  
-  // Fallback to WebCodecs
-  const shouldDebug = 
-    item.id === 'e6465d41-c102-4c5a-9f54-f0c3b460f644' || 
-    asset.id === '173761' ||
-    asset.id.toString() === '173761';
 
+  // Fallback to WebCodecs
   return (
     <WebCodecsFilmStrip
       aspectRatio={asset.width / asset.height}
@@ -832,9 +656,6 @@ export const TimelineItemFilmStrip: React.FC<{
       height={height}
       src={src}
       durationOfAssetInSeconds={asset.durationInSeconds}
-      shouldDebug={shouldDebug}
-      itemId={item.id}
-      assetId={asset.id}
     />
   );
 };
