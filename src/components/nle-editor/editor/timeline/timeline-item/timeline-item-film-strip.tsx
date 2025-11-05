@@ -46,7 +46,7 @@ const fixRounding = (value: number) => {
 };
 
 export const getMaxDistanceInWebCodecsUnits = (durationOfOneImage: number) => {
-  return (durationOfOneImage / 2) * 10;
+  return (durationOfOneImage / 2) * 3;
 };
 
 const calculateTimestampSlots = ({
@@ -349,7 +349,6 @@ export const WebCodecsFilmStrip: React.FC<{
 
   const [error, setError] = useState<Error | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const extractionInProgress = useRef(false);
 
   const widthOfOneFrame = Math.round(height * aspectRatio);
   const visualizationWidth = widthOfOneFrame * timestampTargets.length;
@@ -420,7 +419,6 @@ export const WebCodecsFilmStrip: React.FC<{
     clearOldFrames();
 
     const controller = new AbortController();
-    extractionInProgress.current = true;
 
     extractFramesOnWebWorker({
       acknowledgeRemotionLicense: true,
@@ -434,11 +432,9 @@ export const WebCodecsFilmStrip: React.FC<{
           (timestamp) => filledSlots.get(timestamp) === undefined,
         );
 
-        const requestedTimestamps = unfilledNow.map((timestamp) =>
+        return unfilledNow.map((timestamp) =>
           Math.min(timestamp / WEBCODECS_TIMESCALE, durationOfAssetInSeconds),
         );
-
-        return requestedTimestamps;
       },
       src,
       onFrame: (frame) => {
@@ -487,62 +483,31 @@ export const WebCodecsFilmStrip: React.FC<{
               throw new Error("Frame not found");
             }
 
-            const clonedFrame = saveFrameToDatabase({
+            saveFrameToDatabase({
               frame: frame.frame.clone(),
               src,
               scale: 1,
               timestamp,
             });
-
-            // Immediately draw the cloned frame to fill this slot
-            drawSlot({
-              ctx,
-              frame: clonedFrame,
-              filledSlots,
-              timestamp,
-              slotIndex: Array.from(filledSlots.keys()).indexOf(timestamp),
-              setAsFilled: true,
-            });
           }
         }
 
         // Fill the slots with the frames we have in the database, allowing any deviation
-        // Use a much larger threshold for the final fallback to ensure we fill all slots
-        const relaxedMaxDistance = maxDistanceInWebCodecsUnits * 10;
         fillWithCachedFrames({
           ctx,
           filledSlots,
           src,
           slotsToFill: Array.from(filledSlots.keys()),
-          maxDistanceInWebCodecsUnits: relaxedMaxDistance,
+          maxDistanceInWebCodecsUnits,
         });
-
-        extractionInProgress.current = false;
       })
       .catch((e) => {
-        extractionInProgress.current = false;
-
         if (hasBeenAborted(e)) {
           return;
         }
 
         // eslint-disable-next-line no-console
         console.error(`Failed to extract frames for ${src}: ${e}`);
-
-        // Even if extraction failed, try to fill with any available cached frames
-        const unfilledNow = Array.from(filledSlots.keys()).filter(
-          (timestamp) => filledSlots.get(timestamp) === undefined,
-        );
-        if (unfilledNow.length > 0) {
-          const relaxedMaxDistance = maxDistanceInWebCodecsUnits * 10;
-          fillWithCachedFrames({
-            ctx,
-            filledSlots,
-            src,
-            slotsToFill: unfilledNow,
-            maxDistanceInWebCodecsUnits: relaxedMaxDistance,
-          });
-        }
 
         setError(e);
       })
@@ -565,12 +530,6 @@ export const WebCodecsFilmStrip: React.FC<{
     widthOfOneFrame,
     durationOfOneImage,
     durationOfAssetInSeconds,
-    fromSeconds,
-    toSeconds,
-    firstIndex,
-    virtualOffset,
-    pxOffset,
-    xOfFirstSlot,
   ]);
 
   const containerStyle = React.useMemo<React.CSSProperties>(
@@ -627,10 +586,8 @@ export const TimelineItemFilmStrip: React.FC<{
     throw new Error("Asset is not a video");
   }
 
-  // Call all hooks before any conditional returns (Rules of Hooks)
   const src = usePreferredLocalUrl(asset);
 
-  // Route to trickplay if available, otherwise WebCodecs
   if (asset.trickplayUrl) {
     return (
       <TrickplayFilmStrip

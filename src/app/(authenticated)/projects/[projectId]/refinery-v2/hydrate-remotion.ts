@@ -119,8 +119,6 @@ export const hydrateRemotionStateWithRemoteUrls = (
     const trickplayUrl = source.variants?.hls?.trickplay?.video_url ?? null;
     const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
 
-    console.log("trickplayUrl", trickplayUrl);
-
     if (!remoteUrl && !metadataFix && !trickplayUrl) {
       continue;
     }
