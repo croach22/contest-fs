@@ -15,6 +15,7 @@ import {
 import { getVisibleFrames } from "../../utils/get-visible-frames";
 import { useAssetFromItem, useTimelineContext } from "../../utils/use-context";
 import { useTimelineSize } from "../utils/use-timeline-size";
+import { TrickplayFilmStrip } from "./timeline-item-film-strip-trickplay";
 
 // Keeping this value outside of the component to not cause bugs when moving across displays.
 const DEVICE_PIXEL_RATIO =
@@ -313,7 +314,7 @@ const saveFrameToDatabase = ({
   return transformed;
 };
 
-export const InnerTimelineItemFilmStrip: React.FC<{
+export const WebCodecsFilmStrip: React.FC<{
   readonly aspectRatio: number;
   readonly pxPerSecond: number;
   readonly fromSeconds: number;
@@ -461,6 +462,7 @@ export const InnerTimelineItemFilmStrip: React.FC<{
         const unfilledNow = Array.from(filledSlots.keys()).filter(
           (timestamp) => filledSlots.get(timestamp) === undefined,
         );
+
         if (unfilledNow.length > 0) {
           const keys = getKeysFromFrameDatabase().filter((k) =>
             k.startsWith(src),
@@ -580,13 +582,29 @@ export const TimelineItemFilmStrip: React.FC<{
   const pxPerSecond = timelineWidth / (visibleFrames / fps) / playbackRate;
 
   const asset = useAssetFromItem(item);
-  const src = usePreferredLocalUrl(asset);
   if (asset.type !== "video") {
     throw new Error("Asset is not a video");
   }
 
+  const src = usePreferredLocalUrl(asset);
+
+  if (asset.trickplayUrl) {
+    return (
+      <TrickplayFilmStrip
+        aspectRatio={asset.width / asset.height}
+        pxPerSecond={pxPerSecond}
+        fromSeconds={fromSeconds}
+        toSeconds={toSeconds}
+        roundedDifference={roundedDifference}
+        height={height}
+        item={item}
+      />
+    );
+  }
+
+  // Fallback to WebCodecs
   return (
-    <InnerTimelineItemFilmStrip
+    <WebCodecsFilmStrip
       aspectRatio={asset.width / asset.height}
       pxPerSecond={pxPerSecond}
       fromSeconds={fromSeconds}
