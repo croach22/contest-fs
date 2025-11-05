@@ -466,7 +466,8 @@ export const InnerTimelineItemFilmStrip: React.FC<{
             k.startsWith(src),
           );
 
-          for (const timestamp of unfilledNow) {
+          for (let i = 0; i < unfilledNow.length; i++) {
+            const timestamp = unfilledNow[i];
             const best = getBestFrameFromDatabase({
               keys,
               timestamp,
@@ -481,22 +482,34 @@ export const InnerTimelineItemFilmStrip: React.FC<{
               throw new Error("Frame not found");
             }
 
-            saveFrameToDatabase({
+            const clonedFrame = saveFrameToDatabase({
               frame: frame.frame.clone(),
               src,
               scale: 1,
               timestamp,
             });
+
+            // Immediately draw the cloned frame to fill this slot
+            drawSlot({
+              ctx,
+              frame: clonedFrame,
+              filledSlots,
+              timestamp,
+              slotIndex: Array.from(filledSlots.keys()).indexOf(timestamp),
+              setAsFilled: true,
+            });
           }
         }
 
         // Fill the slots with the frames we have in the database, allowing any deviation
+        // Use a much larger threshold for the final fallback to ensure we fill all slots
+        const relaxedMaxDistance = maxDistanceInWebCodecsUnits * 10;
         fillWithCachedFrames({
           ctx,
           filledSlots,
           src,
           slotsToFill: Array.from(filledSlots.keys()),
-          maxDistanceInWebCodecsUnits,
+          maxDistanceInWebCodecsUnits: relaxedMaxDistance,
         });
       })
       .catch((e) => {
@@ -506,6 +519,21 @@ export const InnerTimelineItemFilmStrip: React.FC<{
 
         // eslint-disable-next-line no-console
         console.error(`Failed to extract frames for ${src}: ${e}`);
+
+        // Even if extraction failed, try to fill with any available cached frames
+        const unfilledNow = Array.from(filledSlots.keys()).filter(
+          (timestamp) => filledSlots.get(timestamp) === undefined,
+        );
+        if (unfilledNow.length > 0) {
+          const relaxedMaxDistance = maxDistanceInWebCodecsUnits * 10;
+          fillWithCachedFrames({
+            ctx,
+            filledSlots,
+            src,
+            slotsToFill: unfilledNow,
+            maxDistanceInWebCodecsUnits: relaxedMaxDistance,
+          });
+        }
 
         setError(e);
       })
