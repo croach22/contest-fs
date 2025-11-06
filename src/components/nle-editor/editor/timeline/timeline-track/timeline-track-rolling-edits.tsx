@@ -49,6 +49,7 @@ export const TimelineTrackRollingEdits: React.FC<{
         visibleFrames={visibleFrames}
         top={top}
         height={height}
+        allItems={allItems}
       />
     );
   });

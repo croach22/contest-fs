@@ -1,7 +1,15 @@
 import { useCallback, useMemo, useState } from "react";
+import { usePlayerScrubContext } from "../../context/player-scrub-context";
+import { EditorStarterItem } from "../../items/item-type";
 import { isLeftClick } from "../../utils/is-left-click";
 import { getItemLeftOffset } from "../../utils/position-utils";
-import { useCurrentStateAsRef, useWriteContext } from "../../utils/use-context";
+import {
+  useAssetIfApplicable,
+  useCurrentStateAsRef,
+  useFps,
+  useSelectedItems,
+  useWriteContext,
+} from "../../utils/use-context";
 import { useTimelineContainerAutoScroll } from "../../utils/use-timeline-container-auto-scroll";
 import { onRollingEditHandler } from "../timeline-item/timeline-item-extend-handles/on-rolling-edit-handler";
 import { useTimelineSize } from "../utils/use-timeline-size";
@@ -19,11 +27,44 @@ export const TimelineTrackRollingEdit: React.FC<{
   visibleFrames: number;
   top: number;
   height: number;
-}> = ({ adjacency, visibleFrames, top, height }) => {
+  allItems: Record<string, EditorStarterItem>;
+}> = ({ adjacency, visibleFrames, top, height, allItems }) => {
   const { timelineWidth } = useTimelineSize();
   const { setState } = useWriteContext();
   const stateAsRef = useCurrentStateAsRef();
+  const { fps } = useFps();
+  const normalizedFps = fps === 0 ? 1 : fps;
   const [isDragging, setIsDragging] = useState(false);
+  const playerScrubContext = usePlayerScrubContext();
+  const { selectedItems } = useSelectedItems();
+
+  const firstItem = allItems[adjacency.previous];
+  const secondItem = allItems[adjacency.next];
+  const firstAsset = useAssetIfApplicable(firstItem);
+  const secondAsset = useAssetIfApplicable(secondItem);
+
+  // Determine which clip to preview based on selection:
+  // - If second item is selected, preview second item
+  // - If first item is selected, preview first item
+  // - If neither or both are selected, default to first item
+  const itemToPreview = useMemo(() => {
+    const isFirstSelected = selectedItems.includes(adjacency.previous);
+    const isSecondSelected = selectedItems.includes(adjacency.next);
+
+    if (isSecondSelected && !isFirstSelected) {
+      return { item: secondItem, asset: secondAsset };
+    } else {
+      return { item: firstItem, asset: firstAsset };
+    }
+  }, [
+    selectedItems,
+    adjacency.previous,
+    adjacency.next,
+    firstItem,
+    secondItem,
+    firstAsset,
+    secondAsset,
+  ]);
 
   useTimelineContainerAutoScroll({
     isDragging,
@@ -52,6 +93,92 @@ export const TimelineTrackRollingEdit: React.FC<{
     };
   }, [height, left, top]);
 
+  const previewMetadata = useMemo(() => {
+    if (
+      !itemToPreview.asset ||
+      itemToPreview.asset.type !== "video" ||
+      !itemToPreview.asset.trickplayUrl
+    ) {
+      return null;
+    }
+    return {
+      trickplayUrl: itemToPreview.asset.trickplayUrl,
+      durationInSeconds: itemToPreview.asset.durationInSeconds,
+    };
+  }, [itemToPreview.asset]);
+
+  const getClipBounds = useCallback(() => {
+    if (itemToPreview.item.type !== "video") {
+      return { start: 0, end: 0 };
+    }
+
+    const start = itemToPreview.item.videoStartFromInSeconds;
+    const end = start + itemToPreview.item.durationInFrames / normalizedFps;
+
+    return { start, end };
+  }, [itemToPreview.item, normalizedFps]);
+
+  const getInitialPreviewTime = useCallback(() => {
+    if (itemToPreview.item.type !== "video") {
+      return 0;
+    }
+
+    // For rolling edits, preview based on which item:
+    // - First item: preview the end
+    // - Second item: preview the start
+    const isFirstItem = itemToPreview.item.id === adjacency.previous;
+    if (isFirstItem) {
+      return (
+        itemToPreview.item.videoStartFromInSeconds +
+        itemToPreview.item.durationInFrames / normalizedFps
+      );
+    } else {
+      return itemToPreview.item.videoStartFromInSeconds;
+    }
+  }, [itemToPreview.item, normalizedFps, adjacency.previous]);
+
+  const startPreview = useCallback(() => {
+    if (
+      !previewMetadata ||
+      !playerScrubContext.isAvailable ||
+      itemToPreview.item.type !== "video"
+    ) {
+      return;
+    }
+
+    const initialTime = getInitialPreviewTime();
+    const { start, end } = getClipBounds();
+
+    playerScrubContext.loadSegmentVideo(
+      previewMetadata.trickplayUrl,
+      start,
+      end,
+      initialTime,
+    );
+    playerScrubContext.updateSegmentTime(initialTime);
+  }, [
+    previewMetadata,
+    playerScrubContext,
+    itemToPreview.item,
+    getClipBounds,
+    getInitialPreviewTime,
+  ]);
+
+  const previewCallbacks = useMemo(() => {
+    if (!previewMetadata || !playerScrubContext.isAvailable) {
+      return undefined;
+    }
+
+    return {
+      update: (timeInSeconds: number) => {
+        playerScrubContext.updateSegmentTime(timeInSeconds);
+      },
+      close: () => {
+        playerScrubContext.closeVideoOverlay();
+      },
+    };
+  }, [playerScrubContext, previewMetadata]);
+
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       if (!isLeftClick(e)) {
@@ -62,6 +189,8 @@ export const TimelineTrackRollingEdit: React.FC<{
 
       setIsDragging(true);
 
+      startPreview();
+
       onRollingEditHandler({
         pointerDownEvent: e,
         setState,
@@ -69,10 +198,19 @@ export const TimelineTrackRollingEdit: React.FC<{
         stateAsRef,
         adjacency,
         height,
+        previewCallbacks,
         onDragEnd: () => setIsDragging(false),
       });
     },
-    [timelineWidth, setState, stateAsRef, adjacency, height],
+    [
+      timelineWidth,
+      setState,
+      stateAsRef,
+      adjacency,
+      height,
+      startPreview,
+      previewCallbacks,
+    ],
   );
 
   return <div style={style} onPointerDown={onPointerDown} />;

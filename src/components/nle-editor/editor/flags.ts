@@ -111,5 +111,5 @@ export const FEATURE_SNAPPING_SHORTCUT = true;
 export const FEATURE_CAPTIONING = true;
 
 // Rendering
-export const FEATURE_RENDERING = true;
+export const FEATURE_RENDERING = false;
 export const FEATURE_RENDERING_CODEC_SELECTOR = true;

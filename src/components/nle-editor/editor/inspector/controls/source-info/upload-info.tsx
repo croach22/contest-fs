@@ -35,7 +35,7 @@ const InfoDownloading: React.FC<{
   asset: EditorStarterAsset;
   downloadedBytes: number;
 }> = ({ asset, downloadedBytes }) => {
-  const remainingBytes = asset.size - downloadedBytes;
+  const remainingBytes = Number(asset.size) - downloadedBytes;
 
   return (
     <>

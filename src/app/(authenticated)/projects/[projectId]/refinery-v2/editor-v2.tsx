@@ -31,6 +31,7 @@ import {
 } from "@/components/nle-editor/editor/captioning/transcription-map-context";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { transcriptionItemsToCaptions } from "@/components/nle-editor/editor/captioning/transcription-items-to-captions";
+import { ExportDropdown } from "./components/export-dropdown";
 
 export default function EditorV2({
   active,
@@ -89,7 +90,7 @@ export default function EditorV2({
                   <ChevronLeft className="size-5 text-neutral-100" />
                   <ClikLogo className="h-7 w-20" />
                 </Link>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 min-w-0">
                   <ActionRow playerRef={playerRef} />
                   <div className="text-xs text-neutral-400 hidden md:block">
                     Auto saved on{" "}
@@ -98,6 +99,9 @@ export default function EditorV2({
                   <h3 className="font-semibold text-white truncate max-w-[40vw]">
                     {project.name}
                   </h3>
+                  <div className="hidden lg:flex flex-col items-start gap-2">
+                    <ExportDropdown project={project} />
+                  </div>
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
