@@ -40,7 +40,11 @@ const ProjectPage = async (
       isProjectCreatedAfterThreshold(project.created_time));
 
   if (useV2Editor) {
-    return <V2Client project={project} folder={folder} />;
+    return (
+      <div className="flex-1 flex flex-col overflow-x-hidden h-screen">
+        <V2Client project={project} folder={folder} />
+      </div>
+    );
   }
 
   return (
