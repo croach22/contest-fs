@@ -21,7 +21,7 @@ export const TimelineContainer = ({
   const content = (
     <div
       ref={timelineContainerRef}
-      className="border-t-editor-starter-border w-full shrink-0 overflow-hidden border-t shadow-lg"
+      className="border-t-editor-starter-border w-full shrink-0 overflow-hidden border-t shadow-lg relative"
     >
       {children}
     </div>

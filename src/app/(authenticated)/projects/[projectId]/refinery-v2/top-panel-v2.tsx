@@ -19,8 +19,8 @@ import AssistantTab from "./components/assistant-tab";
 import CaptionsPanel from "./components/captions-panel";
 
 export type V2Tab =
-  | "editor"
   | "assistant"
+  | "editor"
   | "media"
   | "storyboard"
   | "captions";
@@ -33,12 +33,16 @@ export default function TopPanelV2({
   onChange,
   folder,
   project,
+  isRefreshing,
+  setIsRefreshing,
 }: {
   playerRef: React.RefObject<PlayerRef | null>;
   active: V2Tab;
   onChange: (tab: V2Tab) => void;
   folder: Album;
   project: Project;
+  isRefreshing: boolean;
+  setIsRefreshing: (value: boolean) => void;
 }) {
   const loop = useLoop();
   const [localFolder, setLocalFolder] = React.useState<Album>(folder);
@@ -71,8 +75,8 @@ export default function TopPanelV2({
       <div className="absolute flex h-full w-full flex-row">
         {/* Left rail with tabs */}
         <div className="w-24 shrink-0 border-r border-neutral-700 bg-editor-starter-bg flex flex-col p-3 space-y-2">
-          <TabButton tab="editor" icon={FilmIcon} label="Editor" />
           <TabButton tab="assistant" icon={SparkleIcon} label="Assistant" />
+          <TabButton tab="editor" icon={FilmIcon} label="Editor" />
           <TabButton tab="media" icon={SearchIcon} label="Search" />
           <TabButton tab="storyboard" icon={LayoutGrid} label="Storyboard" />
           <TabButton tab="captions" icon={CaptionsIcon} label="Captions" />
@@ -99,6 +103,8 @@ export default function TopPanelV2({
                 project={project}
                 playerRef={playerRef}
                 onGoToEditor={() => onChange("editor")}
+                isRefreshing={isRefreshing}
+                setIsRefreshing={setIsRefreshing}
               />
             </div>
           )}
@@ -108,8 +114,12 @@ export default function TopPanelV2({
             </div>
           )}
 
-          <div className="flex flex-1 flex-row bg-editor-starter-bg">
-            <Canvas playerRef={playerRef} loop={loop} />
+          <div className="flex flex-1 flex-row bg-editor-starter-bg relative">
+            <Canvas
+              playerRef={playerRef}
+              loop={loop}
+              isRefreshing={isRefreshing}
+            />
             {INSPECTOR_OPEN_TABS.includes(active) ? <Inspector /> : null}
           </div>
         </div>
