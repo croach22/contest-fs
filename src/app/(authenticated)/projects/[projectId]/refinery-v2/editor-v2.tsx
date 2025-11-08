@@ -119,10 +119,7 @@ export default function EditorV2({
                   <PlaybackControls playerRef={playerRef} />
                   {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
                   <AutoSave delay={1500} />
-                  <TimelineContainer
-                    playerRef={playerRef}
-                    isRefreshing={isRefreshing}
-                  >
+                  <TimelineContainer playerRef={playerRef}>
                     <Timeline
                       playerRef={playerRef}
                       isRefreshing={isRefreshing}
