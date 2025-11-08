@@ -45,6 +45,7 @@ export default function EditorV2({
   project: Project;
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
+  const [isRefreshing, setIsRefreshing] = React.useState(false);
   const transcriptionMap = useMemo(() => {
     const map = new Map<string, TranscriptionInfo>();
     const assets = project.project_assets ?? [];
@@ -112,12 +113,14 @@ export default function EditorV2({
                     onChange={onChange}
                     folder={folder}
                     project={project}
+                    isRefreshing={isRefreshing}
+                    setIsRefreshing={setIsRefreshing}
                   />
                   <PlaybackControls playerRef={playerRef} />
                   {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
                   <AutoSave delay={1500} />
-                  <TimelineContainer playerRef={playerRef}>
-                    <Timeline playerRef={playerRef} />
+                  <TimelineContainer playerRef={playerRef} isRefreshing={isRefreshing}>
+                    <Timeline playerRef={playerRef} isRefreshing={isRefreshing} />
                   </TimelineContainer>
                 </PlayerScrubProvider>
               </DragOverlayProvider>

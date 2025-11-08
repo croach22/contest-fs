@@ -27,6 +27,7 @@ import { useElementSize } from "../utils/use-element-size";
 import { useKeybinding } from "../utils/use-keybindings";
 import { CanvasSizeProvider } from "./canvas-size";
 import { ScaledPlayer } from "./scaled-player";
+import { DotLoader } from "@/components/loader/dotLoader";
 
 export const canvasRef = React.createRef<HTMLDivElement | null>();
 
@@ -36,9 +37,11 @@ const ZOOM_PX_FACTOR = 0.003;
 export const Canvas = ({
   playerRef,
   loop,
+  isRefreshing = false,
 }: {
   playerRef: React.RefObject<PlayerRef | null>;
   loop: boolean;
+  isRefreshing?: boolean;
 }) => {
   const { setSize, size: previewSize } = useContext(PreviewSizeContext);
   const isFit = previewSize.size === "auto";
@@ -286,6 +289,16 @@ export const Canvas = ({
             canvasRef={canvasRef}
           />
         </CanvasSizeProvider>
+        {isRefreshing && (
+          <div className="absolute inset-0 bg-neutral-900/80 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+              <DotLoader />
+              <span className="text-neutral-100 text-sm font-medium">
+                Updating preview...
+              </span>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
