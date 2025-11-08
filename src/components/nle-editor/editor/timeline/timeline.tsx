@@ -55,11 +55,14 @@ import { applyNewPositionsToState } from "./utils/drag/apply-new-positions-to-st
 import { getTracksHeight } from "./utils/drag/calculate-track-heights";
 import { remainOriginalTrackHeights } from "./utils/drag/remain-original-track-heights";
 import { useTimelineSize } from "./utils/use-timeline-size";
+import { DotLoader } from "@/components/loader/dotLoader";
 
 export const Timeline = ({
   playerRef,
+  isRefreshing = false,
 }: {
   playerRef: React.RefObject<PlayerRef | null>;
+  isRefreshing?: boolean;
 }) => {
   const { durationInFrames } = useTimelineContext();
   const { tracks: tracksInState } = useTracks();
@@ -278,6 +281,16 @@ export const Timeline = ({
             ) : null}
           </div>
         </DropHandler>
+        {isRefreshing && (
+          <div className="absolute inset-0 bg-neutral-900/80 backdrop-blur-sm z-50 flex items-center justify-center">
+            <div className="flex flex-col items-center gap-4">
+              <DotLoader />
+              <span className="text-neutral-100 text-sm font-medium">
+                Updating timeline...
+              </span>
+            </div>
+          </div>
+        )}
       </div>
       <SpaceToPlayPause playerRef={playerRef} />
       {FEATURE_BACKSPACE_TO_DELETE && <BackspaceToDelete />}

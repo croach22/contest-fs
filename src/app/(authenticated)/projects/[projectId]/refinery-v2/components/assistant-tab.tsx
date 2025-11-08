@@ -92,6 +92,8 @@ export type AssistantTabProps = {
   project: Project;
   playerRef: React.RefObject<PlayerRef | null>;
   onGoToEditor: () => void;
+  isRefreshing: boolean;
+  setIsRefreshing: (value: boolean) => void;
 };
 
 const MIN_CLIP_DURATION_SECONDS = 1 / 30; // avoid zero-length clips
@@ -100,13 +102,14 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   project,
   playerRef,
   onGoToEditor,
+  isRefreshing,
+  setIsRefreshing,
 }) => {
   const { organizationDetails } = useAuthContext();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [conversation, setConversation] = useState<Conversation | undefined>();
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isAssistantWarningOpen, setIsAssistantWarningOpen] = useState(false);
   const [isAssistantWarningConfirmed, setIsAssistantWarningConfirmed] =
     useState(false);
@@ -396,7 +399,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     };
 
     void loadInitialMessages();
-  }, [handleRefinery, organizationDetails?.id, project.id]);
+  }, [handleRefinery, organizationDetails?.id, project.id, setIsRefreshing]);
 
   const handleSend = () => {
     if (isOutlineGenerated && !isAssistantWarningConfirmed) {
@@ -454,7 +457,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     } finally {
       setIsRefreshing(false);
     }
-  }, [conversation, handleRefinery, input, messages]);
+  }, [conversation, handleRefinery, input, messages, setIsRefreshing]);
 
   return (
     <div className="flex flex-col h-full bg-neutral-900 border-r border-neutral-700 w-full">

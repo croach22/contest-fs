@@ -23,7 +23,7 @@ export default function V2Client({
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
   const [bootstrapped, setBootstrapped] = useState(false);
-  const [active, setActive] = useState<V2Tab>("editor");
+  const [active, setActive] = useState<V2Tab>("assistant");
 
   const updateStep = async (step: ProjectStep) => {
     try {
