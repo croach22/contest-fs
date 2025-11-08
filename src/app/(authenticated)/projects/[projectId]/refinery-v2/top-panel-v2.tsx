@@ -115,7 +115,11 @@ export default function TopPanelV2({
           )}
 
           <div className="flex flex-1 flex-row bg-editor-starter-bg relative">
-            <Canvas playerRef={playerRef} loop={loop} isRefreshing={isRefreshing} />
+            <Canvas
+              playerRef={playerRef}
+              loop={loop}
+              isRefreshing={isRefreshing}
+            />
             {INSPECTOR_OPEN_TABS.includes(active) ? <Inspector /> : null}
           </div>
         </div>
