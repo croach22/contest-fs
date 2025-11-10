@@ -25,6 +25,7 @@ export const addRemoteAsset = async ({
   compositionHeight,
   tracks,
   insertionTrackIndex,
+  commitToUndoStack = true,
 }: {
   remote: RemoteDropInput;
   timelineWriteContext: TimelineWriteOnlyContext;
@@ -35,6 +36,7 @@ export const addRemoteAsset = async ({
   compositionHeight: number;
   tracks: TrackType[];
   insertionTrackIndex?: number | null;
+  commitToUndoStack?: boolean;
 }): Promise<{ itemId: string; assetId: string }> => {
   const { setState } = timelineWriteContext;
 
@@ -121,7 +123,7 @@ export const addRemoteAsset = async ({
       const withAsset = addAssetToState({ state: newState, asset });
       return withAsset;
     },
-    commitToUndoStack: true,
+    commitToUndoStack,
   });
 
   if (isEmpty) {
@@ -131,7 +133,7 @@ export const addRemoteAsset = async ({
         compositionWidth: item.width,
         compositionHeight: item.height,
       }),
-      commitToUndoStack: true,
+      commitToUndoStack,
     });
   }
 

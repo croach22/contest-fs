@@ -200,7 +200,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             assetStatus: {},
             selectedItems: [],
           }),
-          commitToUndoStack: true,
+          commitToUndoStack: false,
         });
 
         let workingTracks: TrackType[] = [];
@@ -253,6 +253,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             compositionHeight,
             tracks: workingTracks,
             insertionTrackIndex: 0,
+            commitToUndoStack: false,
           });
 
           const postAddState = stateRef.current;
@@ -307,7 +308,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             ...prev,
             selectedItems: [],
           }),
-          commitToUndoStack: false,
+          commitToUndoStack: true,
         });
 
         try {
