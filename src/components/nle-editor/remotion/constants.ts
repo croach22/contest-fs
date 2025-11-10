@@ -16,7 +16,7 @@ export const getEditorExportFileName = (
         .replace(/-+/g, "-")
         .replace(/^-|-$/g, "")
         .toLowerCase() || "editor-export"
-    : "editor-export"
-  const extension = codec === "h264" ? "mp4" : "webm"
-  return `${sanitizedName}.${extension}`
-}
+    : "editor-export";
+  const extension = codec === "h264" ? "mp4" : "webm";
+  return `${sanitizedName}.${extension}`;
+};
