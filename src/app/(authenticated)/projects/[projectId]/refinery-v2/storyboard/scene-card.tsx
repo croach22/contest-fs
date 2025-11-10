@@ -73,7 +73,7 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
   }, [videoItems, fps]);
 
   return (
-    <div className="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden">
+    <div className="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden min-w-0">
       {/* Scene Header */}
       <button
         onClick={toggleExpanded}
@@ -117,9 +117,9 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
         role="region"
         aria-labelledby={`scene-${scene.id}-header`}
       >
-        <div className="p-4">
+        <div className="p-4 min-w-0">
           {mergedSegments.length > 0 ? (
-            <div className="flex gap-1 overflow-x-auto">
+            <div className="flex gap-1 overflow-x-auto w-full min-w-0">
               {mergedSegments.map((segment) => {
                 const segmentDuration = segment.end_time - segment.start_time;
                 const widthPercentage =
@@ -130,7 +130,7 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
                 return (
                   <div
                     key={`${segment.photo_id}-${segment.start_time}-${segment.end_time}`}
-                    className="min-w-16"
+                    className="min-w-16 flex-shrink-0"
                     style={{
                       width: `${widthPercentage}%`,
                       minWidth: "64px", // Ensure minimum readable width
