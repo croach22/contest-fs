@@ -143,6 +143,7 @@ export const triggerLambdaRender = async ({
   assets,
   items,
   codec,
+  projectName,
 }: {
   compositionHeight: number;
   compositionWidth: number;
@@ -152,6 +153,7 @@ export const triggerLambdaRender = async ({
   assets: Record<string, EditorStarterAsset>;
   items: Record<string, EditorStarterItem>;
   codec: "h264" | "vp8";
+  projectName?: string;
 }) => {
   const taskId = generateRandomId();
   const controller = new AbortController();
@@ -166,7 +168,7 @@ export const triggerLambdaRender = async ({
             id: taskId,
             status: { type: "render-initiated" },
             codec,
-            outputName: getEditorExportFileName(codec),
+            outputName: getEditorExportFileName(codec, projectName),
             durationInSeconds: compositionDurationInSeconds,
             startedAt: Date.now(),
             type: "rendering",
@@ -183,6 +185,7 @@ export const triggerLambdaRender = async ({
       assets,
       items,
       codec,
+      projectName,
     };
 
     const res = await fetch("/api/render", {

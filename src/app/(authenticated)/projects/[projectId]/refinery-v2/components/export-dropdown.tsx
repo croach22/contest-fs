@@ -69,6 +69,7 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
         assets,
         items,
         codec: "h264",
+        projectName: project.name,
       });
       toast({
         title: "Export started",
