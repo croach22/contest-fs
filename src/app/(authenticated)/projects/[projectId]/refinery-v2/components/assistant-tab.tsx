@@ -371,22 +371,36 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
           const createdConversation = conversationResponse.data;
           if (conversationResponse.status === 201 && createdConversation) {
             selectedConversation = createdConversation;
-            conversationService.streamWelcomeMessage(createdConversation.id, {
-              onMessage: async (message) => {
-                setMessages((prev) => [...prev, message]);
-                const outline = conversationService.parseVideoOutline(message);
-                if (outline) {
-                  await handleRefinery(outline);
-                }
+            let outlineApplied = false;
+            let outlinePromise: Promise<void> | null = null;
+            await conversationService.streamWelcomeMessage(
+              createdConversation.id,
+              {
+                onMessage: async (message) => {
+                  setMessages((prev) => [...prev, message]);
+                  const outline =
+                    conversationService.parseVideoOutline(message);
+                  // Only apply outline once when we receive a complete outline message
+                  if (outline && !outlineApplied) {
+                    outlineApplied = true;
+                    outlinePromise = handleRefinery(outline);
+
+                    await outlinePromise;
+                    setIsRefreshing(false);
+                  }
+                },
+                onError: (error) => {
+                  console.error("Error streaming welcome message:", error);
+                  setIsRefreshing(false);
+                },
+                onComplete: async () => {
+                  if (outlinePromise) {
+                    await outlinePromise;
+                  }
+                  setIsRefreshing(false);
+                },
               },
-              onError: (error) => {
-                console.error("Error streaming welcome message:", error);
-                setIsRefreshing(false);
-              },
-              onComplete: () => {
-                setIsRefreshing(false);
-              },
-            });
+            );
           }
         } else {
           selectedConversation = conversations[0];
