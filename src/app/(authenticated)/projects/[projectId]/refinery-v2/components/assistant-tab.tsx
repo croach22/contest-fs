@@ -360,7 +360,6 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         let selectedConversation: Conversation | undefined;
 
         if (!conversations || conversations.length === 0) {
-          console.log("[loadInitialMessages] Setting isRefreshing to true");
           setIsRefreshing(true);
           try {
             const conversationResponse =
@@ -377,22 +376,19 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                 createdConversation.id,
                 {
                   onMessage: async (message) => {
-                    console.log("[loadInitialMessages] Adding message to state");
                     setMessages((prev) => [...prev, message]);
 
                     const outline =
                       conversationService.parseVideoOutline(message);
-                    // Only apply outline once when we receive a complete outline message
+
                     if (outline && !outlineApplied) {
                       outlineApplied = true;
                       await handleRefinery(outline);
-                      console.log("[loadInitialMessages] Setting isRefreshing to false");
                       setIsRefreshing(false);
                     }
                   },
                   onError: (error) => {
                     console.error("Error streaming welcome message:", error);
-                    console.log("[loadInitialMessages] Setting isRefreshing to false (error)");
                     setIsRefreshing(false);
                   },
                   onComplete: async () => {
@@ -403,7 +399,6 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             }
           } catch (error) {
             console.error("Error creating conversation or streaming:", error);
-            console.log("[loadInitialMessages] Setting isRefreshing to false (catch)");
             setIsRefreshing(false);
           }
         } else {
@@ -413,18 +408,15 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
               selectedConversation.id,
             );
           if (existingMessages) {
-            console.log("[loadInitialMessages] Setting existing messages to state");
             setMessages(existingMessages);
           }
         }
 
         if (!selectedConversation) return;
 
-        console.log("[loadInitialMessages] Setting conversation to state");
         setConversation(selectedConversation);
       } catch (error) {
         console.error("Error loading assistant messages:", error);
-        console.log("[loadInitialMessages] Setting isRefreshing to false (outer catch)");
         setIsRefreshing(false);
       }
     };
