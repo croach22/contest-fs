@@ -10,6 +10,7 @@ export type RenderVideoPayload = {
   items: Record<string, EditorStarterItem>;
   assets: Record<string, EditorStarterAsset>;
   codec: VideoCodec;
+  projectName?: string;
 };
 
 export type RenderVideoResponse =

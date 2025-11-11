@@ -15,6 +15,7 @@ import {
   MEM_SIZE_IN_MB,
   SITE_NAME,
   TIMEOUT_IN_SECONDS,
+  getEditorExportFileName,
   type VideoCodec,
 } from "@/components/nle-editor/remotion/constants";
 import type { CompositionWithContextsProps } from "@/components/nle-editor/remotion/main";
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
       region: serverEnv.REMOTION_AWS_REGION,
       serveUrl: SITE_NAME,
       downloadBehavior: {
-        fileName: `${codec === "h264" ? "editor-export.mp4" : "editor-export.webm"}`,
+        fileName: getEditorExportFileName(codec, body.projectName),
         type: "download",
       },
     });

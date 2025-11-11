@@ -188,6 +188,15 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
           throw new Error("Player reference is not ready");
         }
 
+        // We make a tiny no-op change to ensure a new state reference for the undo stack
+        timelineWriteContext.setState({
+          update: (prev) => ({
+            ...prev,
+            selectedItems: [...prev.selectedItems],
+          }),
+          commitToUndoStack: true,
+        });
+
         timelineWriteContext.setState({
           update: (prev) => ({
             ...prev,
@@ -200,7 +209,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             assetStatus: {},
             selectedItems: [],
           }),
-          commitToUndoStack: true,
+          commitToUndoStack: false,
         });
 
         let workingTracks: TrackType[] = [];
@@ -253,6 +262,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             compositionHeight,
             tracks: workingTracks,
             insertionTrackIndex: 0,
+            commitToUndoStack: false,
           });
 
           const postAddState = stateRef.current;
@@ -307,7 +317,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             ...prev,
             selectedItems: [],
           }),
-          commitToUndoStack: false,
+          commitToUndoStack: true,
         });
 
         try {
