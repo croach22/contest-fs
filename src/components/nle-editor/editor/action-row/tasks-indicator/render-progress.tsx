@@ -77,6 +77,7 @@ export const RenderProgress: React.FC<{
             <a
               className="hidden"
               href={renderTask.status.outputFile}
+              download={renderTask.outputName}
               target="_blank"
               ref={a}
             />
