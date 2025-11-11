@@ -108,7 +108,6 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   const { organizationDetails } = useAuthContext();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [conversation, setConversation] = useState<Conversation | undefined>();
   const [isAssistantWarningOpen, setIsAssistantWarningOpen] = useState(false);
   const [isAssistantWarningConfirmed, setIsAssistantWarningConfirmed] =
@@ -362,45 +361,45 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
 
         if (!conversations || conversations.length === 0) {
           setIsRefreshing(true);
-          const conversationResponse =
-            await conversationService.createConversation({
-              projectId: project.id,
-              name: "Chat",
-            });
+          try {
+            const conversationResponse =
+              await conversationService.createConversation({
+                projectId: project.id,
+                name: "Chat",
+              });
 
-          const createdConversation = conversationResponse.data;
-          if (conversationResponse.status === 201 && createdConversation) {
-            selectedConversation = createdConversation;
-            let outlineApplied = false;
-            let outlinePromise: Promise<void> | null = null;
-            await conversationService.streamWelcomeMessage(
-              createdConversation.id,
-              {
-                onMessage: async (message) => {
-                  setMessages((prev) => [...prev, message]);
-                  const outline =
-                    conversationService.parseVideoOutline(message);
-                  // Only apply outline once when we receive a complete outline message
-                  if (outline && !outlineApplied) {
-                    outlineApplied = true;
-                    outlinePromise = handleRefinery(outline);
+            const createdConversation = conversationResponse.data;
+            if (conversationResponse.status === 201 && createdConversation) {
+              selectedConversation = createdConversation;
+              let outlineApplied = false;
+              await conversationService.streamWelcomeMessage(
+                createdConversation.id,
+                {
+                  onMessage: async (message) => {
+                    setMessages((prev) => [...prev, message]);
 
-                    await outlinePromise;
+                    const outline =
+                      conversationService.parseVideoOutline(message);
+
+                    if (outline && !outlineApplied) {
+                      outlineApplied = true;
+                      await handleRefinery(outline);
+                      setIsRefreshing(false);
+                    }
+                  },
+                  onError: (error) => {
+                    console.error("Error streaming welcome message:", error);
                     setIsRefreshing(false);
-                  }
+                  },
+                  onComplete: async () => {
+                    // No-op: refreshing state is cleared in onMessage or onError
+                  },
                 },
-                onError: (error) => {
-                  console.error("Error streaming welcome message:", error);
-                  setIsRefreshing(false);
-                },
-                onComplete: async () => {
-                  if (outlinePromise) {
-                    await outlinePromise;
-                  }
-                  setIsRefreshing(false);
-                },
-              },
-            );
+              );
+            }
+          } catch (error) {
+            console.error("Error creating conversation or streaming:", error);
+            setIsRefreshing(false);
           }
         } else {
           selectedConversation = conversations[0];
@@ -414,11 +413,11 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         }
 
         if (!selectedConversation) return;
+
         setConversation(selectedConversation);
       } catch (error) {
         console.error("Error loading assistant messages:", error);
-      } finally {
-        setIsInitialLoading(false);
+        setIsRefreshing(false);
       }
     };
 
@@ -486,20 +485,10 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   return (
     <div className="flex flex-col h-full bg-neutral-900 border-r border-neutral-700 w-full">
       <div className="flex-1 space-y-4 p-4 pr-2 overflow-y-auto custom-scroll">
-        {isInitialLoading ? (
+        {messages.length === 0 ? (
           <DotLoader fullHeight />
         ) : (
           <>
-            {messages.length === 0 && !isRefreshing && (
-              <div className="text-center text-white flex items-center justify-center flex-col h-full gap-4">
-                <h2 className="text-2xl font-bold">Let&apos;s get started!</h2>
-                <p className="w-1/2 text-center">
-                  Please share your video outline, or just explain what you want
-                  to create if you don&apos;t have an outline scripted. The more
-                  detail you share the better!
-                </p>
-              </div>
-            )}
             {messages.map((message, index) => (
               <div
                 key={index}
