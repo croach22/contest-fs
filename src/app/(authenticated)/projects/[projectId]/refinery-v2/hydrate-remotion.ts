@@ -144,9 +144,7 @@ export const hydrateRemotionStateWithRemoteUrls = (
       ...(trickplayUrl && timelineAsset.type === "video"
         ? { trickplayUrl }
         : {}),
-      ...(highResUrl && timelineAsset.type === "video"
-        ? { highResUrl }
-        : {}),
+      ...(highResUrl && timelineAsset.type === "video" ? { highResUrl } : {}),
       ...(metadataFix ?? {}),
     } as EditorStarterAsset;
 
