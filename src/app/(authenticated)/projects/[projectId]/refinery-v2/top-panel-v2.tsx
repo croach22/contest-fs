@@ -83,7 +83,7 @@ export default function TopPanelV2({
         </div>
 
         {/* Main content + player + inspector */}
-        <div className="flex flex-1 flex-row">
+        <div className="flex flex-1 flex-row max-w-[calc(100%-6rem)]">
           {active === "captions" && <CaptionsPanel />}
           {active === "media" && (
             <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">

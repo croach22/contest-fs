@@ -108,7 +108,6 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   const { organizationDetails } = useAuthContext();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [conversation, setConversation] = useState<Conversation | undefined>();
   const [isAssistantWarningOpen, setIsAssistantWarningOpen] = useState(false);
   const [isAssistantWarningConfirmed, setIsAssistantWarningConfirmed] =
@@ -188,6 +187,15 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
           throw new Error("Player reference is not ready");
         }
 
+        // We make a tiny no-op change to ensure a new state reference for the undo stack
+        timelineWriteContext.setState({
+          update: (prev) => ({
+            ...prev,
+            selectedItems: [...prev.selectedItems],
+          }),
+          commitToUndoStack: true,
+        });
+
         timelineWriteContext.setState({
           update: (prev) => ({
             ...prev,
@@ -200,7 +208,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             assetStatus: {},
             selectedItems: [],
           }),
-          commitToUndoStack: true,
+          commitToUndoStack: false,
         });
 
         let workingTracks: TrackType[] = [];
@@ -211,95 +219,103 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             continue;
           }
 
-          const asset = assetMap.get(clip.fileId);
-          const clipVariants =
-            asset?.variants ?? (clip.variants as Asset["variants"] | undefined);
-          const remoteUrl = pickProgressiveUrl(clipVariants);
-
-          if (!remoteUrl) {
-            throw new Error(
-              `Unable to resolve media URL for asset ${clip.fileId}`,
-            );
-          }
-
-          const filename =
-            clip.filename ||
-            asset?.display_name ||
-            asset?.filename ||
-            `asset-${clip.fileId}`;
-
           try {
-            playerRef.current.seekTo(cumulativeFrame);
-          } catch {
-            // ignore seek errors and proceed
-          }
+            const asset = assetMap.get(clip.fileId);
+            const clipVariants =
+              asset?.variants ??
+              (clip.variants as Asset["variants"] | undefined);
+            const remoteUrl = pickProgressiveUrl(clipVariants);
 
-          const currentState = stateRef.current;
-          if (currentState) {
-            workingTracks = currentState.undoableState.tracks;
-          }
+            if (!remoteUrl) {
+              console.warn(
+                `Unable to resolve media URL for asset ${clip.fileId}, skipping clip`,
+              );
+              continue;
+            }
 
-          const { itemId } = await addRemoteAsset({
-            remote: {
-              url: remoteUrl,
-              filename,
-              databaseId: clip.fileId,
-            },
-            timelineWriteContext,
-            playerRef,
-            dropPosition: null,
-            fps: currentState?.undoableState.fps ?? fps,
-            compositionWidth,
-            compositionHeight,
-            tracks: workingTracks,
-            insertionTrackIndex: 0,
-          });
+            const filename =
+              clip.filename ||
+              asset?.display_name ||
+              asset?.filename ||
+              `asset-${clip.fileId}`;
 
-          const postAddState = stateRef.current;
-          if (postAddState) {
-            workingTracks = postAddState.undoableState.tracks;
-          }
+            try {
+              playerRef.current.seekTo(cumulativeFrame);
+            } catch {
+              // ignore seek errors and proceed
+            }
 
-          const durationSeconds = Math.max(
-            clip.end_time - clip.start_time,
-            MIN_CLIP_DURATION_SECONDS,
-          );
-          const durationInFrames = Math.max(
-            1,
-            Math.round(
-              durationSeconds * (postAddState?.undoableState.fps ?? fps),
-            ),
-          );
-          const startFrame = Math.max(0, Math.round(cumulativeFrame));
-          cumulativeFrame += durationInFrames;
+            const currentState = stateRef.current;
+            if (currentState) {
+              workingTracks = currentState.undoableState.tracks;
+            }
 
-          timelineWriteContext.setState({
-            update: (prev) => {
-              const existing = prev.undoableState.items[itemId];
-              if (!existing || existing.type !== "video") {
-                return prev;
-              }
+            const { itemId } = await addRemoteAsset({
+              remote: {
+                url: remoteUrl,
+                filename,
+                databaseId: clip.fileId,
+              },
+              timelineWriteContext,
+              playerRef,
+              dropPosition: null,
+              fps: currentState?.undoableState.fps ?? fps,
+              compositionWidth,
+              compositionHeight,
+              tracks: workingTracks,
+              insertionTrackIndex: 0,
+              commitToUndoStack: false,
+            });
 
-              const updated: VideoItem = {
-                ...existing,
-                durationInFrames,
-                from: startFrame,
-                videoStartFromInSeconds: clip.start_time,
-              };
+            const postAddState = stateRef.current;
+            if (postAddState) {
+              workingTracks = postAddState.undoableState.tracks;
+            }
 
-              return {
-                ...prev,
-                undoableState: {
-                  ...prev.undoableState,
-                  items: {
-                    ...prev.undoableState.items,
-                    [itemId]: updated,
+            const durationSeconds = Math.max(
+              clip.end_time - clip.start_time,
+              MIN_CLIP_DURATION_SECONDS,
+            );
+            const durationInFrames = Math.max(
+              1,
+              Math.round(
+                durationSeconds * (postAddState?.undoableState.fps ?? fps),
+              ),
+            );
+            const startFrame = Math.max(0, Math.round(cumulativeFrame));
+            cumulativeFrame += durationInFrames;
+
+            timelineWriteContext.setState({
+              update: (prev) => {
+                const existing = prev.undoableState.items[itemId];
+                if (!existing || existing.type !== "video") {
+                  return prev;
+                }
+
+                const updated: VideoItem = {
+                  ...existing,
+                  durationInFrames,
+                  from: startFrame,
+                  videoStartFromInSeconds: clip.start_time,
+                };
+
+                return {
+                  ...prev,
+                  undoableState: {
+                    ...prev.undoableState,
+                    items: {
+                      ...prev.undoableState.items,
+                      [itemId]: updated,
+                    },
                   },
-                },
-              };
-            },
-            commitToUndoStack: false,
-          });
+                };
+              },
+              commitToUndoStack: false,
+            });
+          } catch (error) {
+            console.error(`Failed to add clip ${clip.fileId}:`, error);
+            continue;
+          }
         }
 
         timelineWriteContext.setState({
@@ -307,7 +323,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             ...prev,
             selectedItems: [],
           }),
-          commitToUndoStack: false,
+          commitToUndoStack: true,
         });
 
         try {
@@ -352,31 +368,45 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
 
         if (!conversations || conversations.length === 0) {
           setIsRefreshing(true);
-          const conversationResponse =
-            await conversationService.createConversation({
-              projectId: project.id,
-              name: "Chat",
-            });
+          try {
+            const conversationResponse =
+              await conversationService.createConversation({
+                projectId: project.id,
+                name: "Chat",
+              });
 
-          const createdConversation = conversationResponse.data;
-          if (conversationResponse.status === 201 && createdConversation) {
-            selectedConversation = createdConversation;
-            conversationService.streamWelcomeMessage(createdConversation.id, {
-              onMessage: async (message) => {
-                setMessages((prev) => [...prev, message]);
-                const outline = conversationService.parseVideoOutline(message);
-                if (outline) {
-                  await handleRefinery(outline);
-                }
-              },
-              onError: (error) => {
-                console.error("Error streaming welcome message:", error);
-                setIsRefreshing(false);
-              },
-              onComplete: () => {
-                setIsRefreshing(false);
-              },
-            });
+            const createdConversation = conversationResponse.data;
+            if (conversationResponse.status === 201 && createdConversation) {
+              selectedConversation = createdConversation;
+              let outlineApplied = false;
+              await conversationService.streamWelcomeMessage(
+                createdConversation.id,
+                {
+                  onMessage: async (message) => {
+                    setMessages((prev) => [...prev, message]);
+
+                    const outline =
+                      conversationService.parseVideoOutline(message);
+
+                    if (outline && !outlineApplied) {
+                      outlineApplied = true;
+                      await handleRefinery(outline);
+                      setIsRefreshing(false);
+                    }
+                  },
+                  onError: (error) => {
+                    console.error("Error streaming welcome message:", error);
+                    setIsRefreshing(false);
+                  },
+                  onComplete: async () => {
+                    // No-op: refreshing state is cleared in onMessage or onError
+                  },
+                },
+              );
+            }
+          } catch (error) {
+            console.error("Error creating conversation or streaming:", error);
+            setIsRefreshing(false);
           }
         } else {
           selectedConversation = conversations[0];
@@ -390,11 +420,11 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         }
 
         if (!selectedConversation) return;
+
         setConversation(selectedConversation);
       } catch (error) {
         console.error("Error loading assistant messages:", error);
-      } finally {
-        setIsInitialLoading(false);
+        setIsRefreshing(false);
       }
     };
 
@@ -462,20 +492,10 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   return (
     <div className="flex flex-col h-full bg-neutral-900 border-r border-neutral-700 w-full">
       <div className="flex-1 space-y-4 p-4 pr-2 overflow-y-auto custom-scroll">
-        {isInitialLoading ? (
+        {messages.length === 0 ? (
           <DotLoader fullHeight />
         ) : (
           <>
-            {messages.length === 0 && !isRefreshing && (
-              <div className="text-center text-white flex items-center justify-center flex-col h-full gap-4">
-                <h2 className="text-2xl font-bold">Let&apos;s get started!</h2>
-                <p className="w-1/2 text-center">
-                  Please share your video outline, or just explain what you want
-                  to create if you don&apos;t have an outline scripted. The more
-                  detail you share the better!
-                </p>
-              </div>
-            )}
             {messages.map((message, index) => (
               <div
                 key={index}

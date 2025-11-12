@@ -15,9 +15,11 @@ import {
   MEM_SIZE_IN_MB,
   SITE_NAME,
   TIMEOUT_IN_SECONDS,
+  getEditorExportFileName,
   type VideoCodec,
 } from "@/components/nle-editor/remotion/constants";
 import type { CompositionWithContextsProps } from "@/components/nle-editor/remotion/main";
+import { swapToHighResUrls } from "@/components/nle-editor/editor/rendering/swap-high-res-urls";
 
 export const runtime = "nodejs";
 
@@ -41,10 +43,13 @@ export async function POST(request: Request) {
       throw new Error('codec must be either "h264" or "vp8"');
     }
 
+    // Swap 720p URLs for 1080p URLs for high-quality export
+    const highResAssets = swapToHighResUrls(body.assets);
+
     const inputProps: CompositionWithContextsProps = {
       compositionHeight: body.compositionHeight,
       compositionWidth: body.compositionWidth,
-      assets: body.assets,
+      assets: highResAssets,
       items: body.items,
       tracks: body.tracks,
       fontInfos: collectFontInfoFromItems(Object.values(body.items)),
@@ -62,7 +67,7 @@ export async function POST(request: Request) {
       region: serverEnv.REMOTION_AWS_REGION,
       serveUrl: SITE_NAME,
       downloadBehavior: {
-        fileName: `${codec === "h264" ? "editor-export.mp4" : "editor-export.webm"}`,
+        fileName: getEditorExportFileName(codec, body.projectName),
         type: "download",
       },
     });

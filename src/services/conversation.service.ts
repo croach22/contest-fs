@@ -99,7 +99,7 @@ class ConversationService {
   async streamWelcomeMessage(
     conversationId: string,
     callbacks: ConversationStreamCallbacks,
-  ) {
+  ): Promise<void> {
     return apiService.streamApi(
       "POST",
       `${ENDPOINTS.CONVERSATION}/${conversationId}/welcome-message`,
