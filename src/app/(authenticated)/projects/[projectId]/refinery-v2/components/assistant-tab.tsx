@@ -219,96 +219,103 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             continue;
           }
 
-          const asset = assetMap.get(clip.fileId);
-          const clipVariants =
-            asset?.variants ?? (clip.variants as Asset["variants"] | undefined);
-          const remoteUrl = pickProgressiveUrl(clipVariants);
-
-          if (!remoteUrl) {
-            throw new Error(
-              `Unable to resolve media URL for asset ${clip.fileId}`,
-            );
-          }
-
-          const filename =
-            clip.filename ||
-            asset?.display_name ||
-            asset?.filename ||
-            `asset-${clip.fileId}`;
-
           try {
-            playerRef.current.seekTo(cumulativeFrame);
-          } catch {
-            // ignore seek errors and proceed
-          }
+            const asset = assetMap.get(clip.fileId);
+            const clipVariants =
+              asset?.variants ??
+              (clip.variants as Asset["variants"] | undefined);
+            const remoteUrl = pickProgressiveUrl(clipVariants);
 
-          const currentState = stateRef.current;
-          if (currentState) {
-            workingTracks = currentState.undoableState.tracks;
-          }
+            if (!remoteUrl) {
+              console.warn(
+                `Unable to resolve media URL for asset ${clip.fileId}, skipping clip`,
+              );
+              continue;
+            }
 
-          const { itemId } = await addRemoteAsset({
-            remote: {
-              url: remoteUrl,
-              filename,
-              databaseId: clip.fileId,
-            },
-            timelineWriteContext,
-            playerRef,
-            dropPosition: null,
-            fps: currentState?.undoableState.fps ?? fps,
-            compositionWidth,
-            compositionHeight,
-            tracks: workingTracks,
-            insertionTrackIndex: 0,
-            commitToUndoStack: false,
-          });
+            const filename =
+              clip.filename ||
+              asset?.display_name ||
+              asset?.filename ||
+              `asset-${clip.fileId}`;
 
-          const postAddState = stateRef.current;
-          if (postAddState) {
-            workingTracks = postAddState.undoableState.tracks;
-          }
+            try {
+              playerRef.current.seekTo(cumulativeFrame);
+            } catch {
+              // ignore seek errors and proceed
+            }
 
-          const durationSeconds = Math.max(
-            clip.end_time - clip.start_time,
-            MIN_CLIP_DURATION_SECONDS,
-          );
-          const durationInFrames = Math.max(
-            1,
-            Math.round(
-              durationSeconds * (postAddState?.undoableState.fps ?? fps),
-            ),
-          );
-          const startFrame = Math.max(0, Math.round(cumulativeFrame));
-          cumulativeFrame += durationInFrames;
+            const currentState = stateRef.current;
+            if (currentState) {
+              workingTracks = currentState.undoableState.tracks;
+            }
 
-          timelineWriteContext.setState({
-            update: (prev) => {
-              const existing = prev.undoableState.items[itemId];
-              if (!existing || existing.type !== "video") {
-                return prev;
-              }
+            const { itemId } = await addRemoteAsset({
+              remote: {
+                url: remoteUrl,
+                filename,
+                databaseId: clip.fileId,
+              },
+              timelineWriteContext,
+              playerRef,
+              dropPosition: null,
+              fps: currentState?.undoableState.fps ?? fps,
+              compositionWidth,
+              compositionHeight,
+              tracks: workingTracks,
+              insertionTrackIndex: 0,
+              commitToUndoStack: false,
+            });
 
-              const updated: VideoItem = {
-                ...existing,
-                durationInFrames,
-                from: startFrame,
-                videoStartFromInSeconds: clip.start_time,
-              };
+            const postAddState = stateRef.current;
+            if (postAddState) {
+              workingTracks = postAddState.undoableState.tracks;
+            }
 
-              return {
-                ...prev,
-                undoableState: {
-                  ...prev.undoableState,
-                  items: {
-                    ...prev.undoableState.items,
-                    [itemId]: updated,
+            const durationSeconds = Math.max(
+              clip.end_time - clip.start_time,
+              MIN_CLIP_DURATION_SECONDS,
+            );
+            const durationInFrames = Math.max(
+              1,
+              Math.round(
+                durationSeconds * (postAddState?.undoableState.fps ?? fps),
+              ),
+            );
+            const startFrame = Math.max(0, Math.round(cumulativeFrame));
+            cumulativeFrame += durationInFrames;
+
+            timelineWriteContext.setState({
+              update: (prev) => {
+                const existing = prev.undoableState.items[itemId];
+                if (!existing || existing.type !== "video") {
+                  return prev;
+                }
+
+                const updated: VideoItem = {
+                  ...existing,
+                  durationInFrames,
+                  from: startFrame,
+                  videoStartFromInSeconds: clip.start_time,
+                };
+
+                return {
+                  ...prev,
+                  undoableState: {
+                    ...prev.undoableState,
+                    items: {
+                      ...prev.undoableState.items,
+                      [itemId]: updated,
+                    },
                   },
-                },
-              };
-            },
-            commitToUndoStack: false,
-          });
+                };
+              },
+              commitToUndoStack: false,
+            });
+          } catch (error) {
+            console.error(`Failed to add clip ${clip.fileId}:`, error);
+            continue;
+          }
         }
 
         timelineWriteContext.setState({
