@@ -11,11 +11,12 @@ export const swapToHighResUrls = (
   const swappedAssets: Record<string, EditorStarterAsset> = {};
 
   for (const [id, asset] of Object.entries(assets)) {
-    if (asset.type === "video" && (asset as VideoAsset).highResUrl) {
+    const highResUrl = (asset as VideoAsset).highResUrl;
+    if (asset.type === "video" && highResUrl != null) {
       const videoAsset = asset as VideoAsset;
       swappedAssets[id] = {
         ...videoAsset,
-        remoteUrl: videoAsset.highResUrl,
+        remoteUrl: highResUrl,
       };
     } else {
       swappedAssets[id] = asset;
