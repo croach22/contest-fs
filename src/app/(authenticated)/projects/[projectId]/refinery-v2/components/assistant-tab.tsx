@@ -85,7 +85,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   const isOutlineGenerated = useMemo(() => {
     if (messages.length === 0) return false;
     const lastMessage = messages[messages.length - 1];
-    
+
     // Check if message has remotion_metadata or is a video_outline
     if (
       !lastMessage.remotion_metadata &&
@@ -277,7 +277,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
       }
 
       setMessages((prev) => [...prev, response]);
-      
+
       // Check if response has remotion_metadata or is a video_outline
       if (
         response.remotion_metadata ||
