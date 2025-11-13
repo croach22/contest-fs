@@ -30,63 +30,25 @@ import { cn } from "@/lib/utils";
 import conversationService, {
   Conversation,
   ConversationMessage,
-  VideoOutline,
 } from "@/services/conversation.service";
-import type { Asset } from "@/types/asset";
 import type { Project } from "@/types/project";
 import Outline from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/chat/outline";
-import { addRemoteAsset } from "@/components/nle-editor/editor/assets/add-remote-asset";
-import { TrackType } from "@/components/nle-editor/editor/state/types";
-import { runWithAutoSaveBlocker } from "@/components/nle-editor/editor/state/auto-save-guard";
+import { UndoableState } from "@/components/nle-editor/editor/state/types";
 import {
-  useCurrentStateAsRef,
-  useDimensions,
-  useFps,
   useFullState,
   useWriteContext,
 } from "@/components/nle-editor/editor/utils/use-context";
-import { VideoItem } from "@/components/nle-editor/editor/items/video/video-item-type";
 
-const progressiveOrder: (keyof NonNullable<Asset["variants"]>)[] = [
-  "p1080",
-  "p720",
-  "p480",
-  "p360",
-  "full",
-  "p240",
-];
-
-const pickProgressiveUrl = (
-  variants: Asset["variants"] | undefined,
-): string | null => {
-  if (!variants) return null;
-  for (const key of progressiveOrder) {
-    const candidate = variants?.[key] as unknown as
-      | { video_url?: string }
-      | undefined;
-    if (
-      candidate &&
-      typeof candidate.video_url === "string" &&
-      candidate.video_url
-    ) {
-      return candidate.video_url as string;
-    }
-  }
-
-  const hlsFallback = variants?.hls?.full?.video_url;
-  return typeof hlsFallback === "string" && hlsFallback ? hlsFallback : null;
-};
-
-const buildClipSignature = (
-  clips: Array<{ assetId: number | string; start: number; end: number }>,
-) =>
-  JSON.stringify(
-    clips.map((clip) => ({
-      assetId: clip.assetId,
-      start: Number(clip.start.toFixed(3)),
-      end: Number(clip.end.toFixed(3)),
+const buildStateSignature = (state: UndoableState): string => {
+  return JSON.stringify({
+    tracks: state.tracks.map((track) => ({
+      id: track.id,
+      items: track.items,
     })),
-  );
+    itemsCount: Object.keys(state.items).length,
+    assetsCount: Object.keys(state.assets).length,
+  });
+};
 
 export type AssistantTabProps = {
   project: Project;
@@ -95,8 +57,6 @@ export type AssistantTabProps = {
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
 };
-
-const MIN_CLIP_DURATION_SECONDS = 1 / 30; // avoid zero-length clips
 
 const AssistantTab: React.FC<AssistantTabProps> = ({
   project,
@@ -116,243 +76,91 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   const outlineQueueRef = useRef(Promise.resolve());
 
   const timelineWriteContext = useWriteContext();
-  const stateRef = useCurrentStateAsRef();
   const fullState = useFullState();
-  const { fps } = useFps();
-  const { compositionWidth, compositionHeight } = useDimensions();
-
-  const assetMap = useMemo(() => {
-    const entries = new Map<number, Asset>();
-    for (const projectAsset of project.project_assets ?? []) {
-      if (projectAsset.photos) {
-        entries.set(projectAsset.photos.id, projectAsset.photos);
-      }
-    }
-    return entries;
-  }, [project.project_assets]);
 
   const currentTimelineSignature = useMemo(() => {
-    const tracks = fullState.undoableState.tracks;
-    const items = fullState.undoableState.items;
-    const assets = fullState.undoableState.assets;
-
-    const ordered: Array<{ assetId: string; start: number; end: number }> = [];
-
-    for (const track of tracks) {
-      const trackItems = track.items
-        .map((itemId) => items[itemId])
-        .filter(
-          (item): item is VideoItem => Boolean(item) && item.type === "video",
-        )
-        .sort((a, b) => a.from - b.from);
-
-      for (const item of trackItems) {
-        const asset = assets[item.assetId];
-        const start = item.videoStartFromInSeconds;
-        const end = start + item.durationInFrames / fps;
-        const assetId = asset?.id ?? item.assetId;
-        ordered.push({ assetId, start, end });
-      }
-    }
-
-    return buildClipSignature(ordered);
-  }, [
-    fullState.undoableState.tracks,
-    fullState.undoableState.items,
-    fullState.undoableState.assets,
-    fps,
-  ]);
+    return buildStateSignature(fullState.undoableState);
+  }, [fullState.undoableState]);
 
   const isOutlineGenerated = useMemo(() => {
     if (messages.length === 0) return false;
     const lastMessage = messages[messages.length - 1];
+
+    // Check if message has remotion_metadata or is a video_outline
+    if (
+      !lastMessage.remotion_metadata &&
+      lastMessage.message_type !== "video_outline"
+    ) {
+      return false;
+    }
+
+    // If we have remotion_metadata, compare states
+    if (lastMessage.remotion_metadata) {
+      const messageState = lastMessage.remotion_metadata as UndoableState;
+      const messageSignature = buildStateSignature(messageState);
+      return messageSignature !== currentTimelineSignature;
+    }
+
+    // Fallback to old outline format (for backward compatibility)
     const outline = conversationService.parseVideoOutline(lastMessage);
-    if (!outline) return false;
-
-    const outlineSignature = buildClipSignature(
-      outline.clips.map((clip) => ({
-        assetId: clip.fileId,
-        start: clip.start_time,
-        end: clip.end_time,
-      })),
-    );
-
-    return outlineSignature !== currentTimelineSignature;
+    return Boolean(outline);
   }, [messages, currentTimelineSignature]);
 
-  const applyOutlineToTimeline = useCallback(
-    async (outline: VideoOutline) => {
-      await runWithAutoSaveBlocker(async () => {
-        if (!playerRef.current) {
-          throw new Error("Player reference is not ready");
-        }
+  const applyRemotionMetadataToTimeline = useCallback(
+    (remotionMetadata: UndoableState) => {
+      if (!playerRef.current) {
+        throw new Error("Player reference is not ready");
+      }
 
-        // We make a tiny no-op change to ensure a new state reference for the undo stack
-        timelineWriteContext.setState({
-          update: (prev) => ({
-            ...prev,
-            selectedItems: [...prev.selectedItems],
-          }),
-          commitToUndoStack: true,
-        });
+      // Build asset status map - mark all assets as uploaded
+      const assetStatus: Record<string, { type: "uploaded" }> = {};
+      for (const assetId of Object.keys(remotionMetadata.assets)) {
+        assetStatus[assetId] = { type: "uploaded" };
+      }
 
-        timelineWriteContext.setState({
-          update: (prev) => ({
-            ...prev,
-            undoableState: {
-              ...prev.undoableState,
-              tracks: [],
-              items: {},
-              assets: {},
-            },
-            assetStatus: {},
-            selectedItems: [],
-          }),
-          commitToUndoStack: false,
-        });
-
-        let workingTracks: TrackType[] = [];
-        let cumulativeFrame = 0;
-
-        for (const clip of outline.clips) {
-          if (clip.end_time <= clip.start_time) {
-            continue;
-          }
-
-          try {
-            const asset = assetMap.get(clip.fileId);
-            const clipVariants =
-              asset?.variants ??
-              (clip.variants as Asset["variants"] | undefined);
-            const remoteUrl = pickProgressiveUrl(clipVariants);
-
-            if (!remoteUrl) {
-              console.warn(
-                `Unable to resolve media URL for asset ${clip.fileId}, skipping clip`,
-              );
-              continue;
-            }
-
-            const filename =
-              clip.filename ||
-              asset?.display_name ||
-              asset?.filename ||
-              `asset-${clip.fileId}`;
-
-            try {
-              playerRef.current.seekTo(cumulativeFrame);
-            } catch {
-              // ignore seek errors and proceed
-            }
-
-            const currentState = stateRef.current;
-            if (currentState) {
-              workingTracks = currentState.undoableState.tracks;
-            }
-
-            const { itemId } = await addRemoteAsset({
-              remote: {
-                url: remoteUrl,
-                filename,
-                databaseId: clip.fileId,
-              },
-              timelineWriteContext,
-              playerRef,
-              dropPosition: null,
-              fps: currentState?.undoableState.fps ?? fps,
-              compositionWidth,
-              compositionHeight,
-              tracks: workingTracks,
-              insertionTrackIndex: 0,
-              commitToUndoStack: false,
-            });
-
-            const postAddState = stateRef.current;
-            if (postAddState) {
-              workingTracks = postAddState.undoableState.tracks;
-            }
-
-            const durationSeconds = Math.max(
-              clip.end_time - clip.start_time,
-              MIN_CLIP_DURATION_SECONDS,
-            );
-            const durationInFrames = Math.max(
-              1,
-              Math.round(
-                durationSeconds * (postAddState?.undoableState.fps ?? fps),
-              ),
-            );
-            const startFrame = Math.max(0, Math.round(cumulativeFrame));
-            cumulativeFrame += durationInFrames;
-
-            timelineWriteContext.setState({
-              update: (prev) => {
-                const existing = prev.undoableState.items[itemId];
-                if (!existing || existing.type !== "video") {
-                  return prev;
-                }
-
-                const updated: VideoItem = {
-                  ...existing,
-                  durationInFrames,
-                  from: startFrame,
-                  videoStartFromInSeconds: clip.start_time,
-                };
-
-                return {
-                  ...prev,
-                  undoableState: {
-                    ...prev.undoableState,
-                    items: {
-                      ...prev.undoableState.items,
-                      [itemId]: updated,
-                    },
-                  },
-                };
-              },
-              commitToUndoStack: false,
-            });
-          } catch (error) {
-            console.error(`Failed to add clip ${clip.fileId}:`, error);
-            continue;
-          }
-        }
-
-        timelineWriteContext.setState({
-          update: (prev) => ({
-            ...prev,
-            selectedItems: [],
-          }),
-          commitToUndoStack: true,
-        });
-
-        try {
-          playerRef.current.seekTo(0);
-        } catch {
-          // ignore seek errors on final reset
-        }
+      // Apply the complete state from backend in ONE atomic update
+      timelineWriteContext.setState({
+        update: (prev) => ({
+          ...prev,
+          undoableState: remotionMetadata,
+          assetStatus: assetStatus,
+          selectedItems: [],
+        }),
+        commitToUndoStack: true,
       });
+
+      try {
+        playerRef.current.seekTo(0);
+      } catch {
+        // ignore seek errors on reset
+      }
     },
-    [
-      assetMap,
-      compositionHeight,
-      compositionWidth,
-      fps,
-      playerRef,
-      stateRef,
-      timelineWriteContext,
-    ],
+    [playerRef, timelineWriteContext],
   );
 
   const handleRefinery = useCallback(
-    (outline: VideoOutline) => {
+    (message: ConversationMessage) => {
       outlineQueueRef.current = outlineQueueRef.current
         .catch(() => undefined)
-        .then(() => applyOutlineToTimeline(outline));
+        .then(() => {
+          // Prefer remotion_metadata if available (new format)
+          if (message.remotion_metadata) {
+            applyRemotionMetadataToTimeline(
+              message.remotion_metadata as UndoableState,
+            );
+            return;
+          }
+
+          // Fallback: Legacy outline format (will be deprecated)
+          const outline = conversationService.parseVideoOutline(message);
+          if (outline) {
+            // For now, just log. Backend will start sending remotion_metadata soon.
+          }
+        });
 
       return outlineQueueRef.current;
     },
-    [applyOutlineToTimeline],
+    [applyRemotionMetadataToTimeline],
   );
 
   useEffect(() => {
@@ -378,19 +186,18 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
             const createdConversation = conversationResponse.data;
             if (conversationResponse.status === 201 && createdConversation) {
               selectedConversation = createdConversation;
-              let outlineApplied = false;
               await conversationService.streamWelcomeMessage(
                 createdConversation.id,
                 {
                   onMessage: async (message) => {
                     setMessages((prev) => [...prev, message]);
 
-                    const outline =
-                      conversationService.parseVideoOutline(message);
-
-                    if (outline && !outlineApplied) {
-                      outlineApplied = true;
-                      await handleRefinery(outline);
+                    // Check if message has remotion_metadata or is a video_outline
+                    if (
+                      message.remotion_metadata ||
+                      message.message_type === "video_outline"
+                    ) {
+                      await handleRefinery(message);
                       setIsRefreshing(false);
                     }
                   },
@@ -470,9 +277,13 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
       }
 
       setMessages((prev) => [...prev, response]);
-      const outline = conversationService.parseVideoOutline(response);
-      if (outline) {
-        await handleRefinery(outline);
+
+      // Check if response has remotion_metadata or is a video_outline
+      if (
+        response.remotion_metadata ||
+        response.message_type === "video_outline"
+      ) {
+        await handleRefinery(response);
       }
     } catch (error) {
       console.error("Chat error:", error);
