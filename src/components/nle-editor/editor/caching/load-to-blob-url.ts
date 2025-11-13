@@ -10,6 +10,9 @@ let downloadProgress: Record<string, number | null> = {};
 let subscribeToChangeCallbacks: (() => void)[] = [];
 let subscribeToDownloadProgressCallbacks: (() => void)[] = [];
 
+// Track which assets are actively being used
+const assetRefCounts: Record<string, number> = {};
+
 const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
   const blob = await getObject({ key: asset.id });
   const url = URL.createObjectURL(blob);
@@ -29,6 +32,35 @@ const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
 export const setLocalUrl = (assetId: string, url: string) => {
   localUrls = { ...localUrls, [assetId]: url };
   subscribeToChangeCallbacks.forEach((fn) => fn());
+};
+
+// Increment ref count when asset is used
+export const retainAsset = (assetId: string) => {
+  assetRefCounts[assetId] = (assetRefCounts[assetId] || 0) + 1;
+};
+
+// Decrement ref count and cleanup if no longer used
+export const releaseAsset = (assetId: string) => {
+  if (!assetRefCounts[assetId]) return;
+  
+  assetRefCounts[assetId] -= 1;
+  
+  if (assetRefCounts[assetId] <= 0) {
+    delete assetRefCounts[assetId];
+    
+    // Revoke blob URL to free memory
+    const url = localUrls[assetId];
+    if (url) {
+      URL.revokeObjectURL(url);
+      const { [assetId]: removed, ...rest } = localUrls;
+      localUrls = rest;
+      subscribeToChangeCallbacks.forEach((fn) => fn());
+    }
+    
+    // Clear other caches
+    delete opens[assetId];
+    delete downloadProgress[assetId];
+  }
 };
 
 export const loadToBlobUrlOnce = (asset: EditorStarterAsset) => {
@@ -139,32 +171,32 @@ const downloadToCache = async (
   let loadedBytes = 0;
   const chunks: Uint8Array[] = [];
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) {
-      break;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) {
+        break;
+      }
+      if (value) {
+        chunks.push(value);
+        loadedBytes += value.length;
+        downloadProgress = { ...downloadProgress, [asset.id]: loadedBytes };
+
+        subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+      }
     }
-    if (value) {
-      chunks.push(value);
-      loadedBytes += value.length;
-      downloadProgress = { ...downloadProgress, [asset.id]: loadedBytes };
 
-      subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
-    }
+    // Create blob directly from chunks to avoid doubling memory
+    const blob = new Blob(chunks, { type: asset.mimeType });
+    
+    await cacheAssetLocally({
+      assetId: asset.id,
+      value: blob,
+    });
+  } finally {
+    // Clear chunks array immediately to free memory
+    chunks.length = 0;
   }
-
-  const totalLength = chunks.reduce((acc, chunk) => acc + chunk.length, 0);
-  const uint8Array = new Uint8Array(totalLength);
-  let offset = 0;
-  for (const chunk of chunks) {
-    uint8Array.set(chunk, offset);
-    offset += chunk.length;
-  }
-
-  await cacheAssetLocally({
-    assetId: asset.id,
-    value: new Blob([uint8Array], { type: asset.mimeType }),
-  });
   subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
 };
 

@@ -1,6 +1,7 @@
 import { ENDPOINTS } from "@/app/api/config/endpoints";
 import apiService, { ApiResponse } from "./api.service";
 import { SearchMode } from "@/types/search";
+import { UndoableState } from "@/components/nle-editor/editor/state/types";
 
 export type Conversation = {
   id: string;
@@ -17,6 +18,7 @@ export type ConversationMessage = {
   content: string;
   message_type: "user_message" | "video_outline" | "question_answer" | "error";
   created_time?: string;
+  remotion_metadata?: UndoableState; // Complete UndoableState from backend
 };
 
 type ConversationStreamCallbacks = {
