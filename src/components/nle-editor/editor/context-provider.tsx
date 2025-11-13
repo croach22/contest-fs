@@ -16,7 +16,6 @@ import {
 } from "./assets/assets";
 import { getKeys } from "./caching/indexeddb";
 import { loadToBlobUrlOnce } from "./caching/load-to-blob-url";
-import { AssetMemoryManager } from "./caching/asset-memory-manager";
 import { CaptioningTask } from "./captioning/caption-state";
 import { EditModeProvider } from "./edit-mode";
 import { FEATURE_SAVE_BUTTON } from "./flags";
@@ -666,7 +665,6 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
                                               <EditModeProvider>
                                                 <DragPreviewProvider>
                                                   <TimelineZoomProvider>
-                                                    <AssetMemoryManager />
                                                     {children}
                                                   </TimelineZoomProvider>
                                                 </DragPreviewProvider>

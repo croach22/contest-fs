@@ -112,11 +112,18 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         throw new Error("Player reference is not ready");
       }
 
+      // Build asset status map - mark all assets as uploaded
+      const assetStatus: Record<string, { type: "uploaded" }> = {};
+      for (const assetId of Object.keys(remotionMetadata.assets)) {
+        assetStatus[assetId] = { type: "uploaded" };
+      }
+
       // Apply the complete state from backend in ONE atomic update
       timelineWriteContext.setState({
         update: (prev) => ({
           ...prev,
           undoableState: remotionMetadata,
+          assetStatus: assetStatus,
           selectedItems: [],
         }),
         commitToUndoStack: true,
@@ -147,9 +154,6 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
           // Fallback: Legacy outline format (will be deprecated)
           const outline = conversationService.parseVideoOutline(message);
           if (outline) {
-            console.warn(
-              "Received legacy video_outline format. Backend should send remotion_metadata instead.",
-            );
             // For now, just log. Backend will start sending remotion_metadata soon.
           }
         });

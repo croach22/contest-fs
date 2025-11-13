@@ -85,7 +85,7 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
     } finally {
       setIsVideoExporting(false);
     }
-  }, [isVideoExporting, setExportSelectOpen, setState, stateRef]);
+  }, [isVideoExporting, project.name, setState, stateRef]);
 
   const handleXmlExport = useCallback(
     (format: "premiere" | "davinci" | "fcp") => {
