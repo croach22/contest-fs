@@ -1,5 +1,11 @@
 import { PlayerRef } from "@remotion/player";
-import React, { useCallback, useContext, useMemo, useState } from "react";
+import React, {
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { AbsoluteFill } from "remotion";
 import { addAsset, DropPosition } from "./assets/add-asset";
 import { addRemoteAsset } from "./assets/add-remote-asset";
@@ -35,6 +41,42 @@ import { TIMELINE_HORIZONTAL_PADDING } from "./constants";
 
 const DEFAULT_REMOTE_DURATION_SEC = 4;
 
+const formatDurationLabel = (duration: number | null) => {
+  if (duration === null || !Number.isFinite(duration) || duration <= 0) {
+    return null;
+  }
+
+  if (duration < 10) {
+    return `${duration.toFixed(1)}s`;
+  }
+
+  if (duration < 60) {
+    return `${Math.round(duration)}s`;
+  }
+
+  const minutes = Math.floor(duration / 60);
+  const seconds = Math.round(duration % 60);
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+};
+
+type TimelinePreviewState = {
+  viewportLeft: number;
+  viewportTop: number;
+  viewportWidth: number;
+  viewportHeight: number;
+  clipLeft: number;
+  clipWidth: number;
+  trackTop: number;
+  trackHeight: number;
+  trackIndex: number;
+  isNewTrack: boolean;
+};
+
+type TimelineDropMetrics = TimelinePreviewState & {
+  startFrame: number;
+  durationFrames: number;
+};
+
 export const DropHandler: React.FC<{
   children: React.ReactNode;
   playerRef: React.RefObject<PlayerRef | null>;
@@ -62,18 +104,25 @@ export const DropHandler: React.FC<{
     });
   }, [durationInFrames, fps]);
 
-  const [timelinePreview, setTimelinePreview] = useState<{
-    x: number;
-    width: number;
-    trackTop: number;
-    trackHeight: number;
-  } | null>(null);
+  const [timelinePreview, setTimelinePreview] =
+    useState<TimelinePreviewState | null>(null);
   const [lastDurationFrames, setLastDurationFrames] = useState<number | null>(
     null,
   );
+  const [globalDragPointer, setGlobalDragPointer] = useState<{
+    x: number;
+    y: number;
+  } | null>(null);
+  const [globalDragDuration, setGlobalDragDuration] = useState<number | null>(
+    null,
+  );
+  const [isPointerInsideTimeline, setIsPointerInsideTimeline] = useState(false);
+  const floatingDurationLabel = useMemo(() => {
+    return formatDurationLabel(globalDragDuration);
+  }, [globalDragDuration]);
 
   const computeTimelineDropMetrics = useCallback(
-    (event: React.DragEvent) => {
+    (event: React.DragEvent): TimelineDropMetrics | null => {
       if (
         context !== "timeline" ||
         timelineWidth === null ||
@@ -176,7 +225,8 @@ export const DropHandler: React.FC<{
       const localTrackTop = TICKS_HEIGHT + trackOffset - scrollTop;
 
       let startFrame = pointerFrame;
-      if (trackIndex < tracks.length) {
+      const isNewTrack = trackIndex >= tracks.length;
+      if (!isNewTrack) {
         const targetTrack = tracks[trackIndex];
         if (targetTrack.items.length > 0) {
           const sortedItems = targetTrack.items
@@ -198,13 +248,8 @@ export const DropHandler: React.FC<{
               closest = candidate;
             }
           }
-
           startFrame = closest;
-        } else {
-          startFrame = 0;
         }
-      } else {
-        startFrame = 0;
       }
 
       const boundedFrame = Math.max(0, Math.min(startFrame, visibleFrames));
@@ -221,11 +266,7 @@ export const DropHandler: React.FC<{
 
       const leftWithinViewport =
         roundedLeft + TIMELINE_HORIZONTAL_PADDING - scrollLeft;
-      const clampedX = Math.max(
-        0,
-        Math.min(leftWithinViewport, timelineRect.width),
-      );
-      const clampedTrackTop = Math.max(
+      const trackTopWithinViewport = Math.max(
         -TICKS_HEIGHT,
         Math.min(localTrackTop, timelineRect.height),
       );
@@ -233,17 +274,17 @@ export const DropHandler: React.FC<{
       const leftOffset = timelineRect.left - containerRect.left;
       const topOffset = timelineRect.top - containerRect.top;
 
-      const maxWidthInView = Math.max(
-        0,
-        Math.min(roundedWidth, timelineRect.width - clampedX),
-      );
-
       return {
-        x: leftOffset + clampedX,
-        width: maxWidthInView,
-        trackTop: topOffset + clampedTrackTop,
+        viewportLeft: leftOffset,
+        viewportTop: topOffset,
+        viewportWidth: timelineRect.width,
+        viewportHeight: timelineRect.height,
+        clipLeft: leftWithinViewport,
+        clipWidth: roundedWidth,
+        trackTop: trackTopWithinViewport,
         trackHeight,
         trackIndex,
+        isNewTrack,
         startFrame: boundedFrame,
         durationFrames,
       };
@@ -268,10 +309,16 @@ export const DropHandler: React.FC<{
       }
 
       setTimelinePreview({
-        x: metrics.x,
-        width: metrics.width,
+        viewportLeft: metrics.viewportLeft,
+        viewportTop: metrics.viewportTop,
+        viewportWidth: metrics.viewportWidth,
+        viewportHeight: metrics.viewportHeight,
+        clipLeft: metrics.clipLeft,
+        clipWidth: metrics.clipWidth,
         trackTop: metrics.trackTop,
         trackHeight: metrics.trackHeight,
+        trackIndex: metrics.trackIndex,
+        isNewTrack: metrics.isNewTrack,
       });
     },
     [computeTimelineDropMetrics],
@@ -280,6 +327,97 @@ export const DropHandler: React.FC<{
   const clearTimelinePreview = useCallback(() => {
     setTimelinePreview(null);
   }, []);
+
+  useEffect(() => {
+    if (context !== "timeline" || typeof window === "undefined") {
+      return;
+    }
+
+    let animationFrame: number | null = null;
+
+    const cancelScheduledUpdate = () => {
+      if (animationFrame !== null) {
+        window.cancelAnimationFrame(animationFrame);
+        animationFrame = null;
+      }
+    };
+
+    const resetGlobalPreview = () => {
+      cancelScheduledUpdate();
+      setGlobalDragPointer(null);
+      setGlobalDragDuration(null);
+      setIsPointerInsideTimeline(false);
+    };
+
+    const commitPointerUpdate = (
+      clientX: number,
+      clientY: number,
+      durationSec: number | undefined,
+    ) => {
+      setGlobalDragPointer({ x: clientX, y: clientY });
+      setGlobalDragDuration(
+        typeof durationSec === "number" && Number.isFinite(durationSec)
+          ? Math.max(0, durationSec)
+          : null,
+      );
+
+      const rect = timelineRightSide.current?.getBoundingClientRect();
+      if (rect) {
+        const inside =
+          clientX >= rect.left &&
+          clientX <= rect.right &&
+          clientY >= rect.top &&
+          clientY <= rect.bottom;
+        setIsPointerInsideTimeline((prev) => {
+          if (prev === inside) {
+            return prev;
+          }
+          return inside;
+        });
+      } else {
+        setIsPointerInsideTimeline(false);
+      }
+    };
+
+    const schedulePointerUpdate = (
+      clientX: number,
+      clientY: number,
+      durationSec: number | undefined,
+    ) => {
+      cancelScheduledUpdate();
+      animationFrame = window.requestAnimationFrame(() => {
+        commitPointerUpdate(clientX, clientY, durationSec);
+        animationFrame = null;
+      });
+    };
+
+    const handleDragProgress = (event: DragEvent) => {
+      const meta = getDragPreviewMeta();
+      if (!meta) {
+        resetGlobalPreview();
+        return;
+      }
+
+      schedulePointerUpdate(event.clientX, event.clientY, meta.durationSec);
+    };
+
+    const handleDragEnd = () => {
+      resetGlobalPreview();
+    };
+
+    window.addEventListener("drag", handleDragProgress);
+    window.addEventListener("dragover", handleDragProgress);
+    window.addEventListener("dragend", handleDragEnd);
+    window.addEventListener("drop", handleDragEnd);
+
+    return () => {
+      cancelScheduledUpdate();
+      window.removeEventListener("drag", handleDragProgress);
+      window.removeEventListener("dragover", handleDragProgress);
+      window.removeEventListener("dragend", handleDragEnd);
+      window.removeEventListener("drop", handleDragEnd);
+    };
+  }, [context]);
 
   const onDragOver: React.DragEventHandler = useCallback(
     (e) => {
@@ -681,15 +819,75 @@ export const DropHandler: React.FC<{
       {context === "timeline" && timelinePreview ? (
         <AbsoluteFill style={{ pointerEvents: "none" }}>
           <div
-            className="absolute rounded-md border-2 border-sky-400/70 bg-sky-400/15"
+            className="absolute overflow-hidden pointer-events-none"
             style={{
-              transform: `translate(${timelinePreview.x}px, ${timelinePreview.trackTop}px)`,
-              boxSizing: "border-box",
-              width: `${Math.max(0, timelinePreview.width)}px`,
-              height: `${timelinePreview.trackHeight}px`,
+              left: timelinePreview.viewportLeft,
+              top: timelinePreview.viewportTop,
+              width: timelinePreview.viewportWidth,
+              height: timelinePreview.viewportHeight,
             }}
-          />
+          >
+            <div
+              className={`absolute inset-x-0 rounded-lg ${
+                timelinePreview.isNewTrack
+                  ? "border-dashed border border-sky-300/60 bg-sky-300/10 backdrop-blur-[1px]"
+                  : ""
+              }`}
+              style={{
+                top: timelinePreview.trackTop,
+                height: timelinePreview.trackHeight,
+              }}
+            >
+              {timelinePreview.isNewTrack ? (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-50/80">
+                    New track
+                  </span>
+                </div>
+              ) : null}
+            </div>
+            <div
+              className="absolute rounded-md border-2 border-sky-400/80 bg-sky-400/15 shadow-[0_12px_28px_-14px_rgba(56,189,248,0.9)] backdrop-blur-[0.5px]"
+              style={{
+                top: timelinePreview.trackTop + 2,
+                left: timelinePreview.clipLeft,
+                width: Math.max(1, timelinePreview.clipWidth),
+                height: Math.max(4, timelinePreview.trackHeight - 4),
+              }}
+            ></div>
+          </div>
         </AbsoluteFill>
+      ) : null}
+      {context === "timeline" &&
+      globalDragPointer &&
+      !isPointerInsideTimeline ? (
+        <div
+          className="pointer-events-none fixed z-[1000]"
+          style={{
+            top: globalDragPointer.y + 12,
+            left: globalDragPointer.x + 12,
+          }}
+        >
+          <div className="flex min-w-[140px] items-center gap-2 rounded-xl border border-slate-600/60 bg-slate-900/95 px-3 py-2 text-xs font-medium text-white shadow-2xl shadow-black/40 backdrop-blur">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full border border-sky-400/70 bg-sky-500/40 text-base leading-none text-white">
+              +
+            </span>
+            <div className="flex flex-col leading-tight">
+              <span className="text-[11px] uppercase tracking-[0.2em] text-slate-200/90">
+                Drop clip
+              </span>
+              {floatingDurationLabel ? (
+                <span className="text-[12px] font-semibold text-white">
+                  {floatingDurationLabel}
+                </span>
+              ) : (
+                <span className="text-[12px] text-slate-200/80">
+                  Drag into timeline
+                </span>
+              )}
+            </div>
+          </div>
+        </div>
       ) : null}
     </AbsoluteFill>
   );
