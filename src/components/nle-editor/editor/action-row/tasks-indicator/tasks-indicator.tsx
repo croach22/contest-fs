@@ -3,6 +3,7 @@ import React, {
   useEffect,
   useImperativeHandle,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { getDownloadTasks } from "../../caching/download-tasks";
@@ -113,6 +114,40 @@ export const TasksIndicator: React.FC = () => {
     downloadProgresses,
     localUrls,
   ]);
+
+  const downloadedRenderTasks = useRef<Set<string>>(new Set<string>());
+
+  useEffect(() => {
+    const activeTaskIds = new Set(renderState.map((task) => task.id));
+
+    downloadedRenderTasks.current.forEach((trackedId) => {
+      if (!activeTaskIds.has(trackedId)) {
+        downloadedRenderTasks.current.delete(trackedId);
+      }
+    });
+
+    renderState.forEach((task) => {
+      if (task.status.type !== "done") {
+        downloadedRenderTasks.current.delete(task.id);
+        return;
+      }
+
+      if (downloadedRenderTasks.current.has(task.id)) {
+        return;
+      }
+
+      downloadedRenderTasks.current.add(task.id);
+
+      const anchor = document.createElement("a");
+      anchor.href = task.status.outputFile;
+      anchor.download = task.outputName;
+      anchor.style.display = "none";
+      anchor.target = "_blank";
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+    });
+  }, [renderState]);
 
   useImperativeHandle(taskIndicatorRef, () => {
     return {
