@@ -106,7 +106,7 @@ export default function EditorV2({
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
-                <PlayerScrubProvider>
+                <PlayerScrubProvider playerRef={playerRef}>
                   <TopPanelV2
                     playerRef={playerRef}
                     active={active}

@@ -72,17 +72,6 @@ export const TimelineItemExtendHandles = memo(
       [item, normalizedFps],
     );
 
-    const getClipBounds = useCallback(() => {
-      if (item.type !== "video") {
-        return { start: 0, end: 0 };
-      }
-
-      const start = item.videoStartFromInSeconds;
-      const end = start + item.durationInFrames / normalizedFps;
-
-      return { start, end };
-    }, [item, normalizedFps]);
-
     const startPreview = useCallback(
       (side: "left" | "right") => {
         if (
@@ -94,23 +83,22 @@ export const TimelineItemExtendHandles = memo(
         }
 
         const initialTime = getInitialPreviewTime(side);
-        const { start, end } = getClipBounds();
+        const timelineFrame =
+          side === "left" ? item.from : item.from + item.durationInFrames;
 
-        playerScrubContext.loadSegmentVideo(
-          previewMetadata.trickplayUrl,
-          start,
-          end,
-          initialTime,
-        );
-        playerScrubContext.updateSegmentTime(initialTime);
+        playerScrubContext.loadSegmentVideo({
+          trickplayUrl: previewMetadata.trickplayUrl,
+          currentTime: initialTime,
+          itemId: item.id,
+          timelineFrame,
+        });
+        playerScrubContext.updateSegmentTime({
+          currentTime: initialTime,
+          itemId: item.id,
+          timelineFrame,
+        });
       },
-      [
-        previewMetadata,
-        playerScrubContext,
-        item,
-        getClipBounds,
-        getInitialPreviewTime,
-      ],
+      [previewMetadata, playerScrubContext, item, getInitialPreviewTime],
     );
 
     const previewCallbacks = useMemo<TrimPreviewCallbacks | undefined>(() => {
@@ -119,14 +107,18 @@ export const TimelineItemExtendHandles = memo(
       }
 
       return {
-        update: (timeInSeconds: number) => {
-          playerScrubContext.updateSegmentTime(timeInSeconds);
+        update: ({ assetTime, timelineFrame }) => {
+          playerScrubContext.updateSegmentTime({
+            currentTime: assetTime,
+            itemId: item.id,
+            timelineFrame,
+          });
         },
         close: () => {
           playerScrubContext.closeVideoOverlay();
         },
       };
-    }, [playerScrubContext, previewMetadata]);
+    }, [playerScrubContext, previewMetadata, item.id]);
 
     const onPointerDownHandleLeft = useCallback(
       (pointerDownEvent: React.PointerEvent<HTMLDivElement>) => {

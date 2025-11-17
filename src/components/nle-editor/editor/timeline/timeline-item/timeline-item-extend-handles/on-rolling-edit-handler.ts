@@ -25,7 +25,7 @@ import { TimelineItemAdjacency } from "../../timeline-track/timeline-track-rolli
 import { getTrackIndexOfItem } from "../../utils/get-track-index-of-item";
 
 export type TrimPreviewCallbacks = {
-  update: (timeInSeconds: number) => void;
+  update: (params: { assetTime: number; timelineFrame: number }) => void;
   close: () => void;
 };
 
@@ -216,7 +216,11 @@ export const onRollingEditHandler = ({
       }
 
       lastPreviewTime = newStartTime;
-      previewCallbacks.update(newStartTime);
+      const timelineFrame = adjacency.from + offsetInFrames;
+      previewCallbacks.update({
+        assetTime: newStartTime,
+        timelineFrame,
+      });
     };
 
     previewRoll();
