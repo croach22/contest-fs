@@ -163,7 +163,13 @@ export const TimelineTrackRollingEdit: React.FC<{
     }
 
     return {
-      update: ({ assetTime, timelineFrame }) => {
+      update: ({
+        assetTime,
+        timelineFrame,
+      }: {
+        assetTime: number;
+        timelineFrame: number;
+      }) => {
         playerScrubContext.updateSegmentTime({
           currentTime: assetTime,
           itemId: itemToPreview.item.id,

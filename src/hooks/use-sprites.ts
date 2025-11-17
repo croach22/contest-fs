@@ -27,7 +27,7 @@ export const prefetchSpriteSheets = (trickUrl: string | undefined) => {
   }
 
   return getOrCreateSheetPromise(trickUrl).catch(() => {
-    // Ignore errors for prefetch – hook will surface them if needed
+    // Ignore errors for prefetch, hook will surface them if needed
   });
 };
 
