@@ -49,7 +49,7 @@ type ExtendType =
     };
 
 export type TrimPreviewCallbacks = {
-  update: (timeInSeconds: number) => void;
+  update: (params: { assetTime: number; timelineFrame: number }) => void;
   close: () => void;
 };
 
@@ -401,7 +401,10 @@ export const onExtendHandler = ({
         }
 
         lastPreviewTime = previewTime;
-        previewCallbacks.update(previewTime);
+        previewCallbacks.update({
+          assetTime: previewTime,
+          timelineFrame: targetFrame,
+        });
         return;
       }
 

@@ -26,7 +26,7 @@ export const Editor: React.FC = () => {
     <div className="bg-editor-starter-bg flex h-screen w-screen flex-col items-center justify-between">
       <ContextProvider>
         <WaitForInitialized>
-          <PlayerScrubProvider>
+          <PlayerScrubProvider playerRef={playerRef}>
             <PreviewSizeProvider>
               <ActionRow playerRef={playerRef} />
               <TopPanel playerRef={playerRef} />

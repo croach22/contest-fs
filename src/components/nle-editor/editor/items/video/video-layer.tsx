@@ -1,8 +1,11 @@
 import React, { useMemo } from "react";
 import { OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
+import KeyframeTile from "@/components/keyframe-tile";
+import { useSpriteSheets } from "@/hooks/use-sprites";
 import { RequireCachedAsset } from "../../caching/require-cached-asset";
 import { usePreferredLocalUrl } from "../../utils/find-asset-by-id";
 import { useAssetFromItem } from "../../utils/use-context";
+import { usePlayerScrubContext } from "../../context/player-scrub-context";
 import { volumeFn } from "../../utils/volume-fn";
 import {
   calculateFadeInOpacity,
@@ -42,6 +45,17 @@ export const VideoLayer = ({
 
   const asset = useAssetFromItem(item);
   const src = usePreferredLocalUrl(asset);
+  const playerScrubContext = usePlayerScrubContext();
+  const isScrubbingThisItem =
+    playerScrubContext.overlayState.isVisible &&
+    playerScrubContext.overlayState.itemId === item.id &&
+    !!playerScrubContext.overlayState.trickplayUrl;
+
+  const { data: previewSheets } = useSpriteSheets(
+    isScrubbingThisItem
+      ? playerScrubContext.overlayState.trickplayUrl || undefined
+      : undefined,
+  );
 
   const opacity = useMemo(() => {
     const inOpacity = calculateFadeInOpacity({
@@ -86,6 +100,22 @@ export const VideoLayer = ({
   }, [innerStyle, item.left, item.top, item.rotation, opacity]);
 
   const startFrom = item.videoStartFromInSeconds * fps;
+
+  if (isScrubbingThisItem && previewSheets) {
+    return (
+      <div style={outerStyle}>
+        <KeyframeTile
+          sheets={previewSheets}
+          time={playerScrubContext.overlayState.currentTime}
+          style={innerStyle}
+        />
+      </div>
+    );
+  }
+
+  if (isScrubbingThisItem && !previewSheets) {
+    return <div style={outerStyle} />;
+  }
 
   return (
     <div style={outerStyle}>

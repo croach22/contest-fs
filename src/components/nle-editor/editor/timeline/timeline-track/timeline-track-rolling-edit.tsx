@@ -107,17 +107,6 @@ export const TimelineTrackRollingEdit: React.FC<{
     };
   }, [itemToPreview.asset]);
 
-  const getClipBounds = useCallback(() => {
-    if (itemToPreview.item.type !== "video") {
-      return { start: 0, end: 0 };
-    }
-
-    const start = itemToPreview.item.videoStartFromInSeconds;
-    const end = start + itemToPreview.item.durationInFrames / normalizedFps;
-
-    return { start, end };
-  }, [itemToPreview.item, normalizedFps]);
-
   const getInitialPreviewTime = useCallback(() => {
     if (itemToPreview.item.type !== "video") {
       return 0;
@@ -147,21 +136,25 @@ export const TimelineTrackRollingEdit: React.FC<{
     }
 
     const initialTime = getInitialPreviewTime();
-    const { start, end } = getClipBounds();
+    const timelineFrame = adjacency.from;
 
-    playerScrubContext.loadSegmentVideo(
-      previewMetadata.trickplayUrl,
-      start,
-      end,
-      initialTime,
-    );
-    playerScrubContext.updateSegmentTime(initialTime);
+    playerScrubContext.loadSegmentVideo({
+      trickplayUrl: previewMetadata.trickplayUrl,
+      currentTime: initialTime,
+      itemId: itemToPreview.item.id,
+      timelineFrame,
+    });
+    playerScrubContext.updateSegmentTime({
+      currentTime: initialTime,
+      itemId: itemToPreview.item.id,
+      timelineFrame,
+    });
   }, [
     previewMetadata,
     playerScrubContext,
     itemToPreview.item,
-    getClipBounds,
     getInitialPreviewTime,
+    adjacency.from,
   ]);
 
   const previewCallbacks = useMemo(() => {
@@ -170,14 +163,18 @@ export const TimelineTrackRollingEdit: React.FC<{
     }
 
     return {
-      update: (timeInSeconds: number) => {
-        playerScrubContext.updateSegmentTime(timeInSeconds);
+      update: ({ assetTime, timelineFrame }) => {
+        playerScrubContext.updateSegmentTime({
+          currentTime: assetTime,
+          itemId: itemToPreview.item.id,
+          timelineFrame,
+        });
       },
       close: () => {
         playerScrubContext.closeVideoOverlay();
       },
     };
-  }, [playerScrubContext, previewMetadata]);
+  }, [playerScrubContext, previewMetadata, itemToPreview.item.id]);
 
   const onPointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
