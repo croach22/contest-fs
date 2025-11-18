@@ -135,13 +135,14 @@ export const ScaledPlayer = ({
                 fps={fps}
               />
               {/* Video overlay positioned at the same level as RemotionPlayer */}
-              {playerScrubContext.overlayState.isVisible && (
-                <VideoOverlay
-                  trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
-                  currentTime={playerScrubContext.overlayState.currentTime}
-                  isVisible={playerScrubContext.overlayState.isVisible}
-                />
-              )}
+              {playerScrubContext.overlayState.isVisible &&
+                !playerScrubContext.overlayState.itemId && (
+                  <VideoOverlay
+                    trickplayUrl={playerScrubContext.overlayState.trickplayUrl}
+                    currentTime={playerScrubContext.overlayState.currentTime}
+                    isVisible={playerScrubContext.overlayState.isVisible}
+                  />
+                )}
             </div>
           </div>
         </CanvasTransformationContext.Provider>

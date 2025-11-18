@@ -1,8 +1,11 @@
 import React, { ComponentProps, PropsWithChildren, useMemo } from "react";
+import KeyframeTile from "@/components/keyframe-tile";
+import { useSpriteSheets } from "@/hooks/use-sprites";
 import { ITEM_COLORS } from "../../constants";
 import { EditorStarterItem } from "../../items/item-type";
 import { SolidItem } from "../../items/solid/solid-item-type";
 import { CaptionsItem } from "../../items/captions/captions-item-type";
+import { VideoItem } from "../../items/video/video-item-type";
 import { useAssetFromItem, useFps } from "../../utils/use-context";
 
 export const SimplePreview = ({ children, style }: ComponentProps<"div">) => {
@@ -77,11 +80,66 @@ const GifItemPreview: React.FC = () => {
   );
 };
 
-const VideoItemPreview: React.FC = () => {
+const VideoItemPreview: React.FC<{ item: VideoItem }> = ({ item }) => {
+  const asset = useAssetFromItem(item);
+  const { fps } = useFps();
+  const normalizedFps = fps === 0 ? 1 : fps;
+  const trickplayUrl =
+    asset && asset.type === "video" ? asset.trickplayUrl : null;
+  const { data: sheets } = useSpriteSheets(trickplayUrl || undefined);
+
+  const previewTime = useMemo(() => {
+    const halfDuration = item.durationInFrames / normalizedFps / 2;
+    return item.videoStartFromInSeconds + halfDuration;
+  }, [item.durationInFrames, item.videoStartFromInSeconds, normalizedFps]);
+
+  const thumbnailAspectRatio = useMemo(() => {
+    if (sheets && sheets.length > 0 && sheets[0].h !== 0) {
+      return Math.max(sheets[0].w / sheets[0].h, 0.01);
+    }
+    return null;
+  }, [sheets]);
+
+  const aspectRatio = useMemo(() => {
+    if (thumbnailAspectRatio) {
+      return thumbnailAspectRatio;
+    }
+    if (asset && asset.type === "video" && asset.height !== 0) {
+      return Math.max(asset.width / asset.height, 0.01);
+    }
+    return item.height === 0 ? 1 : Math.max(item.width / item.height, 0.01);
+  }, [thumbnailAspectRatio, asset, item.height, item.width]);
+
+  if (!trickplayUrl || !sheets) {
+    return (
+      <SimplePreview
+        style={{ background: "var(--color-editor-starter-panel)" }}
+      >
+        <SimplePreview.Text>Video</SimplePreview.Text>
+      </SimplePreview>
+    );
+  }
+
   return (
-    <SimplePreview
-      style={{ background: "var(--color-editor-starter-panel)" }}
-    ></SimplePreview>
+    <div className="flex h-full w-full items-center justify-center bg-black">
+      <div
+        className="inline-block h-full overflow-hidden rounded-sm"
+        style={{
+          aspectRatio,
+          flex: "0 0 auto",
+          width: "auto",
+          maxWidth: "100%",
+        }}
+      >
+        <KeyframeTile
+          sheets={sheets}
+          time={previewTime}
+          className="h-full"
+          style={{ height: "100%" }}
+          preserveTileAspect
+        />
+      </div>
+    </div>
   );
 };
 
@@ -121,7 +179,7 @@ export const TimelineItemPreview: React.FC<{
   }
 
   if (item.type === "video") {
-    return <VideoItemPreview />;
+    return <VideoItemPreview item={item} />;
   }
 
   if (item.type === "solid") {

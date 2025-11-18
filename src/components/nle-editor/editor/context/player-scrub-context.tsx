@@ -1,18 +1,26 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useState } from "react";
+import type { PlayerRef } from "@remotion/player";
+import { prefetchSpriteSheets } from "@/hooks/use-sprites";
 
 interface PlayerScrubContextType {
-  loadSegmentVideo: (
-    trickplayUrl: string,
-    startTime: number,
-    endTime: number,
-    currentTime: number,
-  ) => void;
-  updateSegmentTime: (currentTime: number) => void;
+  loadSegmentVideo: (options: {
+    trickplayUrl: string;
+    currentTime: number;
+    itemId?: string | null;
+    timelineFrame?: number | null;
+  }) => void;
+  updateSegmentTime: (options: {
+    currentTime: number;
+    itemId?: string | null;
+    timelineFrame?: number | null;
+  }) => void;
   closeVideoOverlay: () => void;
   overlayState: {
     isVisible: boolean;
     trickplayUrl: string | null;
     currentTime: number;
+    itemId: string | null;
+    timelineFrame: number | null;
   };
   isAvailable: boolean;
 }
@@ -30,6 +38,8 @@ export const usePlayerScrubContext = () => {
         isVisible: false,
         trickplayUrl: null,
         currentTime: 0,
+        itemId: null,
+        timelineFrame: null,
       },
       isAvailable: false,
     }
@@ -38,38 +48,81 @@ export const usePlayerScrubContext = () => {
 
 interface PlayerScrubProviderProps {
   children: React.ReactNode;
+  playerRef?: React.RefObject<PlayerRef | null> | null;
 }
 
 export const PlayerScrubProvider: React.FC<PlayerScrubProviderProps> = ({
   children,
+  playerRef,
 }) => {
   const [overlayState, setOverlayState] = useState<{
     isVisible: boolean;
     trickplayUrl: string | null;
     currentTime: number;
+    itemId: string | null;
+    timelineFrame: number | null;
   }>({
     isVisible: false,
     trickplayUrl: null,
     currentTime: 0,
+    itemId: null,
+    timelineFrame: null,
   });
 
-  // Note: usePlayerScrub is no longer needed since we're not using seekToTime/seekToProgress
+  const syncTimelineFrame = useCallback(
+    (frame: number | null | undefined) => {
+      if (!playerRef?.current) {
+        return;
+      }
 
-  const loadSegmentVideo = (
-    trickplayUrl: string,
-    startTime: number,
-    endTime: number,
-    currentTime: number,
-  ) => {
+      if (typeof frame !== "number" || !Number.isFinite(frame)) {
+        return;
+      }
+
+      const safeFrame = Math.max(0, Math.round(frame));
+      playerRef.current.seekTo(safeFrame);
+    },
+    [playerRef],
+  );
+
+  const loadSegmentVideo = ({
+    trickplayUrl,
+    currentTime,
+    itemId = null,
+    timelineFrame = null,
+  }: {
+    trickplayUrl: string;
+    currentTime: number;
+    itemId?: string | null;
+    timelineFrame?: number | null;
+  }) => {
+    prefetchSpriteSheets(trickplayUrl);
     setOverlayState({
       isVisible: true,
       trickplayUrl,
       currentTime,
+      itemId,
+      timelineFrame,
     });
+    syncTimelineFrame(timelineFrame);
   };
 
-  const updateSegmentTime = (currentTime: number) => {
-    setOverlayState((prev) => ({ ...prev, currentTime }));
+  const updateSegmentTime = ({
+    currentTime,
+    itemId,
+    timelineFrame,
+  }: {
+    currentTime: number;
+    itemId?: string | null;
+    timelineFrame?: number | null;
+  }) => {
+    setOverlayState((prev) => ({
+      ...prev,
+      currentTime,
+      itemId: itemId ?? prev.itemId,
+      timelineFrame: timelineFrame ?? prev.timelineFrame,
+    }));
+    syncTimelineFrame(timelineFrame);
   };
 
   const closeVideoOverlay = () => {

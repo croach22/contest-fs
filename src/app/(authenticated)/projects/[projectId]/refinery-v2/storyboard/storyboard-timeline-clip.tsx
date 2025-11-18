@@ -84,22 +84,25 @@ function StoryboardTimelineClip({
 
           // If this is the first hover, load the overlay
           if (!isHovering) {
-            loadSegmentVideo(
+            loadSegmentVideo({
               trickplayUrl,
-              segment.start_time,
-              segment.end_time,
-              absoluteTime,
-            );
+              currentTime: absoluteTime,
+              itemId: null,
+              timelineFrame: null,
+            });
           } else {
             // If already loaded, just update the time
-            updateSegmentTime(absoluteTime);
+            updateSegmentTime({
+              currentTime: absoluteTime,
+              itemId: null,
+              timelineFrame: null,
+            });
           }
         }
       }
     },
     [
       segment.start_time,
-      segment.end_time,
       segment.photos?.variants,
       clipDuration,
       loadSegmentVideo,

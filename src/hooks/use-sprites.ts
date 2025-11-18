@@ -12,6 +12,25 @@ interface SheetState<T> {
 // This avoids duplicate network fetches while the tab is open
 const sheetCache = new Map<string, Promise<SpriteSheet[]>>();
 
+const getOrCreateSheetPromise = (trickUrl: string) => {
+  let p = sheetCache.get(trickUrl);
+  if (!p) {
+    p = loadSpriteSheets(trickUrl);
+    sheetCache.set(trickUrl, p);
+  }
+  return p;
+};
+
+export const prefetchSpriteSheets = (trickUrl: string | undefined) => {
+  if (!trickUrl) {
+    return;
+  }
+
+  return getOrCreateSheetPromise(trickUrl).catch(() => {
+    // Ignore errors for prefetch, hook will surface them if needed
+  });
+};
+
 // Multi-sheet hook
 export function useSpriteSheets(
   trickUrl: string | undefined,
@@ -25,15 +44,11 @@ export function useSpriteSheets(
   useEffect(() => {
     if (!trickUrl) return;
 
-    let p = sheetCache.get(trickUrl);
-    if (!p) {
-      p = loadSpriteSheets(trickUrl);
-      sheetCache.set(trickUrl, p);
-    }
-
-    p.then((sheets) =>
-      setState({ status: "ready", data: sheets, error: null }),
-    ).catch((err) => setState({ status: "error", data: null, error: err }));
+    getOrCreateSheetPromise(trickUrl)
+      .then((sheets) =>
+        setState({ status: "ready", data: sheets, error: null }),
+      )
+      .catch((err) => setState({ status: "error", data: null, error: err }));
   }, [trickUrl]);
 
   return state;

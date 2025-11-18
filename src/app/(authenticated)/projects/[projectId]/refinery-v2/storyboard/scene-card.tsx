@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { ProjectScene, VideoSegment } from "@/types/scene";
 import { ChevronDown, ChevronRight, Film, Video } from "lucide-react";
 import StoryboardTimelineClip from "./storyboard-timeline-clip";
@@ -14,6 +14,8 @@ interface SceneCardProps {
 
 function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
   const [isExpanded, setIsExpanded] = useState(true);
+  const [hasBeenVisible, setHasBeenVisible] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
 
   const { fps } = useFps();
 
@@ -72,8 +74,41 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
     };
   }, [videoItems, fps]);
 
+  useEffect(() => {
+    if (hasBeenVisible) {
+      return;
+    }
+
+    const node = cardRef.current;
+    if (!node) {
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasBeenVisible(true);
+          observer.disconnect();
+        }
+      },
+      {
+        threshold: 0.15,
+        rootMargin: "200px 0px 200px 0px",
+      },
+    );
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, [hasBeenVisible]);
+
+  const shouldRenderTimeline = hasBeenVisible && isExpanded;
+
   return (
-    <div className="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden min-w-0">
+    <div
+      ref={cardRef}
+      className="bg-neutral-900 rounded-lg border border-neutral-700 overflow-hidden min-w-0"
+    >
       {/* Scene Header */}
       <button
         onClick={toggleExpanded}
@@ -118,37 +153,44 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
         aria-labelledby={`scene-${scene.id}-header`}
       >
         <div className="p-4 min-w-0">
-          {mergedSegments.length > 0 ? (
-            <div className="flex gap-1 overflow-x-auto w-full min-w-0">
-              {mergedSegments.map((segment) => {
-                const segmentDuration = segment.end_time - segment.start_time;
-                const widthPercentage =
-                  totalDuration > 0
-                    ? (segmentDuration / totalDuration) * 100
-                    : 100 / mergedSegments.length;
+          {shouldRenderTimeline ? (
+            mergedSegments.length > 0 ? (
+              <div className="flex gap-1 overflow-x-auto w-full min-w-0">
+                {mergedSegments.map((segment) => {
+                  const segmentDuration = segment.end_time - segment.start_time;
+                  const widthPercentage =
+                    totalDuration > 0
+                      ? (segmentDuration / totalDuration) * 100
+                      : 100 / mergedSegments.length;
 
-                return (
-                  <div
-                    key={`${segment.photo_id}-${segment.start_time}-${segment.end_time}`}
-                    className="min-w-16 flex-shrink-0"
-                    style={{
-                      width: `${widthPercentage}%`,
-                      minWidth: "64px", // Ensure minimum readable width
-                    }}
-                  >
-                    <StoryboardTimelineClip
-                      segment={segment}
-                      highlights={getSegmentHighlights(segment)}
-                    />
-                  </div>
-                );
-              })}
-            </div>
+                  return (
+                    <div
+                      key={`${segment.photo_id}-${segment.start_time}-${segment.end_time}`}
+                      className="min-w-16 flex-shrink-0"
+                      style={{
+                        width: `${widthPercentage}%`,
+                        minWidth: "64px", // Ensure minimum readable width
+                      }}
+                    >
+                      <StoryboardTimelineClip
+                        segment={segment}
+                        highlights={getSegmentHighlights(segment)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="text-center py-8 text-neutral-500">
+                <Video className="w-8 h-8 mx-auto mb-2 text-neutral-600" />
+                <p className="text-sm">No video segments in this scene</p>
+              </div>
+            )
           ) : (
-            <div className="text-center py-8 text-neutral-500">
-              <Video className="w-8 h-8 mx-auto mb-2 text-neutral-600" />
-              <p className="text-sm">No video segments in this scene</p>
-            </div>
+            <div
+              className="h-20 w-full rounded border border-neutral-800 bg-neutral-900/70 animate-pulse"
+              aria-hidden="true"
+            />
           )}
         </div>
       </div>
