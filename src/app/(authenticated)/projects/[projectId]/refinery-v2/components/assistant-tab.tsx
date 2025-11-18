@@ -38,6 +38,7 @@ import {
   useFullState,
   useWriteContext,
 } from "@/components/nle-editor/editor/utils/use-context";
+import { hydrateRemotionStateWithRemoteUrls } from "@/app/(authenticated)/projects/[projectId]/refinery-v2/hydrate-remotion";
 
 const buildStateSignature = (state: UndoableState): string => {
   return JSON.stringify({
@@ -86,18 +87,11 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     if (messages.length === 0) return false;
     const lastMessage = messages[messages.length - 1];
 
-    // Check if message has remotion_metadata or is a video_outline
-    if (
-      !lastMessage.remotion_metadata &&
-      lastMessage.message_type !== "video_outline"
-    ) {
-      return false;
-    }
-
-    // If we have remotion_metadata, compare states
+    // Check if we have remotion_metadata
     if (lastMessage.remotion_metadata) {
-      const messageState = lastMessage.remotion_metadata as UndoableState;
-      const messageSignature = buildStateSignature(messageState);
+      const messageSignature = buildStateSignature(
+        lastMessage.remotion_metadata,
+      );
       return messageSignature !== currentTimelineSignature;
     }
 
@@ -112,20 +106,29 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         throw new Error("Player reference is not ready");
       }
 
+      // Hydrate the remotion metadata with remote URLs (including trickplayUrl)
+      const hydrationResult = hydrateRemotionStateWithRemoteUrls(
+        project,
+        remotionMetadata,
+      );
+      const hydratedState = hydrationResult.state;
+
       // Build asset status map - mark all assets as uploaded
       const assetStatus: Record<string, { type: "uploaded" }> = {};
-      for (const assetId of Object.keys(remotionMetadata.assets)) {
+      for (const assetId of Object.keys(hydratedState.assets)) {
         assetStatus[assetId] = { type: "uploaded" };
       }
 
-      // Apply the complete state from backend in ONE atomic update
+      // Apply the hydrated state from backend in ONE atomic update
       timelineWriteContext.setState({
-        update: (prev) => ({
-          ...prev,
-          undoableState: remotionMetadata,
-          assetStatus: assetStatus,
-          selectedItems: [],
-        }),
+        update: (prev) => {
+          return {
+            ...prev,
+            undoableState: hydratedState,
+            assetStatus: assetStatus,
+            selectedItems: [],
+          };
+        },
         commitToUndoStack: true,
       });
 
@@ -135,7 +138,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         // ignore seek errors on reset
       }
     },
-    [playerRef, timelineWriteContext],
+    [playerRef, timelineWriteContext, project],
   );
 
   const handleRefinery = useCallback(
@@ -143,11 +146,9 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
       outlineQueueRef.current = outlineQueueRef.current
         .catch(() => undefined)
         .then(() => {
-          // Prefer remotion_metadata if available (new format)
+          // Check for remotion_metadata directly on message
           if (message.remotion_metadata) {
-            applyRemotionMetadataToTimeline(
-              message.remotion_metadata as UndoableState,
-            );
+            applyRemotionMetadataToTimeline(message.remotion_metadata);
             return;
           }
 
@@ -193,10 +194,11 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                     setMessages((prev) => [...prev, message]);
 
                     // Check if message has remotion_metadata or is a video_outline
-                    if (
-                      message.remotion_metadata ||
-                      message.message_type === "video_outline"
-                    ) {
+                    const hasRemotionMetadata = !!message.remotion_metadata;
+                    const hasVideoOutline =
+                      message.message_type === "video_outline";
+
+                    if (hasRemotionMetadata || hasVideoOutline) {
                       await handleRefinery(message);
                       setIsRefreshing(false);
                     }
@@ -279,10 +281,10 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
       setMessages((prev) => [...prev, response]);
 
       // Check if response has remotion_metadata or is a video_outline
-      if (
-        response.remotion_metadata ||
-        response.message_type === "video_outline"
-      ) {
+      const hasRemotionMetadata = !!response.remotion_metadata;
+      const hasVideoOutline = response.message_type === "video_outline";
+
+      if (hasRemotionMetadata || hasVideoOutline) {
         await handleRefinery(response);
       }
     } catch (error) {
