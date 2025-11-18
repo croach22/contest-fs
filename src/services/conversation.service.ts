@@ -18,7 +18,7 @@ export type ConversationMessage = {
   content: string;
   message_type: "user_message" | "video_outline" | "question_answer" | "error";
   created_time?: string;
-  remotion_metadata?: UndoableState; // Complete UndoableState from backend
+  remotion_metadata?: UndoableState;
 };
 
 type ConversationStreamCallbacks = {
