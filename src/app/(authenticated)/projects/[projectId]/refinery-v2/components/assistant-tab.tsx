@@ -38,6 +38,7 @@ import {
   useFullState,
   useWriteContext,
 } from "@/components/nle-editor/editor/utils/use-context";
+import { hydrateRemotionStateWithRemoteUrls } from "@/app/(authenticated)/projects/[projectId]/refinery-v2/hydrate-remotion";
 
 const buildStateSignature = (state: UndoableState): string => {
   return JSON.stringify({
@@ -86,18 +87,11 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     if (messages.length === 0) return false;
     const lastMessage = messages[messages.length - 1];
 
-    // Check if message has remotion_metadata or is a video_outline
-    if (
-      !lastMessage.remotion_metadata &&
-      lastMessage.message_type !== "video_outline"
-    ) {
-      return false;
-    }
-
-    // If we have remotion_metadata, compare states
+    // Check if we have remotion_metadata
     if (lastMessage.remotion_metadata) {
-      const messageState = lastMessage.remotion_metadata as UndoableState;
-      const messageSignature = buildStateSignature(messageState);
+      const messageSignature = buildStateSignature(
+        lastMessage.remotion_metadata,
+      );
       return messageSignature !== currentTimelineSignature;
     }
 
@@ -108,45 +102,140 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
 
   const applyRemotionMetadataToTimeline = useCallback(
     (remotionMetadata: UndoableState) => {
+      console.log("🔄 [applyRemotionMetadataToTimeline] STARTED");
+      console.log("📊 [applyRemotionMetadataToTimeline] Incoming metadata:", {
+        tracksCount: remotionMetadata.tracks.length,
+        itemsCount: Object.keys(remotionMetadata.items).length,
+        assetsCount: Object.keys(remotionMetadata.assets).length,
+      });
+
       if (!playerRef.current) {
+        console.error(
+          "❌ [applyRemotionMetadataToTimeline] Player reference is not ready",
+        );
         throw new Error("Player reference is not ready");
       }
 
+      console.log(
+        "✅ [applyRemotionMetadataToTimeline] Player reference is ready",
+      );
+
+      // Hydrate the remotion metadata with remote URLs (including trickplayUrl)
+      console.log(
+        "💧 [applyRemotionMetadataToTimeline] Hydrating state with remote URLs...",
+      );
+      const hydrationResult = hydrateRemotionStateWithRemoteUrls(
+        project,
+        remotionMetadata,
+      );
+      const hydratedState = hydrationResult.state;
+
+      console.log("✅ [applyRemotionMetadataToTimeline] Hydration complete:", {
+        assetsUpdated: hydrationResult.assetsUpdated,
+        tracksCount: hydratedState.tracks.length,
+        itemsCount: Object.keys(hydratedState.items).length,
+        assetsCount: Object.keys(hydratedState.assets).length,
+      });
+
       // Build asset status map - mark all assets as uploaded
       const assetStatus: Record<string, { type: "uploaded" }> = {};
-      for (const assetId of Object.keys(remotionMetadata.assets)) {
+      for (const assetId of Object.keys(hydratedState.assets)) {
         assetStatus[assetId] = { type: "uploaded" };
       }
 
-      // Apply the complete state from backend in ONE atomic update
+      console.log(
+        "📦 [applyRemotionMetadataToTimeline] Built assetStatus for",
+        Object.keys(assetStatus).length,
+        "assets",
+      );
+
+      // Get current state before update
+      const prevState = fullState.undoableState;
+      console.log(
+        "📸 [applyRemotionMetadataToTimeline] Current state before update:",
+        {
+          tracksCount: prevState.tracks.length,
+          itemsCount: Object.keys(prevState.items).length,
+          assetsCount: Object.keys(prevState.assets).length,
+        },
+      );
+
+      // Apply the hydrated state from backend in ONE atomic update
+      console.log("🔧 [applyRemotionMetadataToTimeline] Calling setState...");
       timelineWriteContext.setState({
-        update: (prev) => ({
-          ...prev,
-          undoableState: remotionMetadata,
-          assetStatus: assetStatus,
-          selectedItems: [],
-        }),
+        update: (prev) => {
+          console.log(
+            "🔄 [applyRemotionMetadataToTimeline] Inside setState update function",
+          );
+          console.log("📋 [applyRemotionMetadataToTimeline] Previous state:", {
+            tracksCount: prev.undoableState.tracks.length,
+            itemsCount: Object.keys(prev.undoableState.items).length,
+            assetsCount: Object.keys(prev.undoableState.assets).length,
+          });
+
+          const newState = {
+            ...prev,
+            undoableState: hydratedState,
+            assetStatus: assetStatus,
+            selectedItems: [],
+          };
+
+          console.log(
+            "✨ [applyRemotionMetadataToTimeline] New state created:",
+            {
+              tracksCount: newState.undoableState.tracks.length,
+              itemsCount: Object.keys(newState.undoableState.items).length,
+              assetsCount: Object.keys(newState.undoableState.assets).length,
+            },
+          );
+
+          return newState;
+        },
         commitToUndoStack: true,
       });
 
+      console.log(
+        "✅ [applyRemotionMetadataToTimeline] setState call completed",
+      );
+
       try {
+        console.log("⏪ [applyRemotionMetadataToTimeline] Seeking player to 0");
         playerRef.current.seekTo(0);
-      } catch {
+        console.log("✅ [applyRemotionMetadataToTimeline] Seek completed");
+      } catch (error) {
+        console.warn(
+          "⚠️ [applyRemotionMetadataToTimeline] Seek error (ignoring):",
+          error,
+        );
         // ignore seek errors on reset
       }
+
+      console.log("🏁 [applyRemotionMetadataToTimeline] COMPLETED");
     },
-    [playerRef, timelineWriteContext],
+    [playerRef, timelineWriteContext, fullState.undoableState, project],
   );
 
   const handleRefinery = useCallback(
     (message: ConversationMessage) => {
+      console.log("🎯 [handleRefinery] STARTED", {
+        messageType: message.message_type,
+        hasRemotionMetadata: !!message.remotion_metadata,
+        role: message.role,
+      });
+
       outlineQueueRef.current = outlineQueueRef.current
         .catch(() => undefined)
         .then(() => {
-          // Prefer remotion_metadata if available (new format)
+          console.log("⚡ [handleRefinery] Queue executing for message");
+
+          // Check for remotion_metadata directly on message
           if (message.remotion_metadata) {
-            applyRemotionMetadataToTimeline(
-              message.remotion_metadata as UndoableState,
+            console.log(
+              "✨ [handleRefinery] Found remotion_metadata, calling applyRemotionMetadataToTimeline",
+            );
+            applyRemotionMetadataToTimeline(message.remotion_metadata);
+            console.log(
+              "✅ [handleRefinery] applyRemotionMetadataToTimeline call completed",
             );
             return;
           }
@@ -154,7 +243,14 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
           // Fallback: Legacy outline format (will be deprecated)
           const outline = conversationService.parseVideoOutline(message);
           if (outline) {
+            console.log(
+              "⚠️ [handleRefinery] Using legacy outline format (deprecated)",
+            );
             // For now, just log. Backend will start sending remotion_metadata soon.
+          } else {
+            console.log(
+              "ℹ️ [handleRefinery] No remotion_metadata or outline found",
+            );
           }
         });
 
@@ -190,15 +286,31 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                 createdConversation.id,
                 {
                   onMessage: async (message) => {
+                    console.log("👋 [streamWelcomeMessage] Received message:", {
+                      messageType: message.message_type,
+                      hasRemotionMetadata: !!message.remotion_metadata,
+                      role: message.role,
+                    });
                     setMessages((prev) => [...prev, message]);
 
                     // Check if message has remotion_metadata or is a video_outline
-                    if (
-                      message.remotion_metadata ||
-                      message.message_type === "video_outline"
-                    ) {
+                    const hasRemotionMetadata = !!message.remotion_metadata;
+                    const hasVideoOutline =
+                      message.message_type === "video_outline";
+
+                    if (hasRemotionMetadata || hasVideoOutline) {
+                      console.log(
+                        "🚀 [streamWelcomeMessage] Calling handleRefinery...",
+                      );
                       await handleRefinery(message);
+                      console.log(
+                        "✅ [streamWelcomeMessage] handleRefinery completed",
+                      );
                       setIsRefreshing(false);
+                    } else {
+                      console.log(
+                        "ℹ️ [streamWelcomeMessage] Message does not contain remotion_metadata or video_outline",
+                      );
                     }
                   },
                   onError: (error) => {
@@ -278,12 +390,24 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
 
       setMessages((prev) => [...prev, response]);
 
+      console.log("📨 [handleSubmit] Received response:", {
+        messageType: response.message_type,
+        hasRemotionMetadata: !!response.remotion_metadata,
+        role: response.role,
+      });
+
       // Check if response has remotion_metadata or is a video_outline
-      if (
-        response.remotion_metadata ||
-        response.message_type === "video_outline"
-      ) {
+      const hasRemotionMetadata = !!response.remotion_metadata;
+      const hasVideoOutline = response.message_type === "video_outline";
+
+      if (hasRemotionMetadata || hasVideoOutline) {
+        console.log("🚀 [handleSubmit] Calling handleRefinery...");
         await handleRefinery(response);
+        console.log("✅ [handleSubmit] handleRefinery completed");
+      } else {
+        console.log(
+          "ℹ️ [handleSubmit] Response does not contain remotion_metadata or video_outline",
+        );
       }
     } catch (error) {
       console.error("Chat error:", error);
