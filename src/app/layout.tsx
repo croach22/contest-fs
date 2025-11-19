@@ -52,7 +52,7 @@ export default async function RootLayout({
           start: {
             title: "Create more. Edit less.",
             subtitle:
-              "Join the world's top creators using Clik. Sign up today to get your first two months free.",
+              "Join the world's top creators using Clik. Sign up today to get your first week free.",
           },
         },
       }}
