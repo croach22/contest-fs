@@ -34,6 +34,8 @@ import { Album } from "@/types/album";
 import { useToast } from "@/hooks/use-toast";
 import { generateVideoThumbnail } from "@/lib/generateVideoThumbnail";
 import { useAuthContext } from "@/context/auth.context";
+import { usePostHogTracking } from "@/context/posthog.context";
+import { usePathname } from "next/navigation";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
@@ -71,7 +73,10 @@ const FileUploader = forwardRef<
 
     const { toast } = useToast();
     const { organizationDetails } = useAuthContext();
+    const { trackContentUploaded } = usePostHogTracking();
+    const pathname = usePathname();
     const fileInputRef = useRef<HTMLInputElement>(null);
+    const projectId = pathname?.match(/\/projects\/(\d+)/)?.[1];
     const handleClick = () => {
       fileInputRef?.current?.click();
     };
@@ -295,7 +300,15 @@ const FileUploader = forwardRef<
     };
 
     useEffect(() => {
-      if (uploadedAsset) onUpload(uploadedAsset);
+      if (uploadedAsset) {
+        trackContentUploaded(
+          uploadedAsset.filename,
+          uploadedAsset.file_type,
+          uploadedAsset.file_size_bytes,
+          projectId ? parseInt(projectId) : undefined,
+        );
+        onUpload(uploadedAsset);
+      }
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [uploadedAsset]);
 

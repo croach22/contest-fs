@@ -1,11 +1,13 @@
 import * as Popover from "@radix-ui/react-popover";
 import React, {
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
   useState,
 } from "react";
+import { usePostHogTracking } from "@/context/posthog.context";
 import { getDownloadTasks } from "../../caching/download-tasks";
 import {
   useDownloadProgresses,
@@ -88,6 +90,7 @@ const InnerTasksIndicator: React.FC<{
 
 export const TasksIndicator: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const { trackExportCompleted } = usePostHogTracking();
   const renderState = useRendering();
   const captionState = useCaptionState();
   const { assetStatus } = useAssetStatus();
@@ -117,6 +120,13 @@ export const TasksIndicator: React.FC = () => {
 
   const downloadedRenderTasks = useRef<Set<string>>(new Set<string>());
 
+  // Extract project ID from URL path
+  const getProjectIdFromUrl = useCallback(() => {
+    if (typeof window === "undefined") return undefined;
+    const match = /\/projects\/(\d+)/.exec(window.location.pathname);
+    return match ? parseInt(match[1], 10) : undefined;
+  }, []);
+
   useEffect(() => {
     const activeTaskIds = new Set(renderState.map((task) => task.id));
 
@@ -138,6 +148,11 @@ export const TasksIndicator: React.FC = () => {
 
       downloadedRenderTasks.current.add(task.id);
 
+      // Track export completion in PostHog
+      const projectId = getProjectIdFromUrl();
+      const renderTimeSeconds = (task.status.doneAt - task.startedAt) / 1000;
+      trackExportCompleted("mp4", projectId, renderTimeSeconds);
+
       const anchor = document.createElement("a");
       anchor.href = task.status.outputFile;
       anchor.download = task.outputName;
@@ -147,7 +162,7 @@ export const TasksIndicator: React.FC = () => {
       anchor.click();
       document.body.removeChild(anchor);
     });
-  }, [renderState]);
+  }, [renderState, trackExportCompleted, getProjectIdFromUrl]);
 
   useImperativeHandle(taskIndicatorRef, () => {
     return {
