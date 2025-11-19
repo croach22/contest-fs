@@ -62,7 +62,7 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
     setIsVideoExporting(true);
 
     // Track export started
-    trackExportStarted("mp4", project.name, project.id)
+    trackExportStarted("mp4", project.name, project.id);
 
     try {
       await triggerLambdaRender({
@@ -90,13 +90,20 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
     } finally {
       setIsVideoExporting(false);
     }
-  }, [isVideoExporting, project.id, project.name, setState, stateRef, trackExportStarted]);
+  }, [
+    isVideoExporting,
+    project.id,
+    project.name,
+    setState,
+    stateRef,
+    trackExportStarted,
+  ]);
 
   const handleXmlExport = useCallback(
     (format: "premiere" | "davinci" | "fcp") => {
       // Track XML export started
-      trackExportStarted(format, project.name, project.id)
-      
+      trackExportStarted(format, project.name, project.id);
+
       setExportSelectOpen(false);
       void startXmlExport(format);
     },

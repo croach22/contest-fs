@@ -14,7 +14,7 @@ const ProjectCreateModal = ({
   organizationId,
   onSubmit,
 }: ProjectCreateModalProps) => {
-  const { trackProjectCreated } = usePostHogTracking()
+  const { trackProjectCreated } = usePostHogTracking();
 
   const handleSubmit = async (name: string) => {
     const data = await projectsService.createProject({
@@ -22,9 +22,9 @@ const ProjectCreateModal = ({
       organization_id: organizationId,
     });
     if (!data) return;
-    
-    trackProjectCreated(data.id, data.name)
-    
+
+    trackProjectCreated(data.id, data.name);
+
     toast({
       title: "Success",
       description: "Created project successfully",

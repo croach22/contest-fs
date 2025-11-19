@@ -106,10 +106,14 @@ export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
               clearXmlTimeout();
 
               // Track XML export completion in PostHog
-              const exportTimeSeconds = exportStartTime.current 
-                ? (Date.now() - exportStartTime.current) / 1000 
+              const exportTimeSeconds = exportStartTime.current
+                ? (Date.now() - exportStartTime.current) / 1000
                 : undefined;
-              trackExportCompleted(format, resolvedProjectId, exportTimeSeconds);
+              trackExportCompleted(
+                format,
+                resolvedProjectId,
+                exportTimeSeconds,
+              );
 
               if (typeof window !== "undefined") {
                 const anchor = document.createElement("a");
@@ -174,7 +178,13 @@ export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
         setXmlExportingSafe(false);
       }
     },
-    [clearXmlTimeout, isXmlExporting, resolveProjectId, setXmlExportingSafe, trackExportCompleted],
+    [
+      clearXmlTimeout,
+      isXmlExporting,
+      resolveProjectId,
+      setXmlExportingSafe,
+      trackExportCompleted,
+    ],
   );
 
   return {

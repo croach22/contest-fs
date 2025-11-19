@@ -265,7 +265,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
       message_type: "user_message",
     };
 
-    trackPromptSent(project.id, conversation.id)
+    trackPromptSent(project.id, conversation.id);
 
     const outbound = [...messages, userMessage];
     setMessages(outbound);
@@ -304,7 +304,15 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     } finally {
       setIsRefreshing(false);
     }
-  }, [conversation, handleRefinery, input, messages, setIsRefreshing, trackPromptSent, project.id]);
+  }, [
+    conversation,
+    handleRefinery,
+    input,
+    messages,
+    setIsRefreshing,
+    trackPromptSent,
+    project.id,
+  ]);
 
   return (
     <div className="flex flex-col h-full bg-neutral-900 border-r border-neutral-700 w-full">

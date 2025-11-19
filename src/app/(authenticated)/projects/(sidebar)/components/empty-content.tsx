@@ -17,7 +17,7 @@ interface ProjectsPageProps {
 const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
   const { user } = useUser();
   const router = useRouter();
-  const { trackProjectCreated } = usePostHogTracking()
+  const { trackProjectCreated } = usePostHogTracking();
 
   const handleCreateProject = async () => {
     const project = await projectsService.createProject({
@@ -25,9 +25,9 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
       organization_id: organizationId,
     });
     if (!project) return;
-    
-    trackProjectCreated(project.id, project.name)
-    
+
+    trackProjectCreated(project.id, project.name);
+
     router.refresh();
     router.push(`/projects/${project.id}`);
   };

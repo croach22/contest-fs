@@ -305,8 +305,8 @@ const FileUploader = forwardRef<
           uploadedAsset.filename,
           uploadedAsset.file_type,
           uploadedAsset.file_size_bytes,
-          projectId ? parseInt(projectId) : undefined
-        )
+          projectId ? parseInt(projectId) : undefined,
+        );
         onUpload(uploadedAsset);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
