@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ClerkProvider } from "@clerk/nextjs";
+import { PostHogProvider } from "@/context/posthog.context";
 import { StoreProvider } from "@/context/StoreContext";
+import UploadProvider from "@/context/upload.context";
+import AuthProvider from "@/context/auth.context";
 import { dark } from "@clerk/themes";
 import { Toaster } from "@/components/ui/toaster";
 import { Analytics } from "@vercel/analytics/react";
@@ -13,8 +16,7 @@ import {
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
   NEXT_PUBLIC_GOOGLE_TAG_MANAGER_ID,
 } from "./api/config/config";
-import UploadProvider from "@/context/upload.context";
-import AuthProvider from "@/context/auth.context";
+
 import { Inter } from "next/font/google";
 import apiService from "@/services/api.service";
 import { auth } from "@clerk/nextjs/server";
@@ -134,15 +136,17 @@ export default async function RootLayout({
               style={{ display: "none", visibility: "hidden" }}
             />
           </noscript>
-          <StoreProvider>
-            <AuthProvider initialToken={token ?? undefined}>
-              <UploadProvider>
-                <DndProviderComponent>{children}</DndProviderComponent>
-              </UploadProvider>
-            </AuthProvider>
-          </StoreProvider>
-          <Toaster />
-          {ENVIRONMENT === "PRODUCTION" && <Analytics />}
+          <PostHogProvider>
+            <StoreProvider>
+              <AuthProvider initialToken={token ?? undefined}>
+                <UploadProvider>
+                  <DndProviderComponent>{children}</DndProviderComponent>
+                </UploadProvider>
+              </AuthProvider>
+            </StoreProvider>
+            <Toaster />
+            {ENVIRONMENT === "PRODUCTION" && <Analytics />}
+          </PostHogProvider>
         </body>
       </html>
     </ClerkProvider>

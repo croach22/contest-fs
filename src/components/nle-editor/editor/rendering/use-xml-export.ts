@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { usePostHogTracking } from "@/context/posthog.context";
 import { toast } from "@/hooks/use-toast";
 import exportService from "@/services/export.service";
 
@@ -26,10 +27,12 @@ const getProjectIdFromLocation = (): number | null => {
 export type XmlExportFormat = "premiere" | "fcp" | "davinci";
 
 export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
+  const { trackExportCompleted } = usePostHogTracking();
   const [isXmlExporting, setIsXmlExporting] = useState(false);
   const xmlExportTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const xmlExportInFlight = useRef(false);
   const isMounted = useRef(true);
+  const exportStartTime = useRef<number | null>(null);
 
   const clearXmlTimeout = useCallback(() => {
     if (xmlExportTimeout.current) {
@@ -76,6 +79,7 @@ export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
 
       clearXmlTimeout();
       setXmlExportingSafe(true);
+      exportStartTime.current = Date.now();
 
       try {
         const exportId = await exportService.startExport({
@@ -101,6 +105,16 @@ export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
             if (status === "completed" && downloadUrl) {
               clearXmlTimeout();
 
+              // Track XML export completion in PostHog
+              const exportTimeSeconds = exportStartTime.current
+                ? (Date.now() - exportStartTime.current) / 1000
+                : undefined;
+              trackExportCompleted(
+                format,
+                resolvedProjectId,
+                exportTimeSeconds,
+              );
+
               if (typeof window !== "undefined") {
                 const anchor = document.createElement("a");
                 anchor.href = downloadUrl;
@@ -117,6 +131,7 @@ export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
               });
 
               setXmlExportingSafe(false);
+              exportStartTime.current = null;
               return;
             }
 
@@ -163,7 +178,13 @@ export const useXmlExport = ({ projectId }: { projectId?: number } = {}) => {
         setXmlExportingSafe(false);
       }
     },
-    [clearXmlTimeout, isXmlExporting, resolveProjectId, setXmlExportingSafe],
+    [
+      clearXmlTimeout,
+      isXmlExporting,
+      resolveProjectId,
+      setXmlExportingSafe,
+      trackExportCompleted,
+    ],
   );
 
   return {
