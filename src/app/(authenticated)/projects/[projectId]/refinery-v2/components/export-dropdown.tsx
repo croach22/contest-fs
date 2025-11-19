@@ -19,12 +19,14 @@ import {
 import { getCompositionDuration } from "@/components/nle-editor/editor/utils/get-composition-duration";
 import { triggerLambdaRender } from "@/components/nle-editor/editor/rendering/render-state";
 import { useXmlExport } from "@/components/nle-editor/editor/rendering/use-xml-export";
+import { usePostHogTracking } from "@/context/posthog.context";
 
 export const ExportDropdown = ({ project }: { project: Project }) => {
   const [exportSelectOpen, setExportSelectOpen] = useState(false);
   const [isVideoExporting, setIsVideoExporting] = useState(false);
   const { setState } = useWriteContext();
   const stateRef = useCurrentStateAsRef();
+  const { trackExportStarted } = usePostHogTracking();
   const { startXmlExport, isXmlExporting } = useXmlExport({
     projectId: project.id,
   });
@@ -59,6 +61,9 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
     setExportSelectOpen(false);
     setIsVideoExporting(true);
 
+    // Track export started
+    trackExportStarted("mp4", project.name, project.id)
+
     try {
       await triggerLambdaRender({
         compositionHeight,
@@ -85,14 +90,17 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
     } finally {
       setIsVideoExporting(false);
     }
-  }, [isVideoExporting, project.name, setState, stateRef]);
+  }, [isVideoExporting, project.id, project.name, setState, stateRef, trackExportStarted]);
 
   const handleXmlExport = useCallback(
     (format: "premiere" | "davinci" | "fcp") => {
+      // Track XML export started
+      trackExportStarted(format, project.name, project.id)
+      
       setExportSelectOpen(false);
       void startXmlExport(format);
     },
-    [startXmlExport],
+    [trackExportStarted, project.name, project.id, startXmlExport],
   );
 
   const isAnyExporting = isVideoExporting || isXmlExporting;

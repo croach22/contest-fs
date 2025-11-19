@@ -8,6 +8,7 @@ import Image from "next/image";
 import projectsService from "@/services/projects.service";
 import { useUser } from "@clerk/nextjs";
 import CopyLinkButton from "@/components/copy-link-button";
+import { usePostHogTracking } from "@/context/posthog.context";
 
 interface ProjectsPageProps {
   organizationId: string;
@@ -16,6 +17,7 @@ interface ProjectsPageProps {
 const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
   const { user } = useUser();
   const router = useRouter();
+  const { trackProjectCreated } = usePostHogTracking()
 
   const handleCreateProject = async () => {
     const project = await projectsService.createProject({
@@ -23,6 +25,9 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
       organization_id: organizationId,
     });
     if (!project) return;
+    
+    trackProjectCreated(project.id, project.name)
+    
     router.refresh();
     router.push(`/projects/${project.id}`);
   };

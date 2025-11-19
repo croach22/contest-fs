@@ -39,6 +39,7 @@ import {
   useWriteContext,
 } from "@/components/nle-editor/editor/utils/use-context";
 import { hydrateRemotionStateWithRemoteUrls } from "@/app/(authenticated)/projects/[projectId]/refinery-v2/hydrate-remotion";
+import { usePostHogTracking } from "@/context/posthog.context";
 
 const buildStateSignature = (state: UndoableState): string => {
   return JSON.stringify({
@@ -67,6 +68,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   setIsRefreshing,
 }) => {
   const { organizationDetails } = useAuthContext();
+  const { trackPromptSent } = usePostHogTracking();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [input, setInput] = useState("");
   const [conversation, setConversation] = useState<Conversation | undefined>();
@@ -263,6 +265,8 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
       message_type: "user_message",
     };
 
+    trackPromptSent(project.id, conversation.id)
+
     const outbound = [...messages, userMessage];
     setMessages(outbound);
     setInput("");
@@ -300,7 +304,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     } finally {
       setIsRefreshing(false);
     }
-  }, [conversation, handleRefinery, input, messages, setIsRefreshing]);
+  }, [conversation, handleRefinery, input, messages, setIsRefreshing, trackPromptSent, project.id]);
 
   return (
     <div className="flex flex-col h-full bg-neutral-900 border-r border-neutral-700 w-full">
