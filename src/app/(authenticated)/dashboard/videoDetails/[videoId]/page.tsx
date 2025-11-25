@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
-import "react-range-slider-input/dist/style.css";
 import ReactPlayer from "react-player";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
