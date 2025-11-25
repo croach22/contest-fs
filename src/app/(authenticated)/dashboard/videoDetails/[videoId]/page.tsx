@@ -1,7 +1,6 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { Icon } from "@iconify/react";
-import "react-range-slider-input/dist/style.css";
 import ReactPlayer from "react-player";
 import { videoDetailsStore } from "@/store/VideoDetailsStore";
 import { observer } from "mobx-react-lite";
@@ -24,13 +23,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import VideoClipper from "@/components/video-clipper";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@clerk/nextjs";
 
 const VideoDetails = observer(() => {
   const router = useRouter();
-  const [showTrimOptions, setShowTrimOptions] = useState(false);
   const [playedSeconds, setPlayedSeconds] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -48,10 +45,6 @@ const VideoDetails = observer(() => {
     session?.lastActiveOrganizationId ?? "",
   );
   const userOrganizationId = OrganizationDetails?.id || "";
-
-  const handleTrimClick = () => {
-    setShowTrimOptions(true);
-  };
 
   useEffect(() => {
     videoDetailsStore.fetchVideoDetails(+params.videoId);
@@ -172,125 +165,95 @@ const VideoDetails = observer(() => {
                 )}
               </div>
 
-              {!showTrimOptions ? (
-                <div className="flex items-center justify-between mt-5">
-                  <h1 className="text-2xl font-bold text-white">Transcript</h1>
-                  <div className="flex items-center gap-4">
-                    <button
-                      className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
-                        !videoDetailsData?.variants?.hls?.full?.video_url
-                          ? "bg-gray-300 cursor-not-allowed opacity-70"
-                          : "bg-white cursor-pointer"
-                      }`}
-                      onClick={handleTrimClick}
-                      disabled={
-                        !videoDetailsData?.variants?.hls?.full?.video_url
-                      }
-                    >
-                      <Icon
-                        icon="fluent-mdl2:trim"
-                        className="text-2xl cursor-pointer"
-                      />
-                      Extract Clip
-                    </button>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger disabled={isDownloading} asChild>
-                        <button
-                          className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
-                            isDownloading
-                              ? "bg-gray-300 cursor-not-allowed opacity-70"
-                              : "bg-white cursor-pointer"
-                          }`}
-                          disabled={isDownloading}
-                        >
-                          {isDownloading ? (
+              <div className="flex items-center justify-between mt-5">
+                <h1 className="text-2xl font-bold text-white">Transcript</h1>
+                <div className="flex items-center gap-4">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger disabled={isDownloading} asChild>
+                      <button
+                        className={`text-black px-4 py-2 rounded flex items-center gap-2 ${
+                          isDownloading
+                            ? "bg-gray-300 cursor-not-allowed opacity-70"
+                            : "bg-white cursor-pointer"
+                        }`}
+                        disabled={isDownloading}
+                      >
+                        {isDownloading ? (
+                          <Icon
+                            icon="eos-icons:loading"
+                            className="animate-spin text-2xl"
+                          />
+                        ) : (
+                          <>
                             <Icon
-                              icon="eos-icons:loading"
-                              className="animate-spin text-2xl"
+                              icon="bytesize:download"
+                              className="text-2xl"
                             />
-                          ) : (
-                            <>
-                              <Icon
-                                icon="bytesize:download"
-                                className="text-2xl"
-                              />
-                              Download
-                            </>
-                          )}
-                        </button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="w-48 bg-white border border-gray-200">
-                        <DropdownMenuItem
-                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer border-b border-black"
-                          onClick={() =>
-                            videoDetailsData?.variants?.full &&
-                            downloadVideo(
-                              videoDetailsData?.variants?.full.video_url,
-                            )
-                          }
-                        >
-                          Resolution - Full Size
-                        </DropdownMenuItem>
-                        <DropdownMenuItem
-                          className="text-black data-[highlighted]:bg-gray-200 cursor-pointer"
-                          onClick={() =>
-                            videoDetailsData?.variants?.p1080 &&
-                            downloadVideo(
-                              videoDetailsData?.variants?.p1080.video_url,
-                            )
-                          }
-                        >
-                          Resolution - 1080p
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
+                            Download
+                          </>
+                        )}
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent className="w-48 bg-white border border-gray-200">
+                      <DropdownMenuItem
+                        className="text-black data-[highlighted]:bg-gray-200 cursor-pointer border-b border-black"
+                        onClick={() =>
+                          videoDetailsData?.variants?.full &&
+                          downloadVideo(
+                            videoDetailsData?.variants?.full.video_url,
+                          )
+                        }
+                      >
+                        Resolution - Full Size
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-black data-[highlighted]:bg-gray-200 cursor-pointer"
+                        onClick={() =>
+                          videoDetailsData?.variants?.p1080 &&
+                          downloadVideo(
+                            videoDetailsData?.variants?.p1080.video_url,
+                          )
+                        }
+                      >
+                        Resolution - 1080p
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              ) : (
-                videoDetailsData?.variants?.hls?.full?.video_url && (
-                  <VideoClipper
-                    fileUrl={videoDetailsData?.variants?.hls.full.video_url}
-                    videoRef={videoRef}
-                    playedSeconds={playedSeconds}
-                    closeClipper={() => setShowTrimOptions(false)}
-                  />
-                )
-              )}
-              {!showTrimOptions && (
-                <div
-                  className="mt-6 overflow-y-auto max-h-96 segments-scrollbar"
-                  ref={transcriptRef}
-                >
-                  <p className="text-base font-light text-[#4B4B4B]">
-                    {videoDetailsData ? (
-                      <>
-                        {videoDetailsStore
-                          .getWordsFromTranscription()
-                          .map((word: Words, index: number) => {
-                            const isInHighlightedRange =
-                              playedSeconds >= word.start - 1 &&
-                              playedSeconds <= word.end + 1;
+              </div>
+              <div
+                className="mt-6 overflow-y-auto max-h-96 segments-scrollbar"
+                ref={transcriptRef}
+              >
+                <p className="text-base font-light text-[#4B4B4B]">
+                  {videoDetailsData ? (
+                    <>
+                      {videoDetailsStore
+                        .getWordsFromTranscription()
+                        .map((word: Words, index: number) => {
+                          const isInHighlightedRange =
+                            playedSeconds >= word.start - 1 &&
+                            playedSeconds <= word.end + 1;
 
-                            return (
-                              <span
-                                key={`${index}`}
-                                className={
-                                  isInHighlightedRange
-                                    ? "highlighted text-white"
-                                    : "text-[#4B4B4B]"
-                                }
-                              >
-                                {word.value}{" "}
-                              </span>
-                            );
-                          })}
-                      </>
-                    ) : (
-                      <p>No details found.</p>
-                    )}
-                  </p>
-                </div>
-              )}
+                          return (
+                            <span
+                              key={`${index}`}
+                              className={
+                                isInHighlightedRange
+                                  ? "highlighted text-white"
+                                  : "text-[#4B4B4B]"
+                              }
+                            >
+                              {word.value}{" "}
+                            </span>
+                          );
+                        })}
+                    </>
+                  ) : (
+                    <p>No details found.</p>
+                  )}
+                </p>
+              </div>
             </div>
 
             <div className="w-full lg:w-2/5 ml-0 lg:ml-4 rounded-lg shadow-lg">
@@ -316,131 +279,88 @@ const VideoDetails = observer(() => {
                 </h2>
               </div>
               {headerDataStore?.searchResults?.results ? (
-                showTrimOptions ? (
-                  <div className="mt-6 overflow-y-scroll segments-scrollbar">
-                    <p
-                      className="text-base font-light text-[#4B4B4B]"
-                      ref={transcriptRef}
-                    >
-                      {videoDetailsData ? (
-                        <>
-                          {videoDetailsStore
-                            .getWordsFromTranscription()
-                            .map((word: Words, index: number) => {
-                              const isInHighlightedRange =
-                                playedSeconds >= word.start - 1 &&
-                                playedSeconds <= word.end + 1;
-
-                              return (
-                                <span
-                                  key={`${index}`}
-                                  className={
-                                    isInHighlightedRange
-                                      ? "highlighted text-white"
-                                      : "text-[#4B4B4B]"
-                                  }
-                                >
-                                  {word.value}{" "}
-                                </span>
-                              );
-                            })}
-                        </>
-                      ) : (
-                        <p>No details found.</p>
-                      )}
-                    </p>
-                  </div>
-                ) : (
-                  <>
-                    {headerDataStore.loading &&
-                    !headerDataStore.nextPageToken ? (
-                      <div className="flex justify-center h-screen mt-6">
-                        <Loader />
-                      </div>
-                    ) : !headerDataStore?.searchResults?.results ||
-                      headerDataStore?.searchResults?.results.length === 0 ? (
-                      <div className="text-center text-white mt-6">
-                        No data available.
-                      </div>
-                    ) : (
-                      <div className="flex flex-col gap-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
-                        <ul className="space-y-4">
-                          {headerDataStore?.searchResults?.results.map(
-                            (item: SearchResult, index: number) => {
-                              return (
-                                <div
-                                  className={`gap-2 cursor-pointer p-3 rounded-md ${
-                                    playedSeconds >= item?.start &&
-                                    playedSeconds < item?.end
-                                      ? "bg-[#5E5E5E]"
-                                      : "bg-[#242424]"
-                                  }`}
-                                  key={index}
-                                >
-                                  <div>
-                                    <div className="flex text-white text-xs mb-3">
-                                      <div className="flex gap-2">
-                                        <Icon
-                                          icon={`${
-                                            headerDataStore.audioVisualToggle ===
-                                            "Visual"
-                                              ? "mdi:video-outline"
-                                              : "ph:waveform"
-                                          }`}
-                                        />
-                                        {headerDataStore.audioVisualToggle}{" "}
-                                        match
-                                      </div>
-                                      <span className="mx-2">•</span>
+                <>
+                  {headerDataStore.loading && !headerDataStore.nextPageToken ? (
+                    <div className="flex justify-center h-screen mt-6">
+                      <Loader />
+                    </div>
+                  ) : !headerDataStore?.searchResults?.results ||
+                    headerDataStore?.searchResults?.results.length === 0 ? (
+                    <div className="text-center text-white mt-6">
+                      No data available.
+                    </div>
+                  ) : (
+                    <div className="flex flex-col gap-4 mt-6 max-h-[400px] overflow-y-scroll segments-scrollbar">
+                      <ul className="space-y-4">
+                        {headerDataStore?.searchResults?.results.map(
+                          (item: SearchResult, index: number) => {
+                            return (
+                              <div
+                                className={`gap-2 cursor-pointer p-3 rounded-md ${
+                                  playedSeconds >= item?.start &&
+                                  playedSeconds < item?.end
+                                    ? "bg-[#5E5E5E]"
+                                    : "bg-[#242424]"
+                                }`}
+                                key={index}
+                              >
+                                <div>
+                                  <div className="flex text-white text-xs mb-3">
+                                    <div className="flex gap-2">
+                                      <Icon
+                                        icon={`${
+                                          headerDataStore.audioVisualToggle ===
+                                          "Visual"
+                                            ? "mdi:video-outline"
+                                            : "ph:waveform"
+                                        }`}
+                                      />
+                                      {headerDataStore.audioVisualToggle} match
                                     </div>
-                                    <li
-                                      onClick={() =>
-                                        handleDotClick(item?.start)
-                                      }
-                                      className="flex justify-between"
-                                    >
-                                      <div className="flex gap-3 min-w-[104px] min-h-[74px]">
-                                        <Image
-                                          src={
-                                            item?.thumbnailUrl ??
-                                            placeholderClip
-                                          }
-                                          width={100}
-                                          height={100}
-                                          alt={item?.filename || "video_search"}
-                                          className="min-w-[104px] max-h-[74px] !rounded-md object-cover"
-                                        />
-                                        <p className="text-white text-base">
-                                          {item?.text ? `"${item.text}"` : ""}
-                                        </p>
-                                      </div>
-                                      <span className="text-white underline text-base">
-                                        {formatTimeSecond(item?.start)}
-                                      </span>
-                                    </li>
+                                    <span className="mx-2">•</span>
                                   </div>
+                                  <li
+                                    onClick={() => handleDotClick(item?.start)}
+                                    className="flex justify-between"
+                                  >
+                                    <div className="flex gap-3 min-w-[104px] min-h-[74px]">
+                                      <Image
+                                        src={
+                                          item?.thumbnailUrl ?? placeholderClip
+                                        }
+                                        width={100}
+                                        height={100}
+                                        alt={item?.filename || "video_search"}
+                                        className="min-w-[104px] max-h-[74px] !rounded-md object-cover"
+                                      />
+                                      <p className="text-white text-base">
+                                        {item?.text ? `"${item.text}"` : ""}
+                                      </p>
+                                    </div>
+                                    <span className="text-white underline text-base">
+                                      {formatTimeSecond(item?.start)}
+                                    </span>
+                                  </li>
                                 </div>
-                              );
-                            },
-                          )}
-                        </ul>
-                        {/* load more */}
-                        {headerDataStore.nextPageToken && (
-                          <Button
-                            variant="secondary"
-                            className="bg-white text-black rounded-md py-2 hover:bg-white mx-2"
-                            onClick={handleLoadMore}
-                            disabled={headerDataStore.loading}
-                          >
-                            {headerDataStore.loading
-                              ? "Loading..."
-                              : "Load More"}
-                          </Button>
+                              </div>
+                            );
+                          },
                         )}
-                      </div>
-                    )}
-                  </>
-                )
+                      </ul>
+                      {/* load more */}
+                      {headerDataStore.nextPageToken && (
+                        <Button
+                          variant="secondary"
+                          className="bg-white text-black rounded-md py-2 hover:bg-white mx-2"
+                          onClick={handleLoadMore}
+                          disabled={headerDataStore.loading}
+                        >
+                          {headerDataStore.loading ? "Loading..." : "Load More"}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                </>
               ) : null}
             </div>
           </div>
