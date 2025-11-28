@@ -27,41 +27,39 @@ const sortTracksByFrom = (state: EditorState): EditorState => {
 const ensureNoTrackCollisions = (state: EditorState): EditorState => {
   let changed = false;
   const updatedItems = { ...state.undoableState.items };
-  const updatedTracks: TrackType[] = state.undoableState.tracks.map(
-    (track) => {
-      const sortedIds = [...track.items].sort(
-        (a, b) => updatedItems[a].from - updatedItems[b].from,
-      );
-      let cursor = 0;
+  const updatedTracks: TrackType[] = state.undoableState.tracks.map((track) => {
+    const sortedIds = [...track.items].sort(
+      (a, b) => updatedItems[a].from - updatedItems[b].from,
+    );
+    let cursor = 0;
 
-      for (const id of sortedIds) {
-        const item = updatedItems[id];
-        if (!item) {
-          continue;
-        }
-
-        const desiredFrom = Math.max(item.from, cursor);
-        if (desiredFrom !== item.from) {
-          changed = true;
-          updatedItems[id] = {
-            ...item,
-            from: desiredFrom,
-          };
-        }
-        cursor = desiredFrom + item.durationInFrames;
+    for (const id of sortedIds) {
+      const item = updatedItems[id];
+      if (!item) {
+        continue;
       }
 
-      // Re-sort after potential shifts
-      const resorted = [...sortedIds].sort(
-        (a, b) => updatedItems[a].from - updatedItems[b].from,
-      );
+      const desiredFrom = Math.max(item.from, cursor);
+      if (desiredFrom !== item.from) {
+        changed = true;
+        updatedItems[id] = {
+          ...item,
+          from: desiredFrom,
+        };
+      }
+      cursor = desiredFrom + item.durationInFrames;
+    }
 
-      return {
-        ...track,
-        items: resorted,
-      };
-    },
-  );
+    // Re-sort after potential shifts
+    const resorted = [...sortedIds].sort(
+      (a, b) => updatedItems[a].from - updatedItems[b].from,
+    );
+
+    return {
+      ...track,
+      items: resorted,
+    };
+  });
 
   if (!changed) {
     return state;

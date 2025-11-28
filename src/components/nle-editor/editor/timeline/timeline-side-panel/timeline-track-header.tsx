@@ -31,9 +31,7 @@ export const TrackHeader = ({
       >
         <span
           className={
-            isMain
-              ? "text-white font-semibold"
-              : "text-neutral-400 font-medium"
+            isMain ? "text-white font-semibold" : "text-neutral-400 font-medium"
           }
         >
           {name}

@@ -505,24 +505,24 @@ export const onExtendHandler = ({
             });
             workingItems = newState.undoableState.items;
 
-          if (itemId === extend.clickedItemId && previousItemState) {
-            const updatedItem = workingItems[itemId];
+            if (itemId === extend.clickedItemId && previousItemState) {
+              const updatedItem = workingItems[itemId];
               const durationDelta =
                 updatedItem.durationInFrames -
                 previousItemState.durationInFrames;
             }
           }
 
-              const updatedItem = newState.undoableState.items[itemId];
-              if (previousItemState && updatedItem) {
-                newState = applyMagneticChangeForPrimaryClip({
-                  state: newState,
-                  previousItem: previousItemState,
-                  updatedItem,
-                  trackIndex,
-                });
-                workingItems = newState.undoableState.items;
-              }
+          const updatedItem = newState.undoableState.items[itemId];
+          if (previousItemState && updatedItem) {
+            newState = applyMagneticChangeForPrimaryClip({
+              state: newState,
+              previousItem: previousItemState,
+              updatedItem,
+              trackIndex,
+            });
+            workingItems = newState.undoableState.items;
+          }
 
           newState = applySnapPoint({
             state: newState,
