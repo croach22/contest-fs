@@ -4,6 +4,7 @@ import { clsx } from "../../utils/clsx";
 import { useItemDrag } from "../utils/drag/use-timeline-item-drag";
 
 export const TIMELINE_ITEM_BORDER_WIDTH = 1;
+export const TIMELINE_ITEM_BORDER_RADIUS = 5;
 
 export function TimelineItemContainer({
   children,
@@ -23,6 +24,7 @@ export function TimelineItemContainer({
   const style = useMemo(() => {
     return {
       borderWidth: TIMELINE_ITEM_BORDER_WIDTH,
+      borderRadius: TIMELINE_ITEM_BORDER_RADIUS,
     };
   }, []);
 
@@ -32,7 +34,7 @@ export function TimelineItemContainer({
       onPointerDown={onPointerDown}
       onClick={onClick}
       className={clsx(
-        "absolute box-border h-full w-full cursor-pointer overflow-hidden rounded-sm border border-black select-none",
+        "absolute box-border h-full w-full cursor-pointer overflow-hidden rounded-[5px] border border-black select-none",
         isSelected && "border-editor-starter-accent",
       )}
       style={style}
