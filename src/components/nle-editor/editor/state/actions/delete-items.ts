@@ -1,12 +1,53 @@
 import { removeEmptyTracks } from "../../utils/remove-empty-tracks";
+import { getMainTrackIndex } from "../../utils/magnetic-timeline";
 import { getOrphanedAssetIds } from "../get-orphaned-asset";
 import { EditorState, UndoableState } from "../types";
 import { setSelectedItems } from "./set-selected-items";
 
 export const deleteItems = (state: EditorState, idsToDelete: string[]) => {
+  const tracks = state.undoableState.tracks;
+  const mainTrackIndex = getMainTrackIndex(tracks);
+
+  const idsToDeleteSet = new Set(idsToDelete);
+
+  // Delete linked items on other tracks that overlap with main track deletions
+  for (const id of idsToDelete) {
+    const trackIndex = tracks.findIndex((t) => t.items.includes(id));
+    if (trackIndex !== mainTrackIndex || trackIndex === -1) {
+      continue;
+    }
+    const item = state.undoableState.items[id];
+    if (!item) {
+      continue;
+    }
+    const start = item.from;
+    const end = item.from + item.durationInFrames;
+
+    tracks.forEach((track, idx) => {
+      if (idx === mainTrackIndex) {
+        return;
+      }
+      track.items.forEach((otherId) => {
+        if (idsToDeleteSet.has(otherId)) {
+          return;
+        }
+        const otherItem = state.undoableState.items[otherId];
+        if (!otherItem) {
+          return;
+        }
+        const otherStart = otherItem.from;
+        const otherEnd = otherItem.from + otherItem.durationInFrames;
+        const overlaps = otherStart < end && otherEnd > start;
+        if (overlaps) {
+          idsToDeleteSet.add(otherId);
+        }
+      });
+    });
+  }
+
   const newTracks = state.undoableState.tracks.map((track) => {
     const items = track.items.filter((itemId) => {
-      if (idsToDelete.includes(itemId)) {
+      if (idsToDeleteSet.has(itemId)) {
         return false;
       }
 
@@ -35,7 +76,7 @@ export const deleteItems = (state: EditorState, idsToDelete: string[]) => {
     },
   };
 
-  for (const id of idsToDelete) {
+  for (const id of idsToDeleteSet) {
     delete newState.items[id];
   }
 
@@ -67,7 +108,7 @@ export const deleteItems = (state: EditorState, idsToDelete: string[]) => {
   }
 
   const newSelectedItems = state.selectedItems.filter(
-    (id) => !idsToDelete.includes(id),
+    (id) => !idsToDeleteSet.has(id),
   );
 
   return setSelectedItems(
