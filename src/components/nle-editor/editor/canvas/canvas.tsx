@@ -46,11 +46,6 @@ export const Canvas = ({
   const { setSize, size: previewSize } = useContext(PreviewSizeContext);
   const isFit = previewSize.size === "auto";
 
-  const outerContainerRef = React.useRef<HTMLDivElement>(null);
-  const outerSize = useElementSize(outerContainerRef, {
-    triggerOnWindowResize: true,
-  });
-
   const size = useElementSize(canvasRef, {
     triggerOnWindowResize: true,
   });
@@ -270,22 +265,8 @@ export const Canvas = ({
 
   const { editMode } = useContext(EditModeContext);
 
-  // Calculate max width based on aspect ratio to prevent excessive blank space
-  // for portrait videos. Constrain canvas width to be at most 1.5x the ideal width
-  // based on the composition's aspect ratio and the available height
-  const maxWidth =
-    outerSize && compositionHeight && compositionWidth
-      ? Math.min(
-          outerSize.width,
-          (outerSize.height - CANVAS_PADDING * 2) *
-            (compositionWidth / compositionHeight) *
-            1.5,
-        )
-      : undefined;
-
   return (
     <div
-      ref={outerContainerRef}
       className={clsx(
         "bg-editor-starter-bg flex flex-1 overflow-hidden select-none",
         editMode === "draw-solid" && "cursor-crosshair",
@@ -294,9 +275,6 @@ export const Canvas = ({
     >
       <div
         className="relative flex flex-1"
-        style={
-          maxWidth ? { maxWidth: `${maxWidth}px`, margin: "0 auto" } : undefined
-        }
         ref={canvasRef as React.RefObject<HTMLDivElement>}
       >
         <CanvasSizeProvider size={size}>
