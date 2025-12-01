@@ -480,7 +480,6 @@ export const onExtendHandler = ({
               });
             });
             workingItems = newState.undoableState.items;
-
           }
           if (extend.type === "right") {
             newState = changeItem(newState, item.id, (prevItem) => {
