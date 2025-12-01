@@ -153,7 +153,7 @@ export default function TimelineClip({
     <div
       ref={ref}
       className={cn(
-        "group relative flex flex-col h-20 p-0.5 rounded-md overflow-hidden transition-colors duration-200",
+        "group relative flex flex-col h-20 p-0.5 rounded-[5px] overflow-hidden transition-colors duration-200",
         isSelected ? "bg-white" : "bg-neutral-700",
         isReplacing && "ring-2 ring-blue-500",
         // bg only on the left/right side with gradient
@@ -182,7 +182,7 @@ export default function TimelineClip({
         </button>
       )}
 
-      <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden rounded">
+      <div className="flex w-full h-full items-center gap-0 bg-neutral-900 overflow-hidden rounded-[5px]">
         {sheets &&
           keyframeTimes.map((time, idx) => (
             <KeyframeTile

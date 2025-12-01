@@ -25,6 +25,7 @@ import { setSelectedItems } from "../../../state/actions/set-selected-items";
 import { EditorState } from "../../../state/types";
 import { getCompositionDuration } from "../../../utils/get-composition-duration";
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
+import { applyMagneticChangeForPrimaryClip } from "../../../utils/magnetic-timeline";
 import { getOffsetOfTrack } from "../../../utils/position-utils";
 import { timelineScrollContainerRef } from "../../../utils/restore-scroll-after-zoom";
 import {
@@ -479,20 +480,6 @@ export const onExtendHandler = ({
               });
             });
             workingItems = newState.undoableState.items;
-
-            if (itemId === extend.clickedItemId && previousItemState) {
-              const updatedItem = workingItems[itemId];
-              const startDelta = updatedItem.from - previousItemState.from;
-              if (startDelta !== 0) {
-                const itemsBefore = trackItemsSorted.slice(0, itemIndex);
-                newState = shiftItemsByDelta({
-                  state: newState,
-                  itemIds: itemsBefore,
-                  delta: startDelta,
-                });
-                workingItems = newState.undoableState.items;
-              }
-            }
           }
           if (extend.type === "right") {
             newState = changeItem(newState, item.id, (prevItem) => {
@@ -512,22 +499,17 @@ export const onExtendHandler = ({
               });
             });
             workingItems = newState.undoableState.items;
+          }
 
-            if (itemId === extend.clickedItemId && previousItemState) {
-              const updatedItem = workingItems[itemId];
-              const durationDelta =
-                updatedItem.durationInFrames -
-                previousItemState.durationInFrames;
-              if (durationDelta !== 0) {
-                const itemsAfter = trackItemsSorted.slice(itemIndex + 1);
-                newState = shiftItemsByDelta({
-                  state: newState,
-                  itemIds: itemsAfter,
-                  delta: durationDelta,
-                });
-                workingItems = newState.undoableState.items;
-              }
-            }
+          const updatedItem = newState.undoableState.items[itemId];
+          if (previousItemState && updatedItem) {
+            newState = applyMagneticChangeForPrimaryClip({
+              state: newState,
+              previousItem: previousItemState,
+              updatedItem,
+              trackIndex,
+            });
+            workingItems = newState.undoableState.items;
           }
 
           newState = applySnapPoint({
