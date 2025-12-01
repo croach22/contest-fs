@@ -75,10 +75,10 @@ export const loadState = (): UndoableState | null => {
   return readScopedState(projectId);
 };
 
-export const saveState = (
+export const saveState = async (
   state: UndoableState,
   assetStatus: Record<string, AssetState>,
-) => {
+): Promise<{ modified_time: string } | null> => {
   if (!FEATURE_SAVE_BUTTON) {
     throw new Error("Save button feature flag is disabled");
   }
@@ -94,7 +94,6 @@ export const saveState = (
     throw new Error(
       "Cannot save: Some assets have errors. Please fix them before saving.",
     );
-    return;
   }
 
   // Log state for debugging
@@ -108,26 +107,30 @@ export const saveState = (
     persistScopedState(projectId, state);
     // eslint-disable-next-line no-console
     console.log("Saved state to Local Storage (no projectId found).", state);
-    return;
+    return null;
   }
 
-  void fetch(`/api/projects/${projectId}/remotion`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ state }),
-  })
-    .then(async (res) => {
-      if (!res.ok) {
-        const msg = await res.text();
-        throw new Error(msg || "Failed to save");
-      }
-      persistScopedState(projectId, state);
-      // eslint-disable-next-line no-console
-      console.log("Saved state to backend and Local Storage.", state);
-    })
-    .catch((err) => {
-      // eslint-disable-next-line no-console
-      console.error("Failed to save remotion metadata:", err);
-      throw err;
+  try {
+    const res = await fetch(`/api/projects/${projectId}/remotion`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state }),
     });
+
+    if (!res.ok) {
+      const msg = await res.text();
+      throw new Error(msg || "Failed to save");
+    }
+
+    const updatedProject = await res.json();
+    persistScopedState(projectId, state);
+
+    return {
+      modified_time: updatedProject.data.modified_time,
+    };
+  } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error("Failed to save remotion metadata:", err);
+    throw err;
+  }
 };

@@ -8,7 +8,10 @@ import {
   subscribeAutoSaveBlockers,
 } from "./state/auto-save-guard";
 
-export const AutoSave: React.FC<{ delay?: number }> = ({ delay = 1500 }) => {
+export const AutoSave: React.FC<{
+  delay?: number;
+  onSave?: (modifiedTime: string) => void;
+}> = ({ delay = 1500, onSave }) => {
   const state = useFullState();
   const lastSavedJson = useRef<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -42,10 +45,14 @@ export const AutoSave: React.FC<{ delay?: number }> = ({ delay = 1500 }) => {
     }
 
     if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
+    timer.current = setTimeout(async () => {
       try {
-        saveState(state.undoableState, state.assetStatus);
+        const result = await saveState(state.undoableState, state.assetStatus);
         lastSavedJson.current = json;
+        // eslint-disable-next-line no-console
+        if (result?.modified_time && onSave) {
+          onSave(result.modified_time);
+        }
       } catch (e) {
         // eslint-disable-next-line no-console
         console.warn("AutoSave skipped:", e);
@@ -64,6 +71,7 @@ export const AutoSave: React.FC<{ delay?: number }> = ({ delay = 1500 }) => {
     state.initialized,
     delay,
     autoSaveBlocked,
+    onSave,
   ]);
 
   return null;

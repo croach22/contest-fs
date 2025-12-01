@@ -58,6 +58,8 @@ export type AssistantTabProps = {
   onGoToEditor: () => void;
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
+  input?: string;
+  onInputChange?: (value: string) => void;
 };
 
 const AssistantTab: React.FC<AssistantTabProps> = ({
@@ -66,17 +68,26 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   onGoToEditor,
   isRefreshing,
   setIsRefreshing,
+  input: externalInput,
+  onInputChange,
 }) => {
   const { organizationDetails } = useAuthContext();
   const { trackPromptSent } = usePostHogTracking();
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [input, setInput] = useState("");
+  const [internalInput, setInternalInput] = useState("");
   const [conversation, setConversation] = useState<Conversation | undefined>();
+
+  // Use external input if provided, otherwise use internal state
+  const input = externalInput !== undefined ? externalInput : internalInput;
+  const setInput = onInputChange || setInternalInput;
   const [isAssistantWarningOpen, setIsAssistantWarningOpen] = useState(false);
   const [isAssistantWarningConfirmed, setIsAssistantWarningConfirmed] =
     useState(false);
 
   const outlineQueueRef = useRef(Promise.resolve());
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const shouldAutoScrollRef = useRef(true);
 
   const timelineWriteContext = useWriteContext();
   const fullState = useFullState();
@@ -101,6 +112,13 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     const outline = conversationService.parseVideoOutline(lastMessage);
     return Boolean(outline);
   }, [messages, currentTimelineSignature]);
+
+  const scrollToBottom = useCallback(() => {
+    if (messagesContainerRef.current && shouldAutoScrollRef.current) {
+      messagesContainerRef.current.scrollTop =
+        messagesContainerRef.current.scrollHeight;
+    }
+  }, []);
 
   const applyRemotionMetadataToTimeline = useCallback(
     (remotionMetadata: UndoableState) => {
@@ -193,6 +211,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                 createdConversation.id,
                 {
                   onMessage: async (message) => {
+                    shouldAutoScrollRef.current = false;
                     setMessages((prev) => [...prev, message]);
 
                     // Check if message has remotion_metadata or is a video_outline
@@ -226,6 +245,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
               selectedConversation.id,
             );
           if (existingMessages) {
+            shouldAutoScrollRef.current = true;
             setMessages(existingMessages);
           }
         }
@@ -268,6 +288,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     trackPromptSent(project.id, conversation.id);
 
     const outbound = [...messages, userMessage];
+    shouldAutoScrollRef.current = true;
     setMessages(outbound);
     setInput("");
 
@@ -282,6 +303,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         throw new Error("Empty response from assistant");
       }
 
+      shouldAutoScrollRef.current = false;
       setMessages((prev) => [...prev, response]);
 
       // Check if response has remotion_metadata or is a video_outline
@@ -312,11 +334,25 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     setIsRefreshing,
     trackPromptSent,
     project.id,
+    setInput,
   ]);
+
+  // Scroll to bottom when messages change and auto-scroll is enabled
+  useEffect(() => {
+    if (shouldAutoScrollRef.current && messages.length > 0) {
+      // Use setTimeout to ensure DOM has updated
+      setTimeout(() => {
+        scrollToBottom();
+      }, 0);
+    }
+  }, [messages, scrollToBottom]);
 
   return (
     <div className="flex flex-col h-full bg-neutral-900 border-r border-neutral-700 w-full">
-      <div className="flex-1 space-y-4 p-4 pr-2 overflow-y-auto custom-scroll">
+      <div
+        ref={messagesContainerRef}
+        className="flex-1 space-y-4 p-4 pr-2 overflow-y-auto custom-scroll"
+      >
         {messages.length === 0 ? (
           <DotLoader fullHeight />
         ) : (
@@ -331,13 +367,13 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
               >
                 <div
                   className={cn(
-                    "max-w-[80%] overflow-clip rounded-2xl px-4 py-2",
+                    "max-w-[80%] overflow-hidden rounded-2xl px-4 py-2 select-text",
                     message.role === "user" ? "bg-neutral-300" : "bg-[#242424]",
                   )}
                 >
                   <div
                     className={cn(
-                      "prose break-words",
+                      "prose break-words select-text",
                       message.role === "user"
                         ? "text-neutral-800"
                         : "prose-invert",
@@ -386,32 +422,44 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                 />
               </div>
             )}
+            <div ref={messagesEndRef} />
           </>
         )}
       </div>
 
-      <div className="p-4">
-        <div className="flex flex-col gap-2 relative">
-          <textarea
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder="Enter your outline or prompt here..."
-            className="w-full bg-[#242424] border border-[#393939] text-white placeholder:text-gray-400 rounded-md p-2 resize-y min-h-[80px]"
-            rows={3}
+      <div className="relative border-t border-neutral-700 bg-neutral-900/95 backdrop-blur-sm">
+        <div className="p-4">
+          <div className="relative">
+            <textarea
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  if (input.trim() && !isRefreshing && conversation) {
+                    handleSend();
+                  }
+                }
+              }}
+              placeholder="Enter your outline or prompt here..."
+              className="w-full bg-[#242424] border border-[#393939] text-white placeholder:text-gray-400 rounded-md p-2 pr-12 resize-y min-h-[80px] max-h-[200px]"
+              rows={3}
+              style={{ paddingBottom: "2.5rem" }}
+            />
+            <Button
+              onClick={handleSend}
+              disabled={isRefreshing || !conversation}
+              className="bg-white text-black hover:bg-gray-200 absolute bottom-4 right-2 rounded-full size-8"
+            >
+              <ArrowUp className="size-5" />
+            </Button>
+          </div>
+          <AssistantWarning
+            open={isAssistantWarningOpen}
+            setOpen={setIsAssistantWarningOpen}
+            handleContinue={handleContinue}
           />
-          <Button
-            onClick={handleSend}
-            disabled={isRefreshing || !conversation}
-            className="bg-white text-black hover:bg-gray-200 absolute bottom-2 right-4 rounded-full size-8"
-          >
-            <ArrowUp className="size-5" />
-          </Button>
         </div>
-        <AssistantWarning
-          open={isAssistantWarningOpen}
-          setOpen={setIsAssistantWarningOpen}
-          handleContinue={handleContinue}
-        />
       </div>
     </div>
   );

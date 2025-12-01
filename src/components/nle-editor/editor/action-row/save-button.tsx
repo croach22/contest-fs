@@ -27,10 +27,10 @@ export const SaveButton = () => {
     null,
   );
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     try {
       const cleanedUpState = cleanUpAssetStatus(state);
-      saveState(
+      await saveState(
         cleanUpStateBeforeSaving(cleanedUpState.undoableState),
         cleanedUpState.assetStatus,
       );
