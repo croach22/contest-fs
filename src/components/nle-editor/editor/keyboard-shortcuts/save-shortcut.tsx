@@ -18,27 +18,30 @@ export const SaveShortcut: React.FC = () => {
       if ((e.metaKey || e.ctrlKey) && e.key === "s" && FEATURE_SAVE_SHORTCUT) {
         e.preventDefault();
 
-        try {
-          const currentState = stateAsRef.current;
-          if (!currentState) {
-            throw new Error("Editor state is not set");
-          }
+        const handleSave = async () => {
+          try {
+            const currentState = stateAsRef.current;
+            if (!currentState) {
+              throw new Error("Editor state is not set");
+            }
 
-          const cleanedUpState = cleanUpAssetStatus(currentState);
-          saveState(
-            cleanUpStateBeforeSaving(cleanedUpState.undoableState),
-            cleanedUpState.assetStatus,
-          );
-          saveButtonRef.current?.setLastSavedState(
-            cleanedUpState.undoableState,
-          );
-        } catch (error) {
-          toast.error(
-            error instanceof Error
-              ? error.message
-              : "An unknown error occurred",
-          );
-        }
+            const cleanedUpState = cleanUpAssetStatus(currentState);
+            await saveState(
+              cleanUpStateBeforeSaving(cleanedUpState.undoableState),
+              cleanedUpState.assetStatus,
+            );
+            saveButtonRef.current?.setLastSavedState(
+              cleanedUpState.undoableState,
+            );
+          } catch (error) {
+            toast.error(
+              error instanceof Error
+                ? error.message
+                : "An unknown error occurred",
+            );
+          }
+        };
+        void handleSave();
       }
     };
 

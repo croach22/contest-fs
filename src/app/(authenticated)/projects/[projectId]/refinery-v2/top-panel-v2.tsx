@@ -35,6 +35,8 @@ export default function TopPanelV2({
   project,
   isRefreshing,
   setIsRefreshing,
+  assistantInput,
+  setAssistantInput,
 }: {
   playerRef: React.RefObject<PlayerRef | null>;
   active: V2Tab;
@@ -43,6 +45,8 @@ export default function TopPanelV2({
   project: Project;
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
+  assistantInput: string;
+  setAssistantInput: (value: string) => void;
 }) {
   const loop = useLoop();
   const [localFolder, setLocalFolder] = React.useState<Album>(folder);
@@ -83,10 +87,10 @@ export default function TopPanelV2({
         </div>
 
         {/* Main content + player + inspector */}
-        <div className="flex flex-1 flex-row max-w-[calc(100%-6rem)]">
+        <div className="flex flex-1 flex-row">
           {active === "captions" && <CaptionsPanel />}
           {active === "media" && (
-            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+            <div className="flex-1 w-full overflow-auto custom-scroll bg-editor-starter-bg">
               <MediaTab
                 project={project}
                 folder={localFolder}
@@ -98,18 +102,20 @@ export default function TopPanelV2({
             </div>
           )}
           {active === "assistant" && (
-            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+            <div className="flex-1 w-full overflow-auto custom-scroll bg-editor-starter-bg">
               <AssistantTab
                 project={project}
                 playerRef={playerRef}
                 onGoToEditor={() => onChange("editor")}
                 isRefreshing={isRefreshing}
                 setIsRefreshing={setIsRefreshing}
+                input={assistantInput}
+                onInputChange={setAssistantInput}
               />
             </div>
           )}
           {active === "storyboard" && (
-            <div className="flex-1 overflow-auto custom-scroll bg-editor-starter-bg">
+            <div className="flex-1 w-full overflow-auto custom-scroll bg-editor-starter-bg">
               <ProjectScenes projectId={project.id} />
             </div>
           )}
