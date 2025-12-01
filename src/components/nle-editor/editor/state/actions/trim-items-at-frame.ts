@@ -7,6 +7,7 @@ import { SolidItem } from "../../items/solid/solid-item-type";
 import { TextItem } from "../../items/text/text-item-type";
 import { VideoItem } from "../../items/video/video-item-type";
 import { getCanFadeVisual } from "../../utils/fade";
+import { ripplePrimaryTrack } from "../../utils/magnetic-timeline";
 import { EditorState } from "../types";
 import { changeItem } from "./change-item";
 import { deleteItems } from "./delete-items";
@@ -232,5 +233,5 @@ export const trimItemsAtFrame = ({
     newState = deleteItems(newState, deletedIds);
   }
 
-  return newState;
+  return ripplePrimaryTrack({ state: newState });
 };

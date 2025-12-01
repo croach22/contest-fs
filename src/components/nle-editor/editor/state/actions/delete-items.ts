@@ -1,5 +1,8 @@
 import { removeEmptyTracks } from "../../utils/remove-empty-tracks";
-import { getMainTrackIndex } from "../../utils/magnetic-timeline";
+import {
+  getMainTrackIndex,
+  ripplePrimaryTrack,
+} from "../../utils/magnetic-timeline";
 import { getOrphanedAssetIds } from "../get-orphaned-asset";
 import { EditorState, UndoableState } from "../types";
 import { setSelectedItems } from "./set-selected-items";
@@ -111,11 +114,13 @@ export const deleteItems = (state: EditorState, idsToDelete: string[]) => {
     (id) => !idsToDeleteSet.has(id),
   );
 
-  return setSelectedItems(
-    {
+  const withRipple = ripplePrimaryTrack({
+    state: {
       ...state,
       undoableState: newState,
     },
-    newSelectedItems,
-  );
+    primaryTrackIndex: mainTrackIndex,
+  });
+
+  return setSelectedItems(withRipple, newSelectedItems);
 };
