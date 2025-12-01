@@ -481,10 +481,6 @@ export const onExtendHandler = ({
             });
             workingItems = newState.undoableState.items;
 
-            if (itemId === extend.clickedItemId && previousItemState) {
-              const updatedItem = workingItems[itemId];
-              const startDelta = updatedItem.from - previousItemState.from;
-            }
           }
           if (extend.type === "right") {
             newState = changeItem(newState, item.id, (prevItem) => {
@@ -504,13 +500,6 @@ export const onExtendHandler = ({
               });
             });
             workingItems = newState.undoableState.items;
-
-            if (itemId === extend.clickedItemId && previousItemState) {
-              const updatedItem = workingItems[itemId];
-              const durationDelta =
-                updatedItem.durationInFrames -
-                previousItemState.durationInFrames;
-            }
           }
 
           const updatedItem = newState.undoableState.items[itemId];

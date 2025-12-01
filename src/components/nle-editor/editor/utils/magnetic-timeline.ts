@@ -174,8 +174,6 @@ export const applyMagneticChangeForPrimaryClip = ({
   }
 
   const startDelta = updatedItem.from - previousItem.from;
-  const durationDelta =
-    updatedItem.durationInFrames - previousItem.durationInFrames;
 
   skipItemIds.add(updatedItem.id);
 
