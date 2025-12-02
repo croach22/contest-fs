@@ -34,8 +34,18 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   if (!organizationId) {
+    let organizationName = "My Workspace";
+    try {
+      const clerkUser = await client.users.getUser(userId);
+      if (clerkUser.firstName) {
+        organizationName = `${clerkUser.firstName}'s Workspace`;
+      }
+    } catch (error) {
+      console.error("Failed to fetch Clerk user for org naming:", error);
+    }
+
     const organization = await client.organizations.createOrganization({
-      name: "My Workspace",
+      name: organizationName,
       createdBy: userId,
     });
     organizationId = organization.id;
