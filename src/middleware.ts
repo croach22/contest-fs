@@ -34,7 +34,6 @@ export default clerkMiddleware(async (auth, req) => {
   }
 
   if (!organizationId) {
-    // Get firstName from Clerk user (no backend API call needed)
     let organizationName = "My Workspace";
     try {
       const clerkUser = await client.users.getUser(userId);
@@ -42,7 +41,6 @@ export default clerkMiddleware(async (auth, req) => {
         organizationName = `${clerkUser.firstName}'s Workspace`;
       }
     } catch (error) {
-      // If we can't fetch Clerk user, use default name
       console.error("Failed to fetch Clerk user for org naming:", error);
     }
 

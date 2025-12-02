@@ -17,7 +17,7 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import { usePostHog } from "posthog-js/react";
 import ClikLogo from "@/components/icon/clicklogo";
 
-const QUESTION1_OPTIONS = [
+const SELF_DESCRIPTION_OPTIONS = [
   { slug: "hobbyist", label: "Hobbyist - making videos for fun" },
   { slug: "content_creator", label: "Content Creator - content is my job" },
   {
@@ -31,7 +31,7 @@ const QUESTION1_OPTIONS = [
   { slug: "other", label: "Other" },
 ];
 
-const QUESTION2_OPTIONS = [
+const CONTENT_VERTICAL_OPTIONS = [
   { slug: "cooking", label: "Cooking" },
   { slug: "lifestyle", label: "Lifestyle" },
   { slug: "vlog", label: "Vlog" },
@@ -39,7 +39,7 @@ const QUESTION2_OPTIONS = [
   { slug: "other", label: "Other" },
 ];
 
-const QUESTION3_OPTIONS = [
+const REFERRAL_SOURCE_OPTIONS = [
   { slug: "instagram", label: "Instagram" },
   { slug: "facebook", label: "Facebook" },
   { slug: "youtube", label: "Youtube" },
@@ -120,7 +120,7 @@ export default function OnboardingPage() {
 
           posthog.capture("onboarding_completed", {
             self_description: selfDescription,
-            creator_vertical: creatorVertical,
+            creator_vertical: creatorVertical.join(", "),
             referral_source: referralSource,
           });
         }
@@ -179,7 +179,7 @@ export default function OnboardingPage() {
                   <SelectValue placeholder="Select an option..." />
                 </SelectTrigger>
                 <SelectContent className="bg-neutral-800 border-neutral-700 text-white">
-                  {QUESTION1_OPTIONS.map((option) => (
+                  {SELF_DESCRIPTION_OPTIONS.map((option) => (
                     <SelectItem
                       key={option.slug}
                       value={option.slug}
@@ -208,7 +208,7 @@ export default function OnboardingPage() {
                   <SelectValue placeholder="Select an option..." />
                 </SelectTrigger>
                 <SelectContent className="bg-neutral-800 border-neutral-700 text-white">
-                  {QUESTION3_OPTIONS.map((option) => (
+                  {REFERRAL_SOURCE_OPTIONS.map((option) => (
                     <SelectItem
                       key={option.slug}
                       value={option.slug}
@@ -226,7 +226,7 @@ export default function OnboardingPage() {
                 What kind of videos do you create? (Select all that apply)
               </Label>
               <div className="space-y-2">
-                {QUESTION2_OPTIONS.map((option) => (
+                {CONTENT_VERTICAL_OPTIONS.map((option) => (
                   <div
                     key={option.slug}
                     className="flex items-center space-x-2 cursor-pointer"
