@@ -1,10 +1,7 @@
 "use client";
 import React from "react";
 import { PlayerRef } from "@remotion/player";
-import {
-  Canvas,
-  CANVAS_PADDING,
-} from "@/components/nle-editor/editor/canvas/canvas";
+import { Canvas } from "@/components/nle-editor/editor/canvas/canvas";
 import {
   Inspector,
   INSPECTOR_WIDTH,
@@ -40,11 +37,11 @@ export type V2Tab =
   | "storyboard"
   | "captions";
 
-const MIN_SIDE_PANEL_WIDTH = 320;
+const MIN_SIDE_PANEL_WIDTH = 300;
 const MAX_SIDE_PANEL_WIDTH = 1400;
-const MIN_INSPECTOR_WIDTH = 260;
-const MAX_INSPECTOR_WIDTH = 520;
-const BASE_PLAYER_WIDTH = 1080 + CANVAS_PADDING * 2;
+const MIN_INSPECTOR_WIDTH = 240;
+const MAX_INSPECTOR_WIDTH = 480;
+const DEFAULT_SIDE_PANEL_WIDTH = 1400;
 
 export default function TopPanelV2({
   playerRef,
@@ -70,8 +67,8 @@ export default function TopPanelV2({
   const loop = useLoop();
   const { selectedItems } = useSelectedItems();
   const [localFolder, setLocalFolder] = React.useState<Album>(folder);
-  const [sidePanelWidth, setSidePanelWidth] = React.useState<number | null>(
-    null,
+  const [sidePanelWidth, setSidePanelWidth] = React.useState<number>(
+    DEFAULT_SIDE_PANEL_WIDTH,
   );
   const [inspectorWidth, setInspectorWidth] =
     React.useState<number>(INSPECTOR_WIDTH);
@@ -135,11 +132,11 @@ export default function TopPanelV2({
 
       const onPointerUp = () => {
         stopForcingSpecificCursor();
-        window.removeEventListener("pointermove", onPointerMove);
+        globalThis.removeEventListener("pointermove", onPointerMove);
       };
 
-      window.addEventListener("pointermove", onPointerMove);
-      window.addEventListener("pointerup", onPointerUp, { once: true });
+      globalThis.addEventListener("pointermove", onPointerMove);
+      globalThis.addEventListener("pointerup", onPointerUp, { once: true });
     },
     [sidePanelWidth],
   );
@@ -167,22 +164,28 @@ export default function TopPanelV2({
 
       const onPointerUp = () => {
         stopForcingSpecificCursor();
-        window.removeEventListener("pointermove", onPointerMove);
+        globalThis.removeEventListener("pointermove", onPointerMove);
       };
 
-      window.addEventListener("pointermove", onPointerMove);
-      window.addEventListener("pointerup", onPointerUp, { once: true });
+      globalThis.addEventListener("pointermove", onPointerMove);
+      globalThis.addEventListener("pointerup", onPointerUp, { once: true });
     },
     [inspectorWidth],
   );
 
-  const playerColumnWidth = React.useMemo(() => {
-    if (isInspectorOpen) {
-      return `clamp(760px, 52vw, ${BASE_PLAYER_WIDTH + inspectorWidth + 56}px)`;
-    }
+  const playerMinWidth = React.useMemo(() => {
+    return isInspectorOpen ? 320 : 300;
+  }, [isInspectorOpen]);
 
-    return `clamp(720px, 48vw, ${BASE_PLAYER_WIDTH + 40}px)`;
-  }, [inspectorWidth, isInspectorOpen]);
+  const rightClusterStyle = React.useMemo(() => {
+    const baseMin =
+      playerMinWidth + (isInspectorOpen ? inspectorWidth + 16 : 16);
+    return {
+      flex: "0 1 40%",
+      minWidth: baseMin,
+      maxWidth: isInspectorOpen ? "46vw" : "42vw",
+    } satisfies React.CSSProperties;
+  }, [inspectorWidth, isInspectorOpen, playerMinWidth]);
 
   const TabButton = ({
     tab,
@@ -278,14 +281,17 @@ export default function TopPanelV2({
         </div>
 
         {/* Main content + player + inspector */}
-        <div className="flex flex-1 flex-row overflow-hidden px-3 py-2 gap-3 bg-editor-starter-bg">
+        <div className="flex flex-1 flex-row overflow-hidden px-3 py-2 gap-3 bg-editor-starter-bg min-w-0">
           {activePanel ? (
             <div
               ref={sidePanelRef}
-              className="flex min-w-[320px] max-w-[1300px] flex-1 overflow-hidden rounded-lg border border-neutral-800 bg-editor-starter-panel"
-              style={
-                sidePanelWidth ? { width: sidePanelWidth, flex: "0 0 auto" } : {}
-              }
+              className="flex min-w-[300px] max-w-[1400px] overflow-hidden rounded-lg border border-neutral-800 bg-editor-starter-panel"
+              style={{
+                width: sidePanelWidth,
+                flexBasis: sidePanelWidth,
+                flexShrink: 1,
+                flexGrow: 1,
+              }}
             >
               {activePanel}
             </div>
@@ -300,10 +306,13 @@ export default function TopPanelV2({
           ) : null}
 
           <div
-            className="flex flex-row flex-shrink-0 items-stretch gap-3"
-            style={{ width: playerColumnWidth }}
+            className="flex flex-1 min-w-0 flex-row items-stretch gap-3"
+            style={rightClusterStyle}
           >
-            <div className="flex flex-1 overflow-hidden rounded-lg border border-neutral-800 bg-editor-starter-panel">
+            <div
+              className="flex flex-1 overflow-hidden rounded-lg border border-neutral-800 bg-editor-starter-panel min-w-0"
+              style={{ minWidth: playerMinWidth }}
+            >
               <Canvas
                 playerRef={playerRef}
                 loop={loop}
