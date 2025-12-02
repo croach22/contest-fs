@@ -90,7 +90,7 @@ export default function EditorV2({
   }, [project.project_assets]);
 
   return (
-    <div className="bg-editor-starter-bg border-b border-b-editor-starter-border flex h-screen w-screen flex-col items-center justify-between">
+    <div className="bg-editor-starter-bg border-b border-b-editor-starter-border flex min-h-screen w-full flex-col items-center justify-between overflow-hidden">
       <TranscriptionMapContext.Provider value={transcriptionMap}>
         <ContextProvider>
           <WaitForInitialized>
