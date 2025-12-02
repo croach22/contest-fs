@@ -149,6 +149,43 @@ const syncLinkedItemsWithSameBounds = ({
   return { state: sortTracksByFrom(nextState), linkedIds };
 };
 
+const getPrimaryTrack = (
+  state: EditorState,
+  primaryTrackIndex?: number,
+): TrackType | null => {
+  const resolvedPrimaryTrackIndex =
+    typeof primaryTrackIndex === "number"
+      ? primaryTrackIndex
+      : getMainTrackIndex(state.undoableState.tracks);
+
+  return state.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
+};
+
+const getOverlappingPrimaryClips = ({
+  primaryTrack,
+  items,
+  target,
+}: {
+  primaryTrack: TrackType;
+  items: EditorState["undoableState"]["items"];
+  target: { from: number; durationInFrames: number; id: string };
+}) => {
+  const targetStart = target.from;
+  const targetEnd = target.from + target.durationInFrames;
+
+  return primaryTrack.items
+    .map((id) => items[id])
+    .filter((item): item is NonNullable<(typeof items)[keyof typeof items]> =>
+      Boolean(item),
+    )
+    .filter((item) => {
+      const start = item.from;
+      const end = item.from + item.durationInFrames;
+      return start < targetEnd && end > targetStart;
+    })
+    .sort((a, b) => a.from - b.from);
+};
+
 export const applyMagneticChangeForPrimaryClip = ({
   state,
   previousItem,
@@ -199,6 +236,7 @@ export const applyMagneticChangeForPrimaryClip = ({
 
   // If start moves to the right, trim overlapping items on other tracks so they don't start before the main clip.
   if (shouldShiftFollowers && startDelta > 0) {
+    const primaryTrack = getPrimaryTrack(nextState, primaryTrackIndex);
     for (const track of nextState.undoableState.tracks) {
       for (const id of track.items) {
         if (skipItemIds.has(id)) {
@@ -210,6 +248,22 @@ export const applyMagneticChangeForPrimaryClip = ({
         }
         const itemEnd = item.from + item.durationInFrames;
         if (item.from < updatedItem.from && itemEnd > updatedItem.from) {
+          if (primaryTrack) {
+            const overlaps = getOverlappingPrimaryClips({
+              primaryTrack,
+              items: nextState.undoableState.items,
+              target: item,
+            });
+            const isLeftBoundary =
+              overlaps.length > 0 && overlaps[0].id === updatedItem.id;
+            const layerStartsBeforeMain = item.from < previousItem.from;
+            if (!isLeftBoundary) {
+              continue;
+            }
+            if (layerStartsBeforeMain) {
+              continue;
+            }
+          }
           const newDuration = Math.max(1, itemEnd - updatedItem.from);
           nextState = changeItem(nextState, id, (prev) => ({
             ...prev,
@@ -336,7 +390,7 @@ export const applyMagneticReorder = ({
       updatedItem: currentItem,
       trackIndex: resolvedPrimaryTrackIndex,
       primaryTrackIndex: resolvedPrimaryTrackIndex,
-      shouldShiftFollowers: false,
+      shouldShiftFollowers: true,
     });
   }
 
