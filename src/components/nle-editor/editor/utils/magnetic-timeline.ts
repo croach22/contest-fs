@@ -175,9 +175,8 @@ const getOverlappingPrimaryClips = ({
 
   return primaryTrack.items
     .map((id) => items[id])
-    .filter(
-      (item): item is NonNullable<typeof items[keyof typeof items]> =>
-        Boolean(item),
+    .filter((item): item is NonNullable<(typeof items)[keyof typeof items]> =>
+      Boolean(item),
     )
     .filter((item) => {
       const start = item.from;

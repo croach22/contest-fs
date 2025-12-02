@@ -83,8 +83,7 @@ export const deleteItems = (state: EditorState, idsToDelete: string[]) => {
           cur.from < acc.from ? cur : acc,
         );
         const rightmost = overlappingMain.reduce((acc, cur) =>
-          cur.from + cur.durationInFrames >
-          acc.from + acc.durationInFrames
+          cur.from + cur.durationInFrames > acc.from + acc.durationInFrames
             ? cur
             : acc,
         );
@@ -99,10 +98,7 @@ export const deleteItems = (state: EditorState, idsToDelete: string[]) => {
           ...overlappingSurviving.map((m) => m.from + m.durationInFrames),
         );
 
-        if (
-          mainDeletions.has(leftmost.id) &&
-          otherItem.from >= leftmost.from
-        ) {
+        if (mainDeletions.has(leftmost.id) && otherItem.from >= leftmost.from) {
           newFrom = Math.max(newFrom, earliestSurvivorStart);
         }
 
