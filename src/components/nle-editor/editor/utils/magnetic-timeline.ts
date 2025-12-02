@@ -156,6 +156,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   trackIndex,
   primaryTrackIndex,
   skipItemIds = new Set<string>(),
+  shouldShiftFollowers = true,
 }: {
   state: EditorState;
   previousItem: { from: number; durationInFrames: number; id: string };
@@ -163,6 +164,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   trackIndex: number;
   primaryTrackIndex?: number;
   skipItemIds?: Set<string>;
+  shouldShiftFollowers?: boolean;
 }): EditorState => {
   const resolvedPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
@@ -196,7 +198,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   const endDelta = newEnd - previousEnd;
 
   // If start moves to the right, trim overlapping items on other tracks so they don't start before the main clip.
-  if (startDelta > 0) {
+  if (shouldShiftFollowers && startDelta > 0) {
     for (const track of nextState.undoableState.tracks) {
       for (const id of track.items) {
         if (skipItemIds.has(id)) {
@@ -219,7 +221,7 @@ export const applyMagneticChangeForPrimaryClip = ({
     }
   }
 
-  if (endDelta !== 0) {
+  if (shouldShiftFollowers && endDelta !== 0) {
     nextState = shiftItemsTouchingFrame({
       state: nextState,
       frame: previousEnd,
@@ -231,6 +233,64 @@ export const applyMagneticChangeForPrimaryClip = ({
   }
 
   return ensureNoTrackCollisions(nextState);
+};
+
+export const ripplePrimaryTrack = ({
+  state,
+  primaryTrackIndex,
+}: {
+  state: EditorState;
+  primaryTrackIndex?: number;
+}): EditorState => {
+  const resolvedPrimaryTrackIndex =
+    typeof primaryTrackIndex === "number"
+      ? primaryTrackIndex
+      : getMainTrackIndex(state.undoableState.tracks);
+
+  const primaryTrack =
+    state.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
+
+  if (!primaryTrack) {
+    return state;
+  }
+
+  const sortedIds = [...primaryTrack.items].sort((a, b) => {
+    const items = state.undoableState.items;
+    return (items[a]?.from ?? 0) - (items[b]?.from ?? 0);
+  });
+
+  let workingState = state;
+  let cursor = 0;
+
+  for (const itemId of sortedIds) {
+    const currentItem = workingState.undoableState.items[itemId];
+    if (!currentItem) {
+      continue;
+    }
+
+    if (currentItem.from <= cursor) {
+      cursor = currentItem.from + currentItem.durationInFrames;
+      continue;
+    }
+
+    const previousItem = { ...currentItem };
+    const updatedItem = { ...currentItem, from: cursor };
+
+    workingState = applyMagneticChangeForPrimaryClip({
+      state: workingState,
+      previousItem,
+      updatedItem,
+      trackIndex: resolvedPrimaryTrackIndex,
+      primaryTrackIndex: resolvedPrimaryTrackIndex,
+    });
+
+    const latest = workingState.undoableState.items[itemId];
+    cursor =
+      (latest?.from ?? updatedItem.from) +
+      (latest?.durationInFrames ?? updatedItem.durationInFrames);
+  }
+
+  return ensureNoTrackCollisions(sortTracksByFrom(workingState));
 };
 
 export const applyMagneticReorder = ({
@@ -276,8 +336,12 @@ export const applyMagneticReorder = ({
       updatedItem: currentItem,
       trackIndex: resolvedPrimaryTrackIndex,
       primaryTrackIndex: resolvedPrimaryTrackIndex,
+      shouldShiftFollowers: false,
     });
   }
 
-  return ensureNoTrackCollisions(sortTracksByFrom(workingState));
+  return ripplePrimaryTrack({
+    state: ensureNoTrackCollisions(sortTracksByFrom(workingState)),
+    primaryTrackIndex: resolvedPrimaryTrackIndex,
+  });
 };
