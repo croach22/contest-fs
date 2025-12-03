@@ -25,7 +25,10 @@ import { setSelectedItems } from "../../../state/actions/set-selected-items";
 import { EditorState } from "../../../state/types";
 import { getCompositionDuration } from "../../../utils/get-composition-duration";
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
-import { applyMagneticChangeForPrimaryClip } from "../../../utils/magnetic-timeline";
+import {
+  applyMagneticChangeForPrimaryClip,
+  ripplePrimaryTrack,
+} from "../../../utils/magnetic-timeline";
 import { getOffsetOfTrack } from "../../../utils/position-utils";
 import { timelineScrollContainerRef } from "../../../utils/restore-scroll-after-zoom";
 import {
@@ -516,6 +519,9 @@ export const onExtendHandler = ({
             state: newState,
             snapPoint: snapPointToApply,
           });
+          workingItems = newState.undoableState.items;
+
+          newState = ripplePrimaryTrack({ state: newState });
           workingItems = newState.undoableState.items;
         }
 

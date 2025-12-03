@@ -212,11 +212,25 @@ export const applyMagneticChangeForPrimaryClip = ({
     return state;
   }
 
+  const existingItem = state.undoableState.items[updatedItem.id];
+
+  let nextState = state;
+
+  // Ensure the edited item actually reflects the proposed change before
+  // shifting linked or follower items. During ripple/reorder operations we
+  // sometimes call this helper with an `updatedItem` that has not yet been
+  // written to state.
+  if (existingItem !== updatedItem) {
+    nextState = changeItem(nextState, updatedItem.id, (prev) => ({
+      ...prev,
+      from: updatedItem.from,
+      durationInFrames: updatedItem.durationInFrames,
+    }));
+  }
+
   const startDelta = updatedItem.from - previousItem.from;
 
   skipItemIds.add(updatedItem.id);
-
-  let nextState = state;
 
   const { state: withLinked, linkedIds } = syncLinkedItemsWithSameBounds({
     state: nextState,
@@ -384,13 +398,16 @@ export const applyMagneticReorder = ({
       continue;
     }
 
+    const shouldShiftFollowers =
+      previousItem.durationInFrames !== currentItem.durationInFrames;
+
     workingState = applyMagneticChangeForPrimaryClip({
       state: workingState,
       previousItem,
       updatedItem: currentItem,
       trackIndex: resolvedPrimaryTrackIndex,
       primaryTrackIndex: resolvedPrimaryTrackIndex,
-      shouldShiftFollowers: true,
+      shouldShiftFollowers,
     });
   }
 
