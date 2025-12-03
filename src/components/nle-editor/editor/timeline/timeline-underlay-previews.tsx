@@ -11,6 +11,7 @@ import { Z_TIMELINE_UNDERLAY_PREVIEWS } from "../z-indices";
 import { DragPreviewState } from "./drag-preview-provider";
 import { TICKS_HEIGHT } from "./ticks/constants";
 import { TimelineTrackAndLayout } from "./utils/drag/calculate-track-heights";
+import { TIMELINE_ITEM_BORDER_RADIUS } from "./timeline-item/timeline-item-layout";
 
 export const TimelineUnderlayPreviews: React.FC<{
   timelineWidth: number;
@@ -71,7 +72,7 @@ export const TimelineUnderlayPreviews: React.FC<{
           top: top + TICKS_HEIGHT,
           width: roundedWidth,
           height,
-          borderRadius: 4,
+          borderRadius: TIMELINE_ITEM_BORDER_RADIUS,
           border: "1px solid var(--color-editor-starter-accent)",
           backgroundColor: "rgba(11, 132, 243, 0.2)",
           boxShadow: "inset 0 0 0 1px rgba(0,0,0,0.2)",

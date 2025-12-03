@@ -46,6 +46,15 @@ export default function EditorV2({
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
+  const [assistantInput, setAssistantInput] = React.useState("");
+  const [lastSaveTime, setLastSaveTime] = React.useState<string>(
+    project.modified_time,
+  );
+
+  React.useEffect(() => {
+    setLastSaveTime(project.modified_time);
+  }, [project.modified_time]);
+
   const transcriptionMap = useMemo(() => {
     const map = new Map<string, TranscriptionInfo>();
     const assets = project.project_assets ?? [];
@@ -81,7 +90,7 @@ export default function EditorV2({
   }, [project.project_assets]);
 
   return (
-    <div className="bg-editor-starter-bg border-b border-b-editor-starter-border flex h-screen w-screen flex-col items-center justify-between">
+    <div className="bg-editor-starter-bg border-b border-b-editor-starter-border flex min-h-screen w-full flex-col items-center justify-between overflow-hidden">
       <TranscriptionMapContext.Provider value={transcriptionMap}>
         <ContextProvider>
           <WaitForInitialized>
@@ -94,8 +103,7 @@ export default function EditorV2({
                 <div className="flex items-center gap-4 min-w-0">
                   <ActionRow playerRef={playerRef} />
                   <div className="text-xs text-neutral-400 hidden md:block">
-                    Auto saved on{" "}
-                    {new Date(project.modified_time).toLocaleString()}
+                    Auto saved on {new Date(lastSaveTime).toLocaleString()}
                   </div>
                   <h3 className="font-semibold text-white truncate max-w-[40vw]">
                     {project.name}
@@ -115,10 +123,15 @@ export default function EditorV2({
                     project={project}
                     isRefreshing={isRefreshing}
                     setIsRefreshing={setIsRefreshing}
+                    assistantInput={assistantInput}
+                    setAssistantInput={setAssistantInput}
                   />
                   <PlaybackControls playerRef={playerRef} />
                   {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
-                  <AutoSave delay={1500} />
+                  <AutoSave
+                    delay={1500}
+                    onSave={(modifiedTime) => setLastSaveTime(modifiedTime)}
+                  />
                   <TimelineContainer playerRef={playerRef}>
                     <Timeline
                       playerRef={playerRef}

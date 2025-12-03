@@ -14,6 +14,7 @@ import { addItem } from "../state/actions/add-item";
 import { cutItems } from "../state/actions/cut-items";
 import { pasteItems } from "../state/actions/paste-items";
 import { isEventTargetInputElement } from "../utils/is-event-target-input-element";
+import { getMainTrackIndex } from "../utils/magnetic-timeline";
 import { truthy } from "../utils/truthy";
 import { useCurrentStateAsRef, useWriteContext } from "../utils/use-context";
 
@@ -25,7 +26,7 @@ export const CopyPasteLayers: React.FC<{
   const state = useCurrentStateAsRef();
 
   const performCopy = useCallback(
-    async (e: ClipboardEvent) => {
+    async (e: ClipboardEvent, itemIdsOverride?: string[]) => {
       if (!e.clipboardData) {
         return;
       }
@@ -36,14 +37,22 @@ export const CopyPasteLayers: React.FC<{
       }
 
       const { selectedItems } = currentState;
+      const idsToCopy =
+        itemIdsOverride && itemIdsOverride.length > 0
+          ? itemIdsOverride
+          : selectedItems;
 
-      if (selectedItems.length === 0) {
+      if (idsToCopy.length === 0) {
         return;
       }
 
-      const itemsToCopy = selectedItems
+      const itemsToCopy = idsToCopy
         .map((s) => currentState.undoableState.items[s])
         .filter(truthy);
+
+      if (itemsToCopy.length === 0) {
+        return;
+      }
 
       e.preventDefault();
       copyToClipboard(itemsToCopy);
@@ -63,6 +72,38 @@ export const CopyPasteLayers: React.FC<{
     [performCopy],
   );
 
+  const getMainTrackItemsAtCurrentFrame = useCallback((): string[] => {
+    const currentState = state.current;
+    if (!currentState) {
+      return [];
+    }
+
+    const frame = playerRef.current?.getCurrentFrame();
+    if (typeof frame !== "number") {
+      return [];
+    }
+
+    const tracks = currentState.undoableState.tracks;
+    if (tracks.length === 0) {
+      return [];
+    }
+
+    const mainTrack = tracks[getMainTrackIndex(tracks)];
+    if (!mainTrack) {
+      return [];
+    }
+
+    return mainTrack.items.filter((itemId) => {
+      const item = currentState.undoableState.items[itemId];
+      if (!item) {
+        return false;
+      }
+      const start = item.from;
+      const end = start + item.durationInFrames;
+      return frame >= start && frame < end;
+    });
+  }, [playerRef, state]);
+
   const handleCut = useCallback(
     async (e: ClipboardEvent) => {
       // Avoid interfering with native cut in input elements
@@ -76,18 +117,23 @@ export const CopyPasteLayers: React.FC<{
       }
 
       const { selectedItems } = currentState;
-      if (selectedItems.length === 0) {
+      const fallbackItems =
+        selectedItems.length === 0 ? getMainTrackItemsAtCurrentFrame() : [];
+      const itemsToCut =
+        selectedItems.length > 0 ? selectedItems : fallbackItems;
+
+      if (itemsToCut.length === 0) {
         return;
       }
 
-      performCopy(e);
+      performCopy(e, itemsToCut);
 
       setState({
-        update: (prev) => cutItems(prev, selectedItems),
+        update: (prev) => cutItems(prev, itemsToCut),
         commitToUndoStack: true,
       });
     },
-    [performCopy, setState, state],
+    [getMainTrackItemsAtCurrentFrame, performCopy, setState, state],
   );
 
   const handlePaste = useCallback(

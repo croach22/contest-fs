@@ -50,6 +50,9 @@ export const SidePanel: React.FC<{
     };
   }, []);
 
+  const mainTrackIndex =
+    tracksAndLayout.length > 0 ? tracksAndLayout.length - 1 : 0;
+
   return (
     <>
       <div
@@ -75,7 +78,8 @@ export const SidePanel: React.FC<{
               style={trackBorder}
             >
               <TrackHeader
-                name={`${tracksAndLayout.length - idx}`}
+                name={idx === mainTrackIndex ? "Main" : "Layer"}
+                isMain={idx === mainTrackIndex}
                 trackAndLayout={trackAndLayout}
               />
             </div>

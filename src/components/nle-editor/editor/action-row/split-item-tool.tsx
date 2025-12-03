@@ -3,6 +3,7 @@ import React, { useCallback, useMemo } from "react";
 import { ScissorsIcon } from "../icons/scissors";
 import { TrimLeftIcon } from "../icons/trim-left";
 import { TrimRightIcon } from "../icons/trim-right";
+import { getMainTrackIndex } from "../utils/magnetic-timeline";
 import { splitItem } from "../state/actions/split-item";
 import { trimItemsAtFrame } from "../state/actions/trim-items-at-frame";
 import {
@@ -44,7 +45,8 @@ export function SplitItemTool({
   }, [currentFrame, items, selectedItems]);
 
   const fallbackRowItem = useMemo(() => {
-    const primaryTrack = tracks[0];
+    const mainTrack = tracks[getMainTrackIndex(tracks)];
+    const primaryTrack = mainTrack ?? tracks[0];
     if (!primaryTrack) {
       return null;
     }

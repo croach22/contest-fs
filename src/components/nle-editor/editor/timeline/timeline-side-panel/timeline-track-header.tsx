@@ -7,9 +7,11 @@ import { TimelineMuteTrack } from "./timeline-mute-track";
 export const TrackHeader = ({
   name,
   trackAndLayout,
+  isMain = false,
 }: {
   name: string;
   trackAndLayout: TimelineTrackAndLayout;
+  isMain?: boolean;
 }) => {
   const style = useMemo(() => {
     return {
@@ -22,7 +24,19 @@ export const TrackHeader = ({
       className="group bg-editor-starter-bg flex w-full shrink-0 items-center gap-2 truncate pl-4 text-xs"
       style={style}
     >
-      <div className="w-4 text-right text-neutral-400">{name}</div>
+      <div
+        className="w-12 text-left"
+        data-main={isMain}
+        data-testid={isMain ? "main-track-label" : undefined}
+      >
+        <span
+          className={
+            isMain ? "text-white font-semibold" : "text-neutral-400 font-medium"
+          }
+        >
+          {name}
+        </span>
+      </div>
       <div className="flex">
         {FEATURE_HIDE_TRACKS && (
           <TimelineHideTrack track={trackAndLayout.track} />

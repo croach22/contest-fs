@@ -14,6 +14,7 @@ import { EditorState, TrackType } from "../../../state/types";
 import { getCompositionDuration } from "../../../utils/get-composition-duration";
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
 import { isLeftClick } from "../../../utils/is-left-click";
+import { applyMagneticReorder } from "../../../utils/magnetic-timeline";
 import { timelineScrollContainerRef } from "../../../utils/restore-scroll-after-zoom";
 import {
   adjustSelectionAfterClick,
@@ -364,7 +365,7 @@ export const useItemDrag = ({
                   shouldRemoveEmptyTracks: true,
                 });
 
-              return {
+              const baseState = {
                 ...newState,
                 undoableState: {
                   ...newState.undoableState,
@@ -372,6 +373,11 @@ export const useItemDrag = ({
                   items: newItems,
                 },
               };
+
+              return applyMagneticReorder({
+                previousState: prevState,
+                nextState: baseState,
+              });
             },
             commitToUndoStack: true,
           });

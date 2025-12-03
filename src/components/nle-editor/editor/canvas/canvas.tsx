@@ -31,7 +31,7 @@ import { DotLoader } from "@/components/loader/dotLoader";
 
 export const canvasRef = React.createRef<HTMLDivElement | null>();
 
-export const CANVAS_PADDING = 16;
+export const CANVAS_PADDING = 8;
 const ZOOM_PX_FACTOR = 0.003;
 
 export const Canvas = ({
