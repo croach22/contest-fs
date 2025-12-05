@@ -96,10 +96,6 @@ export const saveState = async (
     );
   }
 
-  // Log state for debugging
-  // eslint-disable-next-line no-console
-  console.log("Editor state to save:", state);
-
   // Persist to backend: Parse projectId from URL and call our API route
   const projectId = getProjectIdFromPath();
 

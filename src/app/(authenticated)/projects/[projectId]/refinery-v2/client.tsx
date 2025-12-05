@@ -47,22 +47,35 @@ export default function V2Client({
     return btoa(binary);
   };
 
-  const stateString = useMemo(() => {
+  const hydratedData = useMemo(() => {
     const raw = project.remotion_metadata as UndoableState | undefined;
-    if (!raw) return "";
+    if (!raw) {
+      return { state: null, encoded: "" };
+    }
     try {
       const hydrated = hydrateRemotionStateWithRemoteUrls(project, raw);
-      return encodeToBase64(JSON.stringify(hydrated.state));
-    } catch {
-      return encodeToBase64(JSON.stringify(raw));
+      const encoded = encodeToBase64(JSON.stringify(hydrated.state));
+      return { state: hydrated.state, encoded };
+    } catch (e) {
+      console.error("[Client] Hydration failed:", e);
+      const encoded = encodeToBase64(JSON.stringify(raw));
+      return { state: raw, encoded };
     }
   }, [project]);
 
   useEffect(() => {
-    if (stateString) {
+    if (hydratedData.state && hydratedData.encoded) {
+      // Update localStorage with hydrated state so it's in sync
+      try {
+        const storageKey = `remotion-state:${project.id}`;
+        localStorage.setItem(storageKey, JSON.stringify(hydratedData.state));
+      } catch (e) {
+        console.error("[Client] Failed to update localStorage:", e);
+      }
+
       // Load state from URL hash so the editor picks it up
       const current = window.location.hash;
-      const next = `#state=${stateString}`;
+      const next = `#state=${hydratedData.encoded}`;
       if (current !== next) {
         window.location.hash = next;
       }
