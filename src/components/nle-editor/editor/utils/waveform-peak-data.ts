@@ -9,7 +9,7 @@ export type PeakData = {
 };
 
 export type AudioDataWithPeaks = {
-  channelWaveforms: Float32Array[];
+  // Only store metadata needed for rendering, not the full channel waveforms
   sampleRate: number;
   durationInSeconds: number;
   numberOfChannels: number;

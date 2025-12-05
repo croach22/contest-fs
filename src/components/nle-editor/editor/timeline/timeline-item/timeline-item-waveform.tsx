@@ -203,6 +203,8 @@ export const TimelineItemWaveform = ({
   trackMuted: boolean;
 }) => {
   const [audioData, setAudioData] = useState<AudioDataWithPeaks | null>(null);
+  const [isVisible, setIsVisible] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
   const { fps } = useFps();
   const { durationInFrames } = useTimelineContext();
@@ -217,23 +219,73 @@ export const TimelineItemWaveform = ({
   const url = usePreferredLocalUrl(asset);
   const [initialUrl] = useState(url);
 
+  // Use Intersection Observer to detect when item is visible
   useEffect(() => {
-    // getAudioData has its own cache, however we're storing the peak data in a separate cache
-    const cached = audioPeaksCache.get(initialUrl);
+    const element = containerRef.current;
+    if (!element) {
+      return;
+    }
 
+    // Check cache first - if cached, load immediately
+    const cached = audioPeaksCache.get(initialUrl);
+    if (cached) {
+      setAudioData(cached);
+      setIsVisible(true);
+      return;
+    }
+
+    // Only observe if not cached (lazy load)
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          // Disconnect after first visibility to avoid re-triggering
+          observer.disconnect();
+        }
+      },
+      {
+        // Start loading when item is about to enter viewport
+        rootMargin: "200px", // Start loading 200px before visible
+        threshold: 0.01, // Trigger as soon as any part is visible
+      },
+    );
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [initialUrl]);
+
+  // Decode audio only when visible (or cached)
+  useEffect(() => {
+    if (!isVisible) {
+      return;
+    }
+
+    // Check cache again in case it was loaded by another component
+    const cached = audioPeaksCache.get(initialUrl);
     if (cached) {
       setAudioData(cached);
       return;
     }
 
+    // Decode audio data
     getAudioData(initialUrl)
       .then((newAudioData) => {
         const peakData = generateDownsampledPeakData(
           newAudioData.channelWaveforms[0],
         );
 
+        // Only store peak data + metadata, NOT the full channel waveforms
+        // This reduces memory from ~2GB per 1.5hr video to ~few MB
         const audioDataWithPeaks: AudioDataWithPeaks = {
-          ...newAudioData,
+          sampleRate: newAudioData.sampleRate,
+          durationInSeconds: newAudioData.durationInSeconds,
+          numberOfChannels: newAudioData.numberOfChannels,
+          resultId: newAudioData.resultId,
+          isRemote: newAudioData.isRemote,
           peakData: peakData,
         };
 
@@ -242,7 +294,7 @@ export const TimelineItemWaveform = ({
       })
       // eslint-disable-next-line no-console
       .catch(console.error);
-  }, [initialUrl]);
+  }, [isVisible, initialUrl]);
 
   if (asset.type !== "audio" && asset.type !== "video") {
     throw new Error("Asset is not an audio or video");
@@ -291,7 +343,9 @@ export const TimelineItemWaveform = ({
       <TimelineWaveformBackground
         waveformHeight={waveformHeight}
         trackMuted={trackMuted}
-      />
+      >
+        <div ref={containerRef} className="absolute inset-0" />
+      </TimelineWaveformBackground>
     );
   }
 
@@ -300,6 +354,7 @@ export const TimelineItemWaveform = ({
       waveformHeight={waveformHeight}
       trackMuted={trackMuted}
     >
+      <div ref={containerRef} className="absolute inset-0" />
       {FEATURE_AUDIO_FADE_CONTROL && (
         <>
           <FadeCurve

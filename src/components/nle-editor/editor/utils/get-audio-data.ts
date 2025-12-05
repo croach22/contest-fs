@@ -40,44 +40,75 @@ type MediaUtilsAudioData = {
 
 export type ImageDimensions = { width: number; height: number };
 
-const metadataCache: { [key: string]: MediaUtilsAudioData } = {};
+// Track in-flight decodes to avoid duplicate work, but don't cache waveforms
+// (they're huge - 100MB-2GB+ per file). We only need them temporarily to extract peaks.
+const inFlightDecodes = new Map<string, Promise<MediaUtilsAudioData>>();
 
 const limit = pLimit(3);
 
 const fn = async (src: string): Promise<MediaUtilsAudioData> => {
-  if (metadataCache[src]) {
-    return metadataCache[src];
+  // Check if there's already a decode in progress for this URL
+  const existing = inFlightDecodes.get(src);
+  if (existing) {
+    return existing;
   }
 
-  if (typeof document === "undefined") {
-    throw new Error("getAudioData() is only available in the browser.");
-  }
+  const decodePromise = (async () => {
+    if (typeof document === "undefined") {
+      throw new Error("getAudioData() is only available in the browser.");
+    }
 
-  const audioContext = new AudioContext({
-    sampleRate: 48000,
-  });
-
-  const response = await fetchWithCorsCatch(src);
-  const arrayBuffer = await response.arrayBuffer();
-
-  const wave = await audioContext.decodeAudioData(arrayBuffer);
-
-  const channelWaveforms = new Array(wave.numberOfChannels)
-    .fill(true)
-    .map((_, channel) => {
-      return wave.getChannelData(channel);
+    const audioContext = new AudioContext({
+      sampleRate: 48000,
     });
 
-  const metadata: MediaUtilsAudioData = {
-    channelWaveforms,
-    sampleRate: wave.sampleRate,
-    durationInSeconds: wave.duration,
-    numberOfChannels: wave.numberOfChannels,
-    resultId: String(Math.random()),
-    isRemote: isRemoteAsset(src),
-  };
-  metadataCache[src] = metadata;
-  return metadata;
+    const response = await fetchWithCorsCatch(src);
+    const arrayBuffer = await response.arrayBuffer();
+
+    const wave = await audioContext.decodeAudioData(arrayBuffer);
+
+    // Extract channel data and COPY it to break the reference to AudioBuffer
+    // This allows the AudioBuffer and ArrayBuffer to be garbage collected
+    // even while we process the waveforms for peak extraction
+    const channelWaveforms = new Array(wave.numberOfChannels)
+      .fill(true)
+      .map((_, channel) => {
+        const channelData = wave.getChannelData(channel);
+        // Copy the data to a new Float32Array to break the AudioBuffer reference
+        return new Float32Array(channelData);
+      });
+
+    // Clear the AudioBuffer reference to help GC
+    // Note: We can't explicitly free the AudioBuffer, but copying the data
+    // allows it to be GC'd once the promise resolves and channelWaveforms are processed
+
+    const metadata: MediaUtilsAudioData = {
+      channelWaveforms,
+      sampleRate: wave.sampleRate,
+      durationInSeconds: wave.duration,
+      numberOfChannels: wave.numberOfChannels,
+      resultId: String(Math.random()),
+      isRemote: isRemoteAsset(src),
+    };
+
+    return metadata;
+  })();
+
+  // Store the promise to deduplicate concurrent requests
+  inFlightDecodes.set(src, decodePromise);
+
+  try {
+    const result = await decodePromise;
+    // Remove from in-flight after completion
+    // Note: We intentionally don't cache the waveforms - they're too large
+    // The audioPeaksCache in timeline-item-waveform.tsx caches the final peak data
+    return result;
+  } finally {
+    // Clean up after a short delay to allow concurrent requests to share the result
+    setTimeout(() => {
+      inFlightDecodes.delete(src);
+    }, 1000);
+  }
 };
 
 /*
