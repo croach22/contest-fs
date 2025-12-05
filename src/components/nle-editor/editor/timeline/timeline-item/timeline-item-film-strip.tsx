@@ -3,10 +3,7 @@ import { useSpriteSheets } from "@/hooks/use-sprites";
 import KeyframeTile from "@/components/keyframe-tile";
 import { VideoItem } from "../../items/video/video-item-type";
 import { getVisibleFrames } from "../../utils/get-visible-frames";
-import {
-  useAssetFromItem,
-  useTimelineContext,
-} from "../../utils/use-context";
+import { useAssetFromItem, useTimelineContext } from "../../utils/use-context";
 import { useTimelineSize } from "../utils/use-timeline-size";
 
 // May be higher if there is a video item and it has no audio, then it will fill out the item height.

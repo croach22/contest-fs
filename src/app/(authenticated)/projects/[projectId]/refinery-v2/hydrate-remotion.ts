@@ -39,12 +39,10 @@ const pick1080pUrl = (a: Asset): string | null => {
 const pickHlsUrl = (a: Asset): string | null => {
   const hls = a.variants?.hls;
   if (!hls) return null;
-  
-  // Prefer p720 then master
+
   if (hls.master?.video_url) return hls.master.video_url;
   if (hls.p720?.video_url) return hls.p720.video_url;
 
-  
   return null;
 };
 

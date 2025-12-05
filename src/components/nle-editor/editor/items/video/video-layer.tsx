@@ -1,5 +1,10 @@
 import React, { useMemo } from "react";
-import { OffthreadVideo, useCurrentFrame, useVideoConfig, getRemotionEnvironment } from "remotion";
+import {
+  OffthreadVideo,
+  useCurrentFrame,
+  useVideoConfig,
+  getRemotionEnvironment,
+} from "remotion";
 import KeyframeTile from "@/components/keyframe-tile";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { RequireCachedAsset } from "../../caching/require-cached-asset";
@@ -48,9 +53,9 @@ export const VideoLayer = ({
   const src = usePreferredLocalUrl(asset);
   const playerScrubContext = usePlayerScrubContext();
   const isRendering = getRemotionEnvironment().isRendering;
-  
+
   // Use HLS in preview mode if available, otherwise fall back to cached/remote URL
-  const shouldUseHls = !isRendering && asset.type === 'video' && !!asset.hlsUrl;
+  const shouldUseHls = !isRendering && asset.type === "video" && !!asset.hlsUrl;
   const videoSrc = shouldUseHls && asset.hlsUrl ? asset.hlsUrl : src;
   const isScrubbingThisItem =
     playerScrubContext.overlayState.isVisible &&
@@ -123,7 +128,6 @@ export const VideoLayer = ({
     return <div style={outerStyle} />;
   }
 
-  // HLS playback in preview mode
   if (shouldUseHls) {
     return (
       <div style={outerStyle}>
