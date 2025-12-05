@@ -376,31 +376,12 @@ export const applyMagneticReorder = ({
       : getMainTrackIndex(previousState.undoableState.tracks);
   let workingState = sortTracksByFrom(nextState);
 
-  const previousPrimaryTrack =
-    previousState.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
-
   const primaryTrack =
     workingState.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
 
-  if (!primaryTrack || !previousPrimaryTrack) {
+  if (!primaryTrack) {
     return workingState;
   }
-
-  const previousOrderIndex = new Map<string, number>();
-  [...previousPrimaryTrack.items]
-    .sort((a, b) => {
-      const items = previousState.undoableState.items;
-      return (items[a]?.from ?? 0) - (items[b]?.from ?? 0);
-    })
-    .forEach((id, idx) => previousOrderIndex.set(id, idx));
-
-  const currentOrderIndex = new Map<string, number>();
-  [...primaryTrack.items]
-    .sort((a, b) => {
-      const items = workingState.undoableState.items;
-      return (items[a]?.from ?? 0) - (items[b]?.from ?? 0);
-    })
-    .forEach((id, idx) => currentOrderIndex.set(id, idx));
 
   const changedPrimaryItemIds = new Set<string>();
   for (const itemId of primaryTrack.items) {
@@ -416,6 +397,8 @@ export const applyMagneticReorder = ({
       changedPrimaryItemIds.add(itemId);
     }
   }
+
+  const isSinglePrimaryChange = changedPrimaryItemIds.size === 1;
 
   for (const itemId of primaryTrack.items) {
     const previousItem = previousState.undoableState.items[itemId];
@@ -435,12 +418,10 @@ export const applyMagneticReorder = ({
     const hasDurationChange =
       previousItem.durationInFrames !== currentItem.durationInFrames;
     const hasStartChange = previousItem.from !== currentItem.from;
-    const wasReordered =
-      previousOrderIndex.get(itemId) !== currentOrderIndex.get(itemId);
-    // Allow ripple edits to move other layers when a single primary clip is repositioned.
+    // Allow ripple edits to move other layers when a single primary clip is repositioned
+    // (whether it is moved or reordered).
     const shouldShiftFollowers =
-      hasDurationChange ||
-      (changedPrimaryItemIds.size === 1 && hasStartChange && !wasReordered);
+      hasDurationChange || (isSinglePrimaryChange && hasStartChange);
 
     workingState = applyMagneticChangeForPrimaryClip({
       state: workingState,
