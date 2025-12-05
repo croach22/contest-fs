@@ -25,6 +25,14 @@ export const getDownloadTasks = ({
       if (asset.type === "caption") {
         return 0;
       }
+      // Skip videos with HLS URLs - they stream instead of downloading
+      if (asset.type === "video" && asset.hlsUrl) {
+        return 0;
+      }
+      // Skip audio - waveforms use remote URLs directly
+      if (asset.type === "audio") {
+        return 0;
+      }
       const value = downloadProgresses[assetId];
       const sizeNumber = Number(asset.size);
       const safeSize = Number.isFinite(sizeNumber) ? sizeNumber : 0;
@@ -42,7 +50,15 @@ export const getDownloadTasks = ({
 
   const totalSize = Object.keys(assets)
     .map((assetId) => {
-      const sizeNumber = Number(assets[assetId].size);
+      const asset = assets[assetId];
+      // Skip videos with HLS URLs and audio from total size calculation
+      if (asset.type === "video" && asset.hlsUrl) {
+        return 0;
+      }
+      if (asset.type === "audio") {
+        return 0;
+      }
+      const sizeNumber = Number(asset.size);
       return Number.isFinite(sizeNumber) ? sizeNumber : 0;
     })
     .reduce((acc, size) => acc + size, 0);

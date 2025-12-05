@@ -21,9 +21,21 @@ export const DownloadRemoteAssets: React.FC = () => {
     }
 
     for (const assetId of Object.keys(assets)) {
+      const asset = assets[assetId];
       const isDownloaded = keys.includes(assetId);
+      
       if (!isDownloaded) {
-        downloadToCacheOnce(assets[assetId], null);
+        // Skip downloading videos with HLS URLs - they stream instead
+        if (asset.type === 'video' && asset.hlsUrl) {
+          continue;
+        }
+        
+        // Skip downloading audio - waveforms can use remote URLs directly
+        if (asset.type === 'audio') {
+          continue;
+        }
+        
+        downloadToCacheOnce(asset, null);
       }
     }
   }, [assets, keys]);

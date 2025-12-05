@@ -21,8 +21,8 @@ export const FEATURE_REDO_BUTTON = true;
 // Timeline
 export const FEATURE_TIMELINE_ZOOM_SLIDER = true;
 export const FEATURE_FILMSTRIP = true;
-export const FEATURE_WAVEFORM = true;
-export const FEATURE_AUDIO_WAVEFORM_FOR_VIDEO_ITEM = true;
+export const FEATURE_WAVEFORM = false; // Disabled - waveform processing moved to backend
+export const FEATURE_AUDIO_WAVEFORM_FOR_VIDEO_ITEM = false; // Disabled - waveform processing moved to backend
 export const FEATURE_TIMELINE_VOLUME_CONTROL = true;
 export const FEATURE_DROP_ASSETS_ON_TIMELINE = true;
 export const FEATURE_AUDIO_FADE_CONTROL = true;

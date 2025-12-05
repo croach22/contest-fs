@@ -1,9 +1,9 @@
 import { getRemotionEnvironment } from "remotion";
 import { EditorStarterAsset } from "../assets/assets";
-import { useRequireLocalUrl } from "../utils/find-asset-by-id";
+import { usePreferredLocalUrl } from "../utils/find-asset-by-id";
 
-// In preview, only load remote assets once, cache them and do all operations locally.
-// (waveform, thumbnails, preview)
+// In preview, prefer local cached assets but allow remote URLs as fallback.
+// With HLS streaming, videos can play directly from remote URLs without caching.
 export const RequireCachedAsset = ({
   asset,
   children,
@@ -16,8 +16,10 @@ export const RequireCachedAsset = ({
   }
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const url = useRequireLocalUrl(asset);
+  const url = usePreferredLocalUrl(asset);
 
+  // usePreferredLocalUrl throws if neither local nor remote URL exists
+  // So if we get here, we have a valid URL (local or remote)
   if (!url) {
     return null;
   }
