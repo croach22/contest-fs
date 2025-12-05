@@ -1,5 +1,5 @@
 import React, { useMemo } from "react";
-import { OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
+import { OffthreadVideo, useCurrentFrame, useVideoConfig, getRemotionEnvironment } from "remotion";
 import KeyframeTile from "@/components/keyframe-tile";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { RequireCachedAsset } from "../../caching/require-cached-asset";
@@ -12,6 +12,7 @@ import {
   calculateFadeOutOpacity,
 } from "./calculate-fade";
 import { VideoItem } from "./video-item-type";
+import { HlsVideo } from "./hls-video";
 
 export const VideoLayer = ({
   item,
@@ -46,6 +47,11 @@ export const VideoLayer = ({
   const asset = useAssetFromItem(item);
   const src = usePreferredLocalUrl(asset);
   const playerScrubContext = usePlayerScrubContext();
+  const isRendering = getRemotionEnvironment().isRendering;
+  
+  // Use HLS in preview mode if available, otherwise fall back to cached/remote URL
+  const shouldUseHls = !isRendering && asset.type === 'video' && !!asset.hlsUrl;
+  const videoSrc = shouldUseHls && asset.hlsUrl ? asset.hlsUrl : src;
   const isScrubbingThisItem =
     playerScrubContext.overlayState.isVisible &&
     playerScrubContext.overlayState.itemId === item.id &&
@@ -117,6 +123,24 @@ export const VideoLayer = ({
     return <div style={outerStyle} />;
   }
 
+  // HLS playback in preview mode
+  if (shouldUseHls) {
+    return (
+      <div style={outerStyle}>
+        <HlsVideo
+          crossOrigin="anonymous"
+          trimBefore={startFrom}
+          src={videoSrc}
+          style={innerStyle}
+          muted={trackMuted}
+          playbackRate={item.playbackRate}
+          playerRef={playerScrubContext.playerRef}
+        />
+      </div>
+    );
+  }
+
+  // Standard OffthreadVideo for rendering or when HLS is not available
   return (
     <div style={outerStyle}>
       <RequireCachedAsset asset={asset}>

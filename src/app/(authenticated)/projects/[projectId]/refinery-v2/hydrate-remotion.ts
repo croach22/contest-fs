@@ -36,6 +36,18 @@ const pick1080pUrl = (a: Asset): string | null => {
   return null;
 };
 
+const pickHlsUrl = (a: Asset): string | null => {
+  const hls = a.variants?.hls;
+  if (!hls) return null;
+  
+  // Prefer p720 then master
+  if (hls.master?.video_url) return hls.master.video_url;
+  if (hls.p720?.video_url) return hls.p720.video_url;
+
+  
+  return null;
+};
+
 const maybeGetFixedMetadata = (
   source: Asset,
   timelineAsset: EditorStarterAsset,
@@ -126,9 +138,10 @@ export const hydrateRemotionStateWithRemoteUrls = (
       pickProgressiveUrl(source) ?? timelineAsset.remoteUrl ?? null;
     const trickplayUrl = source.variants?.hls?.trickplay?.video_url ?? null;
     const highResUrl = pick1080pUrl(source);
+    const hlsUrl = pickHlsUrl(source);
     const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
 
-    if (!remoteUrl && !metadataFix && !trickplayUrl && !highResUrl) {
+    if (!remoteUrl && !metadataFix && !trickplayUrl && !highResUrl && !hlsUrl) {
       continue;
     }
 
@@ -145,6 +158,7 @@ export const hydrateRemotionStateWithRemoteUrls = (
         ? { trickplayUrl }
         : {}),
       ...(highResUrl && timelineAsset.type === "video" ? { highResUrl } : {}),
+      ...(hlsUrl && timelineAsset.type === "video" ? { hlsUrl } : {}),
       ...(metadataFix ?? {}),
     } as EditorStarterAsset;
 

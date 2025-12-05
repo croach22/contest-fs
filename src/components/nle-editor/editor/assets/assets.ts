@@ -55,6 +55,7 @@ export type VideoAsset = BaseAsset & {
   height: number;
   trickplayUrl?: string | null;
   highResUrl?: string | null;
+  hlsUrl?: string | null;
 };
 
 export type GifAsset = BaseAsset & {

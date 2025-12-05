@@ -23,6 +23,7 @@ interface PlayerScrubContextType {
     timelineFrame: number | null;
   };
   isAvailable: boolean;
+  playerRef?: React.RefObject<PlayerRef | null> | null;
 }
 
 const PlayerScrubContext = createContext<PlayerScrubContextType | null>(null);
@@ -135,6 +136,7 @@ export const PlayerScrubProvider: React.FC<PlayerScrubProviderProps> = ({
     closeVideoOverlay,
     overlayState,
     isAvailable: true,
+    playerRef,
   };
 
   return (
