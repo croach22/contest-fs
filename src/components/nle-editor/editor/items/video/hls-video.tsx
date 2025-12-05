@@ -36,6 +36,7 @@ export const HlsVideo: React.FC<HlsVideoProps> = ({
   const { fps } = useVideoConfig();
   const rafIdRef = useRef<number | null>(null);
   const previousFrameRef = useRef(frame);
+  const hasInitialSeekedRef = useRef(false);
   const pauseCheckIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -47,6 +48,9 @@ export const HlsVideo: React.FC<HlsVideoProps> = ({
     if (!video) {
       return;
     }
+
+    // Reset initial seek flag when src or trim changes
+    hasInitialSeekedRef.current = false;
 
     // Check if HLS is supported
     if (!Hls.isSupported()) {
@@ -70,8 +74,16 @@ export const HlsVideo: React.FC<HlsVideoProps> = ({
     hlsRef.current = hls;
 
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
-      // Start loading from the trim point
-      hls.startLoad(trimBefore);
+      hls.startLoad();
+    });
+
+    // Seek to trim position once media is attached and ready
+    hls.on(Hls.Events.BUFFER_APPENDED, () => {
+      if (!hasInitialSeekedRef.current && video.readyState >= 1) {
+        const initialTime = trimBefore / fps;
+        video.currentTime = initialTime;
+        hasInitialSeekedRef.current = true;
+      }
     });
 
     hls.on(Hls.Events.ERROR, (event, data) => {
@@ -102,7 +114,7 @@ export const HlsVideo: React.FC<HlsVideoProps> = ({
         hlsRef.current = null;
       }
     };
-  }, [src, trimBefore]);
+  }, [src, trimBefore, fps]);
 
   useEffect(() => {
     if (videoRef.current && playbackRate) {
