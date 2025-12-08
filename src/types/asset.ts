@@ -21,6 +21,7 @@ export interface Asset {
       p720: VideoVariant;
       trickplay: VideoVariant;
     };
+    waveform_index?: WaveformIndex;
   };
   exif: any | null;
   capture_time: any | null;
@@ -42,6 +43,19 @@ interface VideoVariantWithDuration extends VideoVariant {
   s3_uri: string;
   thumbnail_url: string;
   duration_in_ms?: number | any;
+}
+
+export interface WaveformIndex {
+  url: string;
+  format: string;
+  s3_uri: string;
+  assetId: string;
+  numChunks: number;
+  durationSec: number;
+  valuesPerChunk: number;
+  audioSampleRate: number;
+  chunkDurationSec: number;
+  waveformSamplesPerSec: number;
 }
 
 export interface SelectedIds {

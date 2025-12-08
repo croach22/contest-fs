@@ -47,6 +47,19 @@ export type ImageAsset = BaseAsset & {
   height: number;
 };
 
+export type WaveformIndex = {
+  url: string;
+  format: string;
+  s3_uri: string;
+  assetId: string;
+  numChunks: number;
+  durationSec: number;
+  valuesPerChunk: number;
+  audioSampleRate: number;
+  chunkDurationSec: number;
+  waveformSamplesPerSec: number;
+};
+
 export type VideoAsset = BaseAsset & {
   type: "video";
   durationInSeconds: number;
@@ -55,6 +68,7 @@ export type VideoAsset = BaseAsset & {
   height: number;
   trickplayUrl?: string | null;
   highResUrl?: string | null;
+  waveformIndex?: WaveformIndex | null;
 };
 
 export type GifAsset = BaseAsset & {
@@ -67,6 +81,7 @@ export type GifAsset = BaseAsset & {
 export type AudioAsset = BaseAsset & {
   type: "audio";
   durationInSeconds: number;
+  waveformIndex?: WaveformIndex | null;
 };
 
 export type CaptionAsset = BaseAsset & {
