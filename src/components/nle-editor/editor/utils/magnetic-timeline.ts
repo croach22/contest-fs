@@ -527,7 +527,7 @@ export const applyMagneticReorder = ({
     typeof primaryTrackIndex === "number"
       ? primaryTrackIndex
       : getMainTrackIndex(previousState.undoableState.tracks);
-  let workingState = sortTracksByFrom(nextState);
+  const workingState = sortTracksByFrom(nextState);
   const changedIds = new Set<string>();
 
   const primaryTrack =
