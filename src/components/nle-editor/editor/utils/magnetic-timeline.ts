@@ -306,8 +306,7 @@ const resolvePrimaryCollisionsWithPinned = ({
     }
 
     const overlapsPinned =
-      item.from < pinnedEnd &&
-      item.from + item.durationInFrames > pinnedStart;
+      item.from < pinnedEnd && item.from + item.durationInFrames > pinnedStart;
 
     let desiredFrom = item.from;
     if (overlapsPinned) {
