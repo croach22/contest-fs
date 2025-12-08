@@ -149,6 +149,87 @@ const syncLinkedItemsWithSameBounds = ({
   return { state: sortTracksByFrom(nextState), linkedIds };
 };
 
+// Rebuild the primary track so clips are contiguous in the order expressed by
+// the dropped state, and carry along any linked items that started together.
+const reflowPrimaryTrack = ({
+  workingState,
+  previousState,
+  primaryTrackIndex,
+}: {
+  workingState: EditorState;
+  previousState: EditorState;
+  primaryTrackIndex: number;
+}): EditorState => {
+  const primaryTrack = workingState.undoableState.tracks[primaryTrackIndex];
+  if (!primaryTrack) {
+    return workingState;
+  }
+
+  const items = workingState.undoableState.items;
+  const previousItems = previousState.undoableState.items;
+
+  const orderedPrimary = primaryTrack.items
+    .map((id, index) => ({ id, index }))
+    .sort((a, b) => {
+      const itemA = items[a.id];
+      const itemB = items[b.id];
+
+      const fromA = itemA?.from ?? 0;
+      const fromB = itemB?.from ?? 0;
+
+      if (fromA === fromB) {
+        return a.index - b.index;
+      }
+
+      return fromA - fromB;
+    })
+    .map((entry) => entry.id);
+
+  let cursor = 0;
+  let updatedState = workingState;
+  const skipItemIds = new Set<string>();
+
+  for (const id of orderedPrimary) {
+    const currentItem = updatedState.undoableState.items[id];
+    if (!currentItem) {
+      continue;
+    }
+
+    const newFrom = cursor;
+    const previousStart = previousItems[id]?.from ?? currentItem.from;
+    const startDeltaFromPrevious = newFrom - previousStart;
+
+    if (currentItem.from !== newFrom) {
+      updatedState = changeItem(updatedState, id, (prev) => ({
+        ...prev,
+        from: newFrom,
+      }));
+    }
+
+    if (startDeltaFromPrevious !== 0) {
+      const { state: withLinked, linkedIds } = syncLinkedItemsWithSameBounds({
+        state: updatedState,
+        previousItemStart: previousStart,
+        startDelta: startDeltaFromPrevious,
+        editedItemId: id,
+        skipItemIds,
+      });
+
+      updatedState = withLinked;
+      linkedIds.forEach((linkedId) => skipItemIds.add(linkedId));
+    }
+
+    skipItemIds.add(id);
+
+    const latest = updatedState.undoableState.items[id];
+    cursor =
+      (latest?.from ?? newFrom) +
+      (latest?.durationInFrames ?? currentItem.durationInFrames);
+  }
+
+  return sortTracksByFrom(updatedState);
+};
+
 const getPrimaryTrack = (
   state: EditorState,
   primaryTrackIndex?: number,
@@ -184,6 +265,70 @@ const getOverlappingPrimaryClips = ({
       return start < targetEnd && end > targetStart;
     })
     .sort((a, b) => a.from - b.from);
+};
+
+const resolvePrimaryCollisionsWithPinned = ({
+  state,
+  primaryTrackIndex,
+  pinnedItemId,
+}: {
+  state: EditorState;
+  primaryTrackIndex: number;
+  pinnedItemId: string;
+}): EditorState => {
+  const track = state.undoableState.tracks[primaryTrackIndex];
+  const pinned = state.undoableState.items[pinnedItemId];
+
+  if (!track || !pinned) {
+    return state;
+  }
+
+  const pinnedStart = pinned.from;
+  const pinnedEnd = pinnedStart + pinned.durationInFrames;
+
+  const sortedIds = [...track.items].sort((a, b) => {
+    const items = state.undoableState.items;
+    return (items[a]?.from ?? 0) - (items[b]?.from ?? 0);
+  });
+
+  let nextState = state;
+  let cursor = 0;
+
+  for (const id of sortedIds) {
+    const item = nextState.undoableState.items[id];
+    if (!item) {
+      continue;
+    }
+
+    if (id === pinnedItemId) {
+      cursor = Math.max(cursor, pinnedEnd);
+      continue;
+    }
+
+    const overlapsPinned =
+      item.from < pinnedEnd && item.from + item.durationInFrames > pinnedStart;
+
+    let desiredFrom = item.from;
+    if (overlapsPinned) {
+      desiredFrom = Math.max(cursor, pinnedEnd);
+    } else {
+      desiredFrom = Math.max(cursor, item.from);
+    }
+
+    if (desiredFrom !== item.from) {
+      nextState = changeItem(nextState, id, (prev) => ({
+        ...prev,
+        from: desiredFrom,
+      }));
+    }
+
+    const latest = nextState.undoableState.items[id];
+    cursor =
+      (latest?.from ?? desiredFrom) +
+      (latest?.durationInFrames ?? item.durationInFrames);
+  }
+
+  return sortTracksByFrom(nextState);
 };
 
 export const applyMagneticChangeForPrimaryClip = ({
@@ -243,6 +388,14 @@ export const applyMagneticChangeForPrimaryClip = ({
   nextState = withLinked;
 
   linkedIds.forEach((id) => skipItemIds.add(id));
+
+  if (shouldShiftFollowers && trackIndex === resolvedPrimaryTrackIndex) {
+    nextState = resolvePrimaryCollisionsWithPinned({
+      state: nextState,
+      primaryTrackIndex: resolvedPrimaryTrackIndex,
+      pinnedItemId: updatedItem.id,
+    });
+  }
 
   const previousEnd = previousItem.from + previousItem.durationInFrames;
   const newEnd = updatedItem.from + updatedItem.durationInFrames;
@@ -374,7 +527,8 @@ export const applyMagneticReorder = ({
     typeof primaryTrackIndex === "number"
       ? primaryTrackIndex
       : getMainTrackIndex(previousState.undoableState.tracks);
-  let workingState = sortTracksByFrom(nextState);
+  const workingState = sortTracksByFrom(nextState);
+  const changedIds = new Set<string>();
 
   const primaryTrack =
     workingState.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
@@ -387,32 +541,63 @@ export const applyMagneticReorder = ({
     const previousItem = previousState.undoableState.items[itemId];
     const currentItem = workingState.undoableState.items[itemId];
 
-    if (!previousItem || !currentItem) {
-      continue;
-    }
-
     if (
-      previousItem.from === currentItem.from &&
-      previousItem.durationInFrames === currentItem.durationInFrames
+      previousItem &&
+      currentItem &&
+      (previousItem.from !== currentItem.from ||
+        previousItem.durationInFrames !== currentItem.durationInFrames)
     ) {
-      continue;
+      changedIds.add(itemId);
     }
-
-    const shouldShiftFollowers =
-      previousItem.durationInFrames !== currentItem.durationInFrames;
-
-    workingState = applyMagneticChangeForPrimaryClip({
-      state: workingState,
-      previousItem,
-      updatedItem: currentItem,
-      trackIndex: resolvedPrimaryTrackIndex,
-      primaryTrackIndex: resolvedPrimaryTrackIndex,
-      shouldShiftFollowers,
-    });
   }
 
-  return ripplePrimaryTrack({
-    state: ensureNoTrackCollisions(sortTracksByFrom(workingState)),
+  const reflowed = reflowPrimaryTrack({
+    workingState,
+    previousState,
     primaryTrackIndex: resolvedPrimaryTrackIndex,
   });
+
+  const finalState = ensureNoTrackCollisions(sortTracksByFrom(reflowed));
+
+  // If magnetic adjustments ended up undoing the requested primary-track move,
+  // fall back to the straight drag result so the drop is honored.
+  if (
+    hasRevertedPrimaryChanges({
+      changedIds,
+      previousState,
+      finalState,
+    })
+  ) {
+    return ensureNoTrackCollisions(sortTracksByFrom(nextState));
+  }
+
+  return finalState;
+};
+
+const hasRevertedPrimaryChanges = ({
+  changedIds,
+  previousState,
+  finalState,
+}: {
+  changedIds: Set<string>;
+  previousState: EditorState;
+  finalState: EditorState;
+}): boolean => {
+  if (changedIds.size === 0) {
+    return false;
+  }
+
+  for (const id of changedIds) {
+    const prev = previousState.undoableState.items[id];
+    const fin = finalState.undoableState.items[id];
+    if (
+      !prev ||
+      !fin ||
+      prev.from !== fin.from ||
+      prev.durationInFrames !== fin.durationInFrames
+    ) {
+      return false;
+    }
+  }
+  return true;
 };
