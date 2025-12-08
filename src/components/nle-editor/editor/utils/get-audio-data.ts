@@ -37,6 +37,7 @@ type MediaUtilsAudioData = {
   numberOfChannels: number;
   resultId: string;
   isRemote: boolean;
+  isPrecomputedPeaks?: boolean;
 };
 
 export type ImageDimensions = { width: number; height: number };
@@ -54,7 +55,7 @@ const fetchWaveformChunk = async (
   chunkIndex: number,
 ): Promise<Float32Array> => {
   const chunkKey = `${baseUrl}/chunk_${String(chunkIndex).padStart(4, "0")}.bin`;
-  
+
   // Check cache first
   if (waveformChunkCache[chunkKey]) {
     return waveformChunkCache[chunkKey];
@@ -66,7 +67,7 @@ const fetchWaveformChunk = async (
 
   // Cache the chunk
   waveformChunkCache[chunkKey] = float32Array;
-  
+
   return float32Array;
 };
 
@@ -90,7 +91,7 @@ const fetchPreprocessedWaveform = async (
   // Concatenate all chunks into a single Float32Array
   const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
   const completeWaveform = new Float32Array(totalLength);
-  
+
   let offset = 0;
   for (const chunk of chunks) {
     completeWaveform.set(chunk, offset);
@@ -101,20 +102,24 @@ const fetchPreprocessedWaveform = async (
   // for a single channel (mono)
   const metadata: MediaUtilsAudioData = {
     channelWaveforms: [completeWaveform],
-    sampleRate: waveformIndex.audioSampleRate,
+    sampleRate: waveformIndex.waveformSamplesPerSec,
     durationInSeconds: waveformIndex.durationSec,
     numberOfChannels: 1,
     resultId: waveformIndex.assetId,
     isRemote: true,
+    isPrecomputedPeaks: true,
   };
 
   return metadata;
 };
 
-const fn = async (src: string, waveformIndex?: WaveformIndex | null): Promise<MediaUtilsAudioData> => {
+const fn = async (
+  src: string,
+  waveformIndex?: WaveformIndex | null,
+): Promise<MediaUtilsAudioData> => {
   // Create a cache key that includes waveformIndex if available
   const cacheKey = waveformIndex ? `waveform:${waveformIndex.assetId}` : src;
-  
+
   if (metadataCache[cacheKey]) {
     return metadataCache[cacheKey];
   }
@@ -131,7 +136,10 @@ const fn = async (src: string, waveformIndex?: WaveformIndex | null): Promise<Me
       return metadata;
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.warn("Failed to fetch preprocessed waveform, falling back to audio decoding:", error);
+      console.warn(
+        "Failed to fetch preprocessed waveform, falling back to audio decoding:",
+        error,
+      );
       // Fall through to the audio decoding method below
     }
   }
@@ -168,6 +176,9 @@ const fn = async (src: string, waveformIndex?: WaveformIndex | null): Promise<Me
  * @description Takes an audio or video src, loads it and returns data and metadata for the specified source.
  * @see [Documentation](https://remotion.dev/docs/get-audio-data)
  */
-export const getAudioData = (src: string, waveformIndex?: WaveformIndex | null) => {
+export const getAudioData = (
+  src: string,
+  waveformIndex?: WaveformIndex | null,
+) => {
   return limit(fn, src, waveformIndex);
 };

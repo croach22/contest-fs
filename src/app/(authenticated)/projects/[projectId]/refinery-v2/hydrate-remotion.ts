@@ -129,7 +129,13 @@ export const hydrateRemotionStateWithRemoteUrls = (
     const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
     const waveformIndex = source.variants?.waveform_index ?? null;
 
-    if (!remoteUrl && !metadataFix && !trickplayUrl && !highResUrl && !waveformIndex) {
+    if (
+      !remoteUrl &&
+      !metadataFix &&
+      !trickplayUrl &&
+      !highResUrl &&
+      !waveformIndex
+    ) {
       continue;
     }
 
@@ -146,7 +152,8 @@ export const hydrateRemotionStateWithRemoteUrls = (
         ? { trickplayUrl }
         : {}),
       ...(highResUrl && timelineAsset.type === "video" ? { highResUrl } : {}),
-      ...(waveformIndex && (timelineAsset.type === "video" || timelineAsset.type === "audio")
+      ...(waveformIndex &&
+      (timelineAsset.type === "video" || timelineAsset.type === "audio")
         ? { waveformIndex }
         : {}),
       ...(metadataFix ?? {}),
