@@ -156,7 +156,5 @@ export function selectPeakLevel(
     }
   }
 
-  console.log("bestLevel", bestLevel);
-
   return bestLevel;
 }
