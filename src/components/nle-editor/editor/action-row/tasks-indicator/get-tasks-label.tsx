@@ -1,5 +1,4 @@
 import { DevelopingEllipsis } from "../../captioning/developing-ellipsis";
-import { formatBytes } from "../../utils/format-bytes";
 import { ProgressType } from "./circular-task-indicator";
 import { Task } from "./get-tasks";
 
