@@ -72,7 +72,7 @@ export const getTasksLabel = (
   if (assetDownloadTasks.length > 0) {
     const task = assetDownloadTasks[0];
     return {
-      label: `Downloading ${formatBytes(task.bytesRemaining)}`,
+      label: `Downloading assets`,
       progress: {
         type: "numeric-progress",
         progress: 1 - task.bytesRemaining / task.totalSize,
