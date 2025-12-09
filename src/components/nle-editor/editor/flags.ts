@@ -94,7 +94,7 @@ export const FEATURE_COPY_LAYERS = true;
 export const FEATURE_DUPLICATE_LAYERS = true;
 export const FEATURE_PASTE_TEXT = true;
 export const FEATURE_PASTE_ASSETS = true;
-export const FEATURE_CACHE_ASSETS_LOCALLY = true;
+export const FEATURE_CACHE_ASSETS_LOCALLY = false;
 export const FEATURE_LOAD_STATE_FROM_URL = true;
 export const FEATURE_WARN_ON_LONG_RUNNING_PROCESS_IN_PROGRESS = true;
 

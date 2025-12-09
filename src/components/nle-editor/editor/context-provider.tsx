@@ -18,7 +18,7 @@ import { getKeys } from "./caching/indexeddb";
 import { loadToBlobUrlOnce } from "./caching/load-to-blob-url";
 import { CaptioningTask } from "./captioning/caption-state";
 import { EditModeProvider } from "./edit-mode";
-import { FEATURE_SAVE_BUTTON } from "./flags";
+import { FEATURE_CACHE_ASSETS_LOCALLY, FEATURE_SAVE_BUTTON } from "./flags";
 import { EditorStarterItem } from "./items/item-type";
 import { TextItemHoverPreview } from "./items/text/override-text-item-with-hover-preview";
 import { ItemBeingTrimmed } from "./items/trim-indicator";
@@ -311,6 +311,11 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
 
   const loadAssetsFromCache = useCallback(
     async (assets: Record<string, EditorStarterAsset>) => {
+      if (!FEATURE_CACHE_ASSETS_LOCALLY) {
+        // Skip loading from cache when caching is disabled
+        return;
+      }
+      
       const keys = await getKeys();
       const assetIds = Object.keys(assets);
 

@@ -254,8 +254,11 @@ export const TimelineItemWaveform = ({
         audioPeaksCache.set(cacheKey, audioDataWithPeaks);
         setAudioData(audioDataWithPeaks);
       })
-      // eslint-disable-next-line no-console
-      .catch(console.error);
+      .catch((error) => {
+        // eslint-disable-next-line no-console
+        console.warn("Failed to load waveform data:", error);
+        // Don't set audio data - component will render without waveform
+      });
   }, [initialUrl, waveformIndex]);
 
   if (asset.type !== "audio" && asset.type !== "video") {

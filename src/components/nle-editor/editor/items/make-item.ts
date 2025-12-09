@@ -7,6 +7,7 @@ import { DropPosition } from "../assets/add-asset";
 import { EditorStarterAsset } from "../assets/assets";
 import { cacheAssetLocally } from "../caching/indexeddb";
 import { setLocalUrl } from "../caching/load-to-blob-url";
+import { FEATURE_CACHE_ASSETS_LOCALLY } from "../flags";
 import { generateRandomId } from "../utils/generate-random-id";
 import { getSvgDimensions } from "../utils/get-svg-dimensions";
 import { makeAudioItem } from "./audio/make-audio-item";
@@ -44,10 +45,17 @@ export const makeItem = async ({
 }): Promise<{ item: EditorStarterItem; asset: EditorStarterAsset }> => {
   const assetId = overrideAssetId ?? generateRandomId();
   const url = URL.createObjectURL(file);
-  setLocalUrl(assetId, url);
+  
+  // When caching is disabled and we have a remote URL, don't store the local blob URL
+  // The video elements will use the remote URL directly via usePreferredLocalUrl
+  const shouldStoreLocalUrl = FEATURE_CACHE_ASSETS_LOCALLY || !remoteUrl;
+  
+  if (shouldStoreLocalUrl) {
+    setLocalUrl(assetId, url);
+  }
 
-  // Only cache if not already cached (skip if we just loaded from cache)
-  if (!skipCache) {
+  // Only cache if caching is enabled and not already cached
+  if (FEATURE_CACHE_ASSETS_LOCALLY && !skipCache) {
     await cacheAssetLocally({
       assetId: assetId,
       value: file,

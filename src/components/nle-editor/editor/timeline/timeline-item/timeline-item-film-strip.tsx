@@ -588,6 +588,7 @@ export const TimelineItemFilmStrip: React.FC<{
 
   const src = usePreferredLocalUrl(asset);
 
+  // Use trickplay filmstrip if available
   if (asset.trickplayUrl) {
     return (
       <TrickplayFilmStrip
@@ -602,7 +603,16 @@ export const TimelineItemFilmStrip: React.FC<{
     );
   }
 
-  // Fallback to WebCodecs
+  // Only use WebCodecs for local/blob URLs
+  // WebCodecs requires downloading large portions of the file, which is not suitable for remote assets
+  const isRemoteUrl = src === asset.remoteUrl;
+  if (isRemoteUrl) {
+    // Don't render filmstrip for remote assets without trickplay
+    // This avoids downloading the entire video file
+    return null;
+  }
+
+  // Fallback to WebCodecs for local/cached assets
   return (
     <WebCodecsFilmStrip
       aspectRatio={asset.width / asset.height}

@@ -145,6 +145,15 @@ const fn = async (
   }
 
   // Fallback: decode audio using AudioContext (original behavior)
+  // WARNING: This downloads the entire file! Only use for local/cached assets
+  const isRemote = isRemoteAsset(src);
+  if (isRemote) {
+    throw new Error(
+      "Cannot generate waveform from remote asset without waveformIndex. " +
+      "Please provide waveformIndex for remote assets to avoid downloading entire file."
+    );
+  }
+
   const audioContext = new AudioContext({
     sampleRate: 48000,
   });
@@ -166,7 +175,7 @@ const fn = async (
     durationInSeconds: wave.duration,
     numberOfChannels: wave.numberOfChannels,
     resultId: String(Math.random()),
-    isRemote: isRemoteAsset(src),
+    isRemote: false,
   };
   metadataCache[cacheKey] = metadata;
   return metadata;

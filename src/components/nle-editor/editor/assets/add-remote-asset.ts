@@ -7,6 +7,7 @@ import { isTimelineEmpty } from "../utils/is-timeline-empty";
 import { finishUpload } from "../state/actions/finish-upload";
 import { TrackType } from "../state/types";
 import { getObject } from "../caching/indexeddb";
+import { FEATURE_CACHE_ASSETS_LOCALLY } from "../flags";
 
 export type RemoteDropInput = {
   url: string;
@@ -40,11 +41,13 @@ export const addRemoteAsset = async ({
 }): Promise<{ itemId: string; assetId: string }> => {
   const { setState } = timelineWriteContext;
 
-  // Try to get from cache first if we have a database ID
+  // Try to get from cache first if we have a database ID and caching is enabled
   let blob: Blob | null = null;
   let wasCached = false;
   const cacheKey =
-    typeof remote.databaseId === "number" ? String(remote.databaseId) : null;
+    FEATURE_CACHE_ASSETS_LOCALLY && typeof remote.databaseId === "number"
+      ? String(remote.databaseId)
+      : null;
 
   if (cacheKey) {
     try {
@@ -56,6 +59,8 @@ export const addRemoteAsset = async ({
   }
 
   // If not in cache, fetch from remote URL
+  // Note: We still need to fetch for metadata parsing (duration, dimensions, etc.)
+  // even when caching is disabled, but we won't store it (handled in makeItem)
   if (!blob) {
     const res = await fetch(remote.url);
     if (!res.ok) {
