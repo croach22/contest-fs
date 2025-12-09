@@ -8,6 +8,7 @@ import {
   overlapsRight,
 } from "./collision";
 import { MoveTrackOffsetResult } from "./get-track-offset";
+import { getMainTrackIndex } from "../../../utils/magnetic-timeline";
 
 export const calculateSingleItemNewPosition = ({
   durationInFrames,
@@ -53,6 +54,15 @@ export const calculateSingleItemNewPosition = ({
       durationInFrames,
     });
   });
+
+  // On the primary track we allow overlaps and let magnetic resolution shift followers.
+  const isPrimaryTrack = newTrack === getMainTrackIndex(tracks);
+  if (isPrimaryTrack) {
+    return {
+      track: newTrack,
+      from: newFrom,
+    };
+  }
 
   if (!collisionLeft && !collisionRight) {
     return {

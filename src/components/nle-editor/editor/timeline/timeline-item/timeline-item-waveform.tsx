@@ -17,6 +17,7 @@ import {
 import {
   AudioDataWithPeaks,
   generateDownsampledPeakData,
+  generatePeakDataFromPrecomputed,
   selectPeakLevel,
 } from "../../utils/waveform-peak-data";
 import { FadeCurve } from "./timeline-item-fade-control/fade-curve";
@@ -217,32 +218,45 @@ export const TimelineItemWaveform = ({
   const url = usePreferredLocalUrl(asset);
   const [initialUrl] = useState(url);
 
+  // Get waveformIndex if available for video or audio assets
+  const waveformIndex =
+    (asset.type === "video" || asset.type === "audio") && asset.waveformIndex
+      ? asset.waveformIndex
+      : null;
+
   useEffect(() => {
+    // Create a cache key that includes waveformIndex if available
+    const cacheKey = waveformIndex
+      ? `waveform:${waveformIndex.assetId}`
+      : initialUrl;
+
     // getAudioData has its own cache, however we're storing the peak data in a separate cache
-    const cached = audioPeaksCache.get(initialUrl);
+    const cached = audioPeaksCache.get(cacheKey);
 
     if (cached) {
       setAudioData(cached);
       return;
     }
 
-    getAudioData(initialUrl)
+    getAudioData(initialUrl, waveformIndex)
       .then((newAudioData) => {
-        const peakData = generateDownsampledPeakData(
-          newAudioData.channelWaveforms[0],
-        );
+        // If backend provided pre-computed peaks, use those directly
+        // Otherwise, generate peaks from raw audio samples
+        const peakData = newAudioData.isPrecomputedPeaks
+          ? generatePeakDataFromPrecomputed(newAudioData.channelWaveforms[0])
+          : generateDownsampledPeakData(newAudioData.channelWaveforms[0]);
 
         const audioDataWithPeaks: AudioDataWithPeaks = {
           ...newAudioData,
           peakData: peakData,
         };
 
-        audioPeaksCache.set(initialUrl, audioDataWithPeaks);
+        audioPeaksCache.set(cacheKey, audioDataWithPeaks);
         setAudioData(audioDataWithPeaks);
       })
       // eslint-disable-next-line no-console
       .catch(console.error);
-  }, [initialUrl]);
+  }, [initialUrl, waveformIndex]);
 
   if (asset.type !== "audio" && asset.type !== "video") {
     throw new Error("Asset is not an audio or video");

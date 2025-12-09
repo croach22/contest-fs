@@ -1,4 +1,5 @@
 import { pLimit } from "./p-limit";
+import { WaveformIndex } from "../assets/assets";
 
 const fetchWithCorsCatch = async (src: string, init?: RequestInit) => {
   try {
@@ -36,23 +37,114 @@ type MediaUtilsAudioData = {
   numberOfChannels: number;
   resultId: string;
   isRemote: boolean;
+  isPrecomputedPeaks?: boolean;
 };
 
 export type ImageDimensions = { width: number; height: number };
 
 const metadataCache: { [key: string]: MediaUtilsAudioData } = {};
+const waveformChunkCache: { [key: string]: Float32Array } = {};
 
 const limit = pLimit(3);
 
-const fn = async (src: string): Promise<MediaUtilsAudioData> => {
-  if (metadataCache[src]) {
-    return metadataCache[src];
+/**
+ * Fetches a single waveform chunk from the backend
+ */
+const fetchWaveformChunk = async (
+  baseUrl: string,
+  chunkIndex: number,
+): Promise<Float32Array> => {
+  const chunkKey = `${baseUrl}/chunk_${String(chunkIndex).padStart(4, "0")}.bin`;
+
+  // Check cache first
+  if (waveformChunkCache[chunkKey]) {
+    return waveformChunkCache[chunkKey];
+  }
+
+  const response = await fetchWithCorsCatch(chunkKey);
+  const arrayBuffer = await response.arrayBuffer();
+  const float32Array = new Float32Array(arrayBuffer);
+
+  // Cache the chunk
+  waveformChunkCache[chunkKey] = float32Array;
+
+  return float32Array;
+};
+
+/**
+ * Fetches and assembles all waveform chunks from the backend
+ */
+const fetchPreprocessedWaveform = async (
+  waveformIndex: WaveformIndex,
+): Promise<MediaUtilsAudioData> => {
+  // Extract base URL (remove index.json from the end)
+  const baseUrl = waveformIndex.url.replace(/\/index\.json$/, "");
+
+  // Fetch all chunks in parallel
+  const chunkPromises: Promise<Float32Array>[] = [];
+  for (let i = 0; i < waveformIndex.numChunks; i++) {
+    chunkPromises.push(fetchWaveformChunk(baseUrl, i));
+  }
+
+  const chunks = await Promise.all(chunkPromises);
+
+  // Concatenate all chunks into a single Float32Array
+  const totalLength = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const completeWaveform = new Float32Array(totalLength);
+
+  let offset = 0;
+  for (const chunk of chunks) {
+    completeWaveform.set(chunk, offset);
+    offset += chunk.length;
+  }
+
+  // The backend format is "float32_peak_mono" which means it's already peak data
+  // for a single channel (mono)
+  const metadata: MediaUtilsAudioData = {
+    channelWaveforms: [completeWaveform],
+    sampleRate: waveformIndex.waveformSamplesPerSec,
+    durationInSeconds: waveformIndex.durationSec,
+    numberOfChannels: 1,
+    resultId: waveformIndex.assetId,
+    isRemote: true,
+    isPrecomputedPeaks: true,
+  };
+
+  return metadata;
+};
+
+const fn = async (
+  src: string,
+  waveformIndex?: WaveformIndex | null,
+): Promise<MediaUtilsAudioData> => {
+  // Create a cache key that includes waveformIndex if available
+  const cacheKey = waveformIndex ? `waveform:${waveformIndex.assetId}` : src;
+
+  if (metadataCache[cacheKey]) {
+    return metadataCache[cacheKey];
   }
 
   if (typeof document === "undefined") {
     throw new Error("getAudioData() is only available in the browser.");
   }
 
+  // If we have pre-processed waveform data from the backend, use it
+  if (waveformIndex) {
+    try {
+      const metadata = await fetchPreprocessedWaveform(waveformIndex);
+      metadataCache[cacheKey] = metadata;
+      return metadata;
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        "Failed to fetch preprocessed waveform, falling back to audio decoding:",
+        error,
+      );
+      // Fall through to the audio decoding method below
+    }
+  }
+
+  // Fallback: decode audio using AudioContext (original behavior)
   const audioContext = new AudioContext({
     sampleRate: 48000,
   });
@@ -76,7 +168,7 @@ const fn = async (src: string): Promise<MediaUtilsAudioData> => {
     resultId: String(Math.random()),
     isRemote: isRemoteAsset(src),
   };
-  metadataCache[src] = metadata;
+  metadataCache[cacheKey] = metadata;
   return metadata;
 };
 
@@ -84,6 +176,9 @@ const fn = async (src: string): Promise<MediaUtilsAudioData> => {
  * @description Takes an audio or video src, loads it and returns data and metadata for the specified source.
  * @see [Documentation](https://remotion.dev/docs/get-audio-data)
  */
-export const getAudioData = (src: string) => {
-  return limit(fn, src);
+export const getAudioData = (
+  src: string,
+  waveformIndex?: WaveformIndex | null,
+) => {
+  return limit(fn, src, waveformIndex);
 };
