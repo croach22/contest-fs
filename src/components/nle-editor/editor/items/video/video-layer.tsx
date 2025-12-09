@@ -12,6 +12,8 @@ import {
   calculateFadeOutOpacity,
 } from "./calculate-fade";
 import { VideoItem } from "./video-item-type";
+import { usePrefetchVideo } from "../use-video-prefetch";
+import { useLinkPreload } from "../use-link-preload";
 
 export const VideoLayer = ({
   item,
@@ -45,7 +47,14 @@ export const VideoLayer = ({
 
   const asset = useAssetFromItem(item);
   const src = usePreferredLocalUrl(asset);
+  const isRemoteAsset = src === asset.remoteUrl;
   const playerScrubContext = usePlayerScrubContext();
+
+  // Prefetch remote video to prime browser cache
+  usePrefetchVideo(asset, true);
+  
+  // Add link preload hint for browser optimization
+  useLinkPreload(isRemoteAsset ? src : null, true);
   const isScrubbingThisItem =
     playerScrubContext.overlayState.isVisible &&
     playerScrubContext.overlayState.itemId === item.id &&
@@ -123,7 +132,7 @@ export const VideoLayer = ({
         <OffthreadVideo
           crossOrigin="anonymous"
           pauseWhenBuffering
-          useWebAudioApi
+          useWebAudioApi={!isRemoteAsset}
           volume={volume}
           trimBefore={startFrom}
           src={src}
