@@ -59,42 +59,41 @@ export const calculateNewPositionsForMoveWithMultipleItems = ({
       allItems,
     });
 
-    if (!alternativeFrame) {
-      return null;
-    }
+    if (alternativeFrame !== null) {
+      // calculate how much to shift the group to avoid collisions
+      const groupLeftmostFrame = Math.min(
+        ...tentativePositions.map((p) => p.from),
+      );
+      const offsetDelta = alternativeFrame - groupLeftmostFrame;
+      const adjustedFrameOffset = frameOffset + offsetDelta;
 
-    // calculate how much to shift the group to avoid collisions
-    const groupLeftmostFrame = Math.min(
-      ...tentativePositions.map((p) => p.from),
-    );
-    const offsetDelta = alternativeFrame - groupLeftmostFrame;
-    const adjustedFrameOffset = frameOffset + offsetDelta;
+      // reposition entire group using the collision-avoiding offset
+      const alternativeTentativePositions = draggedItems.map((item) => {
+        const newTrack = trackOffsetResult.trackOffset + item.trackIndex;
 
-    // reposition entire group using the collision-avoiding offset
-    const alternativeTentativePositions = draggedItems.map((item) => {
-      const newTrack = trackOffsetResult.trackOffset + item.trackIndex;
-
-      return getNewPositionAfterDrag({
-        frameOffset: adjustedFrameOffset,
-        item,
-        newTrackIndex: newTrack,
+        return getNewPositionAfterDrag({
+          frameOffset: adjustedFrameOffset,
+          item,
+          newTrackIndex: newTrack,
+        });
       });
-    });
 
-    // verify the adjusted positions still have no overlaps
-    const isValidAfterAlternativeCalculation = hasNoOverlaps({
-      tentativePositions: alternativeTentativePositions,
-      draggedItemIds,
-      tracks,
-      allItems,
-    });
+      // verify the adjusted positions still have no overlaps
+      const isValidAfterAlternativeCalculation = hasNoOverlaps({
+        tentativePositions: alternativeTentativePositions,
+        draggedItemIds,
+        tracks,
+        allItems,
+      });
 
-    // if overlaps still exist after alternative calculation, move is not possible
-    if (!isValidAfterAlternativeCalculation) {
-      return null;
+      // Prefer the collision-free alternative if it exists, otherwise still keep the closest attempt and let later
+      // collision handling move items into free layers.
+      tentativePositions = alternativeTentativePositions;
+
+      if (!isValidAfterAlternativeCalculation) {
+        // Defer to magnetic collision handling to move items into open tracks.
+      }
     }
-
-    tentativePositions = alternativeTentativePositions;
   }
 
   const trackInsertions = getTrackInsertionsFromTentativePositions({
