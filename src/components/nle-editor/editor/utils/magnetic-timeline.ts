@@ -47,8 +47,7 @@ const ensureNoTrackCollisions = (state: EditorState): EditorState => {
     if (primaryIndex !== -1) {
       const primary = workingTracks[primaryIndex];
       const sortedPrimaryIds = [...primary.items].sort(
-        (a, b) =>
-          (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
+        (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
       );
 
       let cursor = 0;
@@ -163,7 +162,8 @@ const ensureNoTrackCollisions = (state: EditorState): EditorState => {
       return;
     }
 
-    const insertIndex = primaryIndex === -1 ? workingTracks.length : primaryIndex;
+    const insertIndex =
+      primaryIndex === -1 ? workingTracks.length : primaryIndex;
     const newTrack: TrackType = {
       id: generateRandomId(),
       items: [itemId],
@@ -186,8 +186,7 @@ const ensureNoTrackCollisions = (state: EditorState): EditorState => {
     }
 
     const sortedIds = [...track.items].sort(
-      (a, b) =>
-        (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
+      (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
     );
 
     for (const id of sortedIds) {
