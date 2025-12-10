@@ -1,14 +1,54 @@
 import { EditorStarterItem } from "../../../items/item-type";
 import { TrackType } from "../../../state/types";
 import { clamp } from "../../../utils/clamp";
-import {
-  getAlternativeForCollisionLeft,
-  getAlternativeForCollisionRight,
-  overlapsLeft,
-  overlapsRight,
-} from "./collision";
+import { overlapsLeft, overlapsRight } from "./collision";
 import { MoveTrackOffsetResult } from "./get-track-offset";
 import { getMainTrackIndex } from "../../../utils/magnetic-timeline";
+
+const findAvailableTrack = ({
+  tracks,
+  items,
+  durationInFrames,
+  from,
+  primaryTrackIndex,
+  excludeTrackIndex,
+  itemId,
+}: {
+  tracks: TrackType[];
+  items: Record<string, EditorStarterItem>;
+  durationInFrames: number;
+  from: number;
+  primaryTrackIndex: number;
+  excludeTrackIndex: number;
+  itemId: string;
+}): number | null => {
+  for (let i = 0; i < tracks.length; i++) {
+    if (i === primaryTrackIndex || i === excludeTrackIndex) {
+      continue;
+    }
+
+    const overlaps = tracks[i].items.some((otherId) => {
+      if (otherId === itemId) {
+        return false;
+      }
+      const other = items[otherId];
+      if (!other) {
+        return false;
+      }
+
+      return (
+        overlapsLeft({ item: other, from }) ||
+        overlapsRight({ item: other, from, durationInFrames })
+      );
+    });
+
+    if (!overlaps) {
+      return i;
+    }
+  }
+
+  return null;
+};
 
 export const calculateSingleItemNewPosition = ({
   durationInFrames,
@@ -44,19 +84,26 @@ export const calculateSingleItemNewPosition = ({
 
   const otherItemsOnTrack = tracks[newTrack].items.filter((i) => i !== itemId);
 
-  const collisionLeft = otherItemsOnTrack.find((otherItemId) => {
-    return overlapsLeft({ item: items[otherItemId], from: newFrom });
-  });
-  const collisionRight = otherItemsOnTrack.find((otherItemId) => {
-    return overlapsRight({
-      item: items[otherItemId],
-      from: newFrom,
-      durationInFrames,
-    });
+  const primaryTrackIndex = getMainTrackIndex(tracks);
+
+  const hasCollision = otherItemsOnTrack.some((otherItemId) => {
+    const other = items[otherItemId];
+    if (!other) {
+      return false;
+    }
+
+    return (
+      overlapsLeft({ item: other, from: newFrom }) ||
+      overlapsRight({
+        item: other,
+        from: newFrom,
+        durationInFrames,
+      })
+    );
   });
 
   // On the primary track we allow overlaps and let magnetic resolution shift followers.
-  const isPrimaryTrack = newTrack === getMainTrackIndex(tracks);
+  const isPrimaryTrack = newTrack === primaryTrackIndex;
   if (isPrimaryTrack) {
     return {
       track: newTrack,
@@ -64,40 +111,33 @@ export const calculateSingleItemNewPosition = ({
     };
   }
 
-  if (!collisionLeft && !collisionRight) {
+  if (!hasCollision) {
     return {
       track: newTrack,
       from: newFrom,
     };
   }
 
-  const alternativeFromRight = getAlternativeForCollisionRight({
-    collisionRight: collisionRight ?? null,
-    otherItemsOnTrack,
-    durationInFrames,
+  const availableTrack = findAvailableTrack({
+    tracks,
     items,
-  });
-  const alternativeFromLeft = getAlternativeForCollisionLeft({
-    collisionLeft: collisionLeft ?? null,
-    otherItemsOnTrack,
     durationInFrames,
-    items,
+    from: newFrom,
+    primaryTrackIndex,
+    excludeTrackIndex: newTrack,
+    itemId,
   });
 
-  if (alternativeFromLeft && alternativeFromRight) {
-    const leftShift = Math.abs(newFrom - alternativeFromLeft);
-    const rightShift = Math.abs(newFrom - alternativeFromRight);
-    return leftShift < rightShift
-      ? { track: newTrack, from: alternativeFromLeft }
-      : { track: newTrack, from: alternativeFromRight };
+  if (availableTrack !== null) {
+    return {
+      track: availableTrack,
+      from: newFrom,
+    };
   }
 
-  if (alternativeFromLeft) {
-    return { track: newTrack, from: alternativeFromLeft };
-  }
-
-  if (alternativeFromRight) {
-    return { track: newTrack, from: alternativeFromRight };
-  }
-  return null;
+  // Let downstream magnetic handling move the clip into a fresh layer if needed.
+  return {
+    track: newTrack,
+    from: newFrom,
+  };
 };

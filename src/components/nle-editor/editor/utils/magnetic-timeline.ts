@@ -1,5 +1,6 @@
 import { changeItem } from "../state/actions/change-item";
 import { EditorState, TrackType } from "../state/types";
+import { generateRandomId } from "./generate-random-id";
 
 export const getMainTrackIndex = (tracks: TrackType[]): number => {
   if (!tracks.length) {
@@ -25,43 +26,195 @@ const sortTracksByFrom = (state: EditorState): EditorState => {
 };
 
 const ensureNoTrackCollisions = (state: EditorState): EditorState => {
-  let changed = false;
-  const updatedItems = { ...state.undoableState.items };
-  const updatedTracks: TrackType[] = state.undoableState.tracks.map((track) => {
-    const sortedIds = [...track.items].sort(
-      (a, b) => updatedItems[a].from - updatedItems[b].from,
-    );
-    let cursor = 0;
+  const primaryTrackId =
+    state.undoableState.tracks[getMainTrackIndex(state.undoableState.tracks)]
+      ?.id ?? null;
 
-    for (const id of sortedIds) {
-      const item = updatedItems[id];
-      if (!item) {
+  const updatedItems = { ...state.undoableState.items };
+  let workingTracks: TrackType[] = state.undoableState.tracks.map((track) => ({
+    ...track,
+    items: [...track.items],
+  }));
+
+  let changed = false;
+
+  // Keep primary track contiguous by shifting start times like before.
+  if (primaryTrackId) {
+    const primaryIndex = workingTracks.findIndex(
+      (track) => track.id === primaryTrackId,
+    );
+
+    if (primaryIndex !== -1) {
+      const primary = workingTracks[primaryIndex];
+      const sortedPrimaryIds = [...primary.items].sort(
+        (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
+      );
+
+      let cursor = 0;
+      for (const id of sortedPrimaryIds) {
+        const item = updatedItems[id];
+        if (!item) {
+          continue;
+        }
+
+        // Keep the primary track contiguous—never allow gaps.
+        const desiredFrom = cursor;
+        if (desiredFrom !== item.from) {
+          changed = true;
+          updatedItems[id] = {
+            ...item,
+            from: desiredFrom,
+          };
+        }
+
+        const latest = updatedItems[id];
+        cursor =
+          (latest?.from ?? desiredFrom) +
+          (latest?.durationInFrames ?? item.durationInFrames);
+      }
+
+      workingTracks[primaryIndex] = {
+        ...primary,
+        items: sortedPrimaryIds,
+      };
+    }
+  }
+
+  // We'll reassign non-primary items while preserving their timing.
+  workingTracks = workingTracks.map((track) =>
+    track.id === primaryTrackId ? track : { ...track, items: [] },
+  );
+
+  const overlapsExistingOnTrack = (
+    trackIndex: number,
+    item: { from: number; durationInFrames: number; id: string },
+  ) => {
+    const track = workingTracks[trackIndex];
+    if (!track) {
+      return true;
+    }
+
+    const start = item.from;
+    const end = item.from + item.durationInFrames;
+
+    return track.items.some((existingId) => {
+      if (existingId === item.id) {
+        return false;
+      }
+
+      const existing = updatedItems[existingId];
+      if (!existing) {
+        return false;
+      }
+
+      const existingStart = existing.from;
+      const existingEnd = existing.from + existing.durationInFrames;
+
+      return existingStart < end && existingEnd > start;
+    });
+  };
+
+  const placeItemOnTrack = (itemId: string, preferredTrackId: string) => {
+    const item = updatedItems[itemId];
+    if (!item) {
+      return;
+    }
+
+    const preferredIndex = workingTracks.findIndex(
+      (track) => track.id === preferredTrackId,
+    );
+    const primaryIndex = primaryTrackId
+      ? workingTracks.findIndex((track) => track.id === primaryTrackId)
+      : -1;
+
+    const searchOrder: number[] = [];
+    if (preferredIndex !== -1) {
+      searchOrder.push(preferredIndex);
+    }
+    for (let i = preferredIndex - 1; i >= 0; i--) {
+      searchOrder.push(i);
+    }
+    for (
+      let i = preferredIndex === -1 ? 0 : preferredIndex + 1;
+      i < workingTracks.length;
+      i++
+    ) {
+      searchOrder.push(i);
+    }
+
+    for (const idx of searchOrder) {
+      if (idx === primaryIndex) {
         continue;
       }
 
-      const desiredFrom = Math.max(item.from, cursor);
-      if (desiredFrom !== item.from) {
-        changed = true;
-        updatedItems[id] = {
-          ...item,
-          from: desiredFrom,
-        };
+      if (overlapsExistingOnTrack(idx, item)) {
+        continue;
       }
-      cursor = desiredFrom + item.durationInFrames;
+
+      workingTracks[idx] = {
+        ...workingTracks[idx],
+        items: [...workingTracks[idx].items, itemId],
+      };
+
+      if (idx !== preferredIndex) {
+        changed = true;
+      }
+      return;
     }
 
-    // Re-sort after potential shifts
-    const resorted = [...sortedIds].sort(
-      (a, b) => updatedItems[a].from - updatedItems[b].from,
+    const insertIndex =
+      primaryIndex === -1 ? workingTracks.length : primaryIndex;
+    const newTrack: TrackType = {
+      id: generateRandomId(),
+      items: [itemId],
+      hidden: false,
+      muted: false,
+    };
+
+    workingTracks = [
+      ...workingTracks.slice(0, insertIndex),
+      newTrack,
+      ...workingTracks.slice(insertIndex),
+    ];
+
+    changed = true;
+  };
+
+  for (const track of state.undoableState.tracks) {
+    if (track.id === primaryTrackId) {
+      continue;
+    }
+
+    const sortedIds = [...track.items].sort(
+      (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
     );
 
-    return {
-      ...track,
-      items: resorted,
-    };
-  });
+    for (const id of sortedIds) {
+      placeItemOnTrack(id, track.id);
+    }
+  }
 
-  if (!changed) {
+  workingTracks = workingTracks.map((track) => ({
+    ...track,
+    items: [...track.items].sort(
+      (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
+    ),
+  }));
+
+  const tracksUnchanged =
+    workingTracks.length === state.undoableState.tracks.length &&
+    workingTracks.every((track, idx) => {
+      const prev = state.undoableState.tracks[idx];
+      return (
+        track.id === prev.id &&
+        track.hidden === prev.hidden &&
+        track.muted === prev.muted &&
+        track.items.length === prev.items.length &&
+        track.items.every((id, itemIdx) => id === prev.items[itemIdx])
+      );
+    });
+
+  if (!changed && tracksUnchanged) {
     return state;
   }
 
@@ -70,7 +223,7 @@ const ensureNoTrackCollisions = (state: EditorState): EditorState => {
     undoableState: {
       ...state.undoableState,
       items: updatedItems,
-      tracks: updatedTracks,
+      tracks: workingTracks,
     },
   };
 };
