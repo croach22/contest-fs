@@ -11,10 +11,38 @@ export const getMainTrackIndex = (tracks: TrackType[]): number => {
 
 const sortTracksByFrom = (state: EditorState): EditorState => {
   const { tracks, items } = state.undoableState;
-  const sortedTracks: TrackType[] = tracks.map((track) => ({
-    ...track,
-    items: [...track.items].sort((a, b) => items[a].from - items[b].from),
-  }));
+  let didReorder = false;
+
+  const sortedTracks: TrackType[] = tracks.map((track) => {
+    if (track.items.length < 2) {
+      return track;
+    }
+
+    let isSorted = true;
+    for (let i = 1; i < track.items.length; i++) {
+      const previousFrom = items[track.items[i - 1]].from;
+      const currentFrom = items[track.items[i]].from;
+      if (currentFrom < previousFrom) {
+        isSorted = false;
+        break;
+      }
+    }
+
+    if (isSorted) {
+      return track;
+    }
+
+    didReorder = true;
+
+    return {
+      ...track,
+      items: [...track.items].sort((a, b) => items[a].from - items[b].from),
+    };
+  });
+
+  if (!didReorder) {
+    return state;
+  }
 
   return {
     ...state,
@@ -280,6 +308,10 @@ const syncLinkedItemsWithSameBounds = ({
   editedItemId: string;
   skipItemIds: Set<string>;
 }): { state: EditorState; linkedIds: string[] } => {
+  if (startDelta === 0) {
+    return { state, linkedIds: [] };
+  }
+
   let nextState = state;
   const linkedIds: string[] = [];
 
@@ -527,6 +559,13 @@ export const applyMagneticChangeForPrimaryClip = ({
   }
 
   const startDelta = updatedItem.from - previousItem.from;
+  const previousEnd = previousItem.from + previousItem.durationInFrames;
+  const newEnd = updatedItem.from + updatedItem.durationInFrames;
+  const endDelta = newEnd - previousEnd;
+
+  if (startDelta === 0 && endDelta === 0) {
+    return nextState;
+  }
 
   skipItemIds.add(updatedItem.id);
 
@@ -549,10 +588,6 @@ export const applyMagneticChangeForPrimaryClip = ({
       pinnedItemId: updatedItem.id,
     });
   }
-
-  const previousEnd = previousItem.from + previousItem.durationInFrames;
-  const newEnd = updatedItem.from + updatedItem.durationInFrames;
-  const endDelta = newEnd - previousEnd;
 
   // If start moves to the right, trim overlapping items on other tracks so they don't start before the main clip.
   if (shouldShiftFollowers && startDelta > 0) {
