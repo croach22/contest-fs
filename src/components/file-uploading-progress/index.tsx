@@ -13,6 +13,13 @@ import {
   XIcon,
 } from "lucide-react";
 import { Button } from "../ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn, formatSecondTimeReadable } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { useUploadContext } from "@/context/upload.context";
@@ -54,35 +61,29 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
     setShowProgressBar(true);
   }, [uploads.length]);
 
-  const filterButtons = [
-    {
-      id: 1,
-      name: "All uploads",
-      filter: "All",
-      onClick: () => {
-        setCurrentFilter("All");
+  const filterOptions = [
+    { value: "All", label: "All uploads" },
+    { value: "Completed", label: "Completed" },
+    { value: "Skipped", label: "Skipped" },
+    { value: "Failed", label: "Failed" },
+    { value: "Fetching", label: "Fetching" },
+  ];
+
+  const handleFilterChange = (filterValue: string) => {
+    setCurrentFilter(filterValue as FileFilters);
+    
+    switch (filterValue) {
+      case "All":
         setFilteredFiles([...uploads]);
-      },
-    },
-    {
-      id: 2,
-      name: "Completed",
-      filter: "Completed",
-      onClick: () => {
-        setCurrentFilter("Completed");
+        break;
+      case "Completed":
         setFilteredFiles(
           [...uploads].filter(
             (file) => file.status === FILE_UPLOAD_STATUS.COMPLETED,
           ),
         );
-      },
-    },
-    {
-      id: 3,
-      name: "Skipped",
-      filter: "Skipped",
-      onClick: () => {
-        setCurrentFilter("Skipped");
+        break;
+      case "Skipped":
         setFilteredFiles(
           [...uploads].filter((file) =>
             [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
@@ -90,35 +91,25 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
             ),
           ),
         );
-      },
-    },
-    {
-      id: 4,
-      name: "Failed",
-      filter: "Failed",
-      onClick: () => {
-        setCurrentFilter("Failed");
+        break;
+      case "Failed":
         setFilteredFiles(
           [...uploads].filter((file) =>
             [FILE_UPLOAD_STATUS.FAILED].includes(file.status),
           ),
         );
-      },
-    },
-    {
-      id: 5,
-      name: "Fetching",
-      filter: "Fetching",
-      onClick: () => {
-        setCurrentFilter("Fetching");
+        break;
+      case "Fetching":
         setFilteredFiles(
           [...uploads].filter((file) =>
             [FILE_UPLOAD_STATUS.FETCHING].includes(file.status),
           ),
         );
-      },
-    },
-  ];
+        break;
+      default:
+        setFilteredFiles([...uploads]);
+    }
+  };
 
   const toggleAccordion = () => {
     setShowDetails(!showDetails);
@@ -259,7 +250,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
   return (
     <div
       className={cn(
-        "fixed lg:right-6 bottom-6 bg-[#1a1918] w-full lg:max-w-[440px] rounded-t-2xl lg:rounded-b-2xl border border-solid border-[#ffffff24] overflow-hidden z-[99999]",
+        "fixed lg:right-6 bottom-6 bg-[#1a1918] w-full lg:max-w-[300px] rounded-t-2xl lg:rounded-b-2xl border border-solid border-[#ffffff24] overflow-hidden z-[100]",
         pathname.includes("projects/") && "bottom-24",
       )}
     >
@@ -277,17 +268,23 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
             </div>
           </div>
           {renderTotalTimeRemaining()}
-          <div className="flex flex-wrap pr-3 pb-3 pl-4 gap-1">
-            {filterButtons.map((fb) => (
-              <button
-                id={fb.id.toString()}
-                key={fb.id}
-                className={` p-0.5 px-2 ${fb.filter === currentFilter ? "bg-[#f7f5f2] text-[#1e1919]" : "bg-[#ffffff1a] text-white"} text-xs rounded-full`}
-                onClick={fb.onClick}
-              >
-                {fb.name}
-              </button>
-            ))}
+          <div className="px-4 pb-3">
+            <Select value={currentFilter} onValueChange={handleFilterChange}>
+              <SelectTrigger className="w-auto bg-[#ffffff1a] border-none text-white text-xs h-auto py-1 px-3 rounded-full inline-flex [&>svg]:text-white [&>svg]:w-3 [&>svg]:h-3">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="bg-neutral-800 border-neutral-700 text-white z-[9999]">
+                {filterOptions.map((option) => (
+                  <SelectItem
+                    key={option.value}
+                    value={option.value}
+                    className="focus:bg-neutral-700 focus:text-white text-xs"
+                  >
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="max-h-52 overflow-auto custom-scroll">
             {filteredFiles.map((fileDetails: FileDetails, index: number) => (
@@ -312,23 +309,28 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                     </span>
 
                     <span className="text-[10px] text-[#bbb5ae] flex flex-1 items-center">
-                      {fileDetails.status === FILE_UPLOAD_STATUS.FETCHING
-                        ? `Fetching from ${fileDetails.fileUploadFrom} `
+                      {fileDetails.status === FILE_UPLOAD_STATUS.FETCHING ||
+                      fileDetails.status === FILE_UPLOAD_STATUS.IN_PROGRESS
+                        ? ""
                         : fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
-                          ? "Uploaded "
+                          ? "Uploaded to "
                           : [
                                 FILE_UPLOAD_STATUS.FAILED,
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
-                            ? "Cancelled Uploading: " + fileDetails.errorMessage
+                            ? "Cancelled Uploading: " + fileDetails.errorMessage + " to "
                             : FILE_UPLOAD_STATUS.SCHEDULED ===
                                 fileDetails.status
-                              ? "Preparing to upload "
-                              : "Uploading "}
-                      to
-                      <span className="ml-1 underline">
-                        {fileDetails?.albumDetails?.name ?? "My Content"}
-                      </span>
+                              ? "Preparing to upload to "
+                              : ""}
+                      {![
+                        FILE_UPLOAD_STATUS.FETCHING,
+                        FILE_UPLOAD_STATUS.IN_PROGRESS,
+                      ].includes(fileDetails.status) && (
+                        <span className="ml-1 underline">
+                          {fileDetails?.albumDetails?.name ?? "My Content"}
+                        </span>
+                      )}
                       {fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED &&
                       fileDetails.errorMessage ? (
                         <div className="relative group inline-block">

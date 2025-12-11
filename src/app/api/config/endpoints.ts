@@ -2,22 +2,24 @@ import { configStore } from "@/store/ConfigStore";
 const BASE_V2 = configStore.apiV2Server;
 
 export const ENDPOINTS = {
-  SEARCH: "search",
   ALBUM: "albums",
-  PHOTO: "photo",
-  PROJECT: "projects",
-  USER: "user",
-  PRESIGNED: "presignedurl/video",
-  COMPLETE_UPLOAD: "presignedurl/complete-upload",
+  BRIEF: "briefs",
   CANCEL_UPLOAD: "presignedurl/cancel-upload",
+  COMPLETE_UPLOAD: "presignedurl/complete-upload",
   CONVERSATION: "conversations",
-};
+  PHOTO: "photo",
+  PRESIGNED: "presignedurl/video",
+  PROJECT: "projects",
+  SEARCH: "search",
+  USER: "user",
+}
 export const API_PATHS = {
-  SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,
   ALBUM: `${BASE_V2}/${ENDPOINTS.ALBUM}`,
-  PHOTO: `${BASE_V2}/${ENDPOINTS.PHOTO}`,
-  USER: `${BASE_V2}/${ENDPOINTS.USER}`,
-  PRESIGNED_URL: `${BASE_V2}/${ENDPOINTS.PRESIGNED}`,
-  COMPLETE_UPLOAD: `${BASE_V2}/${ENDPOINTS.COMPLETE_UPLOAD}`,
+  BRIEF: `${BASE_V2}/${ENDPOINTS.BRIEF}`,
   CANCEL_UPLOAD: `${BASE_V2}/${ENDPOINTS.CANCEL_UPLOAD}`,
-};
+  COMPLETE_UPLOAD: `${BASE_V2}/${ENDPOINTS.COMPLETE_UPLOAD}`,
+  PHOTO: `${BASE_V2}/${ENDPOINTS.PHOTO}`,
+  PRESIGNED_URL: `${BASE_V2}/${ENDPOINTS.PRESIGNED}`,
+  SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,
+  USER: `${BASE_V2}/${ENDPOINTS.USER}`,
+}
