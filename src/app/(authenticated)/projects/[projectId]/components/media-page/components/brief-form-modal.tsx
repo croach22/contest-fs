@@ -1,6 +1,6 @@
 "use client";
 import { Brief } from "@/types/brief";
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -14,26 +14,47 @@ import briefService from "@/services/brief.service";
 
 export interface BriefFormModalProps {
   projectId: number;
+  existingBrief?: Brief | null;
   onSubmit: (briefData: Partial<Brief>) => Promise<void>;
+  onClose?: () => void;
 }
 
 const VIDEO_TYPE_OPTIONS = [
   { value: "cooking", label: "Cooking" },
-  { value: "vlog", label: "Vlog" },
+  { value: "vlog", label: "Vlog/Day In The Life" },
   { value: "talking-head", label: "Talking Head" },
-  { value: "other", label: "Other" },
+  { value: "custom", label: "Custom" },
 ];
 
-export function BriefFormModal({ projectId, onSubmit }: BriefFormModalProps) {
-  const [currentScreen, setCurrentScreen] = useState<"form" | "prompt">("form");
-  const [videoType, setVideoType] = useState("cooking");
-  const [cutStyle, setCutStyle] = useState<"rough" | "final">("rough");
-  const [targetDuration, setTargetDuration] = useState(60);
-  const [pacing, setPacing] = useState(1.0);
-  const [additionalInstructions, setAdditionalInstructions] = useState("");
+export function BriefFormModal({
+  projectId,
+  existingBrief,
+  onSubmit,
+  onClose,
+}: BriefFormModalProps) {
+  const [currentScreen, setCurrentScreen] = useState<"form" | "prompt">(
+    existingBrief?.submitted ? "prompt" : "form",
+  );
+  const [videoType, setVideoType] = useState(
+    existingBrief?.video_type || "cooking",
+  );
+  const [cutStyle, setCutStyle] = useState<"rough" | "final">(
+    (existingBrief?.cut_style as "rough" | "final") || "rough",
+  );
+  const [targetDuration, setTargetDuration] = useState(
+    existingBrief?.target_duration || 60,
+  );
+  const [pacing, setPacing] = useState(existingBrief?.pacing || 1.0);
+  const [additionalInstructions, setAdditionalInstructions] = useState(
+    existingBrief?.additional_instructions || "",
+  );
   const [isGenerating, setIsGenerating] = useState(false);
-  const [displayedPrompt, setDisplayedPrompt] = useState("");
-  const [editablePrompt, setEditablePrompt] = useState("");
+  const [displayedPrompt, setDisplayedPrompt] = useState(
+    existingBrief?.user_prompt || "",
+  );
+  const [editablePrompt, setEditablePrompt] = useState(
+    existingBrief?.user_prompt || "",
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const handleCutStyleChange = (style: "rough" | "final") => {
@@ -123,10 +144,34 @@ export function BriefFormModal({ projectId, onSubmit }: BriefFormModalProps) {
   if (currentScreen === "prompt") {
     return (
       <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
-        <div className="bg-neutral-900 rounded-lg p-8 max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-neutral-800 -translate-x-[150px]">
+        <div className="bg-neutral-900 rounded-lg p-8 max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-neutral-800 relative">
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="absolute top-4 right-4 text-neutral-400 hover:text-white transition-colors"
+              aria-label="Close"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          )}
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h2 className="text-2xl font-bold text-white">AI Generated Prompt</h2>
+              <h2 className="text-2xl font-bold text-white">
+                AI Generated Prompt
+              </h2>
               <p className="text-neutral-400 text-sm mt-1">
                 Review and edit the generated brief below
               </p>
@@ -180,7 +225,29 @@ export function BriefFormModal({ projectId, onSubmit }: BriefFormModalProps) {
   // Render first screen (form)
   return (
     <div className="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50 p-4">
-      <div className="bg-neutral-900 rounded-lg px-8 py-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-neutral-800 -translate-x-[150px]">
+      <div className="bg-neutral-900 rounded-lg px-8 py-6 max-w-3xl w-full max-h-[90vh] overflow-y-auto border border-neutral-800 relative">
+        {onClose && (
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 text-neutral-400 hover:text-white transition-colors"
+            aria-label="Close"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        )}
         <div className="mb-3">
           <h2 className="text-2xl font-bold text-white">Video Brief</h2>
           <p className="text-neutral-400 text-sm mt-1">
@@ -228,11 +295,14 @@ export function BriefFormModal({ projectId, onSubmit }: BriefFormModalProps) {
                     : "border-neutral-700 bg-neutral-800/50 hover:border-neutral-600"
                 }`}
               >
-                <div className={`font-medium ${cutStyle === "rough" ? "text-white" : "text-neutral-400"}`}>
+                <div
+                  className={`font-medium ${cutStyle === "rough" ? "text-white" : "text-neutral-400"}`}
+                >
                   Rough Cut (recommended)
                 </div>
                 <p className="mt-1 text-sm text-neutral-500">
-                  Slower pacing with more creative control. Includes all key actions with room to trim later.
+                  Slower pacing with more creative control. Includes all key
+                  actions with room to trim later.
                 </p>
               </button>
               <button
@@ -244,11 +314,14 @@ export function BriefFormModal({ projectId, onSubmit }: BriefFormModalProps) {
                     : "border-neutral-700 bg-neutral-800/50 hover:border-neutral-600"
                 }`}
               >
-                <div className={`font-medium ${cutStyle === "final" ? "text-white" : "text-neutral-400"}`}>
+                <div
+                  className={`font-medium ${cutStyle === "final" ? "text-white" : "text-neutral-400"}`}
+                >
                   Final Cut (beta)
                 </div>
                 <p className="mt-1 text-sm text-neutral-500">
-                  Faster pacing aimed at target duration. May cut moments to meet time constraints.
+                  Faster pacing aimed at target duration. May cut moments to
+                  meet time constraints.
                 </p>
               </button>
             </div>
@@ -297,7 +370,10 @@ export function BriefFormModal({ projectId, onSubmit }: BriefFormModalProps) {
 
           {/* Additional Instructions */}
           <div>
-            <Label htmlFor="additionalInstructions" className="text-white block mb-2">
+            <Label
+              htmlFor="additionalInstructions"
+              className="text-white block mb-2"
+            >
               Additional Instructions
             </Label>
             <textarea

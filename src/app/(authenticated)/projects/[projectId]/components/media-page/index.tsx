@@ -25,6 +25,15 @@ import ProcessingStatus from "./components/processing-status";
 import briefService from "@/services/brief.service";
 import { Brief } from "@/types/brief";
 import { BriefFormModal } from "./components/brief-form-modal";
+import { FileText } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { useAuth } from "@clerk/nextjs";
+import apiService from "@/services/api.service";
 
 const ALBUM_REFRESH_INTERVAL = 30_000;
 
@@ -46,6 +55,7 @@ export default function ProjectMediaPage({
   visible,
 }: Readonly<ProjectMediaPageProps>) {
   const { uploads, hiddenUploadIds, setHiddenUploadIds } = useUploadContext();
+  const { getToken } = useAuth();
 
   const [isDragging, setIsDragging] = useState(false);
   const isMobile = useMemo(() => {
@@ -53,7 +63,8 @@ export default function ProjectMediaPage({
   }, []);
   const [error, setError] = useState<string>("");
   const [showBriefForm, setShowBriefForm] = useState(false);
-  const [briefSubmitted, setBriefSubmitted] = useState(false);
+  const [brief, setBrief] = useState<Brief | null>(null);
+  const [briefLoaded, setBriefLoaded] = useState(false);
   const hasTriggeredBriefForm = useRef(false);
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -134,13 +145,29 @@ export default function ProjectMediaPage({
   /*------------------------------------------------------------------------------------------------------------------*/
 
   useEffect(() => {
+    const fetchBrief = async () => {
+      try {
+        const token = await getToken({ template: "ClikJWT" });
+        if (token) {
+          await apiService.setAuthToken(token);
+        }
+        const fetchedBrief = await briefService.getBrief(project.id);
+        if (fetchedBrief) {
+          setBrief(fetchedBrief);
+        }
+      } catch (error) {
+        console.warn("No existing brief found for project:", error);
+      } finally {
+        setBriefLoaded(true);
+      }
+    };
+
+    fetchBrief();
+  }, [project.id, getToken]);
+
+  useEffect(() => {
     if (folderUploads.length > 0) {
       refreshAlbum(ALBUM_REFRESH_INTERVAL);
-      // Show brief form when user starts uploading
-      if (!hasTriggeredBriefForm.current) {
-        setShowBriefForm(true);
-        hasTriggeredBriefForm.current = true;
-      }
     }
   }, [folderUploads, uploads, refreshAlbum]);
 
@@ -193,30 +220,41 @@ export default function ProjectMediaPage({
     [folder, refreshAlbum],
   );
 
-  const handleBriefSubmit = useCallback(async (briefData: Partial<Brief>) => {
-    try {
-      const userPromptBriefData = {
-        project_id: project.id,
-        user_prompt: briefData.user_prompt || "",
-      };
-      
-      await briefService.submitBrief(userPromptBriefData);
-      setBriefSubmitted(true);
-      setShowBriefForm(false);
-    } catch (error) {
-      console.error("Failed to submit brief:", error);
-      setError("Failed to submit brief. Please try again.");
-    }
-  }, [project.id]);
+  const handleBriefSubmit = useCallback(
+    async (briefData: Partial<Brief>) => {
+      try {
+        const userPromptBriefData = {
+          project_id: project.id,
+          user_prompt: briefData.user_prompt || "",
+        };
+
+        const submittedBrief =
+          await briefService.submitBrief(userPromptBriefData);
+        if (submittedBrief) {
+          setBrief(submittedBrief);
+        }
+        setShowBriefForm(false);
+      } catch (error) {
+        console.error("Failed to submit brief:", error);
+        setError("Failed to submit brief. Please try again.");
+      }
+    },
+    [project.id],
+  );
+
+  const handleCloseBriefForm = useCallback(() => {
+    setShowBriefForm(false);
+  }, []);
 
   const handleNextStep = useCallback(() => {
     // Only proceed to next step if both conditions are met:
     // 1. Upload is not in progress (!isUploading)
-    // 2. Brief has been submitted (briefSubmitted)
-    if (!isUploading && briefSubmitted) {
+    // 2. Brief has been submitted (brief?.submitted)
+    // 3. The user doesn't have the brief form open (showBriefForm)
+    if (!isUploading && brief?.submitted && !showBriefForm) {
       nextStep?.();
     }
-  }, [nextStep, isUploading, briefSubmitted]);
+  }, [nextStep, isUploading, brief?.submitted, showBriefForm]);
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
@@ -265,6 +303,18 @@ export default function ProjectMediaPage({
       if (poolingIntervalRef.current) clearInterval(poolingIntervalRef.current);
     };
   }, [sortedAssets, refreshAlbum]);
+
+  useEffect(() => {
+    if (
+      briefLoaded &&
+      sortedAssets.length > 0 &&
+      !brief?.submitted &&
+      !hasTriggeredBriefForm.current
+    ) {
+      setShowBriefForm(true);
+      hasTriggeredBriefForm.current = true;
+    }
+  }, [briefLoaded, sortedAssets, brief?.submitted]);
 
   if (!visible) return null;
 
@@ -349,10 +399,34 @@ export default function ProjectMediaPage({
       {showBriefForm && (
         <BriefFormModal
           projectId={project.id}
+          existingBrief={brief}
           onSubmit={handleBriefSubmit}
+          onClose={brief?.submitted ? handleCloseBriefForm : undefined}
         />
+      )}
+
+      {/* Floating Brief Button */}
+      {sortedAssets.length > 0 && !showBriefForm && (
+        <TooltipProvider delayDuration={300}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button
+                onClick={() => setShowBriefForm(true)}
+                className="fixed bottom-20 left-10 bg-white text-black rounded-full p-4 shadow-lg hover:bg-neutral-200 transition-colors z-40"
+                aria-label="Open video brief"
+              >
+                <FileText className="w-6 h-6" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent
+              side="right"
+              className="bg-neutral-900 text-white border border-neutral-700"
+            >
+              <p>Video Brief</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
       )}
     </div>
   );
 }
-

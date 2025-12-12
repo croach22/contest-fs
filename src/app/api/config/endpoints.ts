@@ -12,7 +12,7 @@ export const ENDPOINTS = {
   PROJECT: "projects",
   SEARCH: "search",
   USER: "user",
-}
+};
 export const API_PATHS = {
   ALBUM: `${BASE_V2}/${ENDPOINTS.ALBUM}`,
   BRIEF: `${BASE_V2}/${ENDPOINTS.BRIEF}`,
@@ -22,4 +22,4 @@ export const API_PATHS = {
   PRESIGNED_URL: `${BASE_V2}/${ENDPOINTS.PRESIGNED}`,
   SEARCH: `${BASE_V2}/${ENDPOINTS.SEARCH}`,
   USER: `${BASE_V2}/${ENDPOINTS.USER}`,
-}
+};

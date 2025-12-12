@@ -71,7 +71,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
 
   const handleFilterChange = (filterValue: string) => {
     setCurrentFilter(filterValue as FileFilters);
-    
+
     switch (filterValue) {
       case "All":
         setFilteredFiles([...uploads]);
@@ -318,7 +318,9 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                                 FILE_UPLOAD_STATUS.FAILED,
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
-                            ? "Cancelled Uploading: " + fileDetails.errorMessage + " to "
+                            ? "Cancelled Uploading: " +
+                              fileDetails.errorMessage +
+                              " to "
                             : FILE_UPLOAD_STATUS.SCHEDULED ===
                                 fileDetails.status
                               ? "Preparing to upload to "

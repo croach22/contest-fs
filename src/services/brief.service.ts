@@ -9,14 +9,17 @@ type BriefStreamCallbacks = {
 };
 
 class BriefService {
-  async getBrief(projectId: number) {
-    const res = await apiService.get<Brief>(`${ENDPOINTS.BRIEF}/${projectId}`);
-    return res.data;
+  async getBrief(projectId: number): Promise<Brief | null> {
+    const res = await apiService.get<Brief>(
+      `${ENDPOINTS.BRIEF}?project_id=${projectId}`,
+    );
+    return res.data || null;
   }
 
   async generateBrief(briefData: Brief, callbacks: BriefStreamCallbacks) {
-    return apiService.streamApi("POST", 
-      `${ENDPOINTS.BRIEF}/generate`, 
+    return apiService.streamApi(
+      "POST",
+      `${ENDPOINTS.BRIEF}/generate`,
       callbacks.onMessage,
       callbacks.onError,
       callbacks.onComplete,
@@ -26,8 +29,16 @@ class BriefService {
     );
   }
 
-  async submitBrief(briefData: {project_id: number, user_prompt: string}) {
-    return apiService.post<Brief>(`${ENDPOINTS.BRIEF}/submit`, briefData);
+  async submitBrief(briefData: {
+    project_id: number;
+    user_prompt: string;
+  }): Promise<Brief | null> {
+    const res = await apiService.post<Brief>(
+      `${ENDPOINTS.BRIEF}/submit`,
+      briefData,
+    );
+    console.log("submitBrief response:", res.data);
+    return res.data || null;
   }
 }
 
