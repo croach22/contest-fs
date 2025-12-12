@@ -37,7 +37,6 @@ class BriefService {
       `${ENDPOINTS.BRIEF}/submit`,
       briefData,
     );
-    console.log("submitBrief response:", res.data);
     return res.data || null;
   }
 }
