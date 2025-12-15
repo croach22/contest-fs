@@ -117,21 +117,12 @@ export function useProjectItemActions({
       }
 
       const updatePayload: Partial<UpdateProject> = {};
-      if (sourceProject.remotion_metadata) {
-        updatePayload.remotion_metadata = sourceProject.remotion_metadata;
-      }
       if (sourceProject.project_assets?.length) {
         updatePayload.project_assets = sourceProject.project_assets.map(
           (asset) => ({
             asset_id: asset.asset_id,
           }),
         );
-      }
-      if (sourceProject.project_tracks?.length) {
-        updatePayload.project_tracks = sourceProject.project_tracks;
-      }
-      if (sourceProject.project_clips?.length) {
-        updatePayload.project_clips = sourceProject.project_clips;
       }
 
       let duplicatedProject = createdProject;

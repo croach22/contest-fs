@@ -4,8 +4,6 @@ import KeyframeTile from "@/components/keyframe-tile";
 import { useAssetFromItem } from "../../utils/use-context";
 import { VideoItem } from "../../items/video/video-item-type";
 
-export const FILMSTRIP_HEIGHT_IF_THERE_IS_AUDIO = 46;
-
 function calculateKeyframeTimes({
   fromSeconds,
   toSeconds,
@@ -175,7 +173,7 @@ export const TrickplayFilmStrip: React.FC<{
   }
 
   if (status === "error" || !sheets || keyframeTimes.length === 0) {
-    return null; // Will fallback to WebCodecs
+    return null;
   }
 
   return (
