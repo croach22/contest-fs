@@ -15,10 +15,7 @@ import {
   VideoAsset,
 } from "./assets/assets";
 import { getKeys } from "./caching/indexeddb";
-import {
-  isAssetCached,
-  loadToBlobUrlOnce,
-} from "./caching/load-to-blob-url";
+import { isAssetCached, loadToBlobUrlOnce } from "./caching/load-to-blob-url";
 import { CaptioningTask } from "./captioning/caption-state";
 import { EditModeProvider } from "./edit-mode";
 import { FEATURE_SAVE_BUTTON } from "./flags";
