@@ -60,6 +60,14 @@ const ProjectsPageClient = ({
     },
     [router],
   );
+
+  const handleProjectDuplicated = useCallback(
+    (project: Project) => {
+      setProjects((prevProjects) => [...prevProjects, project]);
+      router.push(`/projects/${project.id}`);
+    },
+    [router],
+  );
   if (projects.length === 0) {
     return <ProjectsEmptyContent organizationId={organizationId} />;
   }
@@ -163,6 +171,7 @@ const ProjectsPageClient = ({
                     ),
                   )
                 }
+                onProjectDuplicated={handleProjectDuplicated}
               />
             ))}
           </div>
@@ -183,6 +192,7 @@ const ProjectsPageClient = ({
                   ),
                 )
               }
+              onProjectDuplicated={handleProjectDuplicated}
             />
           ))}
         </div>
