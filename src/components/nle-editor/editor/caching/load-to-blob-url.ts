@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { AssetState, EditorStarterAsset } from "../assets/assets";
+import { assetKeyFor } from "../../remotion/asset-key";
 import { checkFileExists } from "../utils/assets";
 import { cacheAssetLocally, deleteCachedAsset, getObject } from "./indexeddb";
 
@@ -10,19 +11,87 @@ let downloadProgress: Record<string, number | null> = {};
 let subscribeToChangeCallbacks: (() => void)[] = [];
 let subscribeToDownloadProgressCallbacks: (() => void)[] = [];
 
+export const getAssetCacheKeyCandidates = (
+  asset: EditorStarterAsset,
+): string[] => {
+  const cacheKey = assetKeyFor(asset.filename, asset.size);
+  if (cacheKey && cacheKey !== asset.id) {
+    return [asset.id, cacheKey];
+  }
+  return [asset.id];
+};
+
+const getPrimaryCacheKey = (asset: EditorStarterAsset): string => {
+  const cacheKey = assetKeyFor(asset.filename, asset.size);
+  return cacheKey || asset.id;
+};
+
+const isKeyMatch = (key: IDBValidKey, candidate: string) => {
+  return String(key) === candidate;
+};
+
+export const isAssetCached = (
+  keys: IDBValidKey[],
+  asset: EditorStarterAsset,
+): boolean => {
+  const candidates = getAssetCacheKeyCandidates(asset);
+  return candidates.some((candidate) =>
+    keys.some((key) => isKeyMatch(key, candidate)),
+  );
+};
+
+const updateLocalUrls = (assetId: string, url: string) => {
+  localUrls = { ...localUrls, [assetId]: url };
+  subscribeToChangeCallbacks.forEach((fn) => fn());
+};
+
+const updateProgress = (cacheKey: string, assetId: string, value: number) => {
+  downloadProgress = {
+    ...downloadProgress,
+    [cacheKey]: value,
+    ...(cacheKey !== assetId ? { [assetId]: value } : {}),
+  };
+  subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+};
+
+const findCachedBlob = async (
+  asset: EditorStarterAsset,
+): Promise<{ blob: Blob; cacheKey: string } | null> => {
+  const candidates = getAssetCacheKeyCandidates(asset);
+  for (const candidate of candidates) {
+    const blob = await getObject({ key: candidate });
+    if (blob) {
+      return { blob, cacheKey: candidate };
+    }
+  }
+
+  return null;
+};
+
 const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
-  const blob = await getObject({ key: asset.id });
+  const cached = await findCachedBlob(asset);
+  if (!cached) {
+    return null;
+  }
+
+  const { blob, cacheKey } = cached;
   const url = URL.createObjectURL(blob);
   try {
     await fetch(url);
   } catch {
-    await deleteCachedAsset({ assetId: asset.id });
+    await deleteCachedAsset({ assetId: cacheKey });
     URL.revokeObjectURL(url);
     return null;
   }
 
-  localUrls = { ...localUrls, [asset.id]: url };
-  subscribeToChangeCallbacks.forEach((fn) => fn());
+  // Store under both the provided assetId and the primary cache key so that
+  // aliases (like filename+size) can reuse the same cached blob.
+  updateLocalUrls(asset.id, url);
+  const primaryCacheKey = getPrimaryCacheKey(asset);
+  if (primaryCacheKey !== asset.id) {
+    updateLocalUrls(primaryCacheKey, url);
+  }
+
   return url;
 };
 
@@ -108,6 +177,7 @@ const downloads: Record<string, Promise<void>> = {};
 const downloadToCache = async (
   asset: EditorStarterAsset,
   assetStatus: AssetState | null,
+  cacheKey: string,
 ): Promise<void> => {
   if (!asset.remoteUrl) {
     throw new Error("Asset has no remote URL");
@@ -147,9 +217,7 @@ const downloadToCache = async (
     if (value) {
       chunks.push(value);
       loadedBytes += value.length;
-      downloadProgress = { ...downloadProgress, [asset.id]: loadedBytes };
-
-      subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+      updateProgress(cacheKey, asset.id, loadedBytes);
     }
   }
 
@@ -162,10 +230,10 @@ const downloadToCache = async (
   }
 
   await cacheAssetLocally({
-    assetId: asset.id,
+    assetId: cacheKey,
     value: new Blob([uint8Array], { type: asset.mimeType }),
   });
-  subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+  updateProgress(cacheKey, asset.id, loadedBytes);
 };
 
 export const downloadToCacheOnce = (
@@ -180,10 +248,16 @@ export const downloadToCacheOnce = (
     return Promise.resolve();
   }
 
-  if (downloads[asset.id] !== undefined) {
-    return downloads[asset.id];
+  const cacheKey = getPrimaryCacheKey(asset);
+
+  if (downloads[cacheKey] !== undefined) {
+    const existingProgress = downloadProgress[cacheKey];
+    if (existingProgress !== undefined && existingProgress !== null) {
+      updateProgress(cacheKey, asset.id, existingProgress);
+    }
+    return downloads[cacheKey];
   }
 
-  downloads[asset.id] = downloadToCache(asset, assetStatus);
-  return downloads[asset.id];
+  downloads[cacheKey] = downloadToCache(asset, assetStatus, cacheKey);
+  return downloads[cacheKey];
 };
