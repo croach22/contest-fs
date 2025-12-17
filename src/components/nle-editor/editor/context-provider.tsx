@@ -15,7 +15,7 @@ import {
   VideoAsset,
 } from "./assets/assets";
 import { getKeys } from "./caching/indexeddb";
-import { loadToBlobUrlOnce } from "./caching/load-to-blob-url";
+import { isAssetCached, loadToBlobUrlOnce } from "./caching/load-to-blob-url";
 import { CaptioningTask } from "./captioning/caption-state";
 import { EditModeProvider } from "./edit-mode";
 import { FEATURE_SAVE_BUTTON } from "./flags";
@@ -315,9 +315,10 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
       const assetIds = Object.keys(assets);
 
       for (const assetId of assetIds) {
-        const isDownloaded = keys.includes(assetId);
+        const asset = assets[assetId];
+        const isDownloaded = isAssetCached(keys, asset);
         if (isDownloaded) {
-          await loadToBlobUrlOnce(assets[assetId]);
+          await loadToBlobUrlOnce(asset);
         }
       }
     },

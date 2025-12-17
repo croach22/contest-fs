@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { FEATURE_CACHE_ASSETS_LOCALLY } from "../flags";
 import { useAssets } from "../utils/use-context";
 import { getKeysCache, onKeysChanged } from "./indexeddb";
-import { downloadToCacheOnce } from "./load-to-blob-url";
+import { downloadToCacheOnce, isAssetCached } from "./load-to-blob-url";
 
 const keysOnServer = () => null;
 
@@ -21,9 +21,10 @@ export const DownloadRemoteAssets: React.FC = () => {
     }
 
     for (const assetId of Object.keys(assets)) {
-      const isDownloaded = keys.includes(assetId);
-      if (!isDownloaded) {
-        downloadToCacheOnce(assets[assetId], null);
+      const asset = assets[assetId];
+      const alreadyCached = isAssetCached(keys, asset);
+      if (!alreadyCached) {
+        downloadToCacheOnce(asset, null);
       }
     }
   }, [assets, keys]);
