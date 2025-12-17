@@ -10,8 +10,29 @@ let downloadProgress: Record<string, number | null> = {};
 let subscribeToChangeCallbacks: (() => void)[] = [];
 let subscribeToDownloadProgressCallbacks: (() => void)[] = [];
 
+export const isAssetCached = (
+  keys: IDBValidKey[],
+  asset: EditorStarterAsset,
+): boolean => {
+  return keys.some((key) => String(key) === asset.id);
+};
+
+const updateLocalUrls = (assetId: string, url: string) => {
+  localUrls = { ...localUrls, [assetId]: url };
+  subscribeToChangeCallbacks.forEach((fn) => fn());
+};
+
+const updateProgress = (assetId: string, value: number) => {
+  downloadProgress = { ...downloadProgress, [assetId]: value };
+  subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+};
+
 const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
   const blob = await getObject({ key: asset.id });
+  if (!blob) {
+    return null;
+  }
+
   const url = URL.createObjectURL(blob);
   try {
     await fetch(url);
@@ -21,8 +42,8 @@ const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
     return null;
   }
 
-  localUrls = { ...localUrls, [asset.id]: url };
-  subscribeToChangeCallbacks.forEach((fn) => fn());
+  updateLocalUrls(asset.id, url);
+
   return url;
 };
 
@@ -147,9 +168,7 @@ const downloadToCache = async (
     if (value) {
       chunks.push(value);
       loadedBytes += value.length;
-      downloadProgress = { ...downloadProgress, [asset.id]: loadedBytes };
-
-      subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+      updateProgress(asset.id, loadedBytes);
     }
   }
 
@@ -165,7 +184,7 @@ const downloadToCache = async (
     assetId: asset.id,
     value: new Blob([uint8Array], { type: asset.mimeType }),
   });
-  subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
+  updateProgress(asset.id, loadedBytes);
 };
 
 export const downloadToCacheOnce = (
