@@ -25,12 +25,14 @@ interface ProjectListItemProps {
   project: Project;
   onProjectDeleted?: () => void;
   onProjectRenamed?: (updatedProject: Project) => void;
+  onProjectDuplicated?: (newProject: Project) => void;
 }
 
 export default function ProjectListItem({
   project,
   onProjectDeleted,
   onProjectRenamed,
+  onProjectDuplicated,
 }: Readonly<ProjectListItemProps>) {
   const {
     actionsOpen,
@@ -44,10 +46,13 @@ export default function ProjectListItem({
     setNewName,
     handleDelete,
     handleRename,
+    handleDuplicate,
+    isDuplicating,
   } = useProjectItemActions({
     project,
     onProjectDeleted,
     onProjectRenamed,
+    onProjectDuplicated,
   });
 
   return (
@@ -98,6 +103,20 @@ export default function ProjectListItem({
               >
                 <Icon icon="heroicons:pencil" className="w-4 h-4 mr-2" />
                 Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
+                disabled={isDuplicating}
+                onClick={() => {
+                  setActionsOpen(false);
+                  handleDuplicate();
+                }}
+              >
+                <Icon
+                  icon="heroicons:document-duplicate"
+                  className="w-4 h-4 mr-2"
+                />
+                {isDuplicating ? "Duplicating..." : "Duplicate"}
               </DropdownMenuItem>
 
               <DropdownMenuItem
