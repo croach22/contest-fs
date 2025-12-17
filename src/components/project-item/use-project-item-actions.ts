@@ -1,24 +1,27 @@
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import projectsService from "@/services/projects.service";
-import type { Project } from "@/types/project";
+import type { Project, UpdateProject } from "@/types/project";
 
 interface UseProjectItemActionsProps {
   project: Project;
   onProjectDeleted?: () => void;
   onProjectRenamed?: (updatedProject: Project) => void;
+  onProjectDuplicated?: (newProject: Project) => void;
 }
 
 export function useProjectItemActions({
   project,
   onProjectDeleted,
   onProjectRenamed,
+  onProjectDuplicated,
 }: UseProjectItemActionsProps) {
   const { toast } = useToast();
 
   const [actionsOpen, setActionsOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [isDuplicating, setIsDuplicating] = useState(false);
   const [name, setName] = useState(project.name);
   const [newName, setNewName] = useState(project.name);
 
@@ -92,6 +95,70 @@ export function useProjectItemActions({
     }
   };
 
+  const handleDuplicate = async () => {
+    try {
+      setIsDuplicating(true);
+      const sourceProject = await projectsService.getProjectById(project.id);
+      if (!sourceProject) {
+        throw new Error("Missing project details");
+      }
+
+      const duplicateName = project.name.includes("Copy")
+        ? `${project.name} (Copy)`
+        : `${project.name} Copy`;
+      const createdProject = await projectsService.createProject({
+        name: duplicateName,
+        organization_id: sourceProject.organization_id,
+        folder_id: sourceProject.folder_id,
+      });
+
+      if (!createdProject) {
+        throw new Error("Failed to create duplicate project");
+      }
+
+      const updatePayload: Partial<UpdateProject> = {};
+      if (sourceProject.project_assets?.length) {
+        updatePayload.project_assets = sourceProject.project_assets.map(
+          (asset) => ({
+            asset_id: asset.asset_id,
+          }),
+        );
+      }
+
+      let duplicatedProject = createdProject;
+      if (Object.keys(updatePayload).length > 0) {
+        try {
+          const updatedProject = await projectsService.updateProject(
+            createdProject.id,
+            updatePayload,
+          );
+          if (updatedProject) {
+            duplicatedProject = updatedProject;
+          }
+        } catch (updateError) {
+          console.warn("Failed to copy project content", updateError);
+        }
+      }
+
+      toast({
+        title: "Success",
+        description: "Project duplicated",
+      });
+      onProjectDuplicated?.(duplicatedProject);
+      return duplicatedProject;
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: "destructive",
+        title: "Error",
+        description: "Could not duplicate project",
+      });
+      return null;
+    } finally {
+      setIsDuplicating(false);
+    }
+  };
+
   return {
     actionsOpen,
     setActionsOpen,
@@ -105,5 +172,7 @@ export function useProjectItemActions({
     setNewName,
     handleDelete,
     handleRename,
+    handleDuplicate,
+    isDuplicating,
   };
 }

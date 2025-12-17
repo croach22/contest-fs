@@ -32,7 +32,7 @@ import conversationService, {
   ConversationMessage,
 } from "@/services/conversation.service";
 import type { Project } from "@/types/project";
-import Outline from "@/app/(authenticated)/projects/[projectId]/components/refinery/components/chat/outline";
+import Outline from "./outline";
 import { UndoableState } from "@/components/nle-editor/editor/state/types";
 import {
   useFullState,

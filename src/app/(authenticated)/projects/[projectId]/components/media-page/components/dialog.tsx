@@ -9,7 +9,13 @@ import {
 } from "@/components/ui/dialog";
 import { Icon } from "@iconify/react";
 import { SmallSidebar } from "./small-sidebar";
-import { Dispatch, SetStateAction, useEffect, useState } from "react";
+import {
+  Dispatch,
+  SetStateAction,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 import foldersService from "@/services/folders.service";
 import { Album } from "@/types/album";
 import Content from "./content-dashboard";
@@ -30,24 +36,46 @@ export default function ContentSelectionDialog({
   const [folders, setFolders] = useState<Album[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<Album>();
   const [selectedAssets, setSelectedAssets] = useState<number[]>(
-    project.project_assets?.map((asset) => asset.photos?.id ?? 0) ?? [],
+    project.project_assets?.map((asset) => asset.asset_id) ?? [],
+  );
+
+  const sortAlbumsByNewest = useCallback((albums: Album[]): Album[] => {
+    return [...albums]
+      .map((album) => ({
+        ...album,
+        other_albums: album.other_albums
+          ? sortAlbumsByNewest(album.other_albums)
+          : [],
+      }))
+      .sort(
+        (a, b) =>
+          Date.parse(b.created_time ?? "") - Date.parse(a.created_time ?? ""),
+      );
+  }, []);
+
+  const selectFolder = useCallback(
+    (folder: Album) => {
+      if (folder?.id) {
+        foldersService.getFolderById(folder.id).then((data) => {
+          if (!data) return;
+          const [sortedFolder] = sortAlbumsByNewest([data]);
+          setSelectedFolder(sortedFolder ?? data);
+        });
+      }
+    },
+    [sortAlbumsByNewest],
   );
 
   useEffect(() => {
     if (organizationDetails?.id)
       foldersService.getAlbums(organizationDetails.id).then((data) => {
-        setFolders(data);
-        selectFolder(data[0]);
+        const sortedAlbums = sortAlbumsByNewest(data);
+        setFolders(sortedAlbums);
+        if (sortedAlbums[0]) {
+          selectFolder(sortedAlbums[0]);
+        }
       });
-  }, [organizationDetails]);
-
-  const selectFolder = (folder: Album) => {
-    if (folder?.id)
-      foldersService.getFolderById(folder.id).then((data) => {
-        if (!data) return;
-        setSelectedFolder(data);
-      });
-  };
+  }, [organizationDetails, selectFolder, sortAlbumsByNewest]);
 
   const handleContinue = async () => {
     const currentAssets = project.project_assets;
@@ -62,7 +90,9 @@ export default function ContentSelectionDialog({
       project_assets: newAssets,
     });
     if (data) {
-      setSelectedAssets(project.project_assets?.map((asset) => asset.id) ?? []);
+      setSelectedAssets(
+        project.project_assets?.map((asset) => asset.asset_id) ?? [],
+      );
       setProject(data);
     }
   };
