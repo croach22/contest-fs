@@ -73,8 +73,6 @@ export const createAssetStatusFromUndoableState = async (
     // Assets will be marked as error if they don't have remoteUrl
   }
 
-  const keyStrings = indexedDBKeys.map((key) => String(key));
-
   for (const [assetId, asset] of Object.entries(state.assets)) {
     if (asset.remoteUrl) {
       const checkIfFileExists = await checkFileExists(asset.remoteUrl);
@@ -89,7 +87,7 @@ export const createAssetStatusFromUndoableState = async (
       };
     } else {
       // Asset has no remote URL - check if it exists in IndexedDB
-      const existsInIndexedDB = isAssetCached(keyStrings, asset);
+      const existsInIndexedDB = isAssetCached(indexedDBKeys, asset);
 
       if (existsInIndexedDB) {
         // Treat locally cached assets as uploaded in this app pipeline

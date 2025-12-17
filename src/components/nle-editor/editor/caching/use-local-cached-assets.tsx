@@ -20,10 +20,9 @@ export const UseLocalCachedAssets: React.FC = () => {
       return;
     }
 
-    const stringKeys = keys.map((key) => String(key));
     for (const assetId of Object.keys(assets)) {
       const asset = assets[assetId];
-      const isDownloaded = isAssetCached(stringKeys, asset);
+      const isDownloaded = isAssetCached(keys, asset);
       if (isDownloaded) {
         loadToBlobUrlOnce(asset);
       }

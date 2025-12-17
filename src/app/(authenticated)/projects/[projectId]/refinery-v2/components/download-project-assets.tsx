@@ -5,7 +5,6 @@ import { useEffect, useMemo } from "react";
 import { downloadToCacheOnce } from "@/components/nle-editor/editor/caching/load-to-blob-url";
 import { EditorStarterAsset } from "@/components/nle-editor/editor/assets/assets";
 import { FEATURE_CACHE_ASSETS_LOCALLY } from "@/components/nle-editor/editor/flags";
-import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { Asset } from "@/types/asset";
 import { Project } from "@/types/project";
 
@@ -39,7 +38,7 @@ const toEditorAsset = (asset: Asset): EditorStarterAsset | null => {
 
   const size = Number(asset.file_size_bytes) || 0;
   const filename = asset.filename || asset.display_name || `asset-${asset.id}`;
-  const cacheId = assetKeyFor(asset.filename ?? filename, size);
+  const cacheId = String(asset.id);
   const mimeType = asset.file_type || "video/mp4";
   const durationInSeconds = getDurationInSeconds(asset);
   const waveformIndex = asset.variants?.waveform_index ?? null;

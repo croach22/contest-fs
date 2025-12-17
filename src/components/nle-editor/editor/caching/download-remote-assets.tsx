@@ -20,10 +20,9 @@ export const DownloadRemoteAssets: React.FC = () => {
       return;
     }
 
-    const stringKeys = keys.map((key) => String(key));
     for (const assetId of Object.keys(assets)) {
       const asset = assets[assetId];
-      const alreadyCached = isAssetCached(stringKeys, asset);
+      const alreadyCached = isAssetCached(keys, asset);
       if (!alreadyCached) {
         downloadToCacheOnce(asset, null);
       }

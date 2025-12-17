@@ -312,12 +312,11 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
   const loadAssetsFromCache = useCallback(
     async (assets: Record<string, EditorStarterAsset>) => {
       const keys = await getKeys();
-      const keyStrings = keys.map((key) => String(key));
       const assetIds = Object.keys(assets);
 
       for (const assetId of assetIds) {
         const asset = assets[assetId];
-        const isDownloaded = isAssetCached(keyStrings, asset);
+        const isDownloaded = isAssetCached(keys, asset);
         if (isDownloaded) {
           await loadToBlobUrlOnce(asset);
         }
