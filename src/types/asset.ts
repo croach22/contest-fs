@@ -45,7 +45,9 @@ interface VideoVariantWithDuration extends VideoVariant {
   duration_in_ms?: number | any;
 }
 
-export interface WaveformIndex {
+// Legacy chunked format (v1)
+export interface WaveformIndexV1 {
+  version?: 1; // Optional for backward compatibility
   url: string;
   format: string;
   s3_uri: string;
@@ -57,6 +59,20 @@ export interface WaveformIndex {
   chunkDurationSec: number;
   waveformSamplesPerSec: number;
 }
+
+// New single-file format (v2)
+export interface WaveformIndexV2 {
+  version: 2;
+  assetId: string;
+  durationSec: number;
+  numPeaks: number;
+  peaksPerSec: number;
+  format: string;
+  audioSampleRate: number;
+  waveformUrl: string;
+}
+
+export type WaveformIndex = WaveformIndexV1 | WaveformIndexV2;
 
 export interface SelectedIds {
   selectedIds: number[];
