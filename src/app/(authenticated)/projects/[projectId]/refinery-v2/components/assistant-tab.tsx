@@ -373,16 +373,27 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                 >
                   <div
                     className={cn(
-                      "prose break-words select-text",
+                      "prose break-words select-text [&_*]:select-text",
                       message.role === "user"
                         ? "text-neutral-800"
                         : "prose-invert",
                     )}
+                    style={{
+                      userSelect: 'text',
+                      WebkitUserSelect: 'text',
+                      MozUserSelect: 'text',
+                      msUserSelect: 'text'
+                    }}
                   >
                     {message.content &&
                       message.message_type !== "video_outline" && (
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm, remarkBreaks]}
+                          components={{
+                            p: ({ children }) => <p style={{ userSelect: 'text' }}>{children}</p>,
+                            span: ({ children }) => <span style={{ userSelect: 'text' }}>{children}</span>,
+                            div: ({ children }) => <div style={{ userSelect: 'text' }}>{children}</div>
+                          }}
                         >
                           {message.content}
                         </ReactMarkdown>

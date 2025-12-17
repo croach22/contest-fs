@@ -47,7 +47,9 @@ export type ImageAsset = BaseAsset & {
   height: number;
 };
 
-export type WaveformIndex = {
+// Legacy chunked format (v1)
+export type WaveformIndexV1 = {
+  version?: 1; // Optional for backward compatibility
   url: string;
   format: string;
   s3_uri: string;
@@ -59,6 +61,20 @@ export type WaveformIndex = {
   chunkDurationSec: number;
   waveformSamplesPerSec: number;
 };
+
+// New single-file format (v2)
+export type WaveformIndexV2 = {
+  version: 2;
+  assetId: string;
+  durationSec: number;
+  numPeaks: number;
+  peaksPerSec: number;
+  format: string;
+  audioSampleRate: number;
+  waveformUrl: string;
+};
+
+export type WaveformIndex = WaveformIndexV1 | WaveformIndexV2;
 
 export type VideoAsset = BaseAsset & {
   type: "video";
