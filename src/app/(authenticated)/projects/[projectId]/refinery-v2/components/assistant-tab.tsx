@@ -379,10 +379,10 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                         : "prose-invert",
                     )}
                     style={{
-                      userSelect: 'text',
-                      WebkitUserSelect: 'text',
-                      MozUserSelect: 'text',
-                      msUserSelect: 'text'
+                      userSelect: "text",
+                      WebkitUserSelect: "text",
+                      MozUserSelect: "text",
+                      msUserSelect: "text",
                     }}
                   >
                     {message.content &&
@@ -390,9 +390,19 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm, remarkBreaks]}
                           components={{
-                            p: ({ children }) => <p style={{ userSelect: 'text' }}>{children}</p>,
-                            span: ({ children }) => <span style={{ userSelect: 'text' }}>{children}</span>,
-                            div: ({ children }) => <div style={{ userSelect: 'text' }}>{children}</div>
+                            p: ({ children }) => (
+                              <p style={{ userSelect: "text" }}>{children}</p>
+                            ),
+                            span: ({ children }) => (
+                              <span style={{ userSelect: "text" }}>
+                                {children}
+                              </span>
+                            ),
+                            div: ({ children }) => (
+                              <div style={{ userSelect: "text" }}>
+                                {children}
+                              </div>
+                            ),
                           }}
                         >
                           {message.content}

@@ -184,10 +184,6 @@ function TimelineWaveformBackground({
   );
 }
 
-// Cache version - increment this to invalidate all cached waveforms
-// v3: Support for backend waveform v2 format (single file, no padding)
-const CACHE_VERSION = 'v3'
-
 const audioPeaksCache = new QuickLRU<string, AudioDataWithPeaks>({
   maxSize: 50,
 });
@@ -230,10 +226,9 @@ export const TimelineItemWaveform = ({
 
   useEffect(() => {
     // Create a cache key that includes waveformIndex if available
-    // Include cache version to invalidate old cached waveforms
     const cacheKey = waveformIndex
-      ? `${CACHE_VERSION}:waveform:${waveformIndex.assetId}`
-      : `${CACHE_VERSION}:${initialUrl}`;
+      ? `waveform:${waveformIndex.assetId}`
+      : initialUrl;
 
     // getAudioData has its own cache, however we're storing the peak data in a separate cache
     const cached = audioPeaksCache.get(cacheKey);
@@ -245,36 +240,15 @@ export const TimelineItemWaveform = ({
 
     getAudioData(initialUrl, waveformIndex)
       .then((newAudioData) => {
-        const waveformVersion = waveformIndex?.version ?? 1;
-
-        let finalChannelWaveforms = newAudioData.channelWaveforms;
-        let finalDuration = newAudioData.durationInSeconds;
-
-        // V1 format needs padding trimming, V2 format is already correct
-        if (waveformVersion === 1 && waveformIndex) {
-          // Legacy chunked format: Trim padding from last chunk
-          const trueDuration = waveformIndex.durationSec;
-          const paddedDuration = newAudioData.durationInSeconds;
-          const nonPaddedRatio = trueDuration / paddedDuration;
-
-          // Trim each channel's waveform to exclude padding
-          finalChannelWaveforms = newAudioData.channelWaveforms.map((channel) => {
-            const trimLength = Math.floor(channel.length * nonPaddedRatio);
-            return channel.slice(0, trimLength);
-          });
-
-          finalDuration = trueDuration;
-        }
-
-        // Generate peaks from the (possibly trimmed) waveform data
+        // Generate peaks from the waveform data
+        // V1: May have minor drift due to chunk padding (acceptable)
+        // V2: Clean single-file format with no padding
         const peakData = newAudioData.isPrecomputedPeaks
-          ? generatePeakDataFromPrecomputed(finalChannelWaveforms[0])
-          : generateDownsampledPeakData(finalChannelWaveforms[0]);
+          ? generatePeakDataFromPrecomputed(newAudioData.channelWaveforms[0])
+          : generateDownsampledPeakData(newAudioData.channelWaveforms[0]);
 
         const audioDataWithPeaks: AudioDataWithPeaks = {
           ...newAudioData,
-          channelWaveforms: finalChannelWaveforms,
-          durationInSeconds: finalDuration,
           peakData: peakData,
         };
 
@@ -289,14 +263,10 @@ export const TimelineItemWaveform = ({
     throw new Error("Asset is not an audio or video");
   }
 
-  // IMPORTANT: Determine the TRUE duration of the audio/video
-  // Priority:
-  // 1. audioData.durationInSeconds - now correctly trimmed (padding removed during load)
-  // 2. waveformIndex.durationSec - authoritative source
-  // 3. asset.durationInSeconds - fallback if nothing else available
-  const waveformDurationSeconds = audioData?.durationInSeconds ?? waveformIndex?.durationSec ?? asset.durationInSeconds;
-  
-  // Total frames in the waveform data
+  // Use waveform duration if available, otherwise fall back to asset duration
+  const waveformDurationSeconds =
+    audioData?.durationInSeconds ?? asset.durationInSeconds;
+
   const totalFrames = waveformDurationSeconds * fps;
 
   const waveformWidthPx = (totalFrames / item.playbackRate) * pixelsPerFrame;
@@ -324,13 +294,12 @@ export const TimelineItemWaveform = ({
     trackHeight,
   });
 
-
   // Calculate optimal peak level based on visual width
   const optimalPeakLevel = useMemo(() => {
-    if (!audioData) return null
+    if (!audioData) return null;
 
-    return selectPeakLevel(audioData.peakData, waveformWidthPx)
-  }, [audioData, waveformWidthPx])
+    return selectPeakLevel(audioData.peakData, waveformWidthPx);
+  }, [audioData, waveformWidthPx]);
 
   if (!optimalPeakLevel) {
     return (

@@ -1,5 +1,9 @@
 import { pLimit } from "./p-limit";
-import { WaveformIndex, WaveformIndexV1, WaveformIndexV2 } from "../assets/assets";
+import {
+  WaveformIndex,
+  WaveformIndexV1,
+  WaveformIndexV2,
+} from "../assets/assets";
 
 const fetchWithCorsCatch = async (src: string, init?: RequestInit) => {
   try {
@@ -84,7 +88,7 @@ const fetchPreprocessedWaveform = async (
     // V2: Single file format (simple!)
     // Type narrowing: waveformIndex is now WaveformIndexV2
     const v2Index = waveformIndex as WaveformIndexV2;
-    
+
     const response = await fetchWithCorsCatch(v2Index.waveformUrl);
     const arrayBuffer = await response.arrayBuffer();
     const waveform = new Float32Array(arrayBuffer);
@@ -110,7 +114,7 @@ const fetchPreprocessedWaveform = async (
   // V1: Legacy chunked format
   // Type narrowing: waveformIndex is now WaveformIndexV1
   const v1Index = waveformIndex as WaveformIndexV1;
-  
+
   // Extract base URL (remove index.json from the end)
   const baseUrl = v1Index.url.replace(/\/index\.json$/, "");
 
