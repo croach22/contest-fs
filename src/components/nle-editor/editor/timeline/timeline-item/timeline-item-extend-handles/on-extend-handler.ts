@@ -371,8 +371,7 @@ export const onExtendHandler = ({
         return;
       }
 
-      const isPrimaryTrack =
-        trackIndex === getMainTrackIndex(previewTracks);
+      const isPrimaryTrack = trackIndex === getMainTrackIndex(previewTracks);
       const shouldIgnoreTrackBlocking =
         extend.type === "right" && isPrimaryTrack;
 
@@ -487,8 +486,7 @@ export const onExtendHandler = ({
             continue;
           }
 
-          const isPrimaryTrack =
-            trackIndex === getMainTrackIndex(stateTracks);
+          const isPrimaryTrack = trackIndex === getMainTrackIndex(stateTracks);
           const shouldIgnoreTrackBlocking =
             extend.type === "right" && isPrimaryTrack;
 
