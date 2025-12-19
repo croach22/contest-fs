@@ -14,6 +14,7 @@ import { applySnapPoint } from "../../../state/actions/apply-snap-point";
 import { changeItem } from "../../../state/actions/change-item";
 import {
   extendLeft,
+  getMinimumFromWhenExtendingLeft,
   getMinimumFromWhenExtendingLeftBasedOnAsset,
 } from "../../../state/actions/extend-left";
 import { extendRight } from "../../../state/actions/extend-right";
@@ -27,6 +28,7 @@ import { getCompositionDuration } from "../../../utils/get-composition-duration"
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
 import {
   applyMagneticChangeForPrimaryClip,
+  getMainTrackIndex,
   ripplePrimaryTrack,
 } from "../../../utils/magnetic-timeline";
 import { getOffsetOfTrack } from "../../../utils/position-utils";
@@ -145,6 +147,7 @@ export const onExtendHandler = ({
 
   const { undoableState, selectedItems } = currentState;
   const { tracks, items, fps, assets } = undoableState;
+  const primaryTrackIndex = getMainTrackIndex(tracks);
 
   const { newSelectedItems } = calculateSelectionAndDragState({
     clickedItem: items[extend.clickedItemId],
@@ -158,6 +161,9 @@ export const onExtendHandler = ({
 
       for (const itemId of newSelectedItems) {
         const item = items[itemId];
+        if (!item) {
+          continue;
+        }
 
         const playbackRate = getItemPlaybackRate(item);
 
@@ -176,6 +182,26 @@ export const onExtendHandler = ({
           itemId,
           tracks,
         });
+        const trackItemsSorted =
+          trackIndex >= 0
+            ? tracks[trackIndex].items
+                .slice()
+                .sort((a, b) => items[a].from - items[b].from)
+            : [];
+        const itemIndex = trackItemsSorted.findIndex((id) => id === itemId);
+        const shouldIgnoreTrackBlocking =
+          extend.type === "right" && trackIndex === primaryTrackIndex;
+        const minFrom =
+          extend.type === "left" && itemIndex !== -1
+            ? getMinimumFromWhenExtendingLeft({
+                trackItemsSorted,
+                items,
+                itemIndex,
+                fps: state.undoableState.fps,
+                prevItem: item,
+                ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+              })
+            : minimumFrom;
 
         const top = getOffsetOfTrack({
           trackIndex,
@@ -188,7 +214,7 @@ export const onExtendHandler = ({
           itemId,
           side: extend.type === "left" ? "left" : "right",
           maxDurationInFrames: maxDuration,
-          minFrom: minimumFrom,
+          minFrom: minFrom,
           trackIndex,
           top,
           height,
@@ -318,21 +344,26 @@ export const onExtendHandler = ({
       }
 
       const trimmedItem = items[extend.clickedItemId];
-      if (!trimmedItem || trimmedItem.type !== "video") {
+      const previewState = stateAsRef.current;
+      const previewItems = previewState?.undoableState.items ?? items;
+      const previewTracks = previewState?.undoableState.tracks ?? tracks;
+      const currentItem = previewItems[extend.clickedItemId] ?? trimmedItem;
+
+      if (!trimmedItem || !currentItem || currentItem.type !== "video") {
         return;
       }
       const itemFps = fps === 0 ? 1 : fps;
       const trackIndex = getTrackIndexOfItem({
         itemId: extend.clickedItemId,
-        tracks,
+        tracks: previewTracks,
       });
       if (trackIndex < 0) {
         return;
       }
 
-      const trackItemsSorted = tracks[trackIndex].items
+      const trackItemsSorted = previewTracks[trackIndex].items
         .slice()
-        .sort((a, b) => items[a].from - items[b].from);
+        .sort((a, b) => previewItems[a].from - previewItems[b].from);
       const itemIndex = trackItemsSorted.findIndex(
         (id) => id === extend.clickedItemId,
       );
@@ -340,24 +371,29 @@ export const onExtendHandler = ({
         return;
       }
 
-      let simulatedItem: typeof trimmedItem = trimmedItem;
+      const isPrimaryTrack =
+        trackIndex === getMainTrackIndex(previewTracks);
+      const shouldIgnoreTrackBlocking =
+        extend.type === "right" && isPrimaryTrack;
+
+      let simulatedItem: typeof currentItem = currentItem;
 
       if (extend.type === "left") {
         simulatedItem = extendLeft({
-          prevItem: trimmedItem,
+          prevItem: currentItem,
           trackItemsSorted,
           itemIndex,
           initialFrom: trimmedItem.from,
           fps,
-          items,
+          items: previewItems,
           initialDurationInFrames: trimmedItem.durationInFrames,
           offsetInFrames,
           pixelsPerFrame,
-          ignoreTrackBlocking: true,
-        }) as typeof trimmedItem;
+          ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+        }) as typeof currentItem;
       } else {
         const asset = getAssetFromItem({
-          item: trimmedItem,
+          item: currentItem,
           assets,
         });
         if (!asset || asset.type !== "video") {
@@ -365,19 +401,19 @@ export const onExtendHandler = ({
         }
 
         simulatedItem = extendRight({
-          prevItem: trimmedItem,
+          prevItem: currentItem,
           trackItemsSorted,
           itemIndex,
           initialDurationInFrames: trimmedItem.durationInFrames,
           initialFrom: trimmedItem.from,
           asset,
-          items,
+          items: previewItems,
           fps,
           offsetInFrames,
           pixelsPerFrame,
           visibleFrames,
-          ignoreTrackBlocking: true,
-        }) as typeof trimmedItem;
+          ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+        }) as typeof currentItem;
       }
 
       const targetFrame =
@@ -442,18 +478,24 @@ export const onExtendHandler = ({
           const stateItemsForComputation = workingItems;
           const previousItemState = stateItemsForComputation[itemId];
 
+          const stateTracks = newState.undoableState.tracks;
           const trackIndex = getTrackIndexOfItem({
             itemId,
-            tracks,
+            tracks: stateTracks,
           });
           if (trackIndex < 0) {
             continue;
           }
 
+          const isPrimaryTrack =
+            trackIndex === getMainTrackIndex(stateTracks);
+          const shouldIgnoreTrackBlocking =
+            extend.type === "right" && isPrimaryTrack;
+
           // it's better to not rely on the order of the items in the track items array
           // but ensure we're getting the previous item by sorting them by their `from` property
           // Avoid mutating the original array as it is part of state
-          const trackItemsSorted = tracks[trackIndex].items
+          const trackItemsSorted = stateTracks[trackIndex].items
             .slice()
             .sort(
               (a, b) =>
@@ -479,7 +521,7 @@ export const onExtendHandler = ({
                 initialDurationInFrames: item.durationInFrames,
                 offsetInFrames,
                 pixelsPerFrame,
-                ignoreTrackBlocking: true,
+                ignoreTrackBlocking: shouldIgnoreTrackBlocking,
               });
             });
             workingItems = newState.undoableState.items;
@@ -498,7 +540,7 @@ export const onExtendHandler = ({
                 offsetInFrames,
                 pixelsPerFrame,
                 visibleFrames,
-                ignoreTrackBlocking: true,
+                ignoreTrackBlocking: shouldIgnoreTrackBlocking,
               });
             });
             workingItems = newState.undoableState.items;
@@ -521,8 +563,10 @@ export const onExtendHandler = ({
           });
           workingItems = newState.undoableState.items;
 
-          newState = ripplePrimaryTrack({ state: newState });
-          workingItems = newState.undoableState.items;
+          if (isPrimaryTrack) {
+            newState = ripplePrimaryTrack({ state: newState });
+            workingItems = newState.undoableState.items;
+          }
         }
 
         if (commitToUndoStack) {
