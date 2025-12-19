@@ -68,8 +68,8 @@ export default function OnboardingPage() {
 
         const backendUser = await usersService.getUser();
         if (backendUser?.self_description) {
-          router.push("/projects");
-          router.refresh();
+          router.replace("/projects");
+          return;
         }
       } catch (error) {
         console.error("Failed to check user onboarding status:", error);
@@ -125,12 +125,10 @@ export default function OnboardingPage() {
           });
         }
 
-        router.push("/projects");
-        router.refresh();
+        router.replace("/projects");
       }
     } catch (error) {
       console.error("Failed to save onboarding data:", error);
-    } finally {
       setIsSubmitting(false);
     }
   };
