@@ -107,10 +107,10 @@ const findSpaceForItemInBack = ({
   items: Record<string, EditorStarterItem>;
   stopOnFirstFound: boolean;
 }) => {
-  // Unless we find something better, we create a new track
+  // Unless we find something better, insert a new track above the main track.
   let bestTrackPosition: Space = {
-    trackIndex: tracks.length,
-    forceCreateNewTrack: false,
+    trackIndex: tracks.length === 0 ? 0 : tracks.length - 1,
+    forceCreateNewTrack: tracks.length > 0,
   };
 
   for (let i = tracks.length - 1; i !== -1; i -= 1) {

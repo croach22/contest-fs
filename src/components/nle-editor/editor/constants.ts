@@ -7,6 +7,7 @@ export const PLAYHEAD_WIDTH = 19;
 
 // Make enough space for the playhead to be visible, and add some more padding so it is not glued to the left edge
 export const TIMELINE_HORIZONTAL_PADDING = Math.ceil(PLAYHEAD_WIDTH / 2) + 5;
+export const TIMELINE_TRACKS_TOP_PADDING = 24;
 
 export const scrollbarStyle: React.CSSProperties = {
   scrollbarWidth: "thin",

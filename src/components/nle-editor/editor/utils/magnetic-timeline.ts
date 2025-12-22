@@ -340,10 +340,12 @@ const reflowPrimaryTrack = ({
   workingState,
   previousState,
   primaryTrackIndex,
+  skipLinkedItemIds,
 }: {
   workingState: EditorState;
   previousState: EditorState;
   primaryTrackIndex: number;
+  skipLinkedItemIds?: Set<string>;
 }): EditorState => {
   const primaryTrack = workingState.undoableState.tracks[primaryTrackIndex];
   if (!primaryTrack) {
@@ -372,7 +374,7 @@ const reflowPrimaryTrack = ({
 
   let cursor = 0;
   let updatedState = workingState;
-  const skipItemIds = new Set<string>();
+  const skipItemIds = new Set<string>(skipLinkedItemIds ?? []);
 
   for (const id of orderedPrimary) {
     const currentItem = updatedState.undoableState.items[id];
@@ -711,18 +713,39 @@ export const applyMagneticReorder = ({
   nextState: EditorState;
   primaryTrackIndex?: number;
 }): EditorState => {
-  const resolvedPrimaryTrackIndex =
+  const workingState = sortTracksByFrom(nextState);
+  const previousPrimaryIndex =
     typeof primaryTrackIndex === "number"
       ? primaryTrackIndex
       : getMainTrackIndex(previousState.undoableState.tracks);
-  const workingState = sortTracksByFrom(nextState);
+  const previousPrimaryTrack =
+    previousState.undoableState.tracks[previousPrimaryIndex] ?? null;
+  const previousPrimaryId = previousPrimaryTrack?.id ?? null;
+  const resolvedPrimaryTrackIndex = previousPrimaryId
+    ? workingState.undoableState.tracks.findIndex(
+        (track) => track.id === previousPrimaryId,
+      )
+    : getMainTrackIndex(workingState.undoableState.tracks);
+  const primaryIndex =
+    resolvedPrimaryTrackIndex === -1
+      ? getMainTrackIndex(workingState.undoableState.tracks)
+      : resolvedPrimaryTrackIndex;
   const changedIds = new Set<string>();
 
-  const primaryTrack =
-    workingState.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
+  const primaryTrack = workingState.undoableState.tracks[primaryIndex] ?? null;
 
   if (!primaryTrack) {
     return workingState;
+  }
+
+  const movedOffPrimaryIds = new Set<string>();
+  if (previousPrimaryTrack) {
+    const currentPrimaryIds = new Set(primaryTrack.items);
+    for (const id of previousPrimaryTrack.items) {
+      if (!currentPrimaryIds.has(id)) {
+        movedOffPrimaryIds.add(id);
+      }
+    }
   }
 
   for (const itemId of primaryTrack.items) {
@@ -742,7 +765,8 @@ export const applyMagneticReorder = ({
   const reflowed = reflowPrimaryTrack({
     workingState,
     previousState,
-    primaryTrackIndex: resolvedPrimaryTrackIndex,
+    primaryTrackIndex: primaryIndex,
+    skipLinkedItemIds: movedOffPrimaryIds,
   });
 
   const finalState = ensureNoTrackCollisions(sortTracksByFrom(reflowed));
