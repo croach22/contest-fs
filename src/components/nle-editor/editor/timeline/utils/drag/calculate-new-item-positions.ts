@@ -30,6 +30,7 @@ export const calculateNewItemPositions = ({
   timelineWidth,
   offsetX,
   offsetY,
+  cursorFrame,
   tracks,
   visibleFrames,
   allItems,
@@ -44,6 +45,7 @@ export const calculateNewItemPositions = ({
   visibleFrames: number;
   offsetX: number;
   offsetY: number;
+  cursorFrame?: number | null;
   tracks: TrackType[];
   allItems: Record<string, EditorStarterItem>;
   state: EditorState;
@@ -58,10 +60,17 @@ export const calculateNewItemPositions = ({
   });
   const makesSenseToInsertTrackAtBottom = getMakesSenseToInsertTrackAtBottom({
     tracks,
-    itemsBeingDragged: draggedItemIds,
   });
 
-  let frameOffset = getFrameOffset({ offsetX, timelineWidth, visibleFrames });
+  const clickedItem = draggedItems.find((item) => item.id === clickedItemId);
+  if (!clickedItem) {
+    throw new Error("Reference item not found");
+  }
+
+  let frameOffset =
+    typeof cursorFrame === "number"
+      ? cursorFrame - clickedItem.from
+      : getFrameOffset({ offsetX, timelineWidth, visibleFrames });
   let snapPoint: SnapPoint | null = null;
 
   // Apply snapping if enabled
@@ -114,11 +123,6 @@ export const calculateNewItemPositions = ({
     if (setSnappedPositions) {
       setSnappedPositions(null);
     }
-  }
-
-  const clickedItem = draggedItems.find((item) => item.id === clickedItemId);
-  if (!clickedItem) {
-    throw new Error("Reference item not found");
   }
 
   const isMultiItemDrag = draggedItems.length > 1;

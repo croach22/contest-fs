@@ -1,5 +1,8 @@
 import { useMemo } from "react";
-import { TIMELINE_HORIZONTAL_PADDING } from "../../constants";
+import {
+  TIMELINE_HORIZONTAL_PADDING,
+  TIMELINE_TRACKS_TOP_PADDING,
+} from "../../constants";
 import { TimelineTrackAndLayout } from "../utils/drag/calculate-track-heights";
 import { TimelineGutter } from "./timeline-gutter";
 
@@ -12,6 +15,7 @@ export const TimelineBackground: React.FC<{
     return {
       width: timelineWidth + TIMELINE_HORIZONTAL_PADDING * 2,
       marginLeft: -TIMELINE_HORIZONTAL_PADDING,
+      paddingTop: TIMELINE_TRACKS_TOP_PADDING,
     };
   }, [timelineWidth]);
 

@@ -37,7 +37,10 @@ import {
   clearDragPreviewMeta,
   getDragPreviewMeta,
 } from "@/lib/drag-preview-meta";
-import { TIMELINE_HORIZONTAL_PADDING } from "./constants";
+import {
+  TIMELINE_HORIZONTAL_PADDING,
+  TIMELINE_TRACKS_TOP_PADDING,
+} from "./constants";
 
 const DEFAULT_REMOTE_DURATION_SEC = 4;
 
@@ -203,7 +206,7 @@ export const DropHandler: React.FC<{
       const pointerFrame = Math.round(ratio * visibleFrames);
 
       const yWithin = event.clientY - timelineRect.top + scrollTop;
-      let trackOffset = 0;
+      let trackOffset = TIMELINE_TRACKS_TOP_PADDING;
       let trackHeight = tracks.length
         ? getTrackHeight({ track: tracks[tracks.length - 1], items })
         : 80;
@@ -218,14 +221,21 @@ export const DropHandler: React.FC<{
         }
         trackOffset = bandEnd;
       }
-      if (tracks.length === 0) {
+      const hasTracks = tracks.length > 0;
+      if (!hasTracks) {
         trackIndex = 0;
+      } else if (trackIndex >= tracks.length) {
+        trackIndex = tracks.length - 1;
+        trackOffset = Math.max(
+          TIMELINE_TRACKS_TOP_PADDING,
+          trackOffset - (trackHeight + TRACK_DIVIDER_HEIGHT),
+        );
       }
 
       const localTrackTop = TICKS_HEIGHT + trackOffset - scrollTop;
 
       let startFrame = pointerFrame;
-      const isNewTrack = trackIndex >= tracks.length;
+      const isNewTrack = !hasTracks;
       if (!isNewTrack) {
         const targetTrack = tracks[trackIndex];
         if (targetTrack.items.length > 0) {
@@ -531,10 +541,11 @@ export const DropHandler: React.FC<{
       // Compute hovered track index for final insertion
       let insertionTrackIndex: number | null = null;
       if (context === "timeline") {
+        const maxTrackIndex = tracks.length === 0 ? 0 : tracks.length - 1;
         if (dropMetrics) {
           insertionTrackIndex = Math.max(
             0,
-            Math.min(dropMetrics.trackIndex, tracks.length),
+            Math.min(dropMetrics.trackIndex, maxTrackIndex),
           );
         } else {
           const scrollRect =
@@ -542,8 +553,8 @@ export const DropHandler: React.FC<{
           const scrollTop = timelineScrollContainerRef.current?.scrollTop ?? 0;
           if (scrollRect) {
             const yWithin = e.clientY - scrollRect.top + scrollTop;
-            insertionTrackIndex = tracks.length ?? 0; // default new track at end
-            let acc = 0;
+            insertionTrackIndex = maxTrackIndex;
+            let acc = TIMELINE_TRACKS_TOP_PADDING;
             for (let i = 0; i < tracks.length; i++) {
               const h = getTrackHeight({ track: tracks[i], items });
               const bandEnd = acc + h + TRACK_DIVIDER_HEIGHT;

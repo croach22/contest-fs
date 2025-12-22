@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { TIMELINE_TRACKS_TOP_PADDING } from "../../constants";
 import { TRACK_DIVIDER_HEIGHT } from "../../state/items";
 import { clsx } from "../../utils/clsx";
 import { sidePanelRef } from "../../utils/restore-scroll-after-zoom";
@@ -31,7 +32,7 @@ export const SidePanel: React.FC<{
     () => ({
       minHeight: timelineHeight + TICKS_HEIGHT,
       height: getTracksHeight({ tracks: tracksAndLayout }) + TICKS_HEIGHT,
-      paddingTop: TICKS_HEIGHT,
+      paddingTop: TICKS_HEIGHT + TIMELINE_TRACKS_TOP_PADDING,
     }),
     [tracksAndLayout, timelineHeight],
   );
