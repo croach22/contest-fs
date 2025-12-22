@@ -526,6 +526,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   primaryTrackIndex,
   skipItemIds = new Set<string>(),
   shouldShiftFollowers = true,
+  shouldShiftNonPrimaryTracks = true,
 }: {
   state: EditorState;
   previousItem: { from: number; durationInFrames: number; id: string };
@@ -534,6 +535,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   primaryTrackIndex?: number;
   skipItemIds?: Set<string>;
   shouldShiftFollowers?: boolean;
+  shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
   const resolvedPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
@@ -564,6 +566,8 @@ export const applyMagneticChangeForPrimaryClip = ({
   const previousEnd = previousItem.from + previousItem.durationInFrames;
   const newEnd = updatedItem.from + updatedItem.durationInFrames;
   const endDelta = newEnd - previousEnd;
+  const shouldShiftOtherTracks =
+    shouldShiftFollowers && shouldShiftNonPrimaryTracks;
 
   if (startDelta === 0 && endDelta === 0) {
     return nextState;
@@ -592,7 +596,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   }
 
   // If start moves to the right, trim overlapping items on other tracks so they don't start before the main clip.
-  if (shouldShiftFollowers && startDelta > 0) {
+  if (shouldShiftOtherTracks && startDelta > 0) {
     const primaryTrack = getPrimaryTrack(nextState, primaryTrackIndex);
     for (const track of nextState.undoableState.tracks) {
       for (const id of track.items) {
@@ -632,7 +636,7 @@ export const applyMagneticChangeForPrimaryClip = ({
     }
   }
 
-  if (shouldShiftFollowers && endDelta !== 0) {
+  if (shouldShiftOtherTracks && endDelta !== 0) {
     nextState = shiftItemsTouchingFrame({
       state: nextState,
       frame: previousEnd,
@@ -649,9 +653,11 @@ export const applyMagneticChangeForPrimaryClip = ({
 export const ripplePrimaryTrack = ({
   state,
   primaryTrackIndex,
+  shouldShiftNonPrimaryTracks = true,
 }: {
   state: EditorState;
   primaryTrackIndex?: number;
+  shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
   const resolvedPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
@@ -693,6 +699,7 @@ export const ripplePrimaryTrack = ({
       updatedItem,
       trackIndex: resolvedPrimaryTrackIndex,
       primaryTrackIndex: resolvedPrimaryTrackIndex,
+      shouldShiftNonPrimaryTracks,
     });
 
     const latest = workingState.undoableState.items[itemId];

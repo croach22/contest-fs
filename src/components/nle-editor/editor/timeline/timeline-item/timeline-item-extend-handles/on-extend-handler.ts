@@ -551,6 +551,7 @@ export const onExtendHandler = ({
               previousItem: previousItemState,
               updatedItem,
               trackIndex,
+              shouldShiftNonPrimaryTracks: true,
             });
             workingItems = newState.undoableState.items;
           }
@@ -562,7 +563,10 @@ export const onExtendHandler = ({
           workingItems = newState.undoableState.items;
 
           if (isPrimaryTrack) {
-            newState = ripplePrimaryTrack({ state: newState });
+            newState = ripplePrimaryTrack({
+              state: newState,
+              shouldShiftNonPrimaryTracks: false,
+            });
             workingItems = newState.undoableState.items;
           }
         }
