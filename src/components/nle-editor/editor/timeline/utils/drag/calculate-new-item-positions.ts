@@ -60,7 +60,6 @@ export const calculateNewItemPositions = ({
   });
   const makesSenseToInsertTrackAtBottom = getMakesSenseToInsertTrackAtBottom({
     tracks,
-    itemsBeingDragged: draggedItemIds,
   });
 
   const clickedItem = draggedItems.find((item) => item.id === clickedItemId);

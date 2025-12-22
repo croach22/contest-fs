@@ -33,10 +33,8 @@ export const getMakesSenseToInsertTrackAtTop = ({
 
 export const getMakesSenseToInsertTrackAtBottom = ({
   tracks,
-  itemsBeingDragged: _itemsBeingDragged,
 }: {
   tracks: TrackType[];
-  itemsBeingDragged: string[];
 }) => {
   if (tracks.length === 0) {
     return true;
