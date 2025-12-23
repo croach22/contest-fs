@@ -157,6 +157,30 @@ export const DragOverlayProvider: React.FC<DragOverlayProviderProps> = ({
 
       const scrollLeft = scrollable.scrollLeft ?? 0;
       const scrollTop = scrollable.scrollTop ?? 0;
+      const clickedItem = items[clickedItemId];
+
+      if (!clickedItem) {
+        throw new Error("Clicked item not found in items");
+      }
+
+      const rawClickedItemLeft = getItemLeftOffset({
+        timelineWidth,
+        totalDurationInFrames: visibleFrames,
+        from: clickedItem.from,
+      });
+      const { roundedLeft: clickedItemLeft } = getItemRoundedPosition(
+        rawClickedItemLeft,
+        getItemWidth({
+          itemDurationInFrames: clickedItem.durationInFrames,
+          timelineWidth,
+          totalDurationInFrames: visibleFrames,
+        }),
+      );
+      const clickedItemAbsoluteLeft =
+        containerRect.left +
+        TIMELINE_HORIZONTAL_PADDING -
+        scrollLeft +
+        clickedItemLeft;
 
       for (const itemId of itemIds) {
         // Find the item and its track
@@ -203,7 +227,7 @@ export const DragOverlayProvider: React.FC<DragOverlayProviderProps> = ({
           itemLeft;
 
         // Calculate the offset from click position to item's top-left corner
-        const offsetX = clickX - itemAbsoluteLeft;
+        const offsetX = clickedItemAbsoluteLeft - itemAbsoluteLeft;
         const offsetY = clickY - itemTop;
 
         const height = getTrackHeight({

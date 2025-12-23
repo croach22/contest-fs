@@ -10,7 +10,6 @@ import React, {
 import ReactPlayer from "react-player";
 import { cn, formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
-import { DRAG_TYPE_CLIP_SEARCH_CARD } from "../types/dnd-types";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
 import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
@@ -22,6 +21,8 @@ import {
   clearDragPreviewMeta,
   setDragPreviewMeta,
 } from "@/lib/drag-preview-meta";
+
+const DRAG_TYPE_CLIP_SEARCH_CARD = "DRAG_TYPE_CLIP_SEARCH_CARD";
 
 interface ClipSearchCardProps {
   assetId: number;

@@ -14,7 +14,7 @@ export type Size = (typeof sizes)[number];
 interface Props {
   asset: Asset;
   size: Size;
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
   children?: React.ReactNode;
   useScrub?: boolean;
 }

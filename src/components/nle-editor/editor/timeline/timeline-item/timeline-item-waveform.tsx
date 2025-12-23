@@ -152,7 +152,7 @@ const WaveformCanvas = ({
     canvasElement.height = height;
 
     drawPeaks(canvasElement, peaks, color, volume, width);
-  }, [color, peaks, volume, width, height]);
+  }, [color, peaks, volume, width, height, leftOffset]);
 
   return (
     <canvas className="pointer-events-none" ref={canvasRef} style={style} />
@@ -240,8 +240,9 @@ export const TimelineItemWaveform = ({
 
     getAudioData(initialUrl, waveformIndex)
       .then((newAudioData) => {
-        // If backend provided pre-computed peaks, use those directly
-        // Otherwise, generate peaks from raw audio samples
+        // Generate peaks from the waveform data
+        // V1: May have minor drift due to chunk padding (acceptable)
+        // V2: Clean single-file format with no padding
         const peakData = newAudioData.isPrecomputedPeaks
           ? generatePeakDataFromPrecomputed(newAudioData.channelWaveforms[0])
           : generateDownsampledPeakData(newAudioData.channelWaveforms[0]);
@@ -256,17 +257,17 @@ export const TimelineItemWaveform = ({
       })
       // eslint-disable-next-line no-console
       .catch(console.error);
-  }, [initialUrl, waveformIndex]);
+  }, [initialUrl, waveformIndex, item.id, asset]);
 
   if (asset.type !== "audio" && asset.type !== "video") {
     throw new Error("Asset is not an audio or video");
   }
 
-  // Total frames in the underlying media
-  const totalFrames =
-    (asset.type === "audio"
-      ? asset.durationInSeconds
-      : asset.durationInSeconds) * fps;
+  // Use waveform duration if available, otherwise fall back to asset duration
+  const waveformDurationSeconds =
+    audioData?.durationInSeconds ?? asset.durationInSeconds;
+
+  const totalFrames = waveformDurationSeconds * fps;
 
   const waveformWidthPx = (totalFrames / item.playbackRate) * pixelsPerFrame;
 

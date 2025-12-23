@@ -11,7 +11,7 @@ interface VideoItemProps {
   asset: Asset;
   size: Size;
   status: "checked" | "unchecked" | "indeterminate";
-  onClick?: () => void;
+  onClick?: React.MouseEventHandler<HTMLDivElement>;
 }
 
 export default function VideoItemCheckbox({

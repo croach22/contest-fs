@@ -340,10 +340,12 @@ const reflowPrimaryTrack = ({
   workingState,
   previousState,
   primaryTrackIndex,
+  skipLinkedItemIds,
 }: {
   workingState: EditorState;
   previousState: EditorState;
   primaryTrackIndex: number;
+  skipLinkedItemIds?: Set<string>;
 }): EditorState => {
   const primaryTrack = workingState.undoableState.tracks[primaryTrackIndex];
   if (!primaryTrack) {
@@ -372,7 +374,7 @@ const reflowPrimaryTrack = ({
 
   let cursor = 0;
   let updatedState = workingState;
-  const skipItemIds = new Set<string>();
+  const skipItemIds = new Set<string>(skipLinkedItemIds ?? []);
 
   for (const id of orderedPrimary) {
     const currentItem = updatedState.undoableState.items[id];
@@ -524,6 +526,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   primaryTrackIndex,
   skipItemIds = new Set<string>(),
   shouldShiftFollowers = true,
+  shouldShiftNonPrimaryTracks = true,
 }: {
   state: EditorState;
   previousItem: { from: number; durationInFrames: number; id: string };
@@ -532,6 +535,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   primaryTrackIndex?: number;
   skipItemIds?: Set<string>;
   shouldShiftFollowers?: boolean;
+  shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
   const resolvedPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
@@ -562,6 +566,8 @@ export const applyMagneticChangeForPrimaryClip = ({
   const previousEnd = previousItem.from + previousItem.durationInFrames;
   const newEnd = updatedItem.from + updatedItem.durationInFrames;
   const endDelta = newEnd - previousEnd;
+  const shouldShiftOtherTracks =
+    shouldShiftFollowers && shouldShiftNonPrimaryTracks;
 
   if (startDelta === 0 && endDelta === 0) {
     return nextState;
@@ -590,7 +596,7 @@ export const applyMagneticChangeForPrimaryClip = ({
   }
 
   // If start moves to the right, trim overlapping items on other tracks so they don't start before the main clip.
-  if (shouldShiftFollowers && startDelta > 0) {
+  if (shouldShiftOtherTracks && startDelta > 0) {
     const primaryTrack = getPrimaryTrack(nextState, primaryTrackIndex);
     for (const track of nextState.undoableState.tracks) {
       for (const id of track.items) {
@@ -630,7 +636,7 @@ export const applyMagneticChangeForPrimaryClip = ({
     }
   }
 
-  if (shouldShiftFollowers && endDelta !== 0) {
+  if (shouldShiftOtherTracks && endDelta !== 0) {
     nextState = shiftItemsTouchingFrame({
       state: nextState,
       frame: previousEnd,
@@ -647,9 +653,11 @@ export const applyMagneticChangeForPrimaryClip = ({
 export const ripplePrimaryTrack = ({
   state,
   primaryTrackIndex,
+  shouldShiftNonPrimaryTracks = true,
 }: {
   state: EditorState;
   primaryTrackIndex?: number;
+  shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
   const resolvedPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
@@ -691,6 +699,7 @@ export const ripplePrimaryTrack = ({
       updatedItem,
       trackIndex: resolvedPrimaryTrackIndex,
       primaryTrackIndex: resolvedPrimaryTrackIndex,
+      shouldShiftNonPrimaryTracks,
     });
 
     const latest = workingState.undoableState.items[itemId];
@@ -711,18 +720,39 @@ export const applyMagneticReorder = ({
   nextState: EditorState;
   primaryTrackIndex?: number;
 }): EditorState => {
-  const resolvedPrimaryTrackIndex =
+  const workingState = sortTracksByFrom(nextState);
+  const previousPrimaryIndex =
     typeof primaryTrackIndex === "number"
       ? primaryTrackIndex
       : getMainTrackIndex(previousState.undoableState.tracks);
-  const workingState = sortTracksByFrom(nextState);
+  const previousPrimaryTrack =
+    previousState.undoableState.tracks[previousPrimaryIndex] ?? null;
+  const previousPrimaryId = previousPrimaryTrack?.id ?? null;
+  const resolvedPrimaryTrackIndex = previousPrimaryId
+    ? workingState.undoableState.tracks.findIndex(
+        (track) => track.id === previousPrimaryId,
+      )
+    : getMainTrackIndex(workingState.undoableState.tracks);
+  const primaryIndex =
+    resolvedPrimaryTrackIndex === -1
+      ? getMainTrackIndex(workingState.undoableState.tracks)
+      : resolvedPrimaryTrackIndex;
   const changedIds = new Set<string>();
 
-  const primaryTrack =
-    workingState.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
+  const primaryTrack = workingState.undoableState.tracks[primaryIndex] ?? null;
 
   if (!primaryTrack) {
     return workingState;
+  }
+
+  const movedOffPrimaryIds = new Set<string>();
+  if (previousPrimaryTrack) {
+    const currentPrimaryIds = new Set(primaryTrack.items);
+    for (const id of previousPrimaryTrack.items) {
+      if (!currentPrimaryIds.has(id)) {
+        movedOffPrimaryIds.add(id);
+      }
+    }
   }
 
   for (const itemId of primaryTrack.items) {
@@ -742,7 +772,8 @@ export const applyMagneticReorder = ({
   const reflowed = reflowPrimaryTrack({
     workingState,
     previousState,
-    primaryTrackIndex: resolvedPrimaryTrackIndex,
+    primaryTrackIndex: primaryIndex,
+    skipLinkedItemIds: movedOffPrimaryIds,
   });
 
   const finalState = ensureNoTrackCollisions(sortTracksByFrom(reflowed));

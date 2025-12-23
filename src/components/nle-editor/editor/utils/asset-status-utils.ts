@@ -1,5 +1,6 @@
 import { AssetState, EditorStarterAsset } from "../assets/assets";
 import { getKeys } from "../caching/indexeddb";
+import { isAssetCached } from "../caching/load-to-blob-url";
 import { EditorState, UndoableState } from "../state/types";
 import { checkFileExists } from "../utils/assets";
 
@@ -86,7 +87,7 @@ export const createAssetStatusFromUndoableState = async (
       };
     } else {
       // Asset has no remote URL - check if it exists in IndexedDB
-      const existsInIndexedDB = indexedDBKeys.includes(assetId);
+      const existsInIndexedDB = isAssetCached(indexedDBKeys, asset);
 
       if (existsInIndexedDB) {
         // Treat locally cached assets as uploaded in this app pipeline

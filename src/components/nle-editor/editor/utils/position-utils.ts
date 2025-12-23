@@ -1,4 +1,5 @@
 import { EditorStarterItem } from "../items/item-type";
+import { TIMELINE_TRACKS_TOP_PADDING } from "../constants";
 import { getTrackHeight, TRACK_DIVIDER_HEIGHT } from "../state/items";
 import { TrackType } from "../state/types";
 
@@ -13,7 +14,7 @@ export const getOffsetOfTrack = ({
 }) => {
   return tracks.slice(0, trackIndex).reduce((acc, track) => {
     return acc + getTrackHeight({ track, items }) + TRACK_DIVIDER_HEIGHT;
-  }, 0);
+  }, TIMELINE_TRACKS_TOP_PADDING);
 };
 
 export const getFromFromLeft = ({

@@ -15,7 +15,11 @@ import { getCompositionDuration } from "../../../utils/get-composition-duration"
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
 import { isLeftClick } from "../../../utils/is-left-click";
 import { applyMagneticReorder } from "../../../utils/magnetic-timeline";
-import { timelineScrollContainerRef } from "../../../utils/restore-scroll-after-zoom";
+import { TIMELINE_HORIZONTAL_PADDING } from "../../../constants";
+import {
+  timelineScrollContainerRef,
+  timelineScrollableContainerRef,
+} from "../../../utils/restore-scroll-after-zoom";
 import {
   adjustSelectionAfterClick,
   calculateSelectionAndDragState,
@@ -190,6 +194,19 @@ export const useItemDrag = ({
           totalDurationInFrames: durationInFrames,
         });
 
+        const getCursorFrame = (clientX: number): number | null => {
+          const container = timelineScrollableContainerRef.current;
+          if (!container || timelineWidth <= 0) {
+            return null;
+          }
+
+          const rect = container.getBoundingClientRect();
+          const xWithin = clientX - rect.left - TIMELINE_HORIZONTAL_PADDING;
+          const ratio = xWithin / timelineWidth;
+          const clampedRatio = Math.max(0, Math.min(ratio, 1));
+          return Math.round(clampedRatio * visibleFrames);
+        };
+
         const itemsToDrag = selectedItems.includes(draggedItem.id)
           ? selectedItems
           : [draggedItem.id];
@@ -275,12 +292,15 @@ export const useItemDrag = ({
             return;
           }
 
+          const cursorFrame = getCursorFrame(pointerMoveEvent.clientX);
+
           const previewPositions = calculateNewItemPositions({
             draggedItems: draggedItemsData,
             draggedItemIds: itemsToDrag,
             timelineWidth,
             offsetX: currentOffsetX,
             offsetY: currentOffsetY,
+            cursorFrame,
             tracks,
             visibleFrames,
             allItems: items,
@@ -326,12 +346,15 @@ export const useItemDrag = ({
             return;
           }
 
+          const cursorFrame = getCursorFrame(pointerUpEvent.clientX);
+
           const newPositions = calculateNewItemPositions({
             draggedItems: draggedItemsData,
             draggedItemIds: itemsToDrag,
             timelineWidth,
             offsetX,
             offsetY,
+            cursorFrame,
             tracks,
             visibleFrames,
             allItems: items,

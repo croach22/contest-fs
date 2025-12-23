@@ -25,12 +25,14 @@ interface ProjectGridItemProps {
   project: Project;
   onProjectDeleted?: () => void;
   onProjectRenamed?: (updatedProject: Project) => void;
+  onProjectDuplicated?: (newProject: Project) => void;
 }
 
 export default function ProjectGridItem({
   project,
   onProjectDeleted,
   onProjectRenamed,
+  onProjectDuplicated,
 }: Readonly<ProjectGridItemProps>) {
   const {
     actionsOpen,
@@ -44,10 +46,13 @@ export default function ProjectGridItem({
     setNewName,
     handleDelete,
     handleRename,
+    handleDuplicate,
+    isDuplicating,
   } = useProjectItemActions({
     project,
     onProjectDeleted,
     onProjectRenamed,
+    onProjectDuplicated,
   });
 
   return (
@@ -94,6 +99,22 @@ export default function ProjectGridItem({
               >
                 <Icon icon="heroicons:pencil" className="w-4 h-4 mr-2" />
                 Rename
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="cursor-pointer hover:bg-neutral-700 focus:bg-neutral-700"
+                disabled={isDuplicating}
+                onClick={() => {
+                  setShowDeleteDialog(false);
+                  setIsRenaming(false);
+                  setActionsOpen(false);
+                  handleDuplicate();
+                }}
+              >
+                <Icon
+                  icon="heroicons:document-duplicate"
+                  className="w-4 h-4 mr-2"
+                />
+                {isDuplicating ? "Duplicating..." : "Duplicate"}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="cursor-pointer text-red-400 hover:bg-neutral-700 focus:bg-neutral-700"

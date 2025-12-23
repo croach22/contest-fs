@@ -88,9 +88,11 @@ export const hydrateRemotionStateWithRemoteUrls = (
   }
 
   const assetIndex = new Map<string, Asset>();
+  const assetIndexById = new Map<string, Asset>();
   const indexByName = new Map<string, Asset>();
 
   for (const asset of projectAssets) {
+    assetIndexById.set(String(asset.id), asset);
     const key = assetKeyFor(asset.filename, asset.file_size_bytes);
     if (key) {
       assetIndex.set(key, asset);
@@ -111,8 +113,12 @@ export const hydrateRemotionStateWithRemoteUrls = (
       continue;
     }
 
+    const assetIdKey = String(timelineAsset.id ?? id);
+    let source = assetIndexById.get(assetIdKey);
     const lookupKey = assetKeyFor(timelineAsset.filename, timelineAsset.size);
-    let source = lookupKey ? assetIndex.get(lookupKey) : undefined;
+    if (!source && lookupKey) {
+      source = assetIndex.get(lookupKey);
+    }
 
     if (!source && timelineAsset.filename) {
       source = indexByName.get(timelineAsset.filename.toLowerCase());

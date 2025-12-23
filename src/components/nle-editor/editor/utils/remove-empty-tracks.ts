@@ -1,10 +1,13 @@
 import { TrackType } from "../state/types";
 
 export const removeEmptyTracks = (tracks: TrackType[]): TrackType[] => {
-  const allHaveItems = tracks.every((t) => t.items.length > 0);
-  if (allHaveItems) {
+  if (tracks.length === 0) {
     return tracks;
   }
 
-  return tracks.filter((t) => t.items.length > 0);
+  // Keep the last track as the main layer, even if empty.
+  const lastIndex = tracks.length - 1;
+  return tracks.filter(
+    (track, idx) => track.items.length > 0 || idx === lastIndex,
+  );
 };

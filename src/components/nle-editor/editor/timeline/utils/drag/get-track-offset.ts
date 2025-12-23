@@ -56,13 +56,6 @@ const canGroupMoveUp = (draggedItems: PreviewPosition[]): boolean => {
   return getTopItemTrackIndex(draggedItems) > 0;
 };
 
-const canGroupMoveDown = (
-  draggedItems: PreviewPosition[],
-  tracksLength: number,
-): boolean => {
-  return getBottomItemTrackIndex(draggedItems) < tracksLength - 1;
-};
-
 const calculateUpwardMoveLimit = (
   draggedItems: PreviewPosition[],
   trackOffset: number,
@@ -209,18 +202,15 @@ export const getTrackOffset = ({
 
   if (direction === "down" && finalTrackIndex >= tracks.length) {
     if (!makesSenseToInsertTrackAtBottom) {
-      if (isMultiItemDrag) {
-        return {
-          type: "move",
-          direction,
-          trackOffset: calculateDownwardMoveLimit(
-            draggedItems,
-            tracks.length,
-            trackOffset,
-          ),
-        };
-      }
-      return { type: "move", direction, trackOffset: 0 };
+      return {
+        type: "move",
+        direction,
+        trackOffset: calculateDownwardMoveLimit(
+          draggedItems,
+          tracks.length,
+          trackOffset,
+        ),
+      };
     }
     return { type: "create-at-bottom", newTrackIndex: tracks.length };
   }
@@ -261,10 +251,15 @@ export const getTrackOffset = ({
     }
 
     if (!makesSenseToInsertTrackAtBottom) {
-      if (isMultiItemDrag && canGroupMoveDown(draggedItems, tracks.length)) {
-        return { type: "move", direction, trackOffset };
-      }
-      return { type: "move", direction, trackOffset: 0 };
+      return {
+        type: "move",
+        direction,
+        trackOffset: calculateDownwardMoveLimit(
+          draggedItems,
+          tracks.length,
+          trackOffset,
+        ),
+      };
     }
 
     return { type: "create-at-bottom", newTrackIndex: tracks.length };

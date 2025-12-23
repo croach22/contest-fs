@@ -15,8 +15,8 @@ import { SearchIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { SearchMode } from "@/types/search";
-import { AudioVisualToggle } from "../../components/refinery/components/audio-visual-toggle";
-import ClipSearchCard from "../../components/refinery/components/clip-search-card";
+import { AudioVisualToggle } from "./audio-visual-toggle";
+import ClipSearchCard from "./clip-search-card";
 
 const PAGE_SIZE = 25;
 

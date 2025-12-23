@@ -1,5 +1,9 @@
 import { pLimit } from "./p-limit";
-import { WaveformIndex } from "../assets/assets";
+import {
+  WaveformIndex,
+  WaveformIndexV1,
+  WaveformIndexV2,
+} from "../assets/assets";
 
 const fetchWithCorsCatch = async (src: string, init?: RequestInit) => {
   try {
@@ -72,17 +76,51 @@ const fetchWaveformChunk = async (
 };
 
 /**
- * Fetches and assembles all waveform chunks from the backend
+ * Fetches waveform from backend - handles both v1 (chunked) and v2 (single file)
  */
 const fetchPreprocessedWaveform = async (
   waveformIndex: WaveformIndex,
 ): Promise<MediaUtilsAudioData> => {
+  // Detect format version and narrow type
+  const version = waveformIndex.version ?? 1;
+
+  if (version === 2) {
+    // V2: Single file format (simple!)
+    // Type narrowing: waveformIndex is now WaveformIndexV2
+    const v2Index = waveformIndex as WaveformIndexV2;
+
+    const response = await fetchWithCorsCatch(v2Index.waveformUrl);
+    const arrayBuffer = await response.arrayBuffer();
+    const waveform = new Float32Array(arrayBuffer);
+
+    // Validate expected length
+    if (waveform.length !== v2Index.numPeaks) {
+      console.warn(
+        `Waveform length mismatch for ${v2Index.assetId}: expected ${v2Index.numPeaks}, got ${waveform.length}`,
+      );
+    }
+
+    return {
+      channelWaveforms: [waveform],
+      sampleRate: v2Index.peaksPerSec,
+      durationInSeconds: v2Index.durationSec,
+      numberOfChannels: 1,
+      resultId: v2Index.assetId,
+      isRemote: true,
+      isPrecomputedPeaks: true,
+    };
+  }
+
+  // V1: Legacy chunked format
+  // Type narrowing: waveformIndex is now WaveformIndexV1
+  const v1Index = waveformIndex as WaveformIndexV1;
+
   // Extract base URL (remove index.json from the end)
-  const baseUrl = waveformIndex.url.replace(/\/index\.json$/, "");
+  const baseUrl = v1Index.url.replace(/\/index\.json$/, "");
 
   // Fetch all chunks in parallel
   const chunkPromises: Promise<Float32Array>[] = [];
-  for (let i = 0; i < waveformIndex.numChunks; i++) {
+  for (let i = 0; i < v1Index.numChunks; i++) {
     chunkPromises.push(fetchWaveformChunk(baseUrl, i));
   }
 
@@ -100,17 +138,15 @@ const fetchPreprocessedWaveform = async (
 
   // The backend format is "float32_peak_mono" which means it's already peak data
   // for a single channel (mono)
-  const metadata: MediaUtilsAudioData = {
+  return {
     channelWaveforms: [completeWaveform],
-    sampleRate: waveformIndex.waveformSamplesPerSec,
-    durationInSeconds: waveformIndex.durationSec,
+    sampleRate: v1Index.waveformSamplesPerSec,
+    durationInSeconds: v1Index.durationSec,
     numberOfChannels: 1,
-    resultId: waveformIndex.assetId,
+    resultId: v1Index.assetId,
     isRemote: true,
     isPrecomputedPeaks: true,
   };
-
-  return metadata;
 };
 
 const fn = async (

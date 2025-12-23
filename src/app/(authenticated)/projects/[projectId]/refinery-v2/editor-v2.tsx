@@ -32,6 +32,7 @@ import {
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { transcriptionItemsToCaptions } from "@/components/nle-editor/editor/captioning/transcription-items-to-captions";
 import { ExportDropdown } from "./components/export-dropdown";
+import { DownloadProjectAssets } from "./components/download-project-assets";
 
 export default function EditorV2({
   active,
@@ -143,6 +144,7 @@ export default function EditorV2({
             </PreviewSizeProvider>
           </WaitForInitialized>
           <ForceSpecificCursor />
+          <DownloadProjectAssets project={project} />
           <DownloadRemoteAssets />
           <UseLocalCachedAssets />
           <Toaster theme="dark" />
