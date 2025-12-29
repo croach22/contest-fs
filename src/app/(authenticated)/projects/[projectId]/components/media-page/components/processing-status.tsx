@@ -4,7 +4,7 @@ import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
 import { Button } from "@/components/ui/button";
 import { useUploadContext } from "@/context/upload.context";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import {
   getAverageProcessingProgress,
   getProcessingTimeLeft,

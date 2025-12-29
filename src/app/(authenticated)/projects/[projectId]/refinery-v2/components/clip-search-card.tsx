@@ -329,7 +329,7 @@ export default function ClipSearchCard({
       style={{ opacity }}
     >
       {isProcessing ? (
-        <div className="w-full h-full bg-neutral-900/50 flex items-center justify-center animate-pulse">
+        <div className="w-full aspect-[9/16] bg-neutral-900/50 flex items-center justify-center animate-pulse">
           <span className="text-white text-xs">Processing {title}...</span>
         </div>
       ) : searchMode === "conversation" &&

@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import {
   CheckCircle2,
   CheckIcon,

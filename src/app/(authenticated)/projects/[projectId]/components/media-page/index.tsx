@@ -19,7 +19,7 @@ import { Icon } from "@iconify/react";
 import { Asset } from "@/types/asset";
 import VideoItemGrid from "./components/video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import projectsService from "@/services/projects.service";
 import ProcessingStatus from "./components/processing-status";
 import briefService from "@/services/brief.service";
@@ -79,35 +79,6 @@ export default function ProjectMediaPage({
       .filter((upload) => upload.status !== FILE_UPLOAD_STATUS.CANCELLED);
   }, [folder.id, uploads, hiddenUploadIds]);
 
-  const checkExistingFolder = (folder: Album) => {
-    const completedPhotos =
-      folder.photos?.filter(
-        (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
-      ) || [];
-    const newPhotos = completedPhotos.filter(
-      (photo) =>
-        !project.project_assets?.some((asset) => asset.asset_id === photo.id),
-    );
-    if (newPhotos.length > 0) {
-      const newAssets = newPhotos.map((photo) => ({
-        asset_id: photo.id,
-        id: -1,
-      }));
-      projectsService
-        .updateProject(project.id, {
-          project_assets: newAssets,
-        })
-        .then((updatedProject) => {
-          if (updatedProject) {
-            setProject(updatedProject);
-          }
-        })
-        .catch((err: Error) => {
-          console.warn("Failed to update project with assets:", err);
-        });
-    }
-  };
-
   // ---------------------------------------------------------------------------------------------------------------  //
 
   const refreshAlbum = useCallback(
@@ -127,7 +98,6 @@ export default function ProjectMediaPage({
           setHiddenUploadIds(hiddenUploads);
           if (updatedFolder) {
             setFolder(updatedFolder);
-            checkExistingFolder(updatedFolder);
           }
         } catch (error) {
           console.warn(error);
@@ -170,15 +140,6 @@ export default function ProjectMediaPage({
       refreshAlbum(ALBUM_REFRESH_INTERVAL);
     }
   }, [folderUploads, uploads, refreshAlbum]);
-
-  useEffect(() => {
-    if (folder) {
-      checkExistingFolder(folder);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folder]);
-
-  /*------------------------------------------------------------------------------------------------------------------*/
 
   const isUploading = folderUploads.length > 0;
 
@@ -355,6 +316,7 @@ export default function ProjectMediaPage({
             onUpload={handleOnFileUploadFinished}
             ref={fileUploaderRef}
             simpleUploader={isMobile}
+            projectId={project.id}
           />
         </div>
 

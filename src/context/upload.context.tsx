@@ -9,7 +9,7 @@ import React, {
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { useUser } from "@clerk/nextjs";
 
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import FileUploadingProgress from "@/components/file-uploading-progress";
 import { useAuthContext } from "./auth.context";
 
@@ -108,9 +108,9 @@ export default function UploadProvider({
 
       if (nextUpload) {
         nextUpload.uploader.start(
-          user?.id ?? "",
           organizationDetails?.id,
           nextUpload?.asset?.album_id,
+          nextUpload?.projectId,
         );
         setUploads((prevFiles) =>
           prevFiles.map((file) =>
