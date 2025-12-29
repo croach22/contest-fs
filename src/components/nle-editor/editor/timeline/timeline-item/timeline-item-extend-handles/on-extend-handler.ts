@@ -14,6 +14,7 @@ import { applySnapPoint } from "../../../state/actions/apply-snap-point";
 import { changeItem } from "../../../state/actions/change-item";
 import {
   extendLeft,
+  extendLeftWithLockedStart,
   getMinimumFromWhenExtendingLeft,
   getMinimumFromWhenExtendingLeftBasedOnAsset,
 } from "../../../state/actions/extend-left";
@@ -116,6 +117,43 @@ const rebaseTimelineStartToZero = (state: EditorState): EditorState => {
   });
 };
 
+const shouldLockStartForLeftExtend = ({
+  extendType,
+  isPrimaryTrack,
+  itemIndex,
+  offsetInFrames,
+  initialFrom,
+  trackItemsSorted,
+  items,
+}: {
+  extendType: ExtendType["type"];
+  isPrimaryTrack: boolean;
+  itemIndex: number;
+  offsetInFrames: number;
+  initialFrom: number;
+  trackItemsSorted: string[];
+  items: Record<string, { from: number; durationInFrames: number }>;
+}): boolean => {
+  if (
+    extendType !== "left" ||
+    !isPrimaryTrack ||
+    itemIndex <= 0 ||
+    offsetInFrames >= 0
+  ) {
+    return false;
+  }
+
+  const previousItemId = trackItemsSorted[itemIndex - 1];
+  const previousItem = previousItemId ? items[previousItemId] : null;
+  if (!previousItem) {
+    return false;
+  }
+
+  const previousEnd = previousItem.from + previousItem.durationInFrames;
+  const proposedFrom = initialFrom + offsetInFrames;
+  return proposedFrom <= previousEnd;
+};
+
 export const onExtendHandler = ({
   pointerDownEvent,
   setState,
@@ -190,7 +228,9 @@ export const onExtendHandler = ({
             : [];
         const itemIndex = trackItemsSorted.findIndex((id) => id === itemId);
         const shouldIgnoreTrackBlocking =
-          extend.type === "right" && trackIndex === primaryTrackIndex;
+          trackIndex === primaryTrackIndex &&
+          (extend.type === "right" ||
+            (extend.type === "left" && itemIndex === 0));
         const minFrom =
           extend.type === "left" && itemIndex !== -1
             ? getMinimumFromWhenExtendingLeft({
@@ -373,23 +413,52 @@ export const onExtendHandler = ({
 
       const isPrimaryTrack = trackIndex === getMainTrackIndex(previewTracks);
       const shouldIgnoreTrackBlocking =
-        extend.type === "right" && isPrimaryTrack;
+        isPrimaryTrack &&
+        (extend.type === "right" ||
+          (extend.type === "left" && itemIndex === 0));
+      const previousItemId =
+        itemIndex > 0 ? trackItemsSorted[itemIndex - 1] : null;
+      const previousItem = previousItemId ? previewItems[previousItemId] : null;
+      const lockedFrom = previousItem
+        ? Math.min(
+            trimmedItem.from,
+            previousItem.from + previousItem.durationInFrames,
+          )
+        : trimmedItem.from;
+      const shouldLockStart = shouldLockStartForLeftExtend({
+        extendType: extend.type,
+        isPrimaryTrack,
+        itemIndex,
+        offsetInFrames,
+        initialFrom: trimmedItem.from,
+        trackItemsSorted,
+        items: previewItems,
+      });
 
       let simulatedItem: typeof currentItem = currentItem;
 
       if (extend.type === "left") {
-        simulatedItem = extendLeft({
-          prevItem: currentItem,
-          trackItemsSorted,
-          itemIndex,
-          initialFrom: trimmedItem.from,
-          fps,
-          items: previewItems,
-          initialDurationInFrames: trimmedItem.durationInFrames,
-          offsetInFrames,
-          pixelsPerFrame,
-          ignoreTrackBlocking: shouldIgnoreTrackBlocking,
-        }) as typeof currentItem;
+        simulatedItem = shouldLockStart
+          ? (extendLeftWithLockedStart({
+              prevItem: currentItem,
+              fps,
+              initialDurationInFrames: trimmedItem.durationInFrames,
+              offsetInFrames,
+              pixelsPerFrame,
+              lockedFrom,
+            }) as typeof currentItem)
+          : (extendLeft({
+              prevItem: currentItem,
+              trackItemsSorted,
+              itemIndex,
+              initialFrom: trimmedItem.from,
+              fps,
+              items: previewItems,
+              initialDurationInFrames: trimmedItem.durationInFrames,
+              offsetInFrames,
+              pixelsPerFrame,
+              ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+            }) as typeof currentItem);
       } else {
         const asset = getAssetFromItem({
           item: currentItem,
@@ -486,10 +555,6 @@ export const onExtendHandler = ({
             continue;
           }
 
-          const isPrimaryTrack = trackIndex === getMainTrackIndex(stateTracks);
-          const shouldIgnoreTrackBlocking =
-            extend.type === "right" && isPrimaryTrack;
-
           // it's better to not rely on the order of the items in the track items array
           // but ensure we're getting the previous item by sorting them by their `from` property
           // Avoid mutating the original array as it is part of state
@@ -507,20 +572,55 @@ export const onExtendHandler = ({
             continue;
           }
 
+          const isPrimaryTrack = trackIndex === getMainTrackIndex(stateTracks);
+          const shouldIgnoreTrackBlocking =
+            isPrimaryTrack &&
+            (extend.type === "right" ||
+              (extend.type === "left" && itemIndex === 0));
+          const previousItemId =
+            itemIndex > 0 ? trackItemsSorted[itemIndex - 1] : null;
+          const previousItem = previousItemId
+            ? stateItemsForComputation[previousItemId]
+            : null;
+          const lockedFrom = previousItem
+            ? Math.min(
+                item.from,
+                previousItem.from + previousItem.durationInFrames,
+              )
+            : item.from;
+          const shouldLockStart = shouldLockStartForLeftExtend({
+            extendType: extend.type,
+            isPrimaryTrack,
+            itemIndex,
+            offsetInFrames,
+            initialFrom: item.from,
+            trackItemsSorted,
+            items: stateItemsForComputation,
+          });
+
           if (extend.type === "left") {
             newState = changeItem(newState, item.id, (prevItem) => {
-              return extendLeft({
-                prevItem,
-                trackItemsSorted,
-                itemIndex,
-                initialFrom: item.from,
-                fps,
-                items: stateItemsForComputation,
-                initialDurationInFrames: item.durationInFrames,
-                offsetInFrames,
-                pixelsPerFrame,
-                ignoreTrackBlocking: shouldIgnoreTrackBlocking,
-              });
+              return shouldLockStart
+                ? extendLeftWithLockedStart({
+                    prevItem,
+                    fps,
+                    initialDurationInFrames: item.durationInFrames,
+                    offsetInFrames,
+                    pixelsPerFrame,
+                    lockedFrom,
+                  })
+                : extendLeft({
+                    prevItem,
+                    trackItemsSorted,
+                    itemIndex,
+                    initialFrom: item.from,
+                    fps,
+                    items: stateItemsForComputation,
+                    initialDurationInFrames: item.durationInFrames,
+                    offsetInFrames,
+                    pixelsPerFrame,
+                    ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+                  });
             });
             workingItems = newState.undoableState.items;
           }
@@ -545,7 +645,9 @@ export const onExtendHandler = ({
           }
 
           const updatedItem = newState.undoableState.items[itemId];
-          if (previousItemState && updatedItem) {
+          const shouldRipplePrimary =
+            isPrimaryTrack && (extend.type === "right" || shouldLockStart);
+          if (previousItemState && updatedItem && shouldRipplePrimary) {
             newState = applyMagneticChangeForPrimaryClip({
               state: newState,
               previousItem: previousItemState,
@@ -562,7 +664,7 @@ export const onExtendHandler = ({
           });
           workingItems = newState.undoableState.items;
 
-          if (isPrimaryTrack) {
+          if (shouldRipplePrimary) {
             newState = ripplePrimaryTrack({
               state: newState,
               shouldShiftNonPrimaryTracks: false,

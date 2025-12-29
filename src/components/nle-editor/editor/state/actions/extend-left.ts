@@ -147,3 +147,60 @@ export const extendLeft = ({
     startDurationInSeconds: newAssetStartInSeconds,
   });
 };
+
+export const extendLeftWithLockedStart = ({
+  prevItem,
+  offsetInFrames,
+  fps,
+  initialDurationInFrames,
+  pixelsPerFrame,
+  lockedFrom,
+}: {
+  prevItem: EditorStarterItem;
+  offsetInFrames: number;
+  fps: number;
+  initialDurationInFrames: number;
+  pixelsPerFrame: number;
+  lockedFrom?: number;
+}): EditorStarterItem => {
+  const playbackRate = getItemPlaybackRate(prevItem);
+  const assetStartInSeconds = getAssetStartInSeconds(prevItem);
+  const maxExtendFrames =
+    assetStartInSeconds === null
+      ? Infinity
+      : Math.round((assetStartInSeconds * fps) / playbackRate);
+
+  const extendFrames = clamp({
+    value: -offsetInFrames,
+    min: 0,
+    max: maxExtendFrames,
+  });
+
+  const updatedTimings = updateItemTimings({
+    item: prevItem,
+    newDurationInFrames: initialDurationInFrames + extendFrames,
+    newFrom: lockedFrom ?? prevItem.from,
+  });
+
+  // We keep the in point fixed, so prefer keeping fade-in and adjust fade-out.
+  const clampedFadeDurations = clampFadeDurations({
+    fps,
+    item: updatedTimings,
+    preferSide: "in",
+    pixelsPerFrame,
+  });
+
+  if (assetStartInSeconds === null) {
+    return clampedFadeDurations;
+  }
+
+  const newAssetStartInSeconds = Math.max(
+    0,
+    assetStartInSeconds - (extendFrames * playbackRate) / fps,
+  );
+
+  return updateAssetStartDurationOfItem({
+    item: clampedFadeDurations,
+    startDurationInSeconds: newAssetStartInSeconds,
+  });
+};
