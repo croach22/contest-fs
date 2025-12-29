@@ -3,6 +3,7 @@ import React, {
   forwardRef,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -58,6 +59,8 @@ interface FileUploaderProps {
   onUpload: (asset?: Asset) => void;
   dialogTrigger?: React.ReactNode;
   simpleUploader?: boolean;
+  skipDuplicates?: boolean;
+  existingFileNames?: string[];
 }
 
 const FileUploader = forwardRef<
@@ -65,7 +68,14 @@ const FileUploader = forwardRef<
   FileUploaderProps
 >(
   (
-    { folder, onUpload, dialogTrigger: CustomDialogTrigger, simpleUploader },
+    {
+      folder,
+      onUpload,
+      dialogTrigger: CustomDialogTrigger,
+      simpleUploader,
+      skipDuplicates = false,
+      existingFileNames,
+    },
     ref,
   ) => {
     const { uploads, addUpload, setUploads } = useUploadContext();
@@ -77,6 +87,24 @@ const FileUploader = forwardRef<
     const pathname = usePathname();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const projectId = pathname?.match(/\/projects\/(\d+)/)?.[1];
+    const existingFileNamesSet = useMemo(() => {
+      return new Set(existingFileNames ?? []);
+    }, [existingFileNames]);
+
+    const shouldSkipFile = (fileName: string) => {
+      if (!fileName) return false;
+      const isDuplicateUpload = uploads.some(
+        (f) =>
+          f.fileMetadata.name == fileName &&
+          ![
+            FILE_UPLOAD_STATUS.COMPLETED,
+            FILE_UPLOAD_STATUS.CANCELLED,
+          ].includes(f.status),
+      );
+      if (isDuplicateUpload) return true;
+      if (skipDuplicates && existingFileNamesSet.has(fileName)) return true;
+      return false;
+    };
     const handleClick = () => {
       fileInputRef?.current?.click();
     };
@@ -169,6 +197,10 @@ const FileUploader = forwardRef<
           if (!pickedFiles || pickedFiles.length === 0) return;
 
           for (const googleDriveFileData of pickedFiles) {
+            const fileName = googleDriveFileData.name ?? "unknown";
+            if (shouldSkipFile(fileName)) {
+              continue;
+            }
             // BEFORE creating the placeholder or downloading, check file size:
             if (
               googleDriveFileData.sizeBytes &&
@@ -184,12 +216,12 @@ const FileUploader = forwardRef<
 
             const tempId = uuid();
             const newUploader = new Uploader({
-              file: new File([], googleDriveFileData.name ?? "unknown"),
+              file: new File([], fileName),
             });
 
             const newFileDetails = createPlaceholderFileDetails({
               tempId,
-              fileName: googleDriveFileData.name ?? "unknown",
+              fileName,
               fileSizeBytes: googleDriveFileData.sizeBytes ?? 0,
               fileType: googleDriveFileData.mimeType ?? "file",
               fileSource: "Google Drive",
@@ -203,7 +235,7 @@ const FileUploader = forwardRef<
               const fileUrl = `https://www.googleapis.com/drive/v3/files/${googleDriveFileData.id}?alt=media`;
               const downloadedFile = await downloadFileAsStream(
                 fileUrl,
-                googleDriveFileData.name ?? "",
+                fileName,
                 {
                   headers: {
                     Authorization: `Bearer ${accessToken}`,
@@ -313,35 +345,26 @@ const FileUploader = forwardRef<
     }, [uploadedAsset]);
 
     const uploadFile = async (file: File) => {
-      const isDuplicate = uploads.some(
-        (f) =>
-          f.fileMetadata.name == file.name &&
-          ![
-            FILE_UPLOAD_STATUS.COMPLETED,
-            FILE_UPLOAD_STATUS.CANCELLED,
-          ].includes(f.status),
-      );
-      if (!isDuplicate) {
-        let status: FILE_UPLOAD_STATUS = FILE_UPLOAD_STATUS.SCHEDULED;
-        let errorMessage: string = "";
-        if (file.size > MAX_FILE_SIZE) {
-          status = FILE_UPLOAD_STATUS.FAILED;
-          errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
-        }
-        let thumbnailUrl = "";
-        try {
-          thumbnailUrl = await generateVideoThumbnail(file, 1);
-        } catch (error) {
-          console.error("Error generating thumbnail:", error);
-          thumbnailUrl = "";
-        }
-        await uploadFileAndTrackProgress(
-          file,
-          thumbnailUrl,
-          status,
-          errorMessage,
-        );
+      if (shouldSkipFile(file.name)) return;
+      let status: FILE_UPLOAD_STATUS = FILE_UPLOAD_STATUS.SCHEDULED;
+      let errorMessage: string = "";
+      if (file.size > MAX_FILE_SIZE) {
+        status = FILE_UPLOAD_STATUS.FAILED;
+        errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
       }
+      let thumbnailUrl = "";
+      try {
+        thumbnailUrl = await generateVideoThumbnail(file, 1);
+      } catch (error) {
+        console.error("Error generating thumbnail:", error);
+        thumbnailUrl = "";
+      }
+      await uploadFileAndTrackProgress(
+        file,
+        thumbnailUrl,
+        status,
+        errorMessage,
+      );
     };
 
     const handleFileChange = async (
@@ -361,6 +384,10 @@ const FileUploader = forwardRef<
       if (!files || files.length === 0) return;
 
       for (const dropboxFileData of files) {
+        const fileName = dropboxFileData.name;
+        if (shouldSkipFile(fileName)) {
+          continue;
+        }
         const tempId = uuid();
 
         if (
@@ -376,12 +403,12 @@ const FileUploader = forwardRef<
         }
 
         const newUploader = new Uploader({
-          file: new File([], dropboxFileData.name),
+          file: new File([], fileName),
         });
 
         const newFileDetails = createPlaceholderFileDetails({
           tempId,
-          fileName: dropboxFileData.name,
+          fileName,
           fileSizeBytes: dropboxFileData.bytes,
           fileType: dropboxFileData.isDir ? "directory" : "file",
           fileSource: "Dropbox",
