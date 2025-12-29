@@ -48,6 +48,7 @@ export default function TopPanelV2({
   active,
   onChange,
   folder,
+  setFolder,
   project,
   isRefreshing,
   setIsRefreshing,
@@ -58,6 +59,7 @@ export default function TopPanelV2({
   active: V2Tab;
   onChange: (tab: V2Tab) => void;
   folder: Album;
+  setFolder: (folder: Album) => void;
   project: Project;
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
@@ -66,7 +68,6 @@ export default function TopPanelV2({
 }) {
   const loop = useLoop();
   const { selectedItems } = useSelectedItems();
-  const [localFolder, setLocalFolder] = React.useState<Album>(folder);
   const [sidePanelWidth, setSidePanelWidth] = React.useState<number>(
     DEFAULT_SIDE_PANEL_WIDTH,
   );
@@ -220,8 +221,8 @@ export default function TopPanelV2({
         <div className="flex-1 w-full overflow-auto custom-scroll bg-editor-starter-bg">
           <MediaTab
             project={project}
-            folder={localFolder}
-            setFolder={setLocalFolder}
+            folder={folder}
+            setFolder={setFolder}
             selectedClip={null as unknown as ProjectClip | null}
             onClipSelection={() => {}}
             setPlaybackState={() => {}}
@@ -259,7 +260,8 @@ export default function TopPanelV2({
     active,
     assistantInput,
     isRefreshing,
-    localFolder,
+    folder,
+    setFolder,
     onChange,
     playerRef,
     project,

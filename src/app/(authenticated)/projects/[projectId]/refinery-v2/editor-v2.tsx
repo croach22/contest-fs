@@ -38,11 +38,13 @@ export default function EditorV2({
   active,
   onChange,
   folder,
+  setFolder,
   project,
 }: {
   active: V2Tab;
   onChange: (t: V2Tab) => void;
   folder: Album;
+  setFolder: (folder: Album) => void;
   project: Project;
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
@@ -121,6 +123,7 @@ export default function EditorV2({
                     active={active}
                     onChange={onChange}
                     folder={folder}
+                    setFolder={setFolder}
                     project={project}
                     isRefreshing={isRefreshing}
                     setIsRefreshing={setIsRefreshing}

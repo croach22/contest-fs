@@ -330,7 +330,9 @@ export default function ClipSearchCard({
     >
       {isProcessing ? (
         <div className="w-full aspect-[9/16] bg-neutral-900/50 flex items-center justify-center animate-pulse">
-          <span className="text-white text-xs">Processing {title}...</span>
+          <span className="text-white text-xs text-center">
+            Processing {title}...
+          </span>
         </div>
       ) : searchMode === "conversation" &&
         transcript &&

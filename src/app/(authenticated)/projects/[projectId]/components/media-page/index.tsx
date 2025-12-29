@@ -20,7 +20,6 @@ import { Asset } from "@/types/asset";
 import VideoItemGrid from "./components/video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
 import { FileDetails } from "@/types/fileUploader";
-import projectsService from "@/services/projects.service";
 import ProcessingStatus from "./components/processing-status";
 import briefService from "@/services/brief.service";
 import { Brief } from "@/types/brief";
