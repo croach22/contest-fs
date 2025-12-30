@@ -105,6 +105,7 @@ export default function V2Client({
       active={active}
       onChange={setActive}
       folder={folder}
+      setFolder={setFolder}
       project={project}
     />
   ) : null;

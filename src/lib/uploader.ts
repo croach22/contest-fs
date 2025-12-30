@@ -44,7 +44,7 @@ class Uploader {
     this.onCancelFn = () => {};
   }
 
-  async start(sub: string, organizationId: string, albumId: number) {
+  async start(organizationId: string, albumId: number, projectId?: number) {
     // check chunkSize with the file.size, it cannot have more than 2000 parts
     if (this.file.size / this.chunkSize > 1000) {
       this.chunkSize = Math.ceil(this.file.size / 2000);
@@ -53,7 +53,6 @@ class Uploader {
     try {
       await getPresignedURL(
         this.file,
-        sub,
         organizationId,
         albumId,
         async (response) => {
@@ -75,6 +74,7 @@ class Uploader {
             this.sendNext();
           }
         },
+        projectId,
         this.chunkSize,
       );
     } catch (error) {

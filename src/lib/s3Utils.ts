@@ -6,23 +6,23 @@ import {
   STAGING_INGEST_BUCKET,
   PRODUCTION_INGEST_BUCKET,
 } from "@/app/api/config/config";
-import { PresignedUrlResponse } from "@/types/fileUploder";
+import { PresignedUrlResponse } from "@/types/fileUploader";
 
 export type Multiparts = { partNumber: number; url: string }[];
 
 export const getPresignedURL = async <T extends PresignedUrlResponse>(
   file: File,
-  sub: string,
   organizationId: string,
   albumId: number,
   successCallback: (callbackPayload: T) => Promise<void>,
+  projectId?: number,
   partSize: number = 50 * 1024 * 1024, // 50MB
 ) => {
   const payload = {
     key: buildKey(file, organizationId),
     bucket: getIngestBucketName(),
     filename: file.name,
-    imageMetadata: buildMetadata(file, sub, organizationId, albumId),
+    imageMetadata: buildMetadata(file, organizationId, albumId, projectId),
     contentType: file.type,
     fileSize: file.size,
     partSize: partSize,
@@ -56,15 +56,16 @@ const buildKey = (file: File, organizationId: string) => {
 
 const buildMetadata = (
   file: File,
-  sub: string,
   organizationId: string,
   albumId: number,
+  projectId?: number,
 ) => {
   return {
     displayable: "true",
     filename: sanitizeNonAscii(file.name),
     organization_id: organizationId,
     album_id: albumId,
+    project_id: projectId,
   };
 };
 

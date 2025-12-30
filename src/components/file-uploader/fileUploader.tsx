@@ -25,7 +25,7 @@ import {
   NEXT_PUBLIC_DROPBOX_APP_KEY,
   NEXT_PUBLIC_GOOGLE_DRIVE_CLIENT_ID,
 } from "@/app/api/config/config";
-import { FileData, FileDetails, FileDetailsParams } from "@/types/fileUploder";
+import { FileData, FileDetails, FileDetailsParams } from "@/types/fileUploader";
 import { GoogleDrivePicker } from "./googlePicker";
 import Uploader from "@/lib/uploader";
 import { Asset } from "@/types/asset";
@@ -35,7 +35,6 @@ import { useToast } from "@/hooks/use-toast";
 import { generateVideoThumbnail } from "@/lib/generateVideoThumbnail";
 import { useAuthContext } from "@/context/auth.context";
 import { usePostHogTracking } from "@/context/posthog.context";
-import { usePathname } from "next/navigation";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
@@ -58,6 +57,7 @@ interface FileUploaderProps {
   onUpload: (asset?: Asset) => void;
   dialogTrigger?: React.ReactNode;
   simpleUploader?: boolean;
+  projectId?: number;
 }
 
 const FileUploader = forwardRef<
@@ -65,7 +65,13 @@ const FileUploader = forwardRef<
   FileUploaderProps
 >(
   (
-    { folder, onUpload, dialogTrigger: CustomDialogTrigger, simpleUploader },
+    {
+      folder,
+      onUpload,
+      dialogTrigger: CustomDialogTrigger,
+      simpleUploader,
+      projectId,
+    },
     ref,
   ) => {
     const { uploads, addUpload, setUploads } = useUploadContext();
@@ -74,9 +80,7 @@ const FileUploader = forwardRef<
     const { toast } = useToast();
     const { organizationDetails } = useAuthContext();
     const { trackContentUploaded } = usePostHogTracking();
-    const pathname = usePathname();
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const projectId = pathname?.match(/\/projects\/(\d+)/)?.[1];
     const handleClick = () => {
       fileInputRef?.current?.click();
     };
@@ -152,6 +156,7 @@ const FileUploader = forwardRef<
           isDir,
           thumbnailUrl,
         }),
+        projectId,
       };
     }
 
@@ -277,6 +282,7 @@ const FileUploader = forwardRef<
           file,
         }),
         asset,
+        projectId,
       };
 
       const onAddedUploadFinished = (addedAsset: Asset) => {
@@ -305,7 +311,7 @@ const FileUploader = forwardRef<
           uploadedAsset.filename,
           uploadedAsset.file_type,
           uploadedAsset.file_size_bytes,
-          projectId ? parseInt(projectId) : undefined,
+          projectId,
         );
         onUpload(uploadedAsset);
       }
