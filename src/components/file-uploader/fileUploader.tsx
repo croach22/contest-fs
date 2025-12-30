@@ -579,7 +579,7 @@ const FileUploader = forwardRef<
         }
       }
 
-      const blob = new Blob(chunks, {
+      const blob = new Blob(chunks as BlobPart[], {
         type: response.headers.get("Content-Type") ?? "",
       });
       return new File([blob], fileName, { type: blob.type });
