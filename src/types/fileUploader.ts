@@ -25,6 +25,7 @@ export interface FileDetailsParams {
   isDir?: boolean;
   thumbnailUrl?: string;
   newUploader: Uploader;
+  projectId?: number;
 }
 
 export interface FileMetadata {
@@ -46,6 +47,7 @@ export interface FileDetails {
   fileUploadFrom?: string;
   uploader: Uploader;
   asset: Asset;
+  projectId?: number;
 }
 
 export interface PresignedUrlResponse {

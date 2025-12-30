@@ -1,4 +1,11 @@
-import React, { FC, useMemo, useState } from "react";
+import React, {
+  FC,
+  useMemo,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
 import { Asset } from "@/types/asset";
 import { Project, ProjectClip } from "@/types/project";
 import FileUploader from "@/components/file-uploader/fileUploader";
@@ -17,8 +24,11 @@ import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { SearchMode } from "@/types/search";
 import { AudioVisualToggle } from "./audio-visual-toggle";
 import ClipSearchCard from "./clip-search-card";
+import projectsService from "@/services/projects.service";
 
 const PAGE_SIZE = 25;
+const ALBUM_REFRESH_INTERVAL = 30_000;
+const MEDIA_UPLOAD_DELAY = 10_000;
 
 interface VideoLibraryProps {
   project: Project;
@@ -44,6 +54,9 @@ const MediaTab: FC<VideoLibraryProps> = ({
     null,
   );
   const [searchMode, setSearchMode] = useState<SearchMode>("visual");
+
+  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const filteredVideos = useMemo(() => {
     const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
@@ -60,14 +73,70 @@ const MediaTab: FC<VideoLibraryProps> = ({
     return filteredVideos.map((a) => a.id);
   }, [filteredVideos]);
 
-  const onUpload = () => {
-    setTimeout(() => {
-      foldersService.getFolderById(folder.id).then((folder) => {
-        if (!folder) return;
-        setFolder(folder);
-      });
-    }, 10000); // 10 second timeout to let the file reach the DB
+  const checkIfUploadsComplete = (folder: Album) => {
+    return folder.photos?.every(
+      (photo) => photo.upload_status === ASSET_UPLOAD_STATUS.COMPLETED,
+    );
   };
+
+  const refreshAlbum = useCallback(
+    async (timeout: number = ALBUM_REFRESH_INTERVAL) => {
+      if (refreshTimeoutRef.current) clearTimeout(refreshTimeoutRef.current);
+      if (!folder) return;
+
+      refreshTimeoutRef.current = setTimeout(async () => {
+        try {
+          const updatedFolder = await foldersService.getFolderById(folder.id);
+          if (updatedFolder) {
+            setFolder(updatedFolder);
+            if (checkIfUploadsComplete(updatedFolder)) {
+              // Once all uploads are complete, regenerate the storyboard
+              projectsService.createProjectScenes(project.id);
+            }
+          }
+        } catch (error) {
+          console.warn(`Failed to refresh album id=${folder.id}:`, error);
+        } finally {
+          if (refreshTimeoutRef.current)
+            clearTimeout(refreshTimeoutRef.current);
+        }
+      }, timeout);
+    },
+    [folder, setFolder, project.id],
+  );
+
+  const onUpload = () => {
+    // Wait for the media to be uploaded to the DB
+    refreshAlbum(MEDIA_UPLOAD_DELAY);
+  };
+
+  // Polling effect to check for assets that are still processing
+  useEffect(() => {
+    pollingIntervalRef.current = setInterval(() => {
+      const pendingAssets = filteredVideos.filter((asset) =>
+        [
+          "FILE_SAVED",
+          "META_DATA_SAVED",
+          "TRANSCODINGS_SAVED",
+          "GEMINI_FILE_ACTIVE",
+        ].includes(asset.upload_status),
+      );
+
+      if (pendingAssets.length > 0) {
+        refreshAlbum(0);
+      } else {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+        }
+      }
+    }, ALBUM_REFRESH_INTERVAL);
+
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+    };
+  }, [filteredVideos, refreshAlbum]);
 
   const handleSearchModeChange = (mode: SearchMode) => {
     setSearchMode(mode);
@@ -234,6 +303,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
             folder={folder}
             onUpload={onUpload}
             dialogTrigger={renderFileUploadTrigger}
+            projectId={project.id}
           />
         </div>
       </div>

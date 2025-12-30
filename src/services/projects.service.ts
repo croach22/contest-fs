@@ -79,6 +79,16 @@ class ProjectsService {
     );
     return res.data || null;
   }
+
+  async createProjectScenes(
+    projectId: number,
+  ): Promise<ProjectScenesResponse | null> {
+    const res = await apiService.post<ProjectScenesResponse>(
+      `${ENDPOINTS.PROJECT}/${projectId}/scenes`,
+      {},
+    );
+    return res.data || null;
+  }
 }
 
 const projectsService = new ProjectsService();

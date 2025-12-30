@@ -19,7 +19,7 @@ import { Icon } from "@iconify/react";
 import { Asset } from "@/types/asset";
 import VideoItemGrid from "./components/video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import projectsService from "@/services/projects.service";
 import ProcessingStatus from "./components/processing-status";
 import briefService from "@/services/brief.service";
@@ -78,7 +78,13 @@ export default function ProjectMediaPage({
     return uploads
       .filter((up) => up.albumDetails?.id === folder.id)
       .filter((upload) => !hiddenUploadIds.includes(upload.id))
-      .filter((upload) => upload.status !== FILE_UPLOAD_STATUS.CANCELLED);
+      .filter(
+        (upload) =>
+          ![
+            FILE_UPLOAD_STATUS.CANCELLED,
+            FILE_UPLOAD_STATUS.SKIPPED,
+          ].includes(upload.status),
+      );
   }, [folder.id, uploads, hiddenUploadIds]);
 
   const existingFileNames = useMemo(() => {
@@ -96,12 +102,13 @@ export default function ProjectMediaPage({
     return Array.from(names);
   }, [project.project_assets, folder.photos]);
 
-  const checkExistingFolder = (folder: Album) => {
-    const completedPhotos =
-      folder.photos?.filter(
-        (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
-      ) || [];
-    const newPhotos = completedPhotos.filter(
+  const checkExistingFolder = useCallback(
+    (folder: Album) => {
+      const completedPhotos =
+        folder.photos?.filter(
+          (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
+        ) || [];
+      const newPhotos = completedPhotos.filter(
       (photo) =>
         !project.project_assets?.some((asset) => asset.asset_id === photo.id),
     );
@@ -123,7 +130,9 @@ export default function ProjectMediaPage({
           console.warn("Failed to update project with assets:", err);
         });
     }
-  };
+    },
+    [project.id, project.project_assets, setProject],
+  );
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
@@ -156,7 +165,7 @@ export default function ProjectMediaPage({
       }, timeout);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [folder, uploads, setHiddenUploadIds, setFolder],
+    [checkExistingFolder, folder, uploads, setHiddenUploadIds, setFolder],
   );
 
   /*------------------------------------------------------------------------------------------------------------------*/
@@ -192,10 +201,7 @@ export default function ProjectMediaPage({
     if (folder) {
       checkExistingFolder(folder);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folder]);
-
-  /*------------------------------------------------------------------------------------------------------------------*/
+  }, [folder, checkExistingFolder]);
 
   const isUploading = folderUploads.length > 0;
 
@@ -372,6 +378,7 @@ export default function ProjectMediaPage({
             onUpload={handleOnFileUploadFinished}
             ref={fileUploaderRef}
             simpleUploader={isMobile}
+            projectId={project.id}
             skipDuplicates={skipDuplicates}
             existingFileNames={existingFileNames}
           />

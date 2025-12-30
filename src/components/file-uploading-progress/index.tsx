@@ -1,7 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import { FILE_UPLOAD_STATUS } from "@/interfaces/common-enums";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import {
   CheckCircle2,
   CheckIcon,
@@ -86,9 +86,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       case "Skipped":
         setFilteredFiles(
           [...uploads].filter((file) =>
-            [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
-              file.status,
-            ),
+            [
+              FILE_UPLOAD_STATUS.CANCELLED,
+              FILE_UPLOAD_STATUS.FAILED,
+              FILE_UPLOAD_STATUS.SKIPPED,
+            ].includes(file.status),
           ),
         );
         break;
@@ -125,13 +127,18 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
     if (fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED) {
       return <CircleX className="text-neutral-200 w-4 h-4 min-w-4" />;
     }
+    if (fileDetails.status === FILE_UPLOAD_STATUS.SKIPPED) {
+      return <CircleX className="text-neutral-200 w-4 h-4 min-w-4" />;
+    }
     return <RefreshCcw className="text-neutral-200 w-4 h-4 min-w-4" />;
   };
 
   const getProgressBarColor = (fileStatus: FILE_UPLOAD_STATUS) => {
-    return ![FILE_UPLOAD_STATUS.FAILED, FILE_UPLOAD_STATUS.CANCELLED].includes(
-      fileStatus,
-    )
+    return ![
+      FILE_UPLOAD_STATUS.FAILED,
+      FILE_UPLOAD_STATUS.CANCELLED,
+      FILE_UPLOAD_STATUS.SKIPPED,
+    ].includes(fileStatus)
       ? "bg-lime"
       : "bg-red-600";
   };
@@ -140,9 +147,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       return "bg-[#353b96]";
     if (
       uploads.every((file) =>
-        [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
-          file.status,
-        ),
+        [
+          FILE_UPLOAD_STATUS.CANCELLED,
+          FILE_UPLOAD_STATUS.FAILED,
+          FILE_UPLOAD_STATUS.SKIPPED,
+        ].includes(file.status),
       )
     )
       return "bg-[#973737]";
@@ -154,9 +163,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
     ).length;
     const nonUploadedFiles = uploads.filter((f) =>
-      [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
-        f.status,
-      ),
+      [
+        FILE_UPLOAD_STATUS.CANCELLED,
+        FILE_UPLOAD_STATUS.FAILED,
+        FILE_UPLOAD_STATUS.SKIPPED,
+      ].includes(f.status),
     ).length;
     if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#378a67]";
     return "bg-[#353b96]";
@@ -167,9 +178,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       return "bg-[#2a2f72]";
     if (
       uploads.every((file) =>
-        [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
-          file.status,
-        ),
+        [
+          FILE_UPLOAD_STATUS.CANCELLED,
+          FILE_UPLOAD_STATUS.FAILED,
+          FILE_UPLOAD_STATUS.SKIPPED,
+        ].includes(file.status),
       )
     )
       return "bg-[#722a2a]";
@@ -181,9 +194,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
       (f) => f.status === FILE_UPLOAD_STATUS.COMPLETED,
     ).length;
     const nonUploadedFiles = uploads.filter((f) =>
-      [FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.FAILED].includes(
-        f.status,
-      ),
+      [
+        FILE_UPLOAD_STATUS.CANCELLED,
+        FILE_UPLOAD_STATUS.FAILED,
+        FILE_UPLOAD_STATUS.SKIPPED,
+      ].includes(f.status),
     ).length;
     if (uploadedFiles + nonUploadedFiles === totalFiles) return "bg-[#30842E]";
     return "bg-[#2a2f72]";
@@ -314,13 +329,15 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                         ? ""
                         : fileDetails.status === FILE_UPLOAD_STATUS.COMPLETED
                           ? "Uploaded to "
-                          : [
+                          : fileDetails.status === FILE_UPLOAD_STATUS.SKIPPED
+                            ? "Skipped"
+                            : [
                                 FILE_UPLOAD_STATUS.FAILED,
                                 FILE_UPLOAD_STATUS.CANCELLED,
                               ].includes(fileDetails.status)
-                            ? "Cancelled Uploading: " +
-                              fileDetails.errorMessage +
-                              " to "
+                              ? "Cancelled Uploading: " +
+                                fileDetails.errorMessage +
+                                " to "
                             : FILE_UPLOAD_STATUS.SCHEDULED ===
                                 fileDetails.status
                               ? "Preparing to upload to "
@@ -333,8 +350,9 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                           {fileDetails?.albumDetails?.name ?? "My Content"}
                         </span>
                       )}
-                      {fileDetails.status === FILE_UPLOAD_STATUS.CANCELLED &&
-                      fileDetails.errorMessage ? (
+                      {[FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.SKIPPED].includes(
+                        fileDetails.status,
+                      ) && fileDetails.errorMessage ? (
                         <div className="relative group inline-block">
                           <CircleAlert className="text-neutral-100 w-3 h-3" />
                           <span className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden w-max whitespace-nowrap rounded bg-red-300 px-3 py-1 text-sm text-gray-900 opacity-0 group-hover:block group-hover:opacity-100">
@@ -360,6 +378,7 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                 ![
                   FILE_UPLOAD_STATUS.FAILED,
                   FILE_UPLOAD_STATUS.CANCELLED,
+                  FILE_UPLOAD_STATUS.SKIPPED,
                   FILE_UPLOAD_STATUS.FETCHING,
                   FILE_UPLOAD_STATUS.SCHEDULED,
                 ].includes(fileDetails.status) ? (
@@ -408,6 +427,9 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                   FILE_UPLOAD_STATUS.SCHEDULED,
                 ].includes(f.status),
               ) && "Uploading your files"}
+              {uploads.some(
+                (f) => f.status === FILE_UPLOAD_STATUS.SKIPPED,
+              ) && "Uploads skipped"}
               {uploads.some((f) =>
                 [
                   FILE_UPLOAD_STATUS.FAILED,
