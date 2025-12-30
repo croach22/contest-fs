@@ -80,10 +80,9 @@ export default function ProjectMediaPage({
       .filter((upload) => !hiddenUploadIds.includes(upload.id))
       .filter(
         (upload) =>
-          ![
-            FILE_UPLOAD_STATUS.CANCELLED,
-            FILE_UPLOAD_STATUS.SKIPPED,
-          ].includes(upload.status),
+          ![FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.SKIPPED].includes(
+            upload.status,
+          ),
       );
   }, [folder.id, uploads, hiddenUploadIds]);
 
@@ -109,27 +108,27 @@ export default function ProjectMediaPage({
           (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
         ) || [];
       const newPhotos = completedPhotos.filter(
-      (photo) =>
-        !project.project_assets?.some((asset) => asset.asset_id === photo.id),
-    );
-    if (newPhotos.length > 0) {
-      const newAssets = newPhotos.map((photo) => ({
-        asset_id: photo.id,
-        id: -1,
-      }));
-      projectsService
-        .updateProject(project.id, {
-          project_assets: newAssets,
-        })
-        .then((updatedProject) => {
-          if (updatedProject) {
-            setProject(updatedProject);
-          }
-        })
-        .catch((err: Error) => {
-          console.warn("Failed to update project with assets:", err);
-        });
-    }
+        (photo) =>
+          !project.project_assets?.some((asset) => asset.asset_id === photo.id),
+      );
+      if (newPhotos.length > 0) {
+        const newAssets = newPhotos.map((photo) => ({
+          asset_id: photo.id,
+          id: -1,
+        }));
+        projectsService
+          .updateProject(project.id, {
+            project_assets: newAssets,
+          })
+          .then((updatedProject) => {
+            if (updatedProject) {
+              setProject(updatedProject);
+            }
+          })
+          .catch((err: Error) => {
+            console.warn("Failed to update project with assets:", err);
+          });
+      }
     },
     [project.id, project.project_assets, setProject],
   );

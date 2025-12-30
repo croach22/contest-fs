@@ -332,16 +332,16 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                           : fileDetails.status === FILE_UPLOAD_STATUS.SKIPPED
                             ? "Skipped"
                             : [
-                                FILE_UPLOAD_STATUS.FAILED,
-                                FILE_UPLOAD_STATUS.CANCELLED,
-                              ].includes(fileDetails.status)
+                                  FILE_UPLOAD_STATUS.FAILED,
+                                  FILE_UPLOAD_STATUS.CANCELLED,
+                                ].includes(fileDetails.status)
                               ? "Cancelled Uploading: " +
                                 fileDetails.errorMessage +
                                 " to "
-                            : FILE_UPLOAD_STATUS.SCHEDULED ===
-                                fileDetails.status
-                              ? "Preparing to upload to "
-                              : ""}
+                              : FILE_UPLOAD_STATUS.SCHEDULED ===
+                                  fileDetails.status
+                                ? "Preparing to upload to "
+                                : ""}
                       {![
                         FILE_UPLOAD_STATUS.FETCHING,
                         FILE_UPLOAD_STATUS.IN_PROGRESS,
@@ -350,9 +350,11 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                           {fileDetails?.albumDetails?.name ?? "My Content"}
                         </span>
                       )}
-                      {[FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.SKIPPED].includes(
-                        fileDetails.status,
-                      ) && fileDetails.errorMessage ? (
+                      {[
+                        FILE_UPLOAD_STATUS.CANCELLED,
+                        FILE_UPLOAD_STATUS.SKIPPED,
+                      ].includes(fileDetails.status) &&
+                      fileDetails.errorMessage ? (
                         <div className="relative group inline-block">
                           <CircleAlert className="text-neutral-100 w-3 h-3" />
                           <span className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 hidden w-max whitespace-nowrap rounded bg-red-300 px-3 py-1 text-sm text-gray-900 opacity-0 group-hover:block group-hover:opacity-100">
@@ -427,9 +429,8 @@ function FileUploadingProgress(props: Readonly<PropTypes>) {
                   FILE_UPLOAD_STATUS.SCHEDULED,
                 ].includes(f.status),
               ) && "Uploading your files"}
-              {uploads.some(
-                (f) => f.status === FILE_UPLOAD_STATUS.SKIPPED,
-              ) && "Uploads skipped"}
+              {uploads.some((f) => f.status === FILE_UPLOAD_STATUS.SKIPPED) &&
+                "Uploads skipped"}
               {uploads.some((f) =>
                 [
                   FILE_UPLOAD_STATUS.FAILED,
