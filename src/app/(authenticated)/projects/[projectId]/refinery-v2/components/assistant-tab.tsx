@@ -10,7 +10,7 @@ import React, {
 import ReactMarkdown from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import { ArrowUp, FilmIcon } from "lucide-react";
+import { ArrowUp, FileText, FilmIcon } from "lucide-react";
 import { PlayerRef } from "@remotion/player";
 
 import { DotLoader } from "@/components/loader/dotLoader";
@@ -31,7 +31,9 @@ import conversationService, {
   Conversation,
   ConversationMessage,
 } from "@/services/conversation.service";
+import briefService from "@/services/brief.service";
 import type { Project } from "@/types/project";
+import type { Brief } from "@/types/brief";
 import Outline from "./outline";
 import { UndoableState } from "@/components/nle-editor/editor/state/types";
 import {
@@ -40,6 +42,7 @@ import {
 } from "@/components/nle-editor/editor/utils/use-context";
 import { hydrateRemotionStateWithRemoteUrls } from "@/app/(authenticated)/projects/[projectId]/refinery-v2/hydrate-remotion";
 import { usePostHogTracking } from "@/context/posthog.context";
+import { BriefFormModal } from "@/app/(authenticated)/projects/[projectId]/components/media-page/components/brief-form-modal";
 
 const buildStateSignature = (state: UndoableState): string => {
   return JSON.stringify({
@@ -76,6 +79,13 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
   const [internalInput, setInternalInput] = useState("");
   const [conversation, setConversation] = useState<Conversation | undefined>();
+  const [brief, setBrief] = useState<Brief | null>(null);
+  const [briefLoaded, setBriefLoaded] = useState(false);
+  const [showBriefForm, setShowBriefForm] = useState(false);
+  const [pendingMessage, setPendingMessage] = useState<{
+    content: string;
+    clearInput: boolean;
+  } | null>(null);
 
   // Use external input if provided, otherwise use internal state
   const input = externalInput !== undefined ? externalInput : internalInput;
@@ -262,80 +272,161 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
     void loadInitialMessages();
   }, [handleRefinery, organizationDetails?.id, project.id, setIsRefreshing]);
 
-  const handleSend = () => {
-    if (isOutlineGenerated && !isAssistantWarningConfirmed) {
-      setIsAssistantWarningOpen(true);
-    } else {
-      void handleSubmit();
-    }
-  };
+  useEffect(() => {
+    let isActive = true;
 
-  const handleContinue = () => {
-    setIsAssistantWarningOpen(false);
-    setIsAssistantWarningConfirmed(true);
-    void handleSubmit();
-  };
-
-  const handleSubmit = useCallback(async () => {
-    if (!input.trim() || !conversation) return;
-
-    const userMessage: ConversationMessage = {
-      role: "user",
-      content: input,
-      message_type: "user_message",
+    const fetchBrief = async () => {
+      try {
+        const fetchedBrief = await briefService.getBrief(project.id);
+        if (isActive && fetchedBrief) {
+          setBrief(fetchedBrief);
+        }
+      } catch (error) {
+        console.warn("No existing brief found for project:", error);
+      } finally {
+        if (isActive) {
+          setBriefLoaded(true);
+        }
+      }
     };
 
-    trackPromptSent(project.id, conversation.id);
+    void fetchBrief();
 
-    const outbound = [...messages, userMessage];
-    shouldAutoScrollRef.current = true;
-    setMessages(outbound);
-    setInput("");
+    return () => {
+      isActive = false;
+    };
+  }, [project.id]);
 
-    try {
-      setIsRefreshing(true);
-      const response = await conversationService.createConversationMessage(
-        conversation.id,
-        outbound,
-      );
+  const sendMessage = useCallback(
+    async (content: string, options?: { clearInput?: boolean }) => {
+      if (!content.trim() || !conversation) return;
 
-      if (!response) {
-        throw new Error("Empty response from assistant");
+      const userMessage: ConversationMessage = {
+        role: "user",
+        content,
+        message_type: "user_message",
+      };
+
+      trackPromptSent(project.id, conversation.id);
+
+      const outbound = [...messages, userMessage];
+      shouldAutoScrollRef.current = true;
+      setMessages(outbound);
+
+      if (options?.clearInput) {
+        setInput("");
       }
 
-      shouldAutoScrollRef.current = false;
-      setMessages((prev) => [...prev, response]);
+      try {
+        setIsRefreshing(true);
+        const response = await conversationService.createConversationMessage(
+          conversation.id,
+          outbound,
+        );
 
-      // Check if response has remotion_metadata or is a video_outline
-      const hasRemotionMetadata = !!response.remotion_metadata;
-      const hasVideoOutline = response.message_type === "video_outline";
+        if (!response) {
+          throw new Error("Empty response from assistant");
+        }
 
-      if (hasRemotionMetadata || hasVideoOutline) {
-        await handleRefinery(response);
+        shouldAutoScrollRef.current = false;
+        setMessages((prev) => [...prev, response]);
+
+        // Check if response has remotion_metadata or is a video_outline
+        const hasRemotionMetadata = !!response.remotion_metadata;
+        const hasVideoOutline = response.message_type === "video_outline";
+
+        if (hasRemotionMetadata || hasVideoOutline) {
+          await handleRefinery(response);
+        }
+      } catch (error) {
+        console.error("Chat error:", error);
+        setMessages((prev) => [
+          ...prev.slice(0, -1),
+          {
+            role: "assistant",
+            content: "Sorry, an error occurred. Please try again.",
+            message_type: "error",
+          },
+        ]);
+      } finally {
+        setIsRefreshing(false);
       }
-    } catch (error) {
-      console.error("Chat error:", error);
-      setMessages((prev) => [
-        ...prev.slice(0, -1),
-        {
-          role: "assistant",
-          content: "Sorry, an error occurred. Please try again.",
-          message_type: "error",
-        },
-      ]);
-    } finally {
-      setIsRefreshing(false);
+    },
+    [
+      conversation,
+      handleRefinery,
+      messages,
+      project.id,
+      setIsRefreshing,
+      setInput,
+      trackPromptSent,
+    ],
+  );
+
+  const handleSend = useCallback(
+    (content?: string, clearInput = true) => {
+      const nextContent = content ?? input;
+      if (!nextContent.trim() || !conversation || isRefreshing) return;
+
+      if (isOutlineGenerated && !isAssistantWarningConfirmed) {
+        setPendingMessage({ content: nextContent, clearInput });
+        setIsAssistantWarningOpen(true);
+        return;
+      }
+
+      void sendMessage(nextContent, { clearInput });
+    },
+    [
+      conversation,
+      input,
+      isAssistantWarningConfirmed,
+      isOutlineGenerated,
+      isRefreshing,
+      sendMessage,
+    ],
+  );
+
+  const handleContinue = useCallback(() => {
+    setIsAssistantWarningOpen(false);
+    setIsAssistantWarningConfirmed(true);
+
+    if (pendingMessage) {
+      void sendMessage(pendingMessage.content, {
+        clearInput: pendingMessage.clearInput,
+      });
+      setPendingMessage(null);
     }
-  }, [
-    conversation,
-    handleRefinery,
-    input,
-    messages,
-    setIsRefreshing,
-    trackPromptSent,
-    project.id,
-    setInput,
-  ]);
+  }, [pendingMessage, sendMessage]);
+
+  const handleBriefSubmit = useCallback(
+    async (briefData: Partial<Brief>) => {
+      const userPrompt = (briefData.user_prompt || "").trim();
+      try {
+        const submittedBrief = await briefService.submitBrief({
+          project_id: project.id,
+          user_prompt: userPrompt,
+        });
+        if (submittedBrief) {
+          setBrief(submittedBrief);
+        }
+        setShowBriefForm(false);
+
+        if (userPrompt) {
+          handleSend(userPrompt, false);
+        }
+      } catch (error) {
+        console.error("Failed to submit brief:", error);
+      }
+    },
+    [handleSend, project.id],
+  );
+
+  const handleAssistantWarningOpenChange = useCallback((open: boolean) => {
+    setIsAssistantWarningOpen(open);
+    if (!open) {
+      setPendingMessage(null);
+    }
+  }, []);
 
   // Scroll to bottom when messages change and auto-scroll is enabled
   useEffect(() => {
@@ -468,7 +559,17 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
               style={{ paddingBottom: "2.5rem" }}
             />
             <Button
-              onClick={handleSend}
+              onClick={() => setShowBriefForm(true)}
+              disabled={!briefLoaded || isRefreshing || !conversation}
+              variant="ghost"
+              size="sm"
+              className="absolute bottom-4 left-2 rounded-full bg-[#2b2b2b] px-3 text-white hover:bg-[#3a3a3a]"
+            >
+              <FileText className="size-4" />
+              Brief
+            </Button>
+            <Button
+              onClick={() => handleSend()}
               disabled={isRefreshing || !conversation}
               className="bg-white text-black hover:bg-gray-200 absolute bottom-4 right-2 rounded-full size-8"
             >
@@ -477,11 +578,20 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
           </div>
           <AssistantWarning
             open={isAssistantWarningOpen}
-            setOpen={setIsAssistantWarningOpen}
+            setOpen={handleAssistantWarningOpenChange}
             handleContinue={handleContinue}
           />
         </div>
       </div>
+
+      {showBriefForm && (
+        <BriefFormModal
+          projectId={project.id}
+          existingBrief={brief}
+          onSubmit={handleBriefSubmit}
+          onClose={() => setShowBriefForm(false)}
+        />
+      )}
     </div>
   );
 };
