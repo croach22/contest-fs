@@ -99,18 +99,17 @@ export const TimelineItemContent = memo(
           <TimelineItemPreview item={item} />
         )}
         {item.type === "video" && FEATURE_FILMSTRIP && asset && (
-          <RequireCachedAsset asset={asset}>
-            <TimelineItemFilmStrip
-              item={item}
-              startFrom={item.videoStartFromInSeconds * fps}
-              durationInFrames={item.durationInFrames}
-              fps={fps}
-              roundedDifference={roundedDifference}
-              height={filmstripHeight}
-              playbackRate={item.playbackRate}
-            />
-          </RequireCachedAsset>
+          <TimelineItemFilmStrip
+            item={item}
+            startFrom={item.videoStartFromInSeconds * fps}
+            durationInFrames={item.durationInFrames}
+            fps={fps}
+            roundedDifference={roundedDifference}
+            height={filmstripHeight}
+            playbackRate={item.playbackRate}
+          />
         )}
+
         {getCanFadeVisual(item) && FEATURE_VISUAL_FADE_CONTROL && (
           <FadeCurve
             item={item}

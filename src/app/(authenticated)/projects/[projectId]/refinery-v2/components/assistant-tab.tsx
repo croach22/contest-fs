@@ -43,6 +43,7 @@ import {
 import { hydrateRemotionStateWithRemoteUrls } from "@/app/(authenticated)/projects/[projectId]/refinery-v2/hydrate-remotion";
 import { usePostHogTracking } from "@/context/posthog.context";
 import { BriefFormModal } from "@/app/(authenticated)/projects/[projectId]/components/media-page/components/brief-form-modal";
+import projectsService from "@/services/projects.service";
 
 const buildStateSignature = (state: UndoableState): string => {
   return JSON.stringify({
@@ -57,6 +58,7 @@ const buildStateSignature = (state: UndoableState): string => {
 
 export type AssistantTabProps = {
   project: Project;
+  setProject: (project: Project) => void;
   playerRef: React.RefObject<PlayerRef | null>;
   onGoToEditor: () => void;
   isRefreshing: boolean;
@@ -67,6 +69,7 @@ export type AssistantTabProps = {
 
 const AssistantTab: React.FC<AssistantTabProps> = ({
   project,
+  setProject,
   playerRef,
   onGoToEditor,
   isRefreshing,
@@ -131,14 +134,27 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
   }, []);
 
   const applyRemotionMetadataToTimeline = useCallback(
-    (remotionMetadata: UndoableState) => {
+    async (remotionMetadata: UndoableState) => {
       if (!playerRef.current) {
         throw new Error("Player reference is not ready");
       }
 
+      // Refresh project to ensure project_assets includes newly uploaded assets
+      let refreshedProject = project;
+      try {
+        const updatedProject = await projectsService.getProjectById(project.id);
+        if (updatedProject) {
+          refreshedProject = updatedProject;
+          setProject(updatedProject);
+        }
+      } catch (error) {
+        console.warn("Failed to refresh project before hydration:", error);
+        // Continue with existing project if refresh fails
+      }
+
       // Hydrate the remotion metadata with remote URLs (including trickplayUrl)
       const hydrationResult = hydrateRemotionStateWithRemoteUrls(
-        project,
+        refreshedProject,
         remotionMetadata,
       );
       const hydratedState = hydrationResult.state;
@@ -168,7 +184,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         // ignore seek errors on reset
       }
     },
-    [playerRef, timelineWriteContext, project],
+    [playerRef, timelineWriteContext, project, setProject],
   );
 
   const handleRefinery = useCallback(
