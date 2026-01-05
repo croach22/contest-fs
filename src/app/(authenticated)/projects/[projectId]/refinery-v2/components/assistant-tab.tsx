@@ -58,7 +58,6 @@ const buildStateSignature = (state: UndoableState): string => {
 
 export type AssistantTabProps = {
   project: Project;
-  setProject: (project: Project) => void;
   playerRef: React.RefObject<PlayerRef | null>;
   onGoToEditor: () => void;
   isRefreshing: boolean;
@@ -69,7 +68,6 @@ export type AssistantTabProps = {
 
 const AssistantTab: React.FC<AssistantTabProps> = ({
   project,
-  setProject,
   playerRef,
   onGoToEditor,
   isRefreshing,
@@ -145,14 +143,12 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         const updatedProject = await projectsService.getProjectById(project.id);
         if (updatedProject) {
           refreshedProject = updatedProject;
-          setProject(updatedProject);
         }
       } catch (error) {
         console.warn("Failed to refresh project before hydration:", error);
         // Continue with existing project if refresh fails
       }
 
-      // Hydrate the remotion metadata with remote URLs (including trickplayUrl)
       const hydrationResult = hydrateRemotionStateWithRemoteUrls(
         refreshedProject,
         remotionMetadata,
@@ -184,7 +180,7 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
         // ignore seek errors on reset
       }
     },
-    [playerRef, timelineWriteContext, project, setProject],
+    [playerRef, timelineWriteContext, project],
   );
 
   const handleRefinery = useCallback(

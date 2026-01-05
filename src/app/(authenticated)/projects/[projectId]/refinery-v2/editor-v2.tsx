@@ -40,14 +40,12 @@ export default function EditorV2({
   folder,
   setFolder,
   project,
-  setProject,
 }: {
   active: V2Tab;
   onChange: (t: V2Tab) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
   project: Project;
-  setProject: (project: Project) => void;
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
   const [isRefreshing, setIsRefreshing] = React.useState(false);
@@ -127,7 +125,6 @@ export default function EditorV2({
                     folder={folder}
                     setFolder={setFolder}
                     project={project}
-                    setProject={setProject}
                     isRefreshing={isRefreshing}
                     setIsRefreshing={setIsRefreshing}
                     assistantInput={assistantInput}

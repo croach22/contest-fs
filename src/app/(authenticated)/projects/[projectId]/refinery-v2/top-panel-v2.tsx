@@ -50,7 +50,6 @@ export default function TopPanelV2({
   folder,
   setFolder,
   project,
-  setProject,
   isRefreshing,
   setIsRefreshing,
   assistantInput,
@@ -62,7 +61,6 @@ export default function TopPanelV2({
   folder: Album;
   setFolder: (folder: Album) => void;
   project: Project;
-  setProject: (project: Project) => void;
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
   assistantInput: string;
@@ -238,7 +236,6 @@ export default function TopPanelV2({
         <div className="flex-1 w-full overflow-auto custom-scroll bg-editor-starter-bg">
           <AssistantTab
             project={project}
-            setProject={setProject}
             playerRef={playerRef}
             onGoToEditor={() => onChange("editor")}
             isRefreshing={isRefreshing}
@@ -268,7 +265,6 @@ export default function TopPanelV2({
     onChange,
     playerRef,
     project,
-    setProject,
     setAssistantInput,
     setIsRefreshing,
   ]);
