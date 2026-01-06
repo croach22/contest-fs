@@ -19,7 +19,7 @@ import { Icon } from "@iconify/react";
 import { Asset } from "@/types/asset";
 import VideoItemGrid from "./components/video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import projectsService from "@/services/projects.service";
 import ProcessingStatus from "./components/processing-status";
 import briefService from "@/services/brief.service";
@@ -32,6 +32,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { Label } from "@/components/ui/label";
 import { useAuth } from "@clerk/nextjs";
 import apiService from "@/services/api.service";
 
@@ -65,6 +66,7 @@ export default function ProjectMediaPage({
   const [showBriefForm, setShowBriefForm] = useState(false);
   const [brief, setBrief] = useState<Brief | null>(null);
   const [briefLoaded, setBriefLoaded] = useState(false);
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
   const hasTriggeredBriefForm = useRef(false);
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -76,37 +78,60 @@ export default function ProjectMediaPage({
     return uploads
       .filter((up) => up.albumDetails?.id === folder.id)
       .filter((upload) => !hiddenUploadIds.includes(upload.id))
-      .filter((upload) => upload.status !== FILE_UPLOAD_STATUS.CANCELLED);
+      .filter(
+        (upload) =>
+          ![FILE_UPLOAD_STATUS.CANCELLED, FILE_UPLOAD_STATUS.SKIPPED].includes(
+            upload.status,
+          ),
+      );
   }, [folder.id, uploads, hiddenUploadIds]);
 
-  const checkExistingFolder = (folder: Album) => {
-    const completedPhotos =
-      folder.photos?.filter(
-        (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
-      ) || [];
-    const newPhotos = completedPhotos.filter(
-      (photo) =>
-        !project.project_assets?.some((asset) => asset.asset_id === photo.id),
-    );
-    if (newPhotos.length > 0) {
-      const newAssets = newPhotos.map((photo) => ({
-        asset_id: photo.id,
-        id: -1,
-      }));
-      projectsService
-        .updateProject(project.id, {
-          project_assets: newAssets,
-        })
-        .then((updatedProject) => {
-          if (updatedProject) {
-            setProject(updatedProject);
-          }
-        })
-        .catch((err: Error) => {
-          console.warn("Failed to update project with assets:", err);
-        });
-    }
-  };
+  const existingFileNames = useMemo(() => {
+    const names = new Set<string>();
+    project.project_assets?.forEach((projectAsset) => {
+      if (projectAsset.photos?.filename) {
+        names.add(projectAsset.photos.filename);
+      }
+    });
+    folder.photos?.forEach((photo) => {
+      if (photo.filename) {
+        names.add(photo.filename);
+      }
+    });
+    return Array.from(names);
+  }, [project.project_assets, folder.photos]);
+
+  const checkExistingFolder = useCallback(
+    (folder: Album) => {
+      const completedPhotos =
+        folder.photos?.filter(
+          (photo) => photo.upload_status === FILE_UPLOAD_STATUS.COMPLETED,
+        ) || [];
+      const newPhotos = completedPhotos.filter(
+        (photo) =>
+          !project.project_assets?.some((asset) => asset.asset_id === photo.id),
+      );
+      if (newPhotos.length > 0) {
+        const newAssets = newPhotos.map((photo) => ({
+          asset_id: photo.id,
+          id: -1,
+        }));
+        projectsService
+          .updateProject(project.id, {
+            project_assets: newAssets,
+          })
+          .then((updatedProject) => {
+            if (updatedProject) {
+              setProject(updatedProject);
+            }
+          })
+          .catch((err: Error) => {
+            console.warn("Failed to update project with assets:", err);
+          });
+      }
+    },
+    [project.id, project.project_assets, setProject],
+  );
 
   // ---------------------------------------------------------------------------------------------------------------  //
 
@@ -139,7 +164,7 @@ export default function ProjectMediaPage({
       }, timeout);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [folder, uploads, setHiddenUploadIds, setFolder],
+    [checkExistingFolder, folder, uploads, setHiddenUploadIds, setFolder],
   );
 
   /*------------------------------------------------------------------------------------------------------------------*/
@@ -175,10 +200,7 @@ export default function ProjectMediaPage({
     if (folder) {
       checkExistingFolder(folder);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folder]);
-
-  /*------------------------------------------------------------------------------------------------------------------*/
+  }, [folder, checkExistingFolder]);
 
   const isUploading = folderUploads.length > 0;
 
@@ -355,7 +377,22 @@ export default function ProjectMediaPage({
             onUpload={handleOnFileUploadFinished}
             ref={fileUploaderRef}
             simpleUploader={isMobile}
+            projectId={project.id}
+            skipDuplicates={skipDuplicates}
+            existingFileNames={existingFileNames}
           />
+          <div className="mt-4 flex items-center gap-2 text-sm text-neutral-300">
+            <input
+              id="skip-duplicates"
+              type="checkbox"
+              checked={skipDuplicates}
+              onChange={(event) => setSkipDuplicates(event.target.checked)}
+              className="h-4 w-4 rounded border-neutral-600 bg-neutral-800 text-white focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-neutral-900"
+            />
+            <Label htmlFor="skip-duplicates" className="cursor-pointer">
+              Skip duplicates
+            </Label>
+          </div>
         </div>
 
         <div

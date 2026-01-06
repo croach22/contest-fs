@@ -4,7 +4,7 @@ import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
 import { Button } from "@/components/ui/button";
 import { useUploadContext } from "@/context/upload.context";
-import { FileDetails } from "@/types/fileUploder";
+import { FileDetails } from "@/types/fileUploader";
 import {
   getAverageProcessingProgress,
   getProcessingTimeLeft,
@@ -41,12 +41,18 @@ export default function ProcessingStatus({
   const [processingTimeLeft, setProcessingTimeLeft] = useState(0);
 
   const albumUploads: FileDetails[] = useMemo(() => {
-    return uploads.filter((up) => up.albumDetails?.id === folder.id);
+    return uploads.filter(
+      (up) =>
+        up.albumDetails?.id === folder.id &&
+        up.status !== FILE_UPLOAD_STATUS.SKIPPED,
+    );
   }, [folder.id, uploads]);
 
   const folderUploads = useMemo(() => {
     return albumUploads.filter(
-      (upload) => !hiddenUploadIds.includes(upload.id),
+      (upload) =>
+        !hiddenUploadIds.includes(upload.id) &&
+        upload.status !== FILE_UPLOAD_STATUS.SKIPPED,
     );
   }, [hiddenUploadIds, albumUploads]);
 
