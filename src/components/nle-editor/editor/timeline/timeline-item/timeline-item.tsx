@@ -1,6 +1,6 @@
 /* eslint-disable react/display-name */
 import type { PlayerRef } from "@remotion/player";
-import React, { memo, useMemo } from "react";
+import React, { memo, useMemo, useContext } from "react";
 import { EditorStarterItem } from "../../items/item-type";
 import { TRACK_PADDING } from "../../state/items";
 import {
@@ -8,13 +8,18 @@ import {
   getItemRoundedPosition,
   getItemWidth,
 } from "../../utils/position-utils";
-import { useSelectedItems } from "../../utils/use-context";
+import {
+  useSelectedItems,
+  useFps,
+  useAssetIfApplicable,
+} from "../../utils/use-context";
 import { useTimelineSize } from "../utils/use-timeline-size";
 import { TimelineItemContent } from "./timeline-item-content";
 import { ItemContextMenuTrigger } from "./timeline-item-context-menu-trigger";
 import { TimelineItemExtendHandles } from "./timeline-item-extend-handles/timeline-item-extend-handles";
 import { TimelineItemIsBeingTrimmedIndicator } from "./timeline-item-is-being-trimmed-indicator";
 import { TimelineItemContainer } from "./timeline-item-layout";
+import { ItemsBeingTrimmedContext } from "../../context-provider";
 
 type TimelineItemProps = {
   item: EditorStarterItem;
@@ -23,6 +28,11 @@ type TimelineItemProps = {
   height: number;
   trackMuted: boolean;
   playerRef: React.RefObject<PlayerRef | null>;
+  timelineWidth: number;
+  selectedItems: string[];
+  fps: number;
+  asset: any;
+  isBeingTrimmed: boolean;
 };
 
 const TimelineItemInner = memo(
@@ -33,14 +43,12 @@ const TimelineItemInner = memo(
     height,
     trackMuted,
     playerRef,
+    timelineWidth,
+    selectedItems,
+    fps,
+    asset,
+    isBeingTrimmed,
   }: TimelineItemProps) => {
-    const { timelineWidth } = useTimelineSize();
-    if (timelineWidth === null) {
-      throw new Error("Timeline width is null");
-    }
-
-    const { selectedItems } = useSelectedItems();
-
     const timelineItemWidth = getItemWidth({
       itemDurationInFrames: item.durationInFrames,
       timelineWidth,
@@ -65,8 +73,9 @@ const TimelineItemInner = memo(
         top: top + TRACK_PADDING / 2,
         height: height - TRACK_PADDING,
         position: "absolute",
+        zIndex: isBeingTrimmed ? 100 : undefined,
       };
-    }, [width, roundedLeft, top, height]);
+    }, [width, roundedLeft, top, height, isBeingTrimmed]);
 
     const isSelected = selectedItems.includes(item.id);
 
@@ -80,6 +89,9 @@ const TimelineItemInner = memo(
               width={width}
               roundedDifference={roundedDifference}
               trackMuted={trackMuted}
+              fps={fps}
+              asset={asset}
+              timelineWidth={timelineWidth}
             />
             <TimelineItemIsBeingTrimmedIndicator item={item} side="left" />
             <TimelineItemIsBeingTrimmedIndicator item={item} side="right" />
@@ -94,6 +106,62 @@ const TimelineItemInner = memo(
         </div>
       </ItemContextMenuTrigger>
     );
+  },
+  // Custom comparison: Allow position updates but child memoization prevents expensive re-renders
+  (prevProps, nextProps) => {
+    // Standard props
+    if (
+      prevProps.visibleFrames !== nextProps.visibleFrames ||
+      prevProps.top !== nextProps.top ||
+      prevProps.height !== nextProps.height ||
+      prevProps.trackMuted !== nextProps.trackMuted ||
+      prevProps.playerRef !== nextProps.playerRef ||
+      prevProps.timelineWidth !== nextProps.timelineWidth ||
+      prevProps.fps !== nextProps.fps ||
+      prevProps.asset !== nextProps.asset ||
+      prevProps.isBeingTrimmed !== nextProps.isBeingTrimmed
+    ) {
+      return false;
+    }
+
+    // Check if selectedItems array changed (for isSelected)
+    if (prevProps.selectedItems !== nextProps.selectedItems) {
+      // Only re-render if THIS item's selection state changed
+      const wasSelected = prevProps.selectedItems.includes(prevProps.item.id);
+      const isSelected = nextProps.selectedItems.includes(nextProps.item.id);
+      if (wasSelected !== isSelected) {
+        return false;
+      }
+    }
+
+    // Check item properties
+    const prev = prevProps.item;
+    const next = nextProps.item;
+
+    if (prev.id !== next.id) {
+      return false;
+    }
+
+    // Ignore position-only changes for performance
+    // This means items won't visually shift during drag, but will update instantly on pointer up
+    // This is a performance tradeoff: smooth dragging vs live visual feedback
+    const prevKeys = Object.keys(prev) as Array<keyof typeof prev>;
+    for (const key of prevKeys) {
+      if (
+        key === "from" ||
+        key === "top" ||
+        key === "left" ||
+        key === "isDraggingInTimeline"
+      ) {
+        continue;
+      }
+      if (prev[key] !== next[key]) {
+        return false;
+      }
+    }
+
+    // Props equal - skip re-render
+    return true;
   },
 );
 
@@ -118,6 +186,21 @@ export const TimelineItem = memo(
       return null;
     }
 
+    // Get all context values here (not memoized) and pass as props to memoized children
+    const { timelineWidth } = useTimelineSize();
+    const { selectedItems } = useSelectedItems();
+    const { fps } = useFps();
+    const asset = useAssetIfApplicable(item);
+    const itemsBeingTrimmed = useContext(ItemsBeingTrimmedContext);
+
+    if (timelineWidth === null) {
+      throw new Error("Timeline width is null");
+    }
+
+    const isBeingTrimmed = itemsBeingTrimmed.some(
+      (trimmedItem) => trimmedItem.itemId === item.id,
+    );
+
     return (
       <TimelineItemInner
         item={item}
@@ -126,6 +209,11 @@ export const TimelineItem = memo(
         height={height}
         trackMuted={trackMuted}
         playerRef={playerRef}
+        timelineWidth={timelineWidth}
+        selectedItems={selectedItems}
+        fps={fps}
+        asset={asset}
+        isBeingTrimmed={isBeingTrimmed}
       />
     );
   },

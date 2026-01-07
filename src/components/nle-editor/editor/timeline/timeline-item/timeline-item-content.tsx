@@ -13,8 +13,6 @@ import { EditorStarterItem } from "../../items/item-type";
 import { VideoItem } from "../../items/video/video-item-type";
 import { TRACK_PADDING } from "../../state/items";
 import { getCanFadeVisual } from "../../utils/fade";
-import { useAssetIfApplicable, useFps } from "../../utils/use-context";
-import { useTimelineSize } from "../utils/use-timeline-size";
 import { FadeCurve } from "./timeline-item-fade-control/fade-curve";
 import {
   FILMSTRIP_HEIGHT_IF_THERE_IS_AUDIO,
@@ -69,21 +67,19 @@ export const TimelineItemContent = memo(
     width,
     roundedDifference,
     trackMuted,
+    fps,
+    asset,
+    timelineWidth,
   }: {
     item: EditorStarterItem;
     height: number;
     width: number;
     roundedDifference: number;
     trackMuted: boolean;
+    fps: number;
+    asset: EditorStarterAsset | null;
+    timelineWidth: number;
   }) => {
-    const { fps } = useFps();
-    const asset = useAssetIfApplicable(item);
-    const { timelineWidth } = useTimelineSize();
-
-    if (timelineWidth === null) {
-      throw new Error("Timeline width is null");
-    }
-
     const filmstripHeight =
       asset?.type === "video" && !asset.hasAudioTrack
         ? height
@@ -145,11 +141,25 @@ export const TimelineItemContent = memo(
   // Custom comparison to prevent expensive re-renders when only timeline position changes
   (prevProps, nextProps) => {
     // Check standard props
-    if (
-      prevProps.height !== nextProps.height ||
-      prevProps.width !== nextProps.width ||
-      prevProps.trackMuted !== nextProps.trackMuted
-    ) {
+    if (prevProps.height !== nextProps.height) {
+      return false;
+    }
+
+    // Ignore sub-pixel width changes (< 1px) - they're just rounding artifacts from position shifts
+    const widthDiff = Math.abs(prevProps.width - nextProps.width);
+    if (widthDiff >= 1.5) {
+      return false;
+    }
+    if (prevProps.trackMuted !== nextProps.trackMuted) {
+      return false;
+    }
+    if (prevProps.fps !== nextProps.fps) {
+      return false;
+    }
+    if (prevProps.asset !== nextProps.asset) {
+      return false;
+    }
+    if (prevProps.timelineWidth !== nextProps.timelineWidth) {
       return false;
     }
 
@@ -162,7 +172,7 @@ export const TimelineItemContent = memo(
     // - from: Timeline position (handled by parent container's CSS left position)
     // - top, left: Canvas positioning (not used by TimelineItemContent)
     // - isDraggingInTimeline: Handled by parent TimelineItem
-    
+
     // For all other properties, do a shallow comparison
     // This is safer than whitelisting - if a new property is added, we'll re-render
     const prevKeys = Object.keys(prev) as Array<keyof typeof prev>;
@@ -174,7 +184,12 @@ export const TimelineItemContent = memo(
 
     for (const key of prevKeys) {
       // Skip properties we know don't affect content rendering
-      if (key === 'from' || key === 'top' || key === 'left' || key === 'isDraggingInTimeline') {
+      if (
+        key === "from" ||
+        key === "top" ||
+        key === "left" ||
+        key === "isDraggingInTimeline"
+      ) {
         continue;
       }
 
