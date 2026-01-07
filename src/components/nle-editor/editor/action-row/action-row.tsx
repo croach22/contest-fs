@@ -20,7 +20,6 @@ import { UndoButton } from "./undo-button";
 export const ActionRow: React.FC<{
   playerRef: React.RefObject<PlayerRef | null>;
 }> = ({ playerRef }) => {
-
   return (
     <div className="flex items-center gap-4">
       <ToolSelection playerRef={playerRef} />
