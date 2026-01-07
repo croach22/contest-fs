@@ -193,7 +193,6 @@ export const onExtendHandler = ({
     isMultiSelectMode: multiSelect,
   });
 
-  const setupStateStart = performance.now();
   setState({
     update: (state) => {
       let newState = setSelectedItems(state, newSelectedItems);
@@ -672,7 +671,6 @@ export const onExtendHandler = ({
           }
         }
 
-        // Apply ripple once after all items have been extended
         if (needsRipple) {
           newState = ripplePrimaryTrack({
             state: newState,

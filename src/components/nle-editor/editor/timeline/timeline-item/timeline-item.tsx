@@ -20,6 +20,7 @@ import { TimelineItemExtendHandles } from "./timeline-item-extend-handles/timeli
 import { TimelineItemIsBeingTrimmedIndicator } from "./timeline-item-is-being-trimmed-indicator";
 import { TimelineItemContainer } from "./timeline-item-layout";
 import { ItemsBeingTrimmedContext } from "../../context-provider";
+import { EditorStarterAsset } from "../../assets/assets";
 
 type TimelineItemProps = {
   item: EditorStarterItem;
@@ -31,7 +32,7 @@ type TimelineItemProps = {
   timelineWidth: number;
   selectedItems: string[];
   fps: number;
-  asset: any;
+  asset: EditorStarterAsset | null;
   isBeingTrimmed: boolean;
 };
 
@@ -109,7 +110,6 @@ const TimelineItemInner = memo(
   },
   // Custom comparison: Allow position updates but child memoization prevents expensive re-renders
   (prevProps, nextProps) => {
-    // Standard props
     if (
       prevProps.visibleFrames !== nextProps.visibleFrames ||
       prevProps.top !== nextProps.top ||
@@ -124,9 +124,7 @@ const TimelineItemInner = memo(
       return false;
     }
 
-    // Check if selectedItems array changed (for isSelected)
     if (prevProps.selectedItems !== nextProps.selectedItems) {
-      // Only re-render if THIS item's selection state changed
       const wasSelected = prevProps.selectedItems.includes(prevProps.item.id);
       const isSelected = nextProps.selectedItems.includes(nextProps.item.id);
       if (wasSelected !== isSelected) {
@@ -134,7 +132,6 @@ const TimelineItemInner = memo(
       }
     }
 
-    // Check item properties
     const prev = prevProps.item;
     const next = nextProps.item;
 
@@ -144,7 +141,6 @@ const TimelineItemInner = memo(
 
     // Ignore position-only changes for performance
     // This means items won't visually shift during drag, but will update instantly on pointer up
-    // This is a performance tradeoff: smooth dragging vs live visual feedback
     const prevKeys = Object.keys(prev) as Array<keyof typeof prev>;
     for (const key of prevKeys) {
       if (
@@ -160,7 +156,6 @@ const TimelineItemInner = memo(
       }
     }
 
-    // Props equal - skip re-render
     return true;
   },
 );
@@ -181,17 +176,16 @@ export const TimelineItem = memo(
     trackMuted: boolean;
     playerRef: React.RefObject<PlayerRef | null>;
   }) => {
-    // Hide the item if it's being dragged
-    if (item.isDraggingInTimeline) {
-      return null;
-    }
-
-    // Get all context values here (not memoized) and pass as props to memoized children
     const { timelineWidth } = useTimelineSize();
     const { selectedItems } = useSelectedItems();
     const { fps } = useFps();
     const asset = useAssetIfApplicable(item);
     const itemsBeingTrimmed = useContext(ItemsBeingTrimmedContext);
+
+    // Hide the item if it's being dragged
+    if (item.isDraggingInTimeline) {
+      return null;
+    }
 
     if (timelineWidth === null) {
       throw new Error("Timeline width is null");

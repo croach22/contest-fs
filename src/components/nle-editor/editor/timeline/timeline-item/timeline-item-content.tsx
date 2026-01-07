@@ -140,7 +140,6 @@ export const TimelineItemContent = memo(
   },
   // Custom comparison to prevent expensive re-renders when only timeline position changes
   (prevProps, nextProps) => {
-    // Check standard props
     if (prevProps.height !== nextProps.height) {
       return false;
     }
@@ -163,18 +162,8 @@ export const TimelineItemContent = memo(
       return false;
     }
 
-    // Ignore roundedDifference - it's just sub-pixel positioning for the container
-
     const prev = prevProps.item;
     const next = nextProps.item;
-
-    // Properties that DON'T affect the visual content of TimelineItemContent:
-    // - from: Timeline position (handled by parent container's CSS left position)
-    // - top, left: Canvas positioning (not used by TimelineItemContent)
-    // - isDraggingInTimeline: Handled by parent TimelineItem
-
-    // For all other properties, do a shallow comparison
-    // This is safer than whitelisting - if a new property is added, we'll re-render
     const prevKeys = Object.keys(prev) as Array<keyof typeof prev>;
     const nextKeys = Object.keys(next) as Array<keyof typeof next>;
 
@@ -198,7 +187,6 @@ export const TimelineItemContent = memo(
       }
     }
 
-    // Props are equal (ignoring safe-to-ignore properties) - skip re-render
     return true;
   },
 );
