@@ -6,7 +6,7 @@ import { EditorStarterItem } from "./items/item-type";
 import { TimelineItemDragOverlay } from "./timeline/timeline-item/timeline-item-drag-overlay";
 import { getItemLeftOffset } from "./utils/position-utils";
 import { timelineScrollableContainerRef } from "./utils/restore-scroll-after-zoom";
-import { useAllItems } from "./utils/use-context";
+import { useAllItems, useAssetIfApplicable, useFps } from "./utils/use-context";
 import { Z_INDEX_DRAG_OVERLAY } from "./z-indices";
 
 const DragOverlayItem: React.FC<{
@@ -17,6 +17,7 @@ const DragOverlayItem: React.FC<{
   visibleFrames: number;
   trackMuted: boolean;
   snappedFrame: number | undefined;
+  fps: number;
 }> = ({
   item,
   meta,
@@ -25,7 +26,9 @@ const DragOverlayItem: React.FC<{
   visibleFrames,
   trackMuted,
   snappedFrame,
+  fps,
 }) => {
+  const asset = useAssetIfApplicable(item);
   const style: React.CSSProperties = useMemo(() => {
     let left: number;
 
@@ -67,6 +70,8 @@ const DragOverlayItem: React.FC<{
         visibleFrames={visibleFrames}
         height={meta.height}
         trackMuted={trackMuted}
+        fps={fps}
+        asset={asset}
       />
     </div>
   );
@@ -88,6 +93,7 @@ const InnerDragOverlay: React.FC<{
   snappedPositions,
 }) => {
   const allItems = useAllItems();
+  const { fps } = useFps();
 
   return createPortal(
     <>
@@ -109,6 +115,7 @@ const InnerDragOverlay: React.FC<{
             visibleFrames={visibleFrames}
             trackMuted={trackMuted}
             snappedFrame={snappedFrame}
+            fps={fps}
           />
         );
       })}
