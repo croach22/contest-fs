@@ -142,6 +142,50 @@ export const TimelineItemContent = memo(
       </div>
     );
   },
+  // Custom comparison to prevent expensive re-renders when only timeline position changes
+  (prevProps, nextProps) => {
+    // Check standard props
+    if (
+      prevProps.height !== nextProps.height ||
+      prevProps.width !== nextProps.width ||
+      prevProps.trackMuted !== nextProps.trackMuted
+    ) {
+      return false;
+    }
+
+    // Ignore roundedDifference - it's just sub-pixel positioning for the container
+
+    const prev = prevProps.item;
+    const next = nextProps.item;
+
+    // Properties that DON'T affect the visual content of TimelineItemContent:
+    // - from: Timeline position (handled by parent container's CSS left position)
+    // - top, left: Canvas positioning (not used by TimelineItemContent)
+    // - isDraggingInTimeline: Handled by parent TimelineItem
+    
+    // For all other properties, do a shallow comparison
+    // This is safer than whitelisting - if a new property is added, we'll re-render
+    const prevKeys = Object.keys(prev) as Array<keyof typeof prev>;
+    const nextKeys = Object.keys(next) as Array<keyof typeof next>;
+
+    if (prevKeys.length !== nextKeys.length) {
+      return false;
+    }
+
+    for (const key of prevKeys) {
+      // Skip properties we know don't affect content rendering
+      if (key === 'from' || key === 'top' || key === 'left' || key === 'isDraggingInTimeline') {
+        continue;
+      }
+
+      if (prev[key] !== next[key]) {
+        return false;
+      }
+    }
+
+    // Props are equal (ignoring safe-to-ignore properties) - skip re-render
+    return true;
+  },
 );
 
 TimelineItemContent.displayName = "TimelineItemContent";
