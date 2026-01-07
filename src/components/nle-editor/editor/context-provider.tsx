@@ -355,24 +355,38 @@ export const ContextProvider = ({ children }: ContextProviderProps) => {
       window.history.replaceState({}, "", window.location.pathname);
     }
 
-    await loadAssetsFromCache(loadedState.assets);
-
-    const assetStatus = await createAssetStatusFromUndoableState(loadedState);
-
-    // Update asset status after cleanup (remove status for deleted assets)
-    const updatedAssetStatus = updateAssetStatusAfterCleanup(
-      assetStatus,
-      loadedState,
-    );
-
     setStateWithoutHistory((prev) => ({
       ...prev,
       undoableState: loadedState,
-      assetStatus: updatedAssetStatus,
       initialized: true,
       loop: loadLoop(),
       timelineHeight: loadTimelineHeight(),
     }));
+
+    void loadAssetsFromCache(loadedState.assets).catch((error) => {
+      console.error("Failed to load cached assets", error);
+    });
+
+    void (async () => {
+      const assetStatus = await createAssetStatusFromUndoableState(loadedState);
+      setStateWithoutHistory((prev) => {
+        // Update asset status after cleanup (remove status for deleted assets)
+        const updatedAssetStatus = updateAssetStatusAfterCleanup(
+          assetStatus,
+          prev.undoableState,
+        );
+
+        return {
+          ...prev,
+          assetStatus: {
+            ...updatedAssetStatus,
+            ...prev.assetStatus,
+          },
+        };
+      });
+    })().catch((error) => {
+      console.error("Failed to build asset status", error);
+    });
   }, [loadAssetsFromCache]);
 
   useEffect(() => {
