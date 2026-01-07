@@ -119,11 +119,29 @@ const rebuildTracksFromMap = ({
   expandedTracks,
   trackItemsMap,
   newItems,
+  prevItems,
+  itemsBeingDragged,
 }: {
   expandedTracks: TrackType[];
   trackItemsMap: Map<number, string[]>;
   newItems: Record<string, EditorStarterItem>;
+  prevItems: Record<string, EditorStarterItem>;
+  itemsBeingDragged: string[];
 }): TrackType[] => {
+  const draggedItems = new Set(itemsBeingDragged);
+  const dragDirections = new Map<string, number>();
+  for (const itemId of itemsBeingDragged) {
+    const prevFrom = prevItems[itemId]?.from;
+    const nextFrom = newItems[itemId]?.from;
+    if (typeof prevFrom !== "number" || typeof nextFrom !== "number") {
+      dragDirections.set(itemId, 0);
+      continue;
+    }
+
+    const delta = nextFrom - prevFrom;
+    dragDirections.set(itemId, delta === 0 ? 0 : delta > 0 ? 1 : -1);
+  }
+
   return expandedTracks.map((track, idx) => {
     const trackItems = trackItemsMap.get(idx);
     if (!trackItems) {
@@ -135,7 +153,25 @@ const rebuildTracksFromMap = ({
     trackItems.sort((a, b) => {
       const itemA = newItems[a];
       const itemB = newItems[b];
-      return itemA.from - itemB.from;
+      const byFrom = itemA.from - itemB.from;
+      if (byFrom !== 0) {
+        return byFrom;
+      }
+
+      const aDragged = draggedItems.has(a);
+      const bDragged = draggedItems.has(b);
+      if (aDragged !== bDragged) {
+        const draggedId = aDragged ? a : b;
+        const direction = dragDirections.get(draggedId) ?? 0;
+        if (direction < 0) {
+          return aDragged ? -1 : 1;
+        }
+        if (direction > 0) {
+          return aDragged ? 1 : -1;
+        }
+      }
+
+      return 0;
     });
 
     return {
@@ -178,6 +214,8 @@ export const applyNewPositionsToState = ({
     expandedTracks,
     trackItemsMap,
     newItems,
+    prevItems,
+    itemsBeingDragged: dragPreview.itemsBeingDragged,
   });
 
   const finalTracks = shouldRemoveEmptyTracks
