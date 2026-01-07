@@ -125,6 +125,10 @@ function drawPeaks(
   }
 }
 
+// Maximum canvas width to draw - prevents massive canvases that lock up the browser
+// CSS scaleX will stretch from this width to the target width
+const MAX_CANVAS_WIDTH = 4000;
+
 const WaveformCanvas = ({
   peaks,
   color,
@@ -142,17 +146,28 @@ const WaveformCanvas = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
-  const style = useMemo(() => ({ marginLeft: leftOffset }), [leftOffset]);
+  // Cap the canvas width to prevent huge canvases
+  const canvasWidth = Math.min(width, MAX_CANVAS_WIDTH);
+  // Calculate scale factor to stretch from canvas size to target size
+  const scaleX = width / canvasWidth;
 
   useEffect(() => {
     const { current: canvasElement } = canvasRef;
     if (!canvasElement) return;
 
-    canvasElement.width = width;
+    canvasElement.width = canvasWidth;
     canvasElement.height = height;
+    drawPeaks(canvasElement, peaks, color, volume, canvasWidth);
+  }, [peaks, color, height, volume, canvasWidth]);
 
-    drawPeaks(canvasElement, peaks, color, volume, width);
-  }, [color, peaks, volume, width, height, leftOffset]);
+  const style = useMemo(
+    (): React.CSSProperties => ({
+      marginLeft: leftOffset,
+      transform: scaleX !== 1 ? `scaleX(${scaleX})` : undefined,
+      transformOrigin: "left",
+    }),
+    [leftOffset, scaleX],
+  );
 
   return (
     <canvas className="pointer-events-none" ref={canvasRef} style={style} />
@@ -263,22 +278,8 @@ export const TimelineItemWaveform = ({
     throw new Error("Asset is not an audio or video");
   }
 
-  // Use waveform duration if available, otherwise fall back to asset duration
   const waveformDurationSeconds =
     audioData?.durationInSeconds ?? asset.durationInSeconds;
-
-  const totalFrames = waveformDurationSeconds * fps;
-
-  const waveformWidthPx = (totalFrames / item.playbackRate) * pixelsPerFrame;
-
-  const startOffsetFrames =
-    item.type === "audio"
-      ? item.audioStartFromInSeconds * fps
-      : item.videoStartFromInSeconds * fps;
-
-  const marginLeft =
-    -(startOffsetFrames / item.playbackRate) * pixelsPerFrame -
-    roundedDifference;
 
   const volume = item.decibelAdjustment;
 
@@ -294,14 +295,37 @@ export const TimelineItemWaveform = ({
     trackHeight,
   });
 
-  // Calculate optimal peak level based on visual width
-  const optimalPeakLevel = useMemo(() => {
+  const startOffsetSeconds =
+    item.type === "audio"
+      ? item.audioStartFromInSeconds
+      : item.videoStartFromInSeconds;
+
+  const clipDurationSeconds = item.durationInFrames / fps;
+
+  // Extract only the peaks that correspond to the visible clip portion
+  const clippedPeaks = useMemo(() => {
     if (!audioData) return null;
 
-    return selectPeakLevel(audioData.peakData, waveformWidthPx);
-  }, [audioData, waveformWidthPx]);
+    const peakLevel = selectPeakLevel(audioData.peakData, itemWidthPx);
+    const allPeaks = peakLevel.peaks;
 
-  if (!optimalPeakLevel) {
+    const startRatio = startOffsetSeconds / waveformDurationSeconds;
+    const endRatio =
+      (startOffsetSeconds + clipDurationSeconds) / waveformDurationSeconds;
+
+    const startIndex = Math.floor(startRatio * allPeaks.length);
+    const endIndex = Math.ceil(endRatio * allPeaks.length);
+
+    return allPeaks.slice(startIndex, endIndex);
+  }, [
+    audioData,
+    itemWidthPx,
+    startOffsetSeconds,
+    clipDurationSeconds,
+    waveformDurationSeconds,
+  ]);
+
+  if (!clippedPeaks) {
     return (
       <TimelineWaveformBackground
         waveformHeight={waveformHeight}
@@ -326,11 +350,11 @@ export const TimelineItemWaveform = ({
         </>
       )}
       <WaveformCanvas
-        peaks={optimalPeakLevel.peaks}
+        peaks={clippedPeaks}
         color="grey"
-        width={waveformWidthPx}
+        width={itemWidthPx}
         height={height}
-        leftOffset={marginLeft}
+        leftOffset={-roundedDifference}
         volume={volume}
       />
       {children}
