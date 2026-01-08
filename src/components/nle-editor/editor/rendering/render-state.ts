@@ -123,7 +123,7 @@ const getProgress = async ({
       },
     });
 
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     await getProgress({ bucketName, renderId, signal, setState, taskId });
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {

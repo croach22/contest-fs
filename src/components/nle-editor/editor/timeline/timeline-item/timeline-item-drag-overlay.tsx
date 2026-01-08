@@ -1,4 +1,5 @@
 import { memo, useMemo } from "react";
+import { EditorStarterAsset } from "../../assets/assets";
 import { EditorStarterItem } from "../../items/item-type";
 import {
   getItemLeftOffset,
@@ -14,6 +15,8 @@ interface TimelineItemDragOverlayProps {
   visibleFrames: number;
   height: number;
   trackMuted: boolean;
+  fps: number;
+  asset: EditorStarterAsset | null;
 }
 
 // The reason we need a separate overlay is
@@ -26,6 +29,8 @@ const TimelineItemDragOverlay = memo(
     visibleFrames,
     height,
     trackMuted,
+    fps,
+    asset,
   }: TimelineItemDragOverlayProps) => {
     const itemLeft = getItemLeftOffset({
       timelineWidth,
@@ -59,6 +64,9 @@ const TimelineItemDragOverlay = memo(
           width={width}
           roundedDifference={roundedDifference}
           trackMuted={trackMuted}
+          fps={fps}
+          asset={asset}
+          timelineWidth={timelineWidth}
         />
       </TimelineItemPreviewContainer>
     );

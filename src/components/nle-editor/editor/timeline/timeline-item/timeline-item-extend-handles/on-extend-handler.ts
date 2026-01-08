@@ -537,6 +537,8 @@ export const onExtendHandler = ({
       update: (state) => {
         let newState = state;
         let workingItems = state.undoableState.items;
+        let needsRipple = false;
+
         for (const itemId of newSelectedItems) {
           const item = items[itemId];
           if (!item) {
@@ -665,12 +667,15 @@ export const onExtendHandler = ({
           workingItems = newState.undoableState.items;
 
           if (shouldRipplePrimary) {
-            newState = ripplePrimaryTrack({
-              state: newState,
-              shouldShiftNonPrimaryTracks: false,
-            });
-            workingItems = newState.undoableState.items;
+            needsRipple = true;
           }
+        }
+
+        if (needsRipple) {
+          newState = ripplePrimaryTrack({
+            state: newState,
+            shouldShiftNonPrimaryTracks: false,
+          });
         }
 
         if (commitToUndoStack) {
@@ -694,6 +699,7 @@ export const onExtendHandler = ({
       }
       hasStartedExtend = true;
     }
+
     fromPointerEvent(pointerMoveEvent, false);
   };
 
@@ -706,6 +712,7 @@ export const onExtendHandler = ({
 
   const onPointerUp = (pointerUpEvent: PointerEvent) => {
     stopForcingSpecificCursor();
+
     if (hasStartedExtend) {
       fromPointerEvent(pointerUpEvent, true);
     }
