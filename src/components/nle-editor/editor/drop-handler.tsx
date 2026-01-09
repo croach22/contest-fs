@@ -608,6 +608,7 @@ export const DropHandler: React.FC<{
               compositionHeight,
               tracks,
               insertionTrackIndex,
+              commitToUndoStack: false,
             });
 
             timelineWriteContext.setState({
