@@ -22,10 +22,7 @@ const resolvePrimaryTrackIndex = (
 
 const getItemEnd = (item: ItemTiming) => item.from + item.durationInFrames;
 
-const sortIdsByFrom = (
-  items: Record<string, ItemTiming>,
-  ids: string[],
-) => {
+const sortIdsByFrom = (items: Record<string, ItemTiming>, ids: string[]) => {
   return [...ids].sort((a, b) => items[a].from - items[b].from);
 };
 
@@ -33,9 +30,7 @@ const sortIdsByFromSafe = (
   items: Record<string, ItemTiming>,
   ids: string[],
 ) => {
-  return [...ids].sort(
-    (a, b) => (items[a]?.from ?? 0) - (items[b]?.from ?? 0),
-  );
+  return [...ids].sort((a, b) => (items[a]?.from ?? 0) - (items[b]?.from ?? 0));
 };
 
 const sortIdsByFromStable = (

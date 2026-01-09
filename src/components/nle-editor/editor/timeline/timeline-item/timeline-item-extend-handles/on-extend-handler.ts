@@ -230,11 +230,7 @@ export const onExtendHandler = ({
           itemId,
           tracks,
         });
-        const trackItemsSorted = getSortedTrackItems(
-          tracks,
-          items,
-          trackIndex,
-        );
+        const trackItemsSorted = getSortedTrackItems(tracks, items, trackIndex);
         const itemIndex = trackItemsSorted.findIndex((id) => id === itemId);
         const shouldIgnoreTrackBlocking = trackIndex === primaryTrackIndex;
         const minFrom =
