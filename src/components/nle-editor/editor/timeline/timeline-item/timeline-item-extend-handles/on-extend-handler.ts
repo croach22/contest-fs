@@ -63,6 +63,41 @@ export type TrimPreviewCallbacks = {
   close: () => void;
 };
 
+type ItemMap = EditorState["undoableState"]["items"];
+type TrackList = EditorState["undoableState"]["tracks"];
+
+const sortIdsByFrom = (items: ItemMap, ids: string[]) => {
+  return [...ids].sort((a, b) => items[a].from - items[b].from);
+};
+
+const sortIdsByFromStable = (items: ItemMap, ids: string[]) => {
+  return ids
+    .map((id, index) => ({ id, index }))
+    .sort((a, b) => {
+      const fromA = items[a.id]?.from ?? 0;
+      const fromB = items[b.id]?.from ?? 0;
+
+      if (fromA === fromB) {
+        return a.index - b.index;
+      }
+
+      return fromA - fromB;
+    })
+    .map((entry) => entry.id);
+};
+
+const getSortedTrackItems = (
+  tracks: TrackList,
+  items: ItemMap,
+  trackIndex: number,
+) => {
+  if (trackIndex < 0) {
+    return [];
+  }
+
+  return sortIdsByFrom(items, tracks[trackIndex].items);
+};
+
 const shiftItemsByDelta = ({
   state,
   itemIds,
@@ -159,22 +194,7 @@ export const onExtendHandler = ({
   const primaryTrack = tracks[primaryTrackIndex] ?? null;
   const primaryOrderAtStart =
     clickedTrackIndex === primaryTrackIndex && primaryTrack
-      ? primaryTrack.items
-          .map((id, index) => ({ id, index }))
-          .sort((a, b) => {
-            const itemA = items[a.id];
-            const itemB = items[b.id];
-
-            const fromA = itemA?.from ?? 0;
-            const fromB = itemB?.from ?? 0;
-
-            if (fromA === fromB) {
-              return a.index - b.index;
-            }
-
-            return fromA - fromB;
-          })
-          .map((entry) => entry.id)
+      ? sortIdsByFromStable(items, primaryTrack.items)
       : null;
 
   const { newSelectedItems } = calculateSelectionAndDragState({
@@ -210,12 +230,11 @@ export const onExtendHandler = ({
           itemId,
           tracks,
         });
-        const trackItemsSorted =
-          trackIndex >= 0
-            ? tracks[trackIndex].items
-                .slice()
-                .sort((a, b) => items[a].from - items[b].from)
-            : [];
+        const trackItemsSorted = getSortedTrackItems(
+          tracks,
+          items,
+          trackIndex,
+        );
         const itemIndex = trackItemsSorted.findIndex((id) => id === itemId);
         const shouldIgnoreTrackBlocking = trackIndex === primaryTrackIndex;
         const minFrom =
@@ -267,6 +286,7 @@ export const onExtendHandler = ({
     fps: fps,
     totalDurationInFrames: compositionDurationInFrames,
   });
+  const pixelsPerFrame = timelineWidth / visibleFrames;
 
   let lastOffsetInFrames = 0;
   let lastPreviewTime: number | null = null;
@@ -290,7 +310,6 @@ export const onExtendHandler = ({
 
     const offsetX = pointerEvent.clientX - startX + scrollDelta;
     let offsetInFrames = Math.round((offsetX / timelineWidth) * visibleFrames);
-    const pixelsPerFrame = timelineWidth / visibleFrames;
 
     // Apply snapping if enabled
     const currentState = stateAsRef.current;
@@ -389,9 +408,11 @@ export const onExtendHandler = ({
         return;
       }
 
-      const trackItemsSorted = previewTracks[trackIndex].items
-        .slice()
-        .sort((a, b) => previewItems[a].from - previewItems[b].from);
+      const trackItemsSorted = getSortedTrackItems(
+        previewTracks,
+        previewItems,
+        trackIndex,
+      );
       const itemIndex = trackItemsSorted.findIndex(
         (id) => id === extend.clickedItemId,
       );
@@ -518,13 +539,11 @@ export const onExtendHandler = ({
           // it's better to not rely on the order of the items in the track items array
           // but ensure we're getting the previous item by sorting them by their `from` property
           // Avoid mutating the original array as it is part of state
-          const trackItemsSorted = stateTracks[trackIndex].items
-            .slice()
-            .sort(
-              (a, b) =>
-                stateItemsForComputation[a].from -
-                stateItemsForComputation[b].from,
-            );
+          const trackItemsSorted = getSortedTrackItems(
+            stateTracks,
+            stateItemsForComputation,
+            trackIndex,
+          );
           const itemIndex = trackItemsSorted.findIndex(
             (trackItem) => trackItem === item.id,
           );
@@ -629,22 +648,10 @@ export const onExtendHandler = ({
             newState.undoableState.tracks[resolvedPrimaryIndex] ?? null;
 
           if (primaryTrack) {
-            const orderedPrimary = primaryTrack.items
-              .map((id, index) => ({ id, index }))
-              .sort((a, b) => {
-                const itemA = newState.undoableState.items[a.id];
-                const itemB = newState.undoableState.items[b.id];
-
-                const fromA = itemA?.from ?? 0;
-                const fromB = itemB?.from ?? 0;
-
-                if (fromA === fromB) {
-                  return a.index - b.index;
-                }
-
-                return fromA - fromB;
-              })
-              .map((entry) => entry.id);
+            const orderedPrimary = sortIdsByFromStable(
+              newState.undoableState.items,
+              primaryTrack.items,
+            );
 
             let cursor = 0;
             let needsReflow = false;

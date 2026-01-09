@@ -2,11 +2,78 @@ import { changeItem } from "../state/actions/change-item";
 import { EditorState, TrackType } from "../state/types";
 import { generateRandomId } from "./generate-random-id";
 
+type ItemTiming = { from: number; durationInFrames: number };
+
 export const getMainTrackIndex = (tracks: TrackType[]): number => {
   if (!tracks.length) {
     return 0;
   }
   return tracks.length - 1;
+};
+
+const resolvePrimaryTrackIndex = (
+  tracks: TrackType[],
+  primaryTrackIndex?: number,
+) => {
+  return typeof primaryTrackIndex === "number"
+    ? primaryTrackIndex
+    : getMainTrackIndex(tracks);
+};
+
+const getItemEnd = (item: ItemTiming) => item.from + item.durationInFrames;
+
+const sortIdsByFrom = (
+  items: Record<string, ItemTiming>,
+  ids: string[],
+) => {
+  return [...ids].sort((a, b) => items[a].from - items[b].from);
+};
+
+const sortIdsByFromSafe = (
+  items: Record<string, ItemTiming>,
+  ids: string[],
+) => {
+  return [...ids].sort(
+    (a, b) => (items[a]?.from ?? 0) - (items[b]?.from ?? 0),
+  );
+};
+
+const sortIdsByFromStable = (
+  items: Record<string, ItemTiming>,
+  ids: string[],
+) => {
+  return ids
+    .map((id, index) => ({ id, index }))
+    .sort((a, b) => {
+      const fromA = items[a.id]?.from ?? 0;
+      const fromB = items[b.id]?.from ?? 0;
+
+      if (fromA === fromB) {
+        return a.index - b.index;
+      }
+
+      return fromA - fromB;
+    })
+    .map((entry) => entry.id);
+};
+
+const getStableTrackOrder = (
+  track: TrackType,
+  items: Record<string, ItemTiming>,
+) => {
+  return sortIdsByFromStable(items, track.items);
+};
+
+const mergePreferredOrder = (track: TrackType, preferredIds: string[]) => {
+  const trackIds = new Set(track.items);
+  const ordered = preferredIds.filter((id) => trackIds.has(id));
+  if (ordered.length === track.items.length) {
+    return ordered;
+  }
+
+  const orderedSet = new Set(ordered);
+  const remaining = track.items.filter((id) => !orderedSet.has(id));
+  return [...ordered, ...remaining];
 };
 
 const sortTracksByFrom = (state: EditorState): EditorState => {
@@ -36,7 +103,7 @@ const sortTracksByFrom = (state: EditorState): EditorState => {
 
     return {
       ...track,
-      items: [...track.items].sort((a, b) => items[a].from - items[b].from),
+      items: sortIdsByFrom(items, track.items),
     };
   });
 
@@ -79,9 +146,7 @@ export const ensureNoTrackCollisions = (
 
     if (primaryIndex !== -1) {
       const primary = workingTracks[primaryIndex];
-      const sortedPrimaryIds = [...primary.items].sort(
-        (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
-      );
+      const sortedPrimaryIds = sortIdsByFromSafe(updatedItems, primary.items);
 
       if (!preservePrimaryPositions) {
         let cursor = 0;
@@ -130,7 +195,7 @@ export const ensureNoTrackCollisions = (
     }
 
     const start = item.from;
-    const end = item.from + item.durationInFrames;
+    const end = getItemEnd(item);
 
     return track.items.some((existingId) => {
       if (existingId === item.id) {
@@ -143,7 +208,7 @@ export const ensureNoTrackCollisions = (
       }
 
       const existingStart = existing.from;
-      const existingEnd = existing.from + existing.durationInFrames;
+      const existingEnd = getItemEnd(existing);
 
       return existingStart < end && existingEnd > start;
     });
@@ -220,9 +285,7 @@ export const ensureNoTrackCollisions = (
       continue;
     }
 
-    const sortedIds = [...track.items].sort(
-      (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
-    );
+    const sortedIds = sortIdsByFromSafe(updatedItems, track.items);
 
     for (const id of sortedIds) {
       placeItemOnTrack(id, track.id);
@@ -231,9 +294,7 @@ export const ensureNoTrackCollisions = (
 
   workingTracks = workingTracks.map((track) => ({
     ...track,
-    items: [...track.items].sort(
-      (a, b) => (updatedItems[a]?.from ?? 0) - (updatedItems[b]?.from ?? 0),
-    ),
+    items: sortIdsByFromSafe(updatedItems, track.items),
   }));
 
   const tracksUnchanged =
@@ -330,7 +391,7 @@ const shiftItemsEndingBeforeFrame = ({
         continue;
       }
 
-      const itemEnd = item.from + item.durationInFrames;
+      const itemEnd = getItemEnd(item);
       if (itemEnd > frame) {
         continue;
       }
@@ -405,22 +466,7 @@ export const reflowPrimaryTrack = ({
   const items = workingState.undoableState.items;
   const previousItems = previousState.undoableState.items;
 
-  const orderedPrimary = primaryTrack.items
-    .map((id, index) => ({ id, index }))
-    .sort((a, b) => {
-      const itemA = items[a.id];
-      const itemB = items[b.id];
-
-      const fromA = itemA?.from ?? 0;
-      const fromB = itemB?.from ?? 0;
-
-      if (fromA === fromB) {
-        return a.index - b.index;
-      }
-
-      return fromA - fromB;
-    })
-    .map((entry) => entry.id);
+  const orderedPrimary = sortIdsByFromStable(items, primaryTrack.items);
 
   let cursor = 0;
   let updatedState = workingState;
@@ -471,10 +517,10 @@ const getPrimaryTrack = (
   state: EditorState,
   primaryTrackIndex?: number,
 ): TrackType | null => {
-  const resolvedPrimaryTrackIndex =
-    typeof primaryTrackIndex === "number"
-      ? primaryTrackIndex
-      : getMainTrackIndex(state.undoableState.tracks);
+  const resolvedPrimaryTrackIndex = resolvePrimaryTrackIndex(
+    state.undoableState.tracks,
+    primaryTrackIndex,
+  );
 
   return state.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
 };
@@ -489,7 +535,7 @@ const getOverlappingPrimaryClips = ({
   target: { from: number; durationInFrames: number; id: string };
 }) => {
   const targetStart = target.from;
-  const targetEnd = target.from + target.durationInFrames;
+  const targetEnd = getItemEnd(target);
 
   return primaryTrack.items
     .map((id) => items[id])
@@ -498,7 +544,7 @@ const getOverlappingPrimaryClips = ({
     )
     .filter((item) => {
       const start = item.from;
-      const end = item.from + item.durationInFrames;
+      const end = getItemEnd(item);
       return start < targetEnd && end > targetStart;
     })
     .sort((a, b) => a.from - b.from);
@@ -521,12 +567,9 @@ const resolvePrimaryCollisionsWithPinned = ({
   }
 
   const pinnedStart = pinned.from;
-  const pinnedEnd = pinnedStart + pinned.durationInFrames;
+  const pinnedEnd = getItemEnd(pinned);
 
-  const sortedIds = [...track.items].sort((a, b) => {
-    const items = state.undoableState.items;
-    return (items[a]?.from ?? 0) - (items[b]?.from ?? 0);
-  });
+  const sortedIds = sortIdsByFromSafe(state.undoableState.items, track.items);
 
   let nextState = state;
   let cursor = 0;
@@ -543,7 +586,7 @@ const resolvePrimaryCollisionsWithPinned = ({
     }
 
     const overlapsPinned =
-      item.from < pinnedEnd && item.from + item.durationInFrames > pinnedStart;
+      item.from < pinnedEnd && getItemEnd(item) > pinnedStart;
 
     let desiredFrom = item.from;
     if (overlapsPinned) {
@@ -587,10 +630,10 @@ export const applyMagneticChangeForPrimaryClip = ({
   shouldShiftFollowers?: boolean;
   shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
-  const resolvedPrimaryTrackIndex =
-    typeof primaryTrackIndex === "number"
-      ? primaryTrackIndex
-      : getMainTrackIndex(state.undoableState.tracks);
+  const resolvedPrimaryTrackIndex = resolvePrimaryTrackIndex(
+    state.undoableState.tracks,
+    primaryTrackIndex,
+  );
 
   if (trackIndex !== resolvedPrimaryTrackIndex) {
     return state;
@@ -613,8 +656,8 @@ export const applyMagneticChangeForPrimaryClip = ({
   }
 
   const startDelta = updatedItem.from - previousItem.from;
-  const previousEnd = previousItem.from + previousItem.durationInFrames;
-  const newEnd = updatedItem.from + updatedItem.durationInFrames;
+  const previousEnd = getItemEnd(previousItem);
+  const newEnd = getItemEnd(updatedItem);
   const endDelta = newEnd - previousEnd;
   const shouldShiftOtherTracks =
     shouldShiftFollowers && shouldShiftNonPrimaryTracks;
@@ -657,7 +700,7 @@ export const applyMagneticChangeForPrimaryClip = ({
         if (!item) {
           continue;
         }
-        const itemEnd = item.from + item.durationInFrames;
+        const itemEnd = getItemEnd(item);
         if (item.from < updatedItem.from && itemEnd > updatedItem.from) {
           if (primaryTrack) {
             const overlaps = getOverlappingPrimaryClips({
@@ -717,10 +760,10 @@ export const applyMagneticChangeForPrimaryClipLeft = ({
   skipItemIds?: Set<string>;
   shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
-  const resolvedPrimaryTrackIndex =
-    typeof primaryTrackIndex === "number"
-      ? primaryTrackIndex
-      : getMainTrackIndex(state.undoableState.tracks);
+  const resolvedPrimaryTrackIndex = resolvePrimaryTrackIndex(
+    state.undoableState.tracks,
+    primaryTrackIndex,
+  );
 
   if (trackIndex !== resolvedPrimaryTrackIndex) {
     return state;
@@ -778,7 +821,7 @@ export const applyMagneticChangeForPrimaryClipLeft = ({
         if (!item) {
           continue;
         }
-        const itemEnd = item.from + item.durationInFrames;
+        const itemEnd = getItemEnd(item);
         if (itemEnd > previousItem.from) {
           continue;
         }
@@ -803,10 +846,10 @@ export const ripplePrimaryTrack = ({
   primaryTrackIndex?: number;
   shouldShiftNonPrimaryTracks?: boolean;
 }): EditorState => {
-  const resolvedPrimaryTrackIndex =
-    typeof primaryTrackIndex === "number"
-      ? primaryTrackIndex
-      : getMainTrackIndex(state.undoableState.tracks);
+  const resolvedPrimaryTrackIndex = resolvePrimaryTrackIndex(
+    state.undoableState.tracks,
+    primaryTrackIndex,
+  );
 
   const primaryTrack =
     state.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
@@ -815,10 +858,10 @@ export const ripplePrimaryTrack = ({
     return state;
   }
 
-  const sortedIds = [...primaryTrack.items].sort((a, b) => {
-    const items = state.undoableState.items;
-    return (items[a]?.from ?? 0) - (items[b]?.from ?? 0);
-  });
+  const sortedIds = sortIdsByFromSafe(
+    state.undoableState.items,
+    primaryTrack.items,
+  );
 
   let workingState = state;
   let cursor = 0;
@@ -830,7 +873,7 @@ export const ripplePrimaryTrack = ({
     }
 
     if (currentItem.from <= cursor) {
-      cursor = currentItem.from + currentItem.durationInFrames;
+      cursor = getItemEnd(currentItem);
       continue;
     }
 
@@ -866,10 +909,10 @@ export const ripplePrimaryTrackLeft = ({
   primaryTrackIndex?: number;
   orderedPrimaryIds?: string[];
 }): EditorState => {
-  const resolvedPrimaryTrackIndex =
-    typeof primaryTrackIndex === "number"
-      ? primaryTrackIndex
-      : getMainTrackIndex(state.undoableState.tracks);
+  const resolvedPrimaryTrackIndex = resolvePrimaryTrackIndex(
+    state.undoableState.tracks,
+    primaryTrackIndex,
+  );
 
   const primaryTrack =
     state.undoableState.tracks[resolvedPrimaryTrackIndex] ?? null;
@@ -886,53 +929,12 @@ export const ripplePrimaryTrackLeft = ({
 
   let orderedPrimary =
     orderedPrimaryIds && orderedPrimaryIds.length > 0
-      ? (() => {
-          const trackIds = new Set(primaryTrack.items);
-          const ordered = orderedPrimaryIds.filter((id) => trackIds.has(id));
-          if (ordered.length === primaryTrack.items.length) {
-            return ordered;
-          }
-          const orderedSet = new Set(ordered);
-          const remaining = primaryTrack.items.filter(
-            (id) => !orderedSet.has(id),
-          );
-          return [...ordered, ...remaining];
-        })()
-      : primaryTrack.items
-          .map((id, index) => ({ id, index }))
-          .sort((a, b) => {
-            const itemA = items[a.id];
-            const itemB = items[b.id];
-
-            const fromA = itemA?.from ?? 0;
-            const fromB = itemB?.from ?? 0;
-
-            if (fromA === fromB) {
-              return a.index - b.index;
-            }
-
-            return fromA - fromB;
-          })
-          .map((entry) => entry.id);
+      ? mergePreferredOrder(primaryTrack, orderedPrimaryIds)
+      : getStableTrackOrder(primaryTrack, items);
 
   let pinnedIndex = orderedPrimary.indexOf(pinnedItemId);
   if (pinnedIndex === -1 && orderedPrimaryIds && orderedPrimaryIds.length > 0) {
-    orderedPrimary = primaryTrack.items
-      .map((id, index) => ({ id, index }))
-      .sort((a, b) => {
-        const itemA = items[a.id];
-        const itemB = items[b.id];
-
-        const fromA = itemA?.from ?? 0;
-        const fromB = itemB?.from ?? 0;
-
-        if (fromA === fromB) {
-          return a.index - b.index;
-        }
-
-        return fromA - fromB;
-      })
-      .map((entry) => entry.id);
+    orderedPrimary = getStableTrackOrder(primaryTrack, items);
     pinnedIndex = orderedPrimary.indexOf(pinnedItemId);
     if (pinnedIndex === -1) {
       return state;
@@ -986,7 +988,7 @@ export const ripplePrimaryTrackLeft = ({
     return state;
   }
 
-  cursor = pinnedAfter.from + pinnedAfter.durationInFrames;
+  cursor = getItemEnd(pinnedAfter);
 
   for (let i = pinnedIndex + 1; i < orderedPrimary.length; i++) {
     const itemId = orderedPrimary[i];
@@ -1040,22 +1042,22 @@ export const applyMagneticReorder = ({
   primaryTrackIndex?: number;
 }): EditorState => {
   const workingState = sortTracksByFrom(nextState);
-  const previousPrimaryIndex =
+  const previousPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
       ? primaryTrackIndex
       : getMainTrackIndex(previousState.undoableState.tracks);
   const previousPrimaryTrack =
-    previousState.undoableState.tracks[previousPrimaryIndex] ?? null;
+    previousState.undoableState.tracks[previousPrimaryTrackIndex] ?? null;
   const previousPrimaryId = previousPrimaryTrack?.id ?? null;
-  const resolvedPrimaryTrackIndex = previousPrimaryId
+  const resolvedPrimaryIndex = previousPrimaryId
     ? workingState.undoableState.tracks.findIndex(
         (track) => track.id === previousPrimaryId,
       )
     : getMainTrackIndex(workingState.undoableState.tracks);
   const primaryIndex =
-    resolvedPrimaryTrackIndex === -1
+    resolvedPrimaryIndex === -1
       ? getMainTrackIndex(workingState.undoableState.tracks)
-      : resolvedPrimaryTrackIndex;
+      : resolvedPrimaryIndex;
   const changedIds = new Set<string>();
 
   const primaryTrack = workingState.undoableState.tracks[primaryIndex] ?? null;
