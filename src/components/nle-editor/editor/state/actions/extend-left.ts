@@ -98,7 +98,7 @@ export const extendLeft = ({
   pixelsPerFrame: number;
   ignoreTrackBlocking?: boolean;
 }): EditorStarterItem => {
-  const minFrom = getMinimumFromWhenExtendingLeft({
+  const minStart = getMinimumFromWhenExtendingLeft({
     trackItemsSorted,
     items,
     itemIndex,
@@ -107,19 +107,19 @@ export const extendLeft = ({
     ignoreTrackBlocking,
   });
 
-  const maxFrom = initialFrom + initialDurationInFrames - 1;
+  const maxStart = initialFrom + initialDurationInFrames - 1;
 
-  const newFrom = clamp({
+  const nextFrom = clamp({
     value: initialFrom + offsetInFrames,
-    min: minFrom,
-    max: maxFrom,
+    min: minStart,
+    max: maxStart,
   });
-  const newDurationInFrames = initialFrom + initialDurationInFrames - newFrom;
+  const nextDurationInFrames = initialFrom + initialDurationInFrames - nextFrom;
 
   const updatedTimings = updateItemTimings({
     item: prevItem,
-    newDurationInFrames: newDurationInFrames,
-    newFrom,
+    newDurationInFrames: nextDurationInFrames,
+    newFrom: nextFrom,
   });
 
   // When shortening from the left, prefer keeping fade-out as-is and clamp fade-in
@@ -136,10 +136,10 @@ export const extendLeft = ({
     return clampedFadeDurations;
   }
 
-  const framesDelta = (newFrom - prevItem.from) * playbackRate;
+  const trimmedFramesDelta = (nextFrom - prevItem.from) * playbackRate;
   const newAssetStartInSeconds = Math.max(
     0,
-    assetStartInSeconds + framesDelta / fps,
+    assetStartInSeconds + trimmedFramesDelta / fps,
   );
 
   return updateAssetStartDurationOfItem({

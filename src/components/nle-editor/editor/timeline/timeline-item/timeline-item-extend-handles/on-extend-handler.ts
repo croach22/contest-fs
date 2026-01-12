@@ -14,7 +14,6 @@ import { applySnapPoint } from "../../../state/actions/apply-snap-point";
 import { changeItem } from "../../../state/actions/change-item";
 import {
   extendLeft,
-  extendLeftWithLockedStart,
   getMinimumFromWhenExtendingLeft,
   getMinimumFromWhenExtendingLeftBasedOnAsset,
 } from "../../../state/actions/extend-left";
@@ -29,8 +28,12 @@ import { getCompositionDuration } from "../../../utils/get-composition-duration"
 import { getVisibleFrames } from "../../../utils/get-visible-frames";
 import {
   applyMagneticChangeForPrimaryClip,
+  applyMagneticChangeForPrimaryClipLeft,
+  ensureNoTrackCollisions,
   getMainTrackIndex,
+  reflowPrimaryTrack,
   ripplePrimaryTrack,
+  ripplePrimaryTrackLeft,
 } from "../../../utils/magnetic-timeline";
 import { getOffsetOfTrack } from "../../../utils/position-utils";
 import { timelineScrollContainerRef } from "../../../utils/restore-scroll-after-zoom";
@@ -58,6 +61,43 @@ type ExtendType =
 export type TrimPreviewCallbacks = {
   update: (params: { assetTime: number; timelineFrame: number }) => void;
   close: () => void;
+};
+
+type ItemMap = EditorState["undoableState"]["items"];
+type TrackList = EditorState["undoableState"]["tracks"];
+
+// Use when all ids are valid items; simple ascending order by start frame.
+const sortIdsByFrom = (items: ItemMap, ids: string[]) => {
+  return [...ids].sort((a, b) => items[a].from - items[b].from);
+};
+
+// Stable order for equal start times, preserving original track order.
+const sortIdsByFromStable = (items: ItemMap, ids: string[]) => {
+  return ids
+    .map((id, index) => ({ id, index }))
+    .sort((a, b) => {
+      const fromA = items[a.id]?.from ?? 0;
+      const fromB = items[b.id]?.from ?? 0;
+
+      if (fromA === fromB) {
+        return a.index - b.index;
+      }
+
+      return fromA - fromB;
+    })
+    .map((entry) => entry.id);
+};
+
+const getSortedTrackItems = (
+  tracks: TrackList,
+  items: ItemMap,
+  trackIndex: number,
+) => {
+  if (trackIndex < 0) {
+    return [];
+  }
+
+  return sortIdsByFrom(items, tracks[trackIndex].items);
 };
 
 const shiftItemsByDelta = ({
@@ -106,7 +146,7 @@ const rebaseTimelineStartToZero = (state: EditorState): EditorState => {
     }
   }
 
-  if (!Number.isFinite(minFrom) || minFrom === 0) {
+  if (!Number.isFinite(minFrom) || minFrom <= 0) {
     return state;
   }
 
@@ -115,43 +155,6 @@ const rebaseTimelineStartToZero = (state: EditorState): EditorState => {
     itemIds: entries.map(([itemId]) => itemId),
     delta: -minFrom,
   });
-};
-
-const shouldLockStartForLeftExtend = ({
-  extendType,
-  isPrimaryTrack,
-  itemIndex,
-  offsetInFrames,
-  initialFrom,
-  trackItemsSorted,
-  items,
-}: {
-  extendType: ExtendType["type"];
-  isPrimaryTrack: boolean;
-  itemIndex: number;
-  offsetInFrames: number;
-  initialFrom: number;
-  trackItemsSorted: string[];
-  items: Record<string, { from: number; durationInFrames: number }>;
-}): boolean => {
-  if (
-    extendType !== "left" ||
-    !isPrimaryTrack ||
-    itemIndex <= 0 ||
-    offsetInFrames >= 0
-  ) {
-    return false;
-  }
-
-  const previousItemId = trackItemsSorted[itemIndex - 1];
-  const previousItem = previousItemId ? items[previousItemId] : null;
-  if (!previousItem) {
-    return false;
-  }
-
-  const previousEnd = previousItem.from + previousItem.durationInFrames;
-  const proposedFrom = initialFrom + offsetInFrames;
-  return proposedFrom <= previousEnd;
 };
 
 export const onExtendHandler = ({
@@ -186,6 +189,15 @@ export const onExtendHandler = ({
   const { undoableState, selectedItems } = currentState;
   const { tracks, items, fps, assets } = undoableState;
   const primaryTrackIndex = getMainTrackIndex(tracks);
+  const clickedTrackIndex = getTrackIndexOfItem({
+    itemId: extend.clickedItemId,
+    tracks,
+  });
+  const primaryTrack = tracks[primaryTrackIndex] ?? null;
+  const primaryOrderAtStart =
+    clickedTrackIndex === primaryTrackIndex && primaryTrack
+      ? sortIdsByFromStable(items, primaryTrack.items)
+      : null;
 
   const { newSelectedItems } = calculateSelectionAndDragState({
     clickedItem: items[extend.clickedItemId],
@@ -220,17 +232,9 @@ export const onExtendHandler = ({
           itemId,
           tracks,
         });
-        const trackItemsSorted =
-          trackIndex >= 0
-            ? tracks[trackIndex].items
-                .slice()
-                .sort((a, b) => items[a].from - items[b].from)
-            : [];
+        const trackItemsSorted = getSortedTrackItems(tracks, items, trackIndex);
         const itemIndex = trackItemsSorted.findIndex((id) => id === itemId);
-        const shouldIgnoreTrackBlocking =
-          trackIndex === primaryTrackIndex &&
-          (extend.type === "right" ||
-            (extend.type === "left" && itemIndex === 0));
+        const shouldIgnoreTrackBlocking = trackIndex === primaryTrackIndex;
         const minFrom =
           extend.type === "left" && itemIndex !== -1
             ? getMinimumFromWhenExtendingLeft({
@@ -280,6 +284,7 @@ export const onExtendHandler = ({
     fps: fps,
     totalDurationInFrames: compositionDurationInFrames,
   });
+  const pixelsPerFrame = timelineWidth / visibleFrames;
 
   let lastOffsetInFrames = 0;
   let lastPreviewTime: number | null = null;
@@ -303,7 +308,6 @@ export const onExtendHandler = ({
 
     const offsetX = pointerEvent.clientX - startX + scrollDelta;
     let offsetInFrames = Math.round((offsetX / timelineWidth) * visibleFrames);
-    const pixelsPerFrame = timelineWidth / visibleFrames;
 
     // Apply snapping if enabled
     const currentState = stateAsRef.current;
@@ -372,6 +376,7 @@ export const onExtendHandler = ({
         }
       }
     }
+
     if (offsetInFrames === lastOffsetInFrames && !commitToUndoStack) {
       return;
     }
@@ -401,9 +406,11 @@ export const onExtendHandler = ({
         return;
       }
 
-      const trackItemsSorted = previewTracks[trackIndex].items
-        .slice()
-        .sort((a, b) => previewItems[a].from - previewItems[b].from);
+      const trackItemsSorted = getSortedTrackItems(
+        previewTracks,
+        previewItems,
+        trackIndex,
+      );
       const itemIndex = trackItemsSorted.findIndex(
         (id) => id === extend.clickedItemId,
       );
@@ -412,53 +419,22 @@ export const onExtendHandler = ({
       }
 
       const isPrimaryTrack = trackIndex === getMainTrackIndex(previewTracks);
-      const shouldIgnoreTrackBlocking =
-        isPrimaryTrack &&
-        (extend.type === "right" ||
-          (extend.type === "left" && itemIndex === 0));
-      const previousItemId =
-        itemIndex > 0 ? trackItemsSorted[itemIndex - 1] : null;
-      const previousItem = previousItemId ? previewItems[previousItemId] : null;
-      const lockedFrom = previousItem
-        ? Math.min(
-            trimmedItem.from,
-            previousItem.from + previousItem.durationInFrames,
-          )
-        : trimmedItem.from;
-      const shouldLockStart = shouldLockStartForLeftExtend({
-        extendType: extend.type,
-        isPrimaryTrack,
-        itemIndex,
-        offsetInFrames,
-        initialFrom: trimmedItem.from,
-        trackItemsSorted,
-        items: previewItems,
-      });
-
+      const shouldIgnoreTrackBlocking = isPrimaryTrack;
       let simulatedItem: typeof currentItem = currentItem;
 
       if (extend.type === "left") {
-        simulatedItem = shouldLockStart
-          ? (extendLeftWithLockedStart({
-              prevItem: currentItem,
-              fps,
-              initialDurationInFrames: trimmedItem.durationInFrames,
-              offsetInFrames,
-              pixelsPerFrame,
-              lockedFrom,
-            }) as typeof currentItem)
-          : (extendLeft({
-              prevItem: currentItem,
-              trackItemsSorted,
-              itemIndex,
-              initialFrom: trimmedItem.from,
-              fps,
-              items: previewItems,
-              initialDurationInFrames: trimmedItem.durationInFrames,
-              offsetInFrames,
-              pixelsPerFrame,
-              ignoreTrackBlocking: shouldIgnoreTrackBlocking,
-            }) as typeof currentItem);
+        simulatedItem = extendLeft({
+          prevItem: currentItem,
+          trackItemsSorted,
+          itemIndex,
+          initialFrom: trimmedItem.from,
+          fps,
+          items: previewItems,
+          initialDurationInFrames: trimmedItem.durationInFrames,
+          offsetInFrames,
+          pixelsPerFrame,
+          ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+        }) as typeof currentItem;
       } else {
         const asset = getAssetFromItem({
           item: currentItem,
@@ -538,6 +514,7 @@ export const onExtendHandler = ({
         let newState = state;
         let workingItems = state.undoableState.items;
         let needsRipple = false;
+        let needsLeftRipple = false;
 
         for (const itemId of newSelectedItems) {
           const item = items[itemId];
@@ -560,13 +537,11 @@ export const onExtendHandler = ({
           // it's better to not rely on the order of the items in the track items array
           // but ensure we're getting the previous item by sorting them by their `from` property
           // Avoid mutating the original array as it is part of state
-          const trackItemsSorted = stateTracks[trackIndex].items
-            .slice()
-            .sort(
-              (a, b) =>
-                stateItemsForComputation[a].from -
-                stateItemsForComputation[b].from,
-            );
+          const trackItemsSorted = getSortedTrackItems(
+            stateTracks,
+            stateItemsForComputation,
+            trackIndex,
+          );
           const itemIndex = trackItemsSorted.findIndex(
             (trackItem) => trackItem === item.id,
           );
@@ -575,54 +550,22 @@ export const onExtendHandler = ({
           }
 
           const isPrimaryTrack = trackIndex === getMainTrackIndex(stateTracks);
-          const shouldIgnoreTrackBlocking =
-            isPrimaryTrack &&
-            (extend.type === "right" ||
-              (extend.type === "left" && itemIndex === 0));
-          const previousItemId =
-            itemIndex > 0 ? trackItemsSorted[itemIndex - 1] : null;
-          const previousItem = previousItemId
-            ? stateItemsForComputation[previousItemId]
-            : null;
-          const lockedFrom = previousItem
-            ? Math.min(
-                item.from,
-                previousItem.from + previousItem.durationInFrames,
-              )
-            : item.from;
-          const shouldLockStart = shouldLockStartForLeftExtend({
-            extendType: extend.type,
-            isPrimaryTrack,
-            itemIndex,
-            offsetInFrames,
-            initialFrom: item.from,
-            trackItemsSorted,
-            items: stateItemsForComputation,
-          });
+          const shouldIgnoreTrackBlocking = isPrimaryTrack;
 
           if (extend.type === "left") {
             newState = changeItem(newState, item.id, (prevItem) => {
-              return shouldLockStart
-                ? extendLeftWithLockedStart({
-                    prevItem,
-                    fps,
-                    initialDurationInFrames: item.durationInFrames,
-                    offsetInFrames,
-                    pixelsPerFrame,
-                    lockedFrom,
-                  })
-                : extendLeft({
-                    prevItem,
-                    trackItemsSorted,
-                    itemIndex,
-                    initialFrom: item.from,
-                    fps,
-                    items: stateItemsForComputation,
-                    initialDurationInFrames: item.durationInFrames,
-                    offsetInFrames,
-                    pixelsPerFrame,
-                    ignoreTrackBlocking: shouldIgnoreTrackBlocking,
-                  });
+              return extendLeft({
+                prevItem,
+                trackItemsSorted,
+                itemIndex,
+                initialFrom: item.from,
+                fps,
+                items: stateItemsForComputation,
+                initialDurationInFrames: item.durationInFrames,
+                offsetInFrames,
+                pixelsPerFrame,
+                ignoreTrackBlocking: shouldIgnoreTrackBlocking,
+              });
             });
             workingItems = newState.undoableState.items;
           }
@@ -647,17 +590,30 @@ export const onExtendHandler = ({
           }
 
           const updatedItem = newState.undoableState.items[itemId];
-          const shouldRipplePrimary =
-            isPrimaryTrack && (extend.type === "right" || shouldLockStart);
-          if (previousItemState && updatedItem && shouldRipplePrimary) {
-            newState = applyMagneticChangeForPrimaryClip({
-              state: newState,
-              previousItem: previousItemState,
-              updatedItem,
-              trackIndex,
-              shouldShiftNonPrimaryTracks: true,
-            });
-            workingItems = newState.undoableState.items;
+          if (previousItemState && updatedItem && isPrimaryTrack) {
+            if (extend.type === "left" && commitToUndoStack) {
+              const previousItemForMagnet = item;
+              newState = applyMagneticChangeForPrimaryClipLeft({
+                state: newState,
+                previousItem: previousItemForMagnet,
+                updatedItem,
+                trackIndex,
+                shouldShiftNonPrimaryTracks: true,
+              });
+              workingItems = newState.undoableState.items;
+              needsLeftRipple = true;
+            }
+            if (extend.type === "right") {
+              newState = applyMagneticChangeForPrimaryClip({
+                state: newState,
+                previousItem: previousItemState,
+                updatedItem,
+                trackIndex,
+                shouldShiftNonPrimaryTracks: true,
+              });
+              workingItems = newState.undoableState.items;
+              needsRipple = true;
+            }
           }
 
           newState = applySnapPoint({
@@ -665,10 +621,6 @@ export const onExtendHandler = ({
             snapPoint: snapPointToApply,
           });
           workingItems = newState.undoableState.items;
-
-          if (shouldRipplePrimary) {
-            needsRipple = true;
-          }
         }
 
         if (needsRipple) {
@@ -678,7 +630,60 @@ export const onExtendHandler = ({
           });
         }
 
-        if (commitToUndoStack) {
+        if (needsLeftRipple) {
+          newState = ripplePrimaryTrackLeft({
+            state: newState,
+            pinnedItemId: extend.clickedItemId,
+            orderedPrimaryIds: primaryOrderAtStart ?? undefined,
+          });
+        }
+
+        if (commitToUndoStack && extend.type === "left") {
+          const resolvedPrimaryIndex = getMainTrackIndex(
+            newState.undoableState.tracks,
+          );
+          const primaryTrack =
+            newState.undoableState.tracks[resolvedPrimaryIndex] ?? null;
+
+          if (primaryTrack) {
+            const orderedPrimary = sortIdsByFromStable(
+              newState.undoableState.items,
+              primaryTrack.items,
+            );
+
+            let cursor = 0;
+            let needsReflow = false;
+
+            for (const id of orderedPrimary) {
+              const item = newState.undoableState.items[id];
+              if (!item) {
+                continue;
+              }
+
+              if (item.from !== cursor) {
+                needsReflow = true;
+                break;
+              }
+
+              cursor = item.from + item.durationInFrames;
+            }
+
+            if (needsReflow) {
+              newState = reflowPrimaryTrack({
+                workingState: newState,
+                previousState: state,
+                primaryTrackIndex: resolvedPrimaryIndex,
+              });
+            }
+          }
+
+          newState = ensureNoTrackCollisions(newState, {
+            preservePrimaryPositions: true,
+          });
+        }
+
+        const shouldRebase = commitToUndoStack && extend.type !== "left";
+        if (shouldRebase) {
           newState = rebaseTimelineStartToZero(newState);
         }
 
