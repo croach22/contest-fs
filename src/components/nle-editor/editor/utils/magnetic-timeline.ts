@@ -22,10 +22,12 @@ const resolvePrimaryTrackIndex = (
 
 const getItemEnd = (item: ItemTiming) => item.from + item.durationInFrames;
 
+// Use when all ids are valid items; avoids per-item null checks.
 const sortIdsByFrom = (items: Record<string, ItemTiming>, ids: string[]) => {
   return [...ids].sort((a, b) => items[a].from - items[b].from);
 };
 
+// Safe variant for partial/mutable item maps where some ids may be missing.
 const sortIdsByFromSafe = (
   items: Record<string, ItemTiming>,
   ids: string[],
@@ -33,6 +35,7 @@ const sortIdsByFromSafe = (
   return [...ids].sort((a, b) => (items[a]?.from ?? 0) - (items[b]?.from ?? 0));
 };
 
+// Stable order for equal start times, preserving original track order.
 const sortIdsByFromStable = (
   items: Record<string, ItemTiming>,
   ids: string[],
@@ -779,7 +782,7 @@ export const applyMagneticChangeForPrimaryClipLeft = ({
       nextState.undoableState.items[updatedItem.id] ?? adjustedUpdatedItem;
   }
 
-  let startDelta = adjustedUpdatedItem.from - previousItem.from;
+  const startDelta = adjustedUpdatedItem.from - previousItem.from;
   if (startDelta === 0) {
     return nextState;
   }

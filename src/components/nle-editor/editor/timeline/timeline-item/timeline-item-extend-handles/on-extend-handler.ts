@@ -66,10 +66,12 @@ export type TrimPreviewCallbacks = {
 type ItemMap = EditorState["undoableState"]["items"];
 type TrackList = EditorState["undoableState"]["tracks"];
 
+// Use when all ids are valid items; simple ascending order by start frame.
 const sortIdsByFrom = (items: ItemMap, ids: string[]) => {
   return [...ids].sort((a, b) => items[a].from - items[b].from);
 };
 
+// Stable order for equal start times, preserving original track order.
 const sortIdsByFromStable = (items: ItemMap, ids: string[]) => {
   return ids
     .map((id, index) => ({ id, index }))
