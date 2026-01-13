@@ -29,6 +29,7 @@ import ProjectScenes from "./storyboard/project-scenes";
 import MediaTab from "./components/media-tab";
 import AssistantTab from "./components/assistant-tab";
 import CaptionsPanel from "./components/captions-panel";
+import { HelpModal } from "@/components/help-modal";
 
 export type V2Tab =
   | "assistant"
@@ -276,10 +277,14 @@ export default function TopPanelV2({
       <div className="absolute flex h-full w-full flex-row overflow-hidden">
         {/* Left rail with tabs */}
         <div className="w-24 shrink-0 border-r border-neutral-700 bg-editor-starter-bg flex flex-col p-3 space-y-2">
-          <TabButton tab="assistant" icon={SparkleIcon} label="Assistant" />
-          <TabButton tab="media" icon={SearchIcon} label="Search" />
-          <TabButton tab="storyboard" icon={LayoutGrid} label="Storyboard" />
-          <TabButton tab="captions" icon={CaptionsIcon} label="Captions" />
+          <div className="flex flex-col space-y-2">
+            <TabButton tab="assistant" icon={SparkleIcon} label="Assistant" />
+            <TabButton tab="media" icon={SearchIcon} label="Search" />
+            <TabButton tab="storyboard" icon={LayoutGrid} label="Storyboard" />
+            <TabButton tab="captions" icon={CaptionsIcon} label="Captions" />
+          </div>
+          <div className="flex-1" />
+          <HelpModal />
         </div>
 
         {/* Main content + player + inspector */}
