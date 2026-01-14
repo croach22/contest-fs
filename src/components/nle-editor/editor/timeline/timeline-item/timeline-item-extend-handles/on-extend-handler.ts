@@ -289,6 +289,7 @@ export const onExtendHandler = ({
   let lastOffsetInFrames = 0;
   let lastPreviewTime: number | null = null;
   let lastPreviewFrame: number | null = null;
+  let lastCommittedStartFrame: number | null = null;
 
   // Precompute snap points for this trim gesture
   const snapPoints = collectSnapPoints({
@@ -676,7 +677,6 @@ export const onExtendHandler = ({
               });
             }
           }
-
           newState = ensureNoTrackCollisions(newState, {
             preservePrimaryPositions: true,
           });
@@ -685,6 +685,14 @@ export const onExtendHandler = ({
         const shouldRebase = commitToUndoStack && extend.type !== "left";
         if (shouldRebase) {
           newState = rebaseTimelineStartToZero(newState);
+        }
+
+        if (commitToUndoStack && extend.type === "left") {
+          const updatedItem =
+            newState.undoableState.items[extend.clickedItemId];
+          if (updatedItem) {
+            lastCommittedStartFrame = Math.max(0, Math.round(updatedItem.from));
+          }
         }
 
         return newState;
@@ -742,6 +750,11 @@ export const onExtendHandler = ({
       },
       commitToUndoStack: false,
     });
+
+    if (extend.type === "left" && lastCommittedStartFrame !== null) {
+      playerRef?.current?.seekTo(lastCommittedStartFrame);
+    }
+    lastCommittedStartFrame = null;
 
     onDragEnd?.();
     previewCallbacks?.close();
