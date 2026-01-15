@@ -134,7 +134,7 @@ export const extendRight = ({
   visibleFrames: number;
   ignoreTrackBlocking?: boolean;
 }): EditorStarterItem => {
-  const maxDuration = getMaximumDurationWhenExtendingRight({
+  const maxDurationInFrames = getMaximumDurationWhenExtendingRight({
     trackItemsSorted,
     items,
     itemIndex,
@@ -146,15 +146,15 @@ export const extendRight = ({
     ignoreTrackBlocking,
   });
 
-  const newDurationInFrames = clamp({
+  const nextDurationInFrames = clamp({
     value: initialDurationInFrames + offsetInFrames,
     min: 1,
-    max: maxDuration,
+    max: maxDurationInFrames,
   });
 
   const updatedTimings = updateItemTimings({
     item: prevItem,
-    newDurationInFrames,
+    newDurationInFrames: nextDurationInFrames,
     newFrom: prevItem.from,
   });
 
