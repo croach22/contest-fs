@@ -34,10 +34,8 @@ const PAGE_SIZE = 25;
 const ALBUM_REFRESH_INTERVAL = 30_000;
 const MEDIA_UPLOAD_DELAY = 10_000;
 
-type SearchScope = "current" | "global" | number;
-
 interface SearchScopeOption {
-  id: SearchScope;
+  id: "current" | "global" | number;
   label: string;
   type: "current" | "global" | "album";
 }
@@ -66,55 +64,47 @@ const MediaTab: FC<VideoLibraryProps> = ({
     null,
   );
   const [searchMode, setSearchMode] = useState<SearchMode>("visual");
-  const [searchScope, setSearchScope] = useState<SearchScope>("current");
-  const [projectFilter, setProjectFilter] = useState("");
+  const [searchScope, setSearchScope] = useState<SearchScopeOption>({
+    id: "current",
+    label: "Current Project",
+    type: "current",
+  });
+  const [albumFilter, setAlbumFilter] = useState("");
   const [isSearchScopeOpen, setIsSearchScopeOpen] = useState(false);
-  const [albums, setAlbums] = useState<SearchScopeOption[]>([]);
+  const [albums, setAlbums] = useState<Album[]>([]);
   const [isLoadingAlbums, setIsLoadingAlbums] = useState(false);
+  const [selectedAlbumDetails, setSelectedAlbumDetails] =
+    useState<Album | null>(null);
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  
+
   const filteredAlbums = useMemo(() => {
     return albums
-      .filter((p) =>
-        p.label.toLowerCase().includes(projectFilter.toLowerCase()),
-      )
-      .sort((a, b) => (b.id as number) - (a.id as number));
-  }, [projectFilter, albums]);
-
-  const getSearchScopeLabel = () => {
-    if (searchScope === "current") return "Current Project";
-    if (searchScope === "global") return "All Projects";
-    const album = albums.find((p) => p.id === searchScope);
-    return album?.label || "Current Project";
-  };
+      .filter((a) => a.name.toLowerCase().includes(albumFilter.toLowerCase()))
+      .filter((a) => a.id !== folder.id)
+      .sort((a, b) => b.id - a.id);
+  }, [albumFilter, albums, folder.id]);
 
   const fetchAlbums = async () => {
     if (albums.length > 0) return; // Already fetched
-    
+
     setIsLoadingAlbums(true);
     try {
       const fetchedAlbums = await foldersService.getAlbums(
         organizationDetails.id,
-        true
+        true,
       );
-      
+
       // Flatten other_albums from all albums
-      const albumOptions: SearchScopeOption[] = [];
+      const allAlbums: Album[] = [];
       fetchedAlbums.forEach((album) => {
         if (album.other_albums && album.other_albums.length > 0) {
-          album.other_albums.forEach((otherAlbum) => {
-            albumOptions.push({
-              id: otherAlbum.id,
-              label: otherAlbum.name,
-              type: "album",
-            });
-          });
+          allAlbums.push(...album.other_albums);
         }
       });
-      
-      setAlbums(albumOptions);
+
+      setAlbums(allAlbums);
     } catch (error) {
       console.error("Error fetching albums:", error);
     } finally {
@@ -129,7 +119,34 @@ const MediaTab: FC<VideoLibraryProps> = ({
     }
   };
 
+  // Fetch album details when an album is selected
+  useEffect(() => {
+    const fetchSelectedAlbumDetails = async () => {
+      if (searchScope.type === "album" && typeof searchScope.id === "number") {
+        try {
+          const albumDetails = await foldersService.getFolderById(
+            searchScope.id,
+          );
+          setSelectedAlbumDetails(albumDetails ?? null);
+        } catch (error) {
+          console.error("Error fetching album details:", error);
+          setSelectedAlbumDetails(null);
+        }
+      } else {
+        setSelectedAlbumDetails(null);
+      }
+    };
+
+    fetchSelectedAlbumDetails();
+  }, [searchScope]);
+
   const filteredVideos = useMemo(() => {
+    // If an album is selected in search scope, use its photos
+    if (searchScope.type === "album" && selectedAlbumDetails) {
+      return (selectedAlbumDetails.photos ?? []) as Asset[];
+    }
+
+    // Otherwise, use the current project/folder photos
     const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
       ...(folder.photos ?? []),
@@ -139,7 +156,12 @@ const MediaTab: FC<VideoLibraryProps> = ({
       new Set(filtered.map((video) => video?.id)),
     ).map((id) => filtered.find((video) => video?.id === id));
     return uniqueVideos.filter((video) => video !== undefined) as Asset[];
-  }, [project?.project_assets, folder.photos]);
+  }, [
+    project?.project_assets,
+    folder.photos,
+    searchScope.type,
+    selectedAlbumDetails,
+  ]);
 
   const assetsIds = useMemo(() => {
     return filteredVideos.map((a) => a.id);
@@ -226,7 +248,8 @@ const MediaTab: FC<VideoLibraryProps> = ({
           mode,
           organizationDetails.id,
           PAGE_SIZE,
-          assetsIds,
+          searchScope.type === "current" ? assetsIds : undefined,
+          searchScope.type === "album" ? (searchScope.id as number) : undefined,
         )
         .then((response: ClipSearchResponse | undefined) => {
           setSearchResults(response?.results ?? []);
@@ -341,13 +364,16 @@ const MediaTab: FC<VideoLibraryProps> = ({
   );
 
   const renderSearchScopeDropdown = () => (
-    <Popover open={isSearchScopeOpen} onOpenChange={handleSearchScopeOpenChange}>
+    <Popover
+      open={isSearchScopeOpen}
+      onOpenChange={handleSearchScopeOpenChange}
+    >
       <PopoverTrigger asChild>
         <Button
           variant="outline"
           className="justify-between bg-neutral-900 border-neutral-700 hover:bg-neutral-800 text-white min-w-[180px] h-10"
         >
-          <span className="text-sm">{getSearchScopeLabel()}</span>
+          <span className="text-sm">{searchScope.label}</span>
           <ChevronDown className="h-4 w-4 opacity-50 ml-2" />
         </Button>
       </PopoverTrigger>
@@ -359,14 +385,18 @@ const MediaTab: FC<VideoLibraryProps> = ({
           {/* Current Project Option */}
           <button
             onClick={() => {
-              setSearchScope("current");
+              setSearchScope({
+                id: "current",
+                label: "Current Project",
+                type: "current",
+              });
               setIsSearchScopeOpen(false);
               // TODO: Update backend request to filter by current project
             }}
             className="flex items-center justify-between px-4 py-2.5 hover:bg-neutral-800 text-white text-sm"
           >
             <span>Current Project</span>
-            {searchScope === "current" && (
+            {searchScope.type === "current" && (
               <Check className="h-4 w-4 text-blue-500" />
             )}
           </button>
@@ -374,31 +404,37 @@ const MediaTab: FC<VideoLibraryProps> = ({
           {/* Global Archive Option */}
           <button
             onClick={() => {
-              setSearchScope("global");
+              setSearchScope({
+                id: "global",
+                label: "All Projects",
+                type: "global",
+              });
               setIsSearchScopeOpen(false);
               // TODO: Update backend request to search across all projects
             }}
             className="flex items-center justify-between px-4 py-2.5 hover:bg-neutral-800 text-white text-sm"
           >
             <span>All Projects</span>
-            {searchScope === "global" && (
+            {searchScope.type === "global" && (
               <Check className="h-4 w-4 text-blue-500" />
             )}
           </button>
 
-          {/* Separator */}
-          <div className="h-px bg-neutral-700 my-2" />
-
-          {/* Filter Input */}
-          <div className="px-3 pb-2">
-            <Input
-              type="text"
-              placeholder="Filter projects..."
-              value={projectFilter}
-              onChange={(e) => setProjectFilter(e.target.value)}
-              className="h-8 bg-neutral-800 border-neutral-700 text-white text-sm"
-            />
-          </div>
+          {/* Separator and Filter Input - Only show if there are albums */}
+          {albums.length > 0 && (
+            <>
+              <div className="h-px bg-neutral-700 my-2" />
+              <div className="px-3 pb-2">
+                <Input
+                  type="text"
+                  placeholder="Filter projects..."
+                  value={albumFilter}
+                  onChange={(e) => setAlbumFilter(e.target.value)}
+                  className="h-8 bg-neutral-800 border-neutral-700 text-white text-sm"
+                />
+              </div>
+            </>
+          )}
 
           {/* Album List */}
           <div className="max-h-48 overflow-y-auto custom-scroll">
@@ -411,14 +447,18 @@ const MediaTab: FC<VideoLibraryProps> = ({
                 <button
                   key={album.id}
                   onClick={() => {
-                    setSearchScope(album.id);
+                    setSearchScope({
+                      id: album.id,
+                      label: album.name,
+                      type: "album",
+                    });
                     setIsSearchScopeOpen(false);
                     // TODO: Update backend request to filter by selected album ID
                   }}
                   className="flex items-center justify-between w-full px-4 py-2 hover:bg-neutral-800 text-white text-sm text-left"
                 >
-                  <span>{album.label}</span>
-                  {searchScope === album.id && (
+                  <span>{album.name}</span>
+                  {searchScope.id === album.id && (
                     <Check className="h-4 w-4 text-blue-500" />
                   )}
                 </button>
@@ -444,7 +484,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
           Search In
         </label>
         {renderSearchScopeDropdown()}
-        
+
         {/* Visual/Dialogue Toggle - Segmented Control Style */}
         <div className="flex bg-neutral-800 rounded-md p-0.5 border border-neutral-700 h-10">
           <Button
