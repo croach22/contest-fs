@@ -279,7 +279,7 @@ export default function TopPanelV2({
         <div className="w-24 shrink-0 border-r border-neutral-700 bg-editor-starter-bg flex flex-col p-3 space-y-2">
           <div className="flex flex-col space-y-2">
             <TabButton tab="assistant" icon={SparkleIcon} label="Assistant" />
-            <TabButton tab="media" icon={SearchIcon} label="Search" />
+            <TabButton tab="media" icon={SearchIcon} label="Media" />
             <TabButton tab="storyboard" icon={LayoutGrid} label="Storyboard" />
             <TabButton tab="captions" icon={CaptionsIcon} label="Captions" />
           </div>

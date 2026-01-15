@@ -22,10 +22,12 @@ type CreateFolderResponse = {
 };
 
 class FoldersService {
-  async getAlbums(organizationId: string): Promise<Album[]> {
-    const res = await apiService.get<GetFoldersResponse>(ENDPOINTS.ALBUM, {
+  async getAlbums(organizationId: string, skipEmpty: boolean = false): Promise<Album[]> {
+    const params: Record<string, string | boolean> = {
       orgId: organizationId,
-    });
+      ...(skipEmpty && { skipEmpty: true }),
+    };
+    const res = await apiService.get<GetFoldersResponse>(ENDPOINTS.ALBUM, params);
     if (res.data) {
       return res.data.data.folders;
     } else {

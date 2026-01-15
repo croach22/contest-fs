@@ -18,17 +18,29 @@ import searchService, {
 } from "@/services/search.service";
 import { useAuthContext } from "@/context/auth.context";
 import { Input } from "@/components/ui/input";
-import { SearchIcon } from "lucide-react";
+import { SearchIcon, ChevronDown, Check, Eye, Speech } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ASSET_UPLOAD_STATUS } from "@/interfaces/common-enums";
 import { SearchMode } from "@/types/search";
-import { AudioVisualToggle } from "./audio-visual-toggle";
 import ClipSearchCard from "./clip-search-card";
 import projectsService from "@/services/projects.service";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 
 const PAGE_SIZE = 25;
 const ALBUM_REFRESH_INTERVAL = 30_000;
 const MEDIA_UPLOAD_DELAY = 10_000;
+
+type SearchScope = "current" | "global" | number;
+
+interface SearchScopeOption {
+  id: SearchScope;
+  label: string;
+  type: "current" | "global" | "album";
+}
 
 interface VideoLibraryProps {
   project: Project;
@@ -54,9 +66,69 @@ const MediaTab: FC<VideoLibraryProps> = ({
     null,
   );
   const [searchMode, setSearchMode] = useState<SearchMode>("visual");
+  const [searchScope, setSearchScope] = useState<SearchScope>("current");
+  const [projectFilter, setProjectFilter] = useState("");
+  const [isSearchScopeOpen, setIsSearchScopeOpen] = useState(false);
+  const [albums, setAlbums] = useState<SearchScopeOption[]>([]);
+  const [isLoadingAlbums, setIsLoadingAlbums] = useState(false);
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const filteredAlbums = useMemo(() => {
+    return albums
+      .filter((p) =>
+        p.label.toLowerCase().includes(projectFilter.toLowerCase()),
+      )
+      .sort((a, b) => (b.id as number) - (a.id as number));
+  }, [projectFilter, albums]);
+
+  const getSearchScopeLabel = () => {
+    if (searchScope === "current") return "Current Project";
+    if (searchScope === "global") return "All Projects";
+    const album = albums.find((p) => p.id === searchScope);
+    return album?.label || "Current Project";
+  };
+
+  const fetchAlbums = async () => {
+    if (albums.length > 0) return; // Already fetched
+    
+    setIsLoadingAlbums(true);
+    try {
+      const fetchedAlbums = await foldersService.getAlbums(
+        organizationDetails.id,
+        true
+      );
+      
+      // Flatten other_albums from all albums
+      const albumOptions: SearchScopeOption[] = [];
+      fetchedAlbums.forEach((album) => {
+        if (album.other_albums && album.other_albums.length > 0) {
+          album.other_albums.forEach((otherAlbum) => {
+            albumOptions.push({
+              id: otherAlbum.id,
+              label: otherAlbum.name,
+              type: "album",
+            });
+          });
+        }
+      });
+      
+      setAlbums(albumOptions);
+    } catch (error) {
+      console.error("Error fetching albums:", error);
+    } finally {
+      setIsLoadingAlbums(false);
+    }
+  };
+
+  const handleSearchScopeOpenChange = (open: boolean) => {
+    setIsSearchScopeOpen(open);
+    if (open) {
+      fetchAlbums();
+    }
+  };
+
   const filteredVideos = useMemo(() => {
     const filtered = [
       ...(project?.project_assets?.map((v) => v.photos) ?? []),
@@ -260,45 +332,146 @@ const MediaTab: FC<VideoLibraryProps> = ({
 
   const renderFileUploadTrigger = (
     <Button
-      variant="outline"
-      className="w-full flex items-center justify-center gap-2 rounded-full bg-neutral-900 hover:bg-neutral-800 transition-colors text-neutral-200 border-white px-6"
+      className="flex items-center justify-center gap-1.5 rounded-md bg-blue-600 hover:bg-blue-700 transition-colors text-white px-3 h-10 whitespace-nowrap"
       onClick={() => {}}
     >
-      <Icon icon="icon-park-outline:upload-two" className="text-4xl" />
-      <p className="text-sm font-bold">Add Media</p>
+      <Icon icon="icon-park-outline:upload-two" className="text-lg" />
+      <span className="text-xs font-medium">Upload Media</span>
     </Button>
+  );
+
+  const renderSearchScopeDropdown = () => (
+    <Popover open={isSearchScopeOpen} onOpenChange={handleSearchScopeOpenChange}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          className="justify-between bg-neutral-900 border-neutral-700 hover:bg-neutral-800 text-white min-w-[180px] h-10"
+        >
+          <span className="text-sm">{getSearchScopeLabel()}</span>
+          <ChevronDown className="h-4 w-4 opacity-50 ml-2" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="w-[280px] p-0 bg-neutral-900 border-neutral-700"
+        align="start"
+      >
+        <div className="flex flex-col">
+          {/* Current Project Option */}
+          <button
+            onClick={() => {
+              setSearchScope("current");
+              setIsSearchScopeOpen(false);
+              // TODO: Update backend request to filter by current project
+            }}
+            className="flex items-center justify-between px-4 py-2.5 hover:bg-neutral-800 text-white text-sm"
+          >
+            <span>Current Project</span>
+            {searchScope === "current" && (
+              <Check className="h-4 w-4 text-blue-500" />
+            )}
+          </button>
+
+          {/* Global Archive Option */}
+          <button
+            onClick={() => {
+              setSearchScope("global");
+              setIsSearchScopeOpen(false);
+              // TODO: Update backend request to search across all projects
+            }}
+            className="flex items-center justify-between px-4 py-2.5 hover:bg-neutral-800 text-white text-sm"
+          >
+            <span>All Projects</span>
+            {searchScope === "global" && (
+              <Check className="h-4 w-4 text-blue-500" />
+            )}
+          </button>
+
+          {/* Separator */}
+          <div className="h-px bg-neutral-700 my-2" />
+
+          {/* Filter Input */}
+          <div className="px-3 pb-2">
+            <Input
+              type="text"
+              placeholder="Filter projects..."
+              value={projectFilter}
+              onChange={(e) => setProjectFilter(e.target.value)}
+              className="h-8 bg-neutral-800 border-neutral-700 text-white text-sm"
+            />
+          </div>
+
+          {/* Album List */}
+          <div className="max-h-48 overflow-y-auto custom-scroll">
+            {isLoadingAlbums ? (
+              <div className="flex justify-center items-center py-8">
+                <div className="animate-spin h-6 w-6 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
+              </div>
+            ) : filteredAlbums.length > 0 ? (
+              filteredAlbums.map((album) => (
+                <button
+                  key={album.id}
+                  onClick={() => {
+                    setSearchScope(album.id);
+                    setIsSearchScopeOpen(false);
+                    // TODO: Update backend request to filter by selected album ID
+                  }}
+                  className="flex items-center justify-between w-full px-4 py-2 hover:bg-neutral-800 text-white text-sm text-left"
+                >
+                  <span>{album.label}</span>
+                  {searchScope === album.id && (
+                    <Check className="h-4 w-4 text-blue-500" />
+                  )}
+                </button>
+              ))
+            ) : (
+              <div className="px-4 py-2 text-sm text-neutral-500">
+                {albums.length === 0 && !isLoadingAlbums
+                  ? "No albums found"
+                  : "No projects found"}
+              </div>
+            )}
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 
   return (
     <div className="p-4 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-3 w-full">
-          <div className="relative w-full flex items-center">
-            <div className="absolute left-4 z-10">
-              <AudioVisualToggle
-                value={searchMode}
-                onChange={(value) => {
-                  handleSearchModeChange(value);
-                }}
-              />
-            </div>
-            <Input
-              type="text"
-              placeholder="Describe the moment you want to pull into your project"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              onKeyDown={handleKeyDown}
-              className="w-full h-10 pl-16 pr-8 border border-neutral-400 text-white bg-transparent rounded-full text-sm"
-            />
-            <Button
-              onClick={() => handleSearch(searchMode)}
-              className="absolute right-1 top-1/2 -translate-y-1/2 bg-white rounded-full p-0 size-8 text-neutral-900 hover:text-neutral-700 transition-colors disabled:opacity-50"
-              aria-label="Search"
-              disabled={!searchTerm || isLoading}
-            >
-              <SearchIcon className="size-4" />
-            </Button>
-          </div>
+      {/* Controls Row: Search In, Dropdown, Toggle, and Upload Button */}
+      <div className="flex items-center gap-3 mb-3">
+        <label className="text-xs text-neutral-400 whitespace-nowrap">
+          Search In
+        </label>
+        {renderSearchScopeDropdown()}
+        
+        {/* Visual/Dialogue Toggle - Segmented Control Style */}
+        <div className="flex bg-neutral-800 rounded-md p-0.5 border border-neutral-700 h-10">
+          <Button
+            onClick={() => handleSearchModeChange("visual")}
+            className={`flex items-center justify-center gap-1 px-4 h-full rounded transition-colors text-xs font-medium ${
+              searchMode === "visual"
+                ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+            }`}
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>Visual</span>
+          </Button>
+          <Button
+            onClick={() => handleSearchModeChange("conversation")}
+            className={`flex items-center justify-center gap-1 px-4 h-full rounded transition-colors text-xs font-medium ${
+              searchMode === "conversation"
+                ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+            }`}
+          >
+            <Speech className="h-3.5 w-3.5" />
+            <span>Dialogue</span>
+          </Button>
+        </div>
+
+        <div className="ml-auto">
           <FileUploader
             folder={folder}
             onUpload={onUpload}
@@ -307,6 +480,27 @@ const MediaTab: FC<VideoLibraryProps> = ({
           />
         </div>
       </div>
+
+      {/* Search Bar */}
+      <div className="relative mb-3">
+        <Input
+          type="text"
+          placeholder="describe the moment you are looking for"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="w-full h-10 pl-4 pr-12 border border-neutral-700 text-white bg-neutral-900 rounded-md text-sm placeholder:text-neutral-500"
+        />
+        <Button
+          onClick={() => handleSearch(searchMode)}
+          className="absolute right-2 top-1/2 -translate-y-1/2 bg-transparent hover:bg-neutral-800 p-1.5 h-auto text-neutral-400 hover:text-white transition-colors disabled:opacity-50"
+          aria-label="Search"
+          disabled={!searchTerm || isLoading}
+        >
+          <SearchIcon className="h-4 w-4" />
+        </Button>
+      </div>
+
       {/* Content area */}
       <div className="overflow-y-auto flex-1 custom-scroll">
         {isLoading ? (
