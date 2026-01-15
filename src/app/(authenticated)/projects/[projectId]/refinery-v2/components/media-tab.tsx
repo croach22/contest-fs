@@ -391,7 +391,6 @@ const MediaTab: FC<VideoLibraryProps> = ({
                 type: "current",
               });
               setIsSearchScopeOpen(false);
-              // TODO: Update backend request to filter by current project
             }}
             className="flex items-center justify-between px-4 py-2.5 hover:bg-neutral-800 text-white text-sm"
           >
@@ -410,7 +409,6 @@ const MediaTab: FC<VideoLibraryProps> = ({
                 type: "global",
               });
               setIsSearchScopeOpen(false);
-              // TODO: Update backend request to search across all projects
             }}
             className="flex items-center justify-between px-4 py-2.5 hover:bg-neutral-800 text-white text-sm"
           >
@@ -453,7 +451,6 @@ const MediaTab: FC<VideoLibraryProps> = ({
                       type: "album",
                     });
                     setIsSearchScopeOpen(false);
-                    // TODO: Update backend request to filter by selected album ID
                   }}
                   className="flex items-center justify-between w-full px-4 py-2 hover:bg-neutral-800 text-white text-sm text-left"
                 >
