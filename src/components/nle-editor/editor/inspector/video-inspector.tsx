@@ -33,8 +33,10 @@ import { VolumeControls } from "./controls/volume-controls";
 
 const VideoInspectorUnmemoized: React.FC<{
   item: VideoItem;
-}> = ({ item }) => {
+  selectedItemIds?: string[];
+}> = ({ item, selectedItemIds }) => {
   const asset = useAssetFromItem(item);
+  const itemIds = selectedItemIds?.length ? selectedItemIds : undefined;
 
   if (asset.type !== "video") {
     throw new Error("Video inspector not supported for video assets");
@@ -52,12 +54,17 @@ const VideoInspectorUnmemoized: React.FC<{
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
             itemId={item.id}
+            itemIds={itemIds}
             height={item.height}
             width={item.width}
           />
         )}
         {FEATURE_ROTATION_CONTROL && (
-          <RotationControl rotation={item.rotation} itemId={item.id} />
+          <RotationControl
+            rotation={item.rotation}
+            itemId={item.id}
+            itemIds={itemIds}
+          />
         )}
       </InspectorSection>
       <InspectorDivider />
