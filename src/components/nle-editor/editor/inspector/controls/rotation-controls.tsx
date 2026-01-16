@@ -12,10 +12,9 @@ import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
 
 const RotationControlUnmemoized: React.FC<{
   rotation: number;
-  itemId?: string;
-  itemIds?: string[];
-}> = ({ rotation, itemId, itemIds }) => {
-  const changeItems = useMultiItemChange(itemId, itemIds);
+  itemIds: string[];
+}> = ({ rotation, itemIds }) => {
+  const changeItems = useMultiItemChange(undefined, itemIds);
 
   const onRotation: NumberControlUpdateHandler = React.useCallback(
     ({ num }) => {

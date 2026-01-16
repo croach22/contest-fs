@@ -67,7 +67,7 @@ const CaptionsInspectorUnmemoized: React.FC<{
         )}
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
-            itemId={displayItem.id}
+            itemIds={itemIds}
             height={displayItem.height}
             width={displayItem.width}
           />

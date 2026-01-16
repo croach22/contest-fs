@@ -18,34 +18,26 @@ import { useItem, useWriteContext } from "../../utils/use-context";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { ControlsPadding } from "./controls-padding";
 import { KeepAspectRatioControls } from "./keep-aspect-ratio-controls";
-import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
+import {
+  NumberControl,
+  NumberControlAxisUpdate,
+  NumberControlUpdateHandler,
+} from "./number-controls";
 
 const DimensionsControlsUnmemoized: React.FC<{
-  itemId: string;
-  itemIds?: string[];
+  itemIds: string[];
   height: number;
   width: number;
-}> = ({ itemId, itemIds, height, width }) => {
+}> = ({ itemIds, height, width }) => {
   const { setState } = useWriteContext();
-  const item = useItem(itemId);
+  const primaryItemId = itemIds[0];
+  const item = useItem(primaryItemId);
 
   const updateDimensions = React.useCallback(
-    ({
-      num,
-      axis,
-      commitToUndoStack,
-    }: {
-      num: number;
-      axis: "height" | "width";
-      commitToUndoStack?: boolean;
-    }) => {
+    ({ num, axis, commitToUndoStack }: NumberControlAxisUpdate) => {
       setState({
         update: (state) => {
-          const ids = itemIds?.length ? itemIds : [itemId];
-          if (ids.length === 0) {
-            return state;
-          }
-
+          const ids = itemIds;
           const updateItem = (i: EditorStarterItem) => {
             const keepAspectRatio = getKeepAspectRatio(i);
             if (!keepAspectRatio) {
@@ -96,15 +88,14 @@ const DimensionsControlsUnmemoized: React.FC<{
             });
           };
 
-          if (ids.length === 1) {
-            return changeItem(state, ids[0], updateItem);
-          }
-          return changeItems(state, ids, updateItem);
+          return ids.length === 1
+            ? changeItem(state, ids[0], updateItem)
+            : changeItems(state, ids, updateItem);
         },
-        commitToUndoStack,
+        commitToUndoStack: commitToUndoStack ?? false,
       });
     },
-    [setState, itemId, itemIds],
+    [setState, itemIds],
   );
 
   const onHeight: NumberControlUpdateHandler = React.useCallback(
@@ -151,7 +142,7 @@ const DimensionsControlsUnmemoized: React.FC<{
         canKeepAspectRatioMap[item.type] ? (
           <KeepAspectRatioControls
             keepAspectRatio={getKeepAspectRatio(item)}
-            itemId={itemId}
+            itemId={primaryItemId}
           />
         ) : (
           <ControlsPadding />

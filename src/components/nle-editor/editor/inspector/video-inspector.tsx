@@ -36,7 +36,7 @@ const VideoInspectorUnmemoized: React.FC<{
   selectedItemIds?: string[];
 }> = ({ item, selectedItemIds }) => {
   const asset = useAssetFromItem(item);
-  const itemIds = selectedItemIds?.length ? selectedItemIds : undefined;
+  const itemIds = selectedItemIds?.length ? selectedItemIds : [item.id];
 
   if (asset.type !== "video") {
     throw new Error("Video inspector not supported for video assets");
@@ -53,18 +53,13 @@ const VideoInspectorUnmemoized: React.FC<{
         )}
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
-            itemId={item.id}
             itemIds={itemIds}
             height={item.height}
             width={item.width}
           />
         )}
         {FEATURE_ROTATION_CONTROL && (
-          <RotationControl
-            rotation={item.rotation}
-            itemId={item.id}
-            itemIds={itemIds}
-          />
+          <RotationControl rotation={item.rotation} itemIds={itemIds} />
         )}
       </InspectorSection>
       <InspectorDivider />
