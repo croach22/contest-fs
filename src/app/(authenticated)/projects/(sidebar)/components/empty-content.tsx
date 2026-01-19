@@ -51,14 +51,14 @@ const learningArticles = [
   {
     title: "Search your Footage",
     description:
-      "Find missing footage in seconds based on visuals or dialgoue in your footage",
+      "Find missing footage in seconds based on visuals or dialogue in your footage",
     icon: SearchIcon,
     href: "https://www.clik.vision/add-clips-via-search",
   },
   {
-    title: "Export Your Video",
+    title: "Export your Video",
     description:
-      "Export an mp4 of your video to post on social media or finish editing in your favorite video editor",
+      "Export an mp4 of your video to post to social media or finish editing in your favorite video editor",
     icon: UploadCloud,
     href: "https://www.clik.vision/export-an-mp4",
   },
@@ -93,9 +93,15 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
   const [isCreatingProject, setIsCreatingProject] = useState(false);
   const [projectFolder, setProjectFolder] = useState<Album | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [pendingDropboxFiles, setPendingDropboxFiles] = useState<FileData[]>(
+    [],
+  );
+  const [shouldOpenGoogleDrive, setShouldOpenGoogleDrive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const fileUploaderRef = useRef<{
     uploadFile: (file: File) => Promise<void>;
+    handleGoogleDriveUpload: () => Promise<void>;
+    handleDropBoxUpload: (files: FileData[]) => Promise<void>;
   } | null>(null);
   const projectIdRef = useRef<number | null>(null);
   const hasNavigatedRef = useRef(false);
@@ -124,7 +130,6 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
       trackProjectCreated(project.id, project.name);
       projectIdRef.current = project.id;
 
-      // Get the project's folder using the folder_id from the project
       const folder = await foldersService.getFolderById(project.folder_id);
       if (!folder) {
         console.error("Failed to get project folder");
@@ -167,7 +172,6 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
     // Queue files for upload once FileUploader is ready
     setPendingFiles(Array.from(files));
 
-    // Clear the input
     event.target.value = "";
   };
 
@@ -206,8 +210,8 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
     const projectInfo = await createProjectAndGetFolder();
     if (!projectInfo) return;
 
-    // Navigate to project page where user can continue with Google Drive picker
-    navigateToProject(projectInfo.projectId);
+    // Queue Google Drive picker to open once FileUploader is ready
+    setShouldOpenGoogleDrive(true);
   };
 
   const handleDropBoxUpload = async (files: FileData[]) => {
@@ -216,17 +220,14 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
     const projectInfo = await createProjectAndGetFolder();
     if (!projectInfo) return;
 
-    // Navigate to project page - the media page will handle the Dropbox files
-    navigateToProject(projectInfo.projectId);
+    // Queue Dropbox files for upload once FileUploader is ready
+    setPendingDropboxFiles(files);
   };
 
-  // Upload pending files once the FileUploader ref is available
   useEffect(() => {
     const uploadPendingFiles = async () => {
       if (pendingFiles.length > 0 && fileUploaderRef.current) {
-        console.log("Uploading pending files:", pendingFiles.length);
         for (const file of pendingFiles) {
-          console.log("Uploading file:", file.name);
           await fileUploaderRef.current.uploadFile(file);
         }
         setPendingFiles([]);
@@ -235,6 +236,28 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
 
     uploadPendingFiles();
   }, [pendingFiles, projectFolder]);
+
+  useEffect(() => {
+    const uploadDropboxFiles = async () => {
+      if (pendingDropboxFiles.length > 0 && fileUploaderRef.current) {
+        await fileUploaderRef.current.handleDropBoxUpload(pendingDropboxFiles);
+        setPendingDropboxFiles([]);
+      }
+    };
+
+    uploadDropboxFiles();
+  }, [pendingDropboxFiles, projectFolder]);
+
+  useEffect(() => {
+    const openGoogleDrivePicker = async () => {
+      if (shouldOpenGoogleDrive && fileUploaderRef.current) {
+        await fileUploaderRef.current.handleGoogleDriveUpload();
+        setShouldOpenGoogleDrive(false);
+      }
+    };
+
+    openGoogleDrivePicker();
+  }, [shouldOpenGoogleDrive, projectFolder]);
 
   // Navigate to project once uploads start
   useEffect(() => {
@@ -372,14 +395,6 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
 
       {/* Learning Resources Section */}
       <div className="w-full max-w-6xl pb-8">
-        {/* <div className="text-center mb-8">
-          <h2 className="text-xl lg:text-2xl font-semibold text-white mb-2">
-            Learn While You Wait
-          </h2>
-          <p className="text-neutral-400">
-            Explore our guides to master video editing
-          </p>
-        </div> */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
           {learningArticles.map((article) => {
             const Icon = article.icon;
