@@ -29,7 +29,8 @@ import ProjectScenes from "./storyboard/project-scenes";
 import MediaTab from "./components/media-tab";
 import AssistantTab from "./components/assistant-tab";
 import CaptionsPanel from "./components/captions-panel";
-import { HelpModal } from "@/components/help-modal";
+import { openHelpBeacon } from "@/components/help-modal";
+import { CircleHelp } from "lucide-react";
 
 export type V2Tab =
   | "assistant"
@@ -284,7 +285,15 @@ export default function TopPanelV2({
             <TabButton tab="captions" icon={CaptionsIcon} label="Captions" />
           </div>
           <div className="flex-1" />
-          <HelpModal />
+          <button
+            onClick={openHelpBeacon}
+            className="w-full p-3 flex flex-col items-center gap-1 rounded-md transition-all border-2 border-white/20 hover:border-white/40 hover:bg-white/5"
+          >
+            <CircleHelp className="size-4 text-neutral-200" />
+            <span className="text-neutral-200 text-xs font-medium">
+              Need Help?
+            </span>
+          </button>
         </div>
 
         {/* Main content + player + inspector */}

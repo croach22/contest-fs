@@ -19,7 +19,7 @@ import { Icon } from "@iconify/react";
 import { Asset } from "@/types/asset";
 import VideoItemGrid from "./components/video-item-grid";
 import { useUploadContext } from "@/context/upload.context";
-import { FileDetails } from "@/types/fileUploader";
+import { FileData, FileDetails } from "@/types/fileUploader";
 import projectsService from "@/services/projects.service";
 import ProcessingStatus from "./components/processing-status";
 import briefService from "@/services/brief.service";
@@ -229,6 +229,8 @@ export default function ProjectMediaPage({
 
   const fileUploaderRef = useRef<{
     uploadFile: (file: File) => Promise<void>;
+    handleGoogleDriveUpload: () => Promise<void>;
+    handleDropBoxUpload: (files: FileData[]) => Promise<void>;
   } | null>(null);
 
   // ---------------------------------------------------------------------------------------------------------------  //
