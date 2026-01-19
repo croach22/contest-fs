@@ -2,7 +2,9 @@ import React, { memo } from "react";
 
 import { getAssetFromItem } from "../../assets/utils";
 import { FEATURE_KEEP_ASPECT_RATIO_CONTROL } from "../../flags";
+import { EditorStarterItem } from "../../items/item-type";
 import { changeItem } from "../../state/actions/change-item";
+import { changeItems } from "../../state/actions/change-items";
 import {
   updateItemHeight,
   updateItemWidth,
@@ -16,78 +18,65 @@ import { useItem, useWriteContext } from "../../utils/use-context";
 import { InspectorSubLabel } from "../components/inspector-label";
 import { ControlsPadding } from "./controls-padding";
 import { KeepAspectRatioControls } from "./keep-aspect-ratio-controls";
-import { NumberControl, NumberControlUpdateHandler } from "./number-controls";
+import {
+  NumberControl,
+  NumberControlAxisUpdate,
+  NumberControlUpdateHandler,
+} from "./number-controls";
+import { ScaleControls } from "./scale-controls";
 
 const DimensionsControlsUnmemoized: React.FC<{
-  itemId: string;
+  itemIds: string[];
   height: number;
   width: number;
-}> = ({ itemId, height, width }) => {
+}> = ({ itemIds, height, width }) => {
   const { setState } = useWriteContext();
-  const item = useItem(itemId);
+  const primaryItemId = itemIds[0];
+  const item = useItem(primaryItemId);
 
-  const onHeight: NumberControlUpdateHandler = React.useCallback(
-    ({ num, commitToUndoStack }) => {
+  const updateDimensions = React.useCallback(
+    ({ num, axis, commitToUndoStack }: NumberControlAxisUpdate) => {
       setState({
         update: (state) => {
-          return changeItem(state, itemId, (i) => {
+          const ids = itemIds;
+          const updateItem = (i: EditorStarterItem) => {
             const keepAspectRatio = getKeepAspectRatio(i);
             if (!keepAspectRatio) {
-              return updateItemHeight({
+              return axis === "height"
+                ? updateItemHeight({
+                    item: i,
+                    height: num,
+                    stopTextEditing: true,
+                  })
+                : updateItemWidth({
+                    item: i,
+                    width: num,
+                    stopTextEditing: true,
+                  });
+            }
+
+            const asset = getAssetFromItem({
+              item: i,
+              assets: state.undoableState.assets,
+            });
+            const aspectRatio = getOriginalAspectRatio({ item: i, asset });
+            if (axis === "height") {
+              // Update both height and width to maintain original aspect ratio
+              const newWidth = Math.round(num * aspectRatio);
+              const updatedItem = updateItemHeight({
                 item: i,
                 height: num,
                 stopTextEditing: true,
               });
-            }
-
-            const asset = getAssetFromItem({
-              item: i,
-              assets: state.undoableState.assets,
-            });
-            const aspectRatio = getOriginalAspectRatio({ item: i, asset });
-            // Update both height and width to maintain original aspect ratio
-            const newWidth = Math.round(num * aspectRatio);
-
-            const updatedItem = updateItemHeight({
-              item: i,
-              height: num,
-              stopTextEditing: true,
-            });
-            return updateItemWidth({
-              item: updatedItem,
-              width: newWidth,
-              stopTextEditing: true,
-            });
-          });
-        },
-        commitToUndoStack,
-      });
-    },
-    [setState, itemId],
-  );
-
-  const onWidth: NumberControlUpdateHandler = React.useCallback(
-    ({ num, commitToUndoStack }) => {
-      setState({
-        update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            const keepAspectRatio = getKeepAspectRatio(i);
-            if (!keepAspectRatio) {
               return updateItemWidth({
-                item: i,
-                width: num,
+                item: updatedItem,
+                width: newWidth,
                 stopTextEditing: true,
               });
             }
 
-            const asset = getAssetFromItem({
-              item: i,
-              assets: state.undoableState.assets,
-            });
-            const aspectRatio = getOriginalAspectRatio({ item: i, asset });
             // Update both width and height to maintain original aspect ratio
             const newHeight = Math.round(num / aspectRatio);
-
             const updatedItem = updateItemWidth({
               item: i,
               width: num,
@@ -98,12 +87,30 @@ const DimensionsControlsUnmemoized: React.FC<{
               height: newHeight,
               stopTextEditing: true,
             });
-          });
+          };
+
+          return ids.length === 1
+            ? changeItem(state, ids[0], updateItem)
+            : changeItems(state, ids, updateItem);
         },
-        commitToUndoStack,
+        commitToUndoStack: commitToUndoStack ?? false,
       });
     },
-    [setState, itemId],
+    [setState, itemIds],
+  );
+
+  const onHeight: NumberControlUpdateHandler = React.useCallback(
+    ({ num, commitToUndoStack }) => {
+      updateDimensions({ num, axis: "height", commitToUndoStack });
+    },
+    [updateDimensions],
+  );
+
+  const onWidth: NumberControlUpdateHandler = React.useCallback(
+    ({ num, commitToUndoStack }) => {
+      updateDimensions({ num, axis: "width", commitToUndoStack });
+    },
+    [updateDimensions],
   );
 
   return (
@@ -136,11 +143,14 @@ const DimensionsControlsUnmemoized: React.FC<{
         canKeepAspectRatioMap[item.type] ? (
           <KeepAspectRatioControls
             keepAspectRatio={getKeepAspectRatio(item)}
-            itemId={itemId}
+            itemId={primaryItemId}
           />
         ) : (
           <ControlsPadding />
         )}
+      </div>
+      <div className="mt-3">
+        <ScaleControls itemIds={itemIds} width={width} height={height} />
       </div>
     </div>
   );
