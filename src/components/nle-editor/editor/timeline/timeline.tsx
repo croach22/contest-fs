@@ -1,7 +1,11 @@
 import { PlayerRef } from "@remotion/player";
 
-import React, { useCallback, useMemo } from "react";
-import { MAX_AUTOSCROLL_SPEED, scrollbarStyle } from "../constants";
+import React, { useEffect, useMemo } from "react";
+import {
+  MAX_AUTOSCROLL_SPEED,
+  MIN_TIMELINE_ZOOM,
+  scrollbarStyle,
+} from "../constants";
 import { DraggingTimelineItems } from "../drag-overlay";
 import { DropHandler } from "../drop-handler";
 import {
@@ -55,6 +59,7 @@ import { applyNewPositionsToState } from "./utils/drag/apply-new-positions-to-st
 import { getTracksHeight } from "./utils/drag/calculate-track-heights";
 import { remainOriginalTrackHeights } from "./utils/drag/remain-original-track-heights";
 import { useTimelineSize } from "./utils/use-timeline-size";
+import { useTimelineZoom } from "./utils/use-timeline-zoom";
 import { DotLoader } from "@/components/loader/dotLoader";
 
 export const Timeline = ({
@@ -151,7 +156,8 @@ export const Timeline = ({
     [tracksHeight, timelineHeight],
   );
 
-  const { timelineWidth } = useTimelineSize();
+  const { timelineWidth, maxZoom, zoomStep } = useTimelineSize();
+  const { setZoom } = useTimelineZoom();
 
   const {
     onPointerDown: onPointerDownEmptySpace,
@@ -184,25 +190,49 @@ export const Timeline = ({
 
   const snapPoint = previewState?.snapPoint ?? activeSnapPoint;
 
-  const handleWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
-    if (!event.metaKey) {
-      return;
-    }
-
+  useEffect(() => {
     const container = timelineScrollContainerRef.current;
     if (!container) {
       return;
     }
 
-    event.preventDefault();
+    const onWheel = (event: WheelEvent) => {
+      if (!event.metaKey && !event.ctrlKey) {
+        return;
+      }
 
-    const delta =
-      Math.abs(event.deltaY) > Math.abs(event.deltaX)
-        ? event.deltaY
-        : event.deltaX;
+      if (!container.contains(event.target as Node)) {
+        return;
+      }
 
-    container.scrollLeft += delta;
-  }, []);
+      event.preventDefault();
+      event.stopPropagation();
+
+      const rawDelta =
+        Math.abs(event.deltaY) > Math.abs(event.deltaX)
+          ? event.deltaY
+          : event.deltaX;
+
+      if (rawDelta === 0) {
+        return;
+      }
+
+      setZoom((prev) => {
+        const deltaScale =
+          event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
+        const delta = rawDelta * deltaScale;
+        const normalizedDelta = Math.abs(delta) < 1 ? delta : delta / 100;
+        const zoomDelta = normalizedDelta * zoomStep;
+        return Math.min(maxZoom, Math.max(MIN_TIMELINE_ZOOM, prev - zoomDelta));
+      });
+    };
+
+    container.addEventListener("wheel", onWheel, { passive: false });
+
+    return () => {
+      container.removeEventListener("wheel", onWheel);
+    };
+  }, [maxZoom, setZoom, timelineWidth, zoomStep]);
 
   return (
     <>
@@ -220,7 +250,6 @@ export const Timeline = ({
             className="flex h-full w-full overflow-x-scroll overflow-y-scroll"
             style={containerStyles}
             ref={timelineScrollContainerRef}
-            onWheel={handleWheel}
             onPointerDown={onPointerDownEmptySpace}
           >
             {timelineWidth !== null ? (
