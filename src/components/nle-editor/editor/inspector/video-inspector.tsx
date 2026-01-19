@@ -103,7 +103,7 @@ const VideoInspectorUnmemoized: React.FC<{
             {FEATURE_VOLUME_CONTROL && (
               <VolumeControls
                 decibelAdjustment={item.decibelAdjustment}
-                itemId={item.id}
+                itemIds={itemIds}
               />
             )}
             {FEATURE_AUDIO_FADE_CONTROL && (

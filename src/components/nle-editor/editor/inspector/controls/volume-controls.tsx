@@ -1,37 +1,56 @@
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useMemo } from "react";
 import { AudioItem } from "../../items/audio/audio-item-type";
 import { VideoItem } from "../../items/video/video-item-type";
 import { Slider } from "../../slider";
 import { changeItem } from "../../state/actions/change-item";
+import { changeItems } from "../../state/actions/change-items";
 import { MAX_VOLUME_DB, MIN_VOLUME_DB } from "../../utils/decibels";
 import { useWriteContext } from "../../utils/use-context";
 import { InspectorSubLabel } from "../components/inspector-label";
 
 const VolumeControlsUnmemoized: React.FC<{
   decibelAdjustment: number;
-  itemId: string;
-}> = ({ decibelAdjustment, itemId }) => {
+  itemId?: string;
+  itemIds?: string[];
+}> = ({ decibelAdjustment, itemId, itemIds }) => {
   const { setState } = useWriteContext();
+  const resolvedItemIds = useMemo(() => {
+    if (itemIds?.length) {
+      return itemIds;
+    }
+    return itemId ? [itemId] : [];
+  }, [itemIds, itemId]);
 
   const setVolume = useCallback(
     (newDecibelAdjustment: number, commitToUndoStack: boolean) => {
+      if (!resolvedItemIds.length) {
+        return;
+      }
+
       setState({
         update: (state) => {
-          return changeItem(state, itemId, (i) => {
-            const prev = i as AudioItem | VideoItem;
-            if (prev.decibelAdjustment === newDecibelAdjustment) {
-              return prev;
+          const updateItem = (i: AudioItem | VideoItem) => {
+            if (i.decibelAdjustment === newDecibelAdjustment) {
+              return i;
             }
             return {
-              ...prev,
+              ...i,
               decibelAdjustment: newDecibelAdjustment,
             };
-          });
+          };
+
+          return resolvedItemIds.length === 1
+            ? changeItem(state, resolvedItemIds[0], (i) =>
+                updateItem(i as AudioItem | VideoItem),
+              )
+            : changeItems(state, resolvedItemIds, (i) =>
+                updateItem(i as AudioItem | VideoItem),
+              );
         },
         commitToUndoStack,
       });
     },
-    [setState, itemId],
+    [setState, resolvedItemIds],
   );
 
   const handleSliderChange = useCallback(

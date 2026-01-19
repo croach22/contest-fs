@@ -36,7 +36,12 @@ export const InspectorContent: React.FC<{
   }
 
   if (item.type === "audio") {
-    return <AudioInspector item={item} />;
+    const selectedAudioItemIds = selectedItemIds.filter(
+      (selectedId) => items.items[selectedId]?.type === "audio",
+    );
+    return (
+      <AudioInspector item={item} selectedItemIds={selectedAudioItemIds} />
+    );
   }
 
   if (item.type === "text") {

@@ -23,6 +23,7 @@ import {
   NumberControlAxisUpdate,
   NumberControlUpdateHandler,
 } from "./number-controls";
+import { ScaleControls } from "./scale-controls";
 
 const DimensionsControlsUnmemoized: React.FC<{
   itemIds: string[];
@@ -147,6 +148,9 @@ const DimensionsControlsUnmemoized: React.FC<{
         ) : (
           <ControlsPadding />
         )}
+      </div>
+      <div className="mt-3">
+        <ScaleControls itemIds={itemIds} width={width} height={height} />
       </div>
     </div>
   );

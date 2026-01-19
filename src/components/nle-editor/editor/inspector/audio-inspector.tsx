@@ -15,7 +15,10 @@ import { VolumeControls } from "./controls/volume-controls";
 
 const AudioInspectorUnmemoized: React.FC<{
   item: AudioItem;
-}> = ({ item }) => {
+  selectedItemIds?: string[];
+}> = ({ item, selectedItemIds }) => {
+  const itemIds = selectedItemIds?.length ? selectedItemIds : [item.id];
+
   return (
     <div>
       {FEATURE_SOURCE_CONTROL && <SourceControls item={item} />}
@@ -24,7 +27,7 @@ const AudioInspectorUnmemoized: React.FC<{
         {FEATURE_VOLUME_CONTROL && (
           <VolumeControls
             decibelAdjustment={item.decibelAdjustment}
-            itemId={item.id}
+            itemIds={itemIds}
           />
         )}
         {FEATURE_AUDIO_FADE_CONTROL && (
