@@ -514,6 +514,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
             onUpload={onUpload}
             dialogTrigger={renderFileUploadTrigger}
             projectId={project.id}
+            skipDuplicates={true}
           />
         </div>
       </div>
