@@ -221,13 +221,9 @@ export const Timeline = ({
         const deltaScale =
           event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 100 : 1;
         const delta = rawDelta * deltaScale;
-        const normalizedDelta =
-          Math.abs(delta) < 1 ? delta : delta / 100;
+        const normalizedDelta = Math.abs(delta) < 1 ? delta : delta / 100;
         const zoomDelta = normalizedDelta * zoomStep;
-        return Math.min(
-          maxZoom,
-          Math.max(MIN_TIMELINE_ZOOM, prev - zoomDelta),
-        );
+        return Math.min(maxZoom, Math.max(MIN_TIMELINE_ZOOM, prev - zoomDelta));
       });
     };
 
