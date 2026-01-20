@@ -16,6 +16,12 @@ export type NumberControlUpdateHandler = (update: {
   commitToUndoStack: boolean;
 }) => void;
 
+export type NumberControlAxisUpdate = {
+  num: number;
+  axis: "height" | "width";
+  commitToUndoStack?: boolean;
+};
+
 export const NumberControl: React.FC<{
   value: number;
   setValue: NumberControlUpdateHandler;

@@ -36,7 +36,8 @@ const InnerTasksIndicator: React.FC<{
   tasks: Task[];
   isOpen: boolean;
   setIsOpen: (isOpen: boolean) => void;
-}> = ({ tasks, isOpen, setIsOpen }) => {
+  needsAttention: boolean;
+}> = ({ tasks, isOpen, setIsOpen, needsAttention }) => {
   const { label, progress: progressLabel } = getTasksLabel(tasks);
 
   useEffect(() => {
@@ -72,10 +73,20 @@ const InnerTasksIndicator: React.FC<{
             className={clsx(
               "flex cursor-default items-center gap-3 rounded px-2 py-2 pr-3 hover:bg-white/5",
               isOpen && "bg-white/105",
+              needsAttention && "bg-red-500/10",
             )}
           >
             <CircularTaskIndicator progress={progressLabel} />
             <div className="text-xs text-neutral-400 select-none">{label}</div>
+            {needsAttention ? (
+              <span
+                className="relative ml-auto flex h-2.5 w-2.5 items-center justify-center"
+                aria-hidden="true"
+              >
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-70" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-red-500" />
+              </span>
+            ) : null}
           </div>
         </button>
       </Popover.Trigger>
@@ -90,6 +101,7 @@ const InnerTasksIndicator: React.FC<{
 
 export const TasksIndicator: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
+  const [needsAttention, setNeedsAttention] = useState(false);
   const { trackExportCompleted } = usePostHogTracking();
   const renderState = useRendering();
   const captionState = useCaptionState();
@@ -119,6 +131,7 @@ export const TasksIndicator: React.FC = () => {
   ]);
 
   const downloadedRenderTasks = useRef<Set<string>>(new Set<string>());
+  const acknowledgedRenderTasks = useRef<Set<string>>(new Set<string>());
 
   // Extract project ID from URL path
   const getProjectIdFromUrl = useCallback(() => {
@@ -164,6 +177,35 @@ export const TasksIndicator: React.FC = () => {
     });
   }, [renderState, trackExportCompleted, getProjectIdFromUrl]);
 
+  useEffect(() => {
+    const activeTaskIds = new Set(renderState.map((task) => task.id));
+
+    acknowledgedRenderTasks.current.forEach((trackedId) => {
+      if (!activeTaskIds.has(trackedId)) {
+        acknowledgedRenderTasks.current.delete(trackedId);
+      }
+    });
+
+    renderState.forEach((task) => {
+      if (task.status.type !== "done") {
+        acknowledgedRenderTasks.current.delete(task.id);
+        return;
+      }
+
+      if (isOpen) {
+        acknowledgedRenderTasks.current.add(task.id);
+      }
+    });
+
+    const hasUnacknowledged = renderState.some(
+      (task) =>
+        task.status.type === "done" &&
+        !acknowledgedRenderTasks.current.has(task.id),
+    );
+
+    setNeedsAttention(hasUnacknowledged);
+  }, [renderState, isOpen]);
+
   useImperativeHandle(taskIndicatorRef, () => {
     return {
       open: () => {
@@ -180,6 +222,11 @@ export const TasksIndicator: React.FC = () => {
   }
 
   return (
-    <InnerTasksIndicator tasks={tasks} isOpen={isOpen} setIsOpen={setIsOpen} />
+    <InnerTasksIndicator
+      tasks={tasks}
+      isOpen={isOpen}
+      setIsOpen={setIsOpen}
+      needsAttention={needsAttention}
+    />
   );
 };

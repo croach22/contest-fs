@@ -64,7 +64,11 @@ interface FileUploaderProps {
 }
 
 const FileUploader = forwardRef<
-  { uploadFile: (file: File) => Promise<void> },
+  {
+    uploadFile: (file: File) => Promise<void>;
+    handleGoogleDriveUpload: () => Promise<void>;
+    handleDropBoxUpload: (files: FileData[]) => Promise<void>;
+  },
   FileUploaderProps
 >(
   (
@@ -587,6 +591,8 @@ const FileUploader = forwardRef<
 
     useImperativeHandle(ref, () => ({
       uploadFile,
+      handleGoogleDriveUpload,
+      handleDropBoxUpload,
     }));
 
     return (

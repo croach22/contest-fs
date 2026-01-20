@@ -54,13 +54,13 @@ const TextInspectorUnmemoized: React.FC<{
         )}
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
-            itemId={item.id}
+            itemIds={[item.id]}
             height={item.height}
             width={item.width}
           />
         )}
         {FEATURE_ROTATION_CONTROL && (
-          <RotationControl rotation={item.rotation} itemId={item.id} />
+          <RotationControl rotation={item.rotation} itemIds={[item.id]} />
         )}
       </InspectorSection>
       <InspectorDivider />

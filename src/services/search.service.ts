@@ -97,6 +97,7 @@ class SearchService {
     organizationId: string,
     pageSize: number,
     fileIds?: number[],
+    albumId?: number,
     page?: number,
     filter?: FilterType,
     groupByAsset: boolean = false,
@@ -109,7 +110,8 @@ class SearchService {
       page: String(page ?? 1),
       filter,
       groupByAsset: String(groupByAsset),
-      fileIds: fileIds,
+      fileIds,
+      albumId,
       searchProvider: queryType === "conversation" ? "pg" : "mixpeek",
     };
 

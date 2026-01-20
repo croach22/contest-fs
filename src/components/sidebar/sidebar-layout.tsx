@@ -19,6 +19,8 @@ import { Icon } from "@iconify/react";
 import { Button } from "../ui/button";
 import { Accordion } from "../ui/accordion";
 import { Folder } from "@/types/folder";
+import { openHelpBeacon } from "../help-modal";
+import { CircleHelp } from "lucide-react";
 
 interface Links {
   label: string;
@@ -162,12 +164,27 @@ const SidebarFooter = () => {
         }}
         afterSelectOrganizationUrl={"/projects"}
       />
+      <button
+        onClick={openHelpBeacon}
+        className="flex items-center cursor-pointer ml-2"
+      >
+        <CircleHelp className="h-6 w-6 mr-3 text-white" />
+        <motion.span
+          animate={{
+            display: sidebar.open ? "inline-block" : "none",
+            opacity: sidebar.open ? 1 : 0,
+          }}
+          className="text-sm whitespace-pre text-white"
+        >
+          Need Help?
+        </motion.span>
+      </button>
       <Dialog>
         <DialogTrigger asChild>
           <div className="flex items-center cursor-pointer mb-8 ml-2">
             <Icon
               icon="ri:logout-circle-r-line"
-              className="h-5 w-5 mr-3 text-white"
+              className="h-6 w-6 mr-3 text-white"
             />
             <motion.span
               animate={{

@@ -1,4 +1,4 @@
-import { useAllItems, useItem } from "../utils/use-context";
+import { useAllItems, useItem, useSelectedItems } from "../utils/use-context";
 import { AudioInspector } from "./audio-inspector";
 import { CaptionsInspector } from "./captions-inspector";
 import { GifInspector } from "./gif-inspector";
@@ -12,6 +12,8 @@ export const InspectorContent: React.FC<{
 }> = ({ itemId }) => {
   const item = useItem(itemId);
   const items = useAllItems();
+  const { selectedItems } = useSelectedItems();
+  const selectedItemIds = selectedItems.length ? selectedItems : [itemId];
 
   if (item.type === "image") {
     return <ImgInspector item={item} />;
@@ -25,11 +27,21 @@ export const InspectorContent: React.FC<{
   }
 
   if (item.type === "video") {
-    return <VideoInspector item={item} />;
+    const selectedVideoItemIds = selectedItemIds.filter(
+      (selectedId) => items.items[selectedId]?.type === "video",
+    );
+    return (
+      <VideoInspector item={item} selectedItemIds={selectedVideoItemIds} />
+    );
   }
 
   if (item.type === "audio") {
-    return <AudioInspector item={item} />;
+    const selectedAudioItemIds = selectedItemIds.filter(
+      (selectedId) => items.items[selectedId]?.type === "audio",
+    );
+    return (
+      <AudioInspector item={item} selectedItemIds={selectedAudioItemIds} />
+    );
   }
 
   if (item.type === "text") {
