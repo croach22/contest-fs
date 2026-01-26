@@ -11,6 +11,7 @@ import { setSelectedItems } from "../../state/actions/set-selected-items";
 import { unselectItems } from "../../state/actions/unselect-items";
 import { getTrackHeight, TRACK_PADDING } from "../../state/items";
 import { TICKS_HEIGHT } from "../../timeline/ticks/constants";
+import { calculateFrame } from "../../timeline/utils/calculate-frame";
 import { SIDE_PANEL_WIDTH } from "../../timeline/timeline-side-panel/timeline-side-panel";
 import { isLeftClick } from "../is-left-click";
 import {
@@ -43,6 +44,21 @@ export const useTimelineMarqueeSelectionAndSeek = ({
   const state = useCurrentStateAsRef();
   const [isUsingMarqueeSelection, setIsUsingMarqueeSelection] = useState(false);
   const [rect, setRect] = useState<MarqueeSelection | null>(null);
+  const blurActiveElement = useCallback(() => {
+    const activeElement = document.activeElement;
+    if (!(activeElement instanceof HTMLElement)) {
+      return;
+    }
+
+    if (
+      activeElement instanceof HTMLInputElement ||
+      activeElement instanceof HTMLTextAreaElement ||
+      activeElement instanceof HTMLSelectElement ||
+      activeElement.isContentEditable
+    ) {
+      activeElement.blur();
+    }
+  }, []);
 
   const { startTimelineSeek, isSeekingTimeline: isDraggingTimelineSeek } =
     useTimelineSeek({
@@ -51,6 +67,29 @@ export const useTimelineMarqueeSelectionAndSeek = ({
       totalDurationInFrames: visibleFrames,
       timelineWidth,
     });
+
+  const seekToPointer = useCallback(
+    (clientX: number) => {
+      if (timelineWidth === null) {
+        return;
+      }
+
+      const container = timelineScrollableContainerRef.current;
+      if (!container) {
+        return;
+      }
+
+      const frame = calculateFrame({
+        container,
+        xCoordinate: clientX,
+        totalDurationInFrames: visibleFrames,
+        timelineWidth,
+      });
+
+      playerRef.current?.seekTo(frame);
+    },
+    [playerRef, timelineWidth, visibleFrames],
+  );
 
   useTimelineContainerAutoScroll({
     isDragging: isDraggingTimelineSeek,
@@ -68,17 +107,23 @@ export const useTimelineMarqueeSelectionAndSeek = ({
         return;
       }
 
-      if (!FEATURE_TIMELINE_MARQUEE_SELECTION) {
-        return;
-      }
+      const initialClientX = initialPointerEvent.clientX;
+      const initialClientY = initialPointerEvent.clientY;
 
-      const y = initialPointerEvent.clientY;
+      blurActiveElement();
+
+      const y = initialClientY;
       const scrollableContainerY =
         timelineScrollContainerRef.current?.getBoundingClientRect()
           .top as number;
       const isSeekArea = y < scrollableContainerY + TICKS_HEIGHT;
       if (isSeekArea) {
         startTimelineSeek(initialPointerEvent);
+        return;
+      }
+
+      if (!FEATURE_TIMELINE_MARQUEE_SELECTION) {
+        seekToPointer(initialClientX);
         return;
       }
 
@@ -103,14 +148,12 @@ export const useTimelineMarqueeSelectionAndSeek = ({
       const timlineContainerRect = current.getBoundingClientRect();
 
       const startX =
-        initialPointerEvent.clientX -
+        initialClientX -
         timlineContainerRect.left -
         SIDE_PANEL_WIDTH +
         scrollContainer.scrollLeft;
       const startY =
-        initialPointerEvent.clientY -
-        timlineContainerRect.top +
-        scrollContainer.scrollTop;
+        initialClientY - timlineContainerRect.top + scrollContainer.scrollTop;
 
       if (startX < 0) {
         return;
@@ -120,6 +163,8 @@ export const useTimelineMarqueeSelectionAndSeek = ({
 
       let lastPointerEvent: PointerEvent | null = null;
       let animationFrameId: number | null = null;
+      let hasDragged = false;
+      const dragThreshold = 4;
 
       const updateMarqueeSelection = (e: PointerEvent) => {
         const endX =
@@ -205,6 +250,14 @@ export const useTimelineMarqueeSelectionAndSeek = ({
       };
 
       const scheduleMarqueeUpdate = (e: PointerEvent) => {
+        if (!hasDragged) {
+          const deltaX = Math.abs(e.clientX - initialClientX);
+          const deltaY = Math.abs(e.clientY - initialClientY);
+          if (deltaX >= dragThreshold || deltaY >= dragThreshold) {
+            hasDragged = true;
+          }
+        }
+
         lastPointerEvent = e;
 
         if (animationFrameId === null) {
@@ -229,6 +282,10 @@ export const useTimelineMarqueeSelectionAndSeek = ({
       };
 
       const onPointerUp = () => {
+        if (!hasDragged) {
+          const seekX = lastPointerEvent?.clientX ?? initialClientX;
+          seekToPointer(seekX);
+        }
         cleanup();
       };
 
@@ -250,7 +307,9 @@ export const useTimelineMarqueeSelectionAndSeek = ({
       scrollContainer.addEventListener("scroll", onScroll);
     },
     [
+      blurActiveElement,
       setState,
+      seekToPointer,
       timelineWidth,
       timelineScrollableHeight,
       visibleFrames,

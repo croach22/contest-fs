@@ -25,6 +25,7 @@ const innerAddAsset = async ({
   tracks,
   filename,
   insertionTrackIndex,
+  forceCreateNewTrack,
 }: {
   file: Blob;
   timelineWriteContext: TimelineWriteOnlyContext;
@@ -36,6 +37,7 @@ const innerAddAsset = async ({
   tracks: TrackType[];
   filename: string;
   insertionTrackIndex?: number | null;
+  forceCreateNewTrack?: boolean;
 }) => {
   const { setState } = timelineWriteContext;
 
@@ -73,6 +75,7 @@ const innerAddAsset = async ({
           space: {
             trackIndex: insertionTrackIndex,
             forceCreateNewTrack:
+              forceCreateNewTrack ??
               !state.undoableState.tracks[insertionTrackIndex],
           },
         });
@@ -124,6 +127,7 @@ export const addAsset = async ({
   compositionHeight,
   tracks,
   insertionTrackIndex,
+  forceCreateNewTrack,
 }: {
   file: Blob;
   filename: string;
@@ -135,6 +139,7 @@ export const addAsset = async ({
   compositionHeight: number;
   tracks: TrackType[];
   insertionTrackIndex?: number | null;
+  forceCreateNewTrack?: boolean;
 }) => {
   try {
     await innerAddAsset({
@@ -148,6 +153,7 @@ export const addAsset = async ({
       dropPosition,
       filename,
       insertionTrackIndex,
+      forceCreateNewTrack,
     });
   } catch (error: unknown) {
     const message = getErrorStack(error);
