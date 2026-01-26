@@ -15,6 +15,7 @@ import {
   FEATURE_MAX_TRIM_INDICATORS,
   FEATURE_SAVE_BUTTON,
   FEATURE_SELECT_ALL_SHORTCUT,
+  FEATURE_SPLIT_ITEM,
   FEATURE_SNAPPING_SHORTCUT,
   FEATURE_TIMELINE_SNAPPING,
 } from "../flags";
@@ -23,6 +24,7 @@ import { CopyPasteLayers } from "../keyboard-shortcuts/copy-paste-layers";
 import { DuplicateLayers } from "../keyboard-shortcuts/duplicate-layers";
 import { SaveShortcut } from "../keyboard-shortcuts/save-shortcut";
 import { SelectAllShortcut } from "../keyboard-shortcuts/select-all-shortcut";
+import { SplitTrimShortcuts } from "../keyboard-shortcuts/split-trim-shortcuts";
 import { SnappingShortcut } from "../keyboard-shortcuts/snapping-shortcut";
 import { SpaceToPlayPause } from "../keyboard-shortcuts/space-to-play-pause";
 import { UndoRedo } from "../keyboard-shortcuts/undo-redo";
@@ -328,6 +330,7 @@ export const Timeline = ({
       {FEATURE_SAVE_BUTTON && <SaveShortcut />}
       <CopyPasteLayers playerRef={playerRef} />
       {FEATURE_SELECT_ALL_SHORTCUT && <SelectAllShortcut />}
+      {FEATURE_SPLIT_ITEM && <SplitTrimShortcuts playerRef={playerRef} />}
       {FEATURE_TIMELINE_SNAPPING && FEATURE_SNAPPING_SHORTCUT && (
         <SnappingShortcut />
       )}
