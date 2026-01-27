@@ -82,7 +82,11 @@ export class GoogleDrivePicker {
       return;
     }
 
+    // Extract app ID from client ID (numeric portion before .apps.googleusercontent.com)
+    const appId = this.clientId.split("-")[0];
+
     const picker = new google.picker.PickerBuilder()
+      .setAppId(appId)
       .setOAuthToken(this.accessToken)
       .setDeveloperKey(this.developerKey)
       .addView(google.picker.ViewId.DOCS_VIDEOS)
