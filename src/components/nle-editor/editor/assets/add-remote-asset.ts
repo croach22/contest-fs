@@ -25,6 +25,7 @@ export const addRemoteAsset = async ({
   compositionHeight,
   tracks,
   insertionTrackIndex,
+  forceCreateNewTrack,
   commitToUndoStack = true,
 }: {
   remote: RemoteDropInput;
@@ -36,6 +37,7 @@ export const addRemoteAsset = async ({
   compositionHeight: number;
   tracks: TrackType[];
   insertionTrackIndex?: number | null;
+  forceCreateNewTrack?: boolean;
   commitToUndoStack?: boolean;
 }): Promise<{ itemId: string; assetId: string }> => {
   const { setState } = timelineWriteContext;
@@ -103,6 +105,7 @@ export const addRemoteAsset = async ({
           space: {
             trackIndex: insertionTrackIndex,
             forceCreateNewTrack:
+              forceCreateNewTrack ??
               !state.undoableState.tracks[insertionTrackIndex],
           },
         });
