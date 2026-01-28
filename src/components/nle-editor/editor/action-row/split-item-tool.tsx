@@ -4,6 +4,12 @@ import { ScissorsIcon } from "../icons/scissors";
 import { TrimLeftIcon } from "../icons/trim-left";
 import { TrimRightIcon } from "../icons/trim-right";
 import { getMainTrackIndex } from "../utils/magnetic-timeline";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { splitItem } from "../state/actions/split-item";
 import { trimItemsAtFrame } from "../state/actions/trim-items-at-frame";
 import {
@@ -127,34 +133,57 @@ export function SplitItemTool({
   }, [canSplit, timelineWriteContext, itemsToSplit, items, currentFrame]);
 
   return (
-    <div className="flex items-center gap-2">
-      <button
-        onClick={() => handleTrim("left")}
-        disabled={!canSplit}
-        className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        title="Trim Left"
-        aria-label="Trim Clip Left"
-      >
-        <TrimLeftIcon className="w-4" />
-      </button>
-      <button
-        onClick={handleSplitClip}
-        disabled={!canSplit}
-        className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        title="Split Clip at Playhead"
-        aria-label="Split Clip at Playhead"
-      >
-        <ScissorsIcon className="w-4" />
-      </button>
-      <button
-        onClick={() => handleTrim("right")}
-        disabled={!canSplit}
-        className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        title="Trim Right"
-        aria-label="Trim Clip Right"
-      >
-        <TrimRightIcon className="w-4" />
-      </button>
-    </div>
+    <TooltipProvider delayDuration={200}>
+      <div className="flex items-center gap-2">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => handleTrim("left")}
+              disabled={!canSplit}
+              className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              title="Trim Left"
+              aria-label="Trim Clip Left"
+            >
+              <TrimLeftIcon className="w-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="border border-white/10 bg-editor-starter-panel text-neutral-200 shadow-lg">
+            Trim Left (Q)
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={handleSplitClip}
+              disabled={!canSplit}
+              className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              title="Split Clip at Playhead"
+              aria-label="Split Clip at Playhead"
+            >
+              <ScissorsIcon className="w-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="border border-white/10 bg-editor-starter-panel text-neutral-200 shadow-lg">
+            Split (Ctrl/Cmd+B)
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              onClick={() => handleTrim("right")}
+              disabled={!canSplit}
+              className="editor-starter-focus-ring flex h-10 w-10 cursor-pointer items-center justify-center text-white transition-colors disabled:cursor-not-allowed disabled:opacity-50"
+              title="Trim Right"
+              aria-label="Trim Clip Right"
+            >
+              <TrimRightIcon className="w-4" />
+            </button>
+          </TooltipTrigger>
+          <TooltipContent className="border border-white/10 bg-editor-starter-panel text-neutral-200 shadow-lg">
+            Trim Right (W)
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    </TooltipProvider>
   );
 }

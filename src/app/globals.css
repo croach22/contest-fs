@@ -63,6 +63,29 @@
   height: 100%;
 }
 
+/* Make Apple logo visible on white background */
+.cl-socialButtonsBlockButton__apple svg {
+  filter: invert(1) brightness(0);
+}
+
+.cl-socialButtonsBlockButton__apple img {
+  filter: invert(1) brightness(0);
+}
+
+/* Reorder OAuth buttons: Google first, then Apple */
+.cl-socialButtonsBlock {
+  display: flex;
+  flex-direction: row;
+}
+
+.cl-socialButtonsBlockButton__google {
+  order: 1;
+}
+
+.cl-socialButtonsBlockButton__apple {
+  order: 2;
+}
+
 #range-slider {
   margin: auto;
   width: 100%;
