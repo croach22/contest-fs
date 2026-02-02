@@ -4,6 +4,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { ENVIRONMENT } from "./src/app/api/config/config";
 
 Sentry.init({
   dsn: "https://25d8baa8df764d99063f8db232887145@o4509254451462144.ingest.us.sentry.io/4509254716948481",
@@ -14,7 +15,7 @@ Sentry.init({
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 
-  environment: process.env.NEXT_PUBLIC_APP_ENVIRONMENT,
+  environment: ENVIRONMENT?.toLowerCase(),
 
   _experiments: { enableLogs: true },
 });
