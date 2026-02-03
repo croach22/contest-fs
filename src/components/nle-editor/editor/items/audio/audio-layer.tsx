@@ -34,11 +34,12 @@ export const AudioLayer = ({
 
   const asset = useAssetFromItem(item);
   const src = usePreferredLocalUrl(asset);
+  const isBlob = src.startsWith("blob:");
 
   return (
     <RequireCachedAsset asset={asset}>
       <Audio
-        crossOrigin="anonymous"
+        crossOrigin={isBlob ? undefined : "anonymous"}
         pauseWhenBuffering
         trimBefore={startFromInFrames}
         src={src}

@@ -34,14 +34,6 @@ const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
   }
 
   const url = URL.createObjectURL(blob);
-  try {
-    await fetch(url);
-  } catch {
-    await deleteCachedAsset({ assetId: asset.id });
-    URL.revokeObjectURL(url);
-    return null;
-  }
-
   updateLocalUrls(asset.id, url);
 
   return url;

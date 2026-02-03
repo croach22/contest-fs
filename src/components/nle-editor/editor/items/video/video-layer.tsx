@@ -45,6 +45,7 @@ export const VideoLayer = ({
 
   const asset = useAssetFromItem(item);
   const src = usePreferredLocalUrl(asset);
+  const isBlob = src.startsWith("blob:");
   const playerScrubContext = usePlayerScrubContext();
   const isScrubbingThisItem =
     playerScrubContext.overlayState.isVisible &&
@@ -121,7 +122,7 @@ export const VideoLayer = ({
     <div style={outerStyle}>
       <RequireCachedAsset asset={asset}>
         <OffthreadVideo
-          crossOrigin="anonymous"
+          crossOrigin={isBlob ? undefined : "anonymous"}
           pauseWhenBuffering
           useWebAudioApi
           volume={volume}
