@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useCallback } from "react";
 import { OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
 import KeyframeTile from "@/components/keyframe-tile";
 import { useSpriteSheets } from "@/hooks/use-sprites";
@@ -7,6 +7,7 @@ import { usePreferredLocalUrl } from "../../utils/find-asset-by-id";
 import { useAssetFromItem } from "../../utils/use-context";
 import { usePlayerScrubContext } from "../../context/player-scrub-context";
 import { volumeFn } from "../../utils/volume-fn";
+import { deleteCachedAsset } from "../../caching/indexeddb";
 import {
   calculateFadeInOpacity,
   calculateFadeOutOpacity,
@@ -26,6 +27,7 @@ export const VideoLayer = ({
 
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
+  const [hasBlobError, setHasBlobError] = useState(false);
 
   const volume = useMemo(() => {
     return volumeFn({
@@ -44,9 +46,38 @@ export const VideoLayer = ({
   ]);
 
   const asset = useAssetFromItem(item);
-  const src = usePreferredLocalUrl(asset);
-  const isBlob = src.startsWith("blob:");
+  const preferredSrc = usePreferredLocalUrl(asset);
+  const isBlob = preferredSrc.startsWith("blob:");
+
+  // If blob errored, fall back to remote URL
+  const src =
+    hasBlobError && isBlob && asset.remoteUrl ? asset.remoteUrl : preferredSrc;
+
   const playerScrubContext = usePlayerScrubContext();
+
+  // Handle video playback errors - if blob is corrupted, delete it and retry with remote URL
+  const handleVideoError = useCallback(
+    async (error: Error) => {
+      console.error(
+        "Video playback error:",
+        error.message,
+        "for asset:",
+        asset.id,
+      );
+
+      // If this was a blob URL error, delete the corrupted cache and retry with remote
+      if (isBlob && !hasBlobError) {
+        console.log("Deleting corrupted blob cache for asset:", asset.id);
+        try {
+          await deleteCachedAsset({ assetId: asset.id });
+          setHasBlobError(true); // Trigger re-render with remote URL
+        } catch (deleteError) {
+          console.error("Failed to delete corrupted cache:", deleteError);
+        }
+      }
+    },
+    [asset.id, isBlob, hasBlobError],
+  );
   const isScrubbingThisItem =
     playerScrubContext.overlayState.isVisible &&
     playerScrubContext.overlayState.itemId === item.id &&
@@ -131,6 +162,7 @@ export const VideoLayer = ({
           style={innerStyle}
           muted={trackMuted}
           playbackRate={item.playbackRate}
+          onError={handleVideoError}
         />
       </RequireCachedAsset>
     </div>
