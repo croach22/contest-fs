@@ -14,7 +14,7 @@ Sentry.init({
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 
-  environment: ENVIRONMENT?.toLowerCase(),
+  environment: ENVIRONMENT?.toLowerCase() || "development",
 
   _experiments: { enableLogs: true },
 
@@ -22,9 +22,19 @@ Sentry.init({
   beforeSend(event, hint) {
     const error = hint.originalException;
 
+    // Check the error message in the event itself
+    const errorMessage = event.exception?.values?.[0]?.value || "";
+
     // Filter out SecurityError from PostHog's removeEventListener calls
+    if (
+      errorMessage.includes("removeEventListener") &&
+      errorMessage.includes("Window")
+    ) {
+      return null; // Don't send this error to Sentry
+    }
+
+    // Also check the original exception if it's an Error object
     if (error && error instanceof Error) {
-      // Check if it's the PostHog removeEventListener SecurityError
       if (
         error.name === "SecurityError" &&
         error.message.includes("removeEventListener") &&
@@ -42,5 +52,13 @@ Sentry.init({
     // PostHog session recorder SecurityErrors
     /Failed to read a named property 'removeEventListener' from 'Window'/,
     /An attempt was made to break through the security policy of the user agent/,
+    /SecurityError.*removeEventListener/,
+    // Additional PostHog recorder errors
+    /posthog.*SecurityError/i,
+    // Clerk middleware errors from bots/crawlers
+    /Clerk: auth\(\) was called but Clerk can't detect usage of clerkMiddleware/,
   ],
+
+  // Ignore errors from PostHog scripts
+  denyUrls: [/posthog-recorder\.js/i, /posthog/i],
 });

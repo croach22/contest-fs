@@ -15,7 +15,13 @@ Sentry.init({
   // Setting this option to true will print useful information to the console while you're setting up Sentry.
   debug: false,
 
-  environment: ENVIRONMENT?.toLowerCase(),
+  environment: ENVIRONMENT?.toLowerCase() || "development",
 
   _experiments: { enableLogs: true },
+
+  // Ignore specific errors
+  ignoreErrors: [
+    // Clerk middleware errors from bots/crawlers (Apple Mail, etc.)
+    /Clerk: auth\(\) was called but Clerk can't detect usage of clerkMiddleware/,
+  ],
 });
