@@ -3,6 +3,7 @@
 // https://docs.sentry.io/platforms/javascript/guides/nextjs/
 
 import * as Sentry from "@sentry/nextjs";
+import { ENVIRONMENT } from "./app/api/config/config";
 
 Sentry.init({
   dsn: "https://25d8baa8df764d99063f8db232887145@o4509254451462144.ingest.us.sentry.io/4509254716948481",
@@ -36,7 +37,7 @@ Sentry.init({
   // results in 25% of transactions being profiled (0.5*0.5=0.25)
   profilesSampleRate: 1.0,
 
-  environment: process.env.NEXT_PUBLIC_APP_ENVIRONMENT,
+  environment: ENVIRONMENT?.toLowerCase() || "development",
 
   _experiments: { enableLogs: true },
 });
