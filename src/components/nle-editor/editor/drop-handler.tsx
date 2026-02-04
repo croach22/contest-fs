@@ -320,13 +320,6 @@ export const DropHandler: React.FC<{
 
         if (!resolved) {
           for (const metric of trackMetrics) {
-            if (yWithin >= metric.top && yWithin < metric.bottom) {
-              insertionTrackIndex = metric.index;
-              forceCreateNewTrack = false;
-              resolved = true;
-              break;
-            }
-
             const dividerZoneStart =
               metric.bottom - DIVIDER_DROP_ZONE_EXPANSION;
             const dividerZoneEnd =
@@ -339,6 +332,13 @@ export const DropHandler: React.FC<{
               const insertIndex = metric.index + 1;
               insertionTrackIndex = insertIndex;
               forceCreateNewTrack = true;
+              resolved = true;
+              break;
+            }
+
+            if (yWithin >= metric.top && yWithin < metric.bottom) {
+              insertionTrackIndex = metric.index;
+              forceCreateNewTrack = false;
               resolved = true;
               break;
             }
@@ -469,24 +469,30 @@ export const DropHandler: React.FC<{
         return;
       }
 
-      schedulePointerUpdate(event.clientX, event.clientY, meta.durationSec);
+      const clientX = event.clientX || event.pageX;
+      const clientY = event.clientY || event.pageY;
+      if (clientX === 0 && clientY === 0) {
+        return;
+      }
+
+      schedulePointerUpdate(clientX, clientY, meta.durationSec);
     };
 
     const handleDragEnd = () => {
       resetGlobalPreview();
     };
 
-    window.addEventListener("drag", handleDragProgress);
     window.addEventListener("dragover", handleDragProgress);
     window.addEventListener("dragend", handleDragEnd);
     window.addEventListener("drop", handleDragEnd);
+    window.addEventListener("dragleave", handleDragEnd);
 
     return () => {
       cancelScheduledUpdate();
-      window.removeEventListener("drag", handleDragProgress);
       window.removeEventListener("dragover", handleDragProgress);
       window.removeEventListener("dragend", handleDragEnd);
       window.removeEventListener("drop", handleDragEnd);
+      window.removeEventListener("dragleave", handleDragEnd);
     };
   }, [context, setDragPreview]);
 

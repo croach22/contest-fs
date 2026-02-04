@@ -148,12 +148,7 @@ export const Timeline = ({
   ]);
 
   const tracksForLayout = useMemo(() => {
-    if (
-      !previewState ||
-      !isExternalPreview ||
-      !previewState.trackInsertions ||
-      previewState.trackInsertions.type === "between"
-    ) {
+    if (!previewState || !isExternalPreview || !previewState.trackInsertions) {
       return tracks;
     }
 
@@ -165,6 +160,10 @@ export const Timeline = ({
     };
 
     const insert = previewState.trackInsertions;
+    if (insert.type === "between") {
+      return tracks;
+    }
+
     if (insert.type === "top") {
       return [placeholderTrack, ...tracks];
     }
@@ -173,12 +172,7 @@ export const Timeline = ({
       return [...tracks, placeholderTrack];
     }
 
-    const index = Math.max(0, Math.min(insert.trackIndex, tracks.length));
-    return [
-      ...tracks.slice(0, index),
-      placeholderTrack,
-      ...tracks.slice(index),
-    ];
+    return tracks;
   }, [isExternalPreview, previewState, tracks]);
 
   const tracksAndLayout = useMemo(() => {
