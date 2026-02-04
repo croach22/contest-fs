@@ -2,6 +2,7 @@ import { FEATURE_AUDIO_WAVEFORM_FOR_VIDEO_ITEM } from "../flags";
 import { EditorStarterItem } from "../items/item-type";
 import { FILMSTRIP_HEIGHT_IF_THERE_IS_AUDIO } from "../timeline/timeline-item/timeline-item-film-strip";
 import { WAVEFORM_HEIGHT } from "../timeline/timeline-item/timeline-item-waveform";
+import { getMainTrackIndex } from "../utils/magnetic-timeline";
 import { TrackType } from "./types";
 
 const DEFAULT_TRACK_HEIGHT = 32;
@@ -48,6 +49,35 @@ export const getTrackHeight = ({
       0,
     ) + TRACK_PADDING
   );
+};
+
+export const getTrackLayoutHeight = ({
+  track,
+  items,
+  trackIndex,
+  tracks,
+}: {
+  track: TrackType;
+  items: Record<string, EditorStarterItem>;
+  trackIndex: number;
+  tracks: TrackType[];
+}) => {
+  const baseHeight = getTrackHeight({ track, items });
+
+  if (track.items.length > 0) {
+    return baseHeight;
+  }
+
+  const mainTrackIndex = getMainTrackIndex(tracks);
+  if (trackIndex < mainTrackIndex) {
+    const mainTrack = tracks[mainTrackIndex];
+    if (mainTrack) {
+      const mainHeight = getTrackHeight({ track: mainTrack, items });
+      return Math.max(baseHeight, mainHeight);
+    }
+  }
+
+  return baseHeight;
 };
 
 export const TRACK_DIVIDER_HEIGHT = 1;

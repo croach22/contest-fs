@@ -1,5 +1,5 @@
 import { EditorStarterItem } from "../../../items/item-type";
-import { getTrackHeight } from "../../../state/items";
+import { getTrackLayoutHeight } from "../../../state/items";
 import { TrackType } from "../../../state/types";
 import { getOffsetOfTrack } from "../../../utils/position-utils";
 
@@ -20,7 +20,7 @@ export const calculateTrackHeights = ({
     return {
       track,
       top: getOffsetOfTrack({ trackIndex: trackIndex, tracks, items }),
-      height: getTrackHeight({ track, items }),
+      height: getTrackLayoutHeight({ track, items, trackIndex, tracks }),
     };
   });
 };

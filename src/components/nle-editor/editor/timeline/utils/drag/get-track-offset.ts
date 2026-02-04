@@ -1,5 +1,8 @@
 import { EditorStarterItem } from "../../../items/item-type";
-import { getTrackHeight, TRACK_DIVIDER_HEIGHT } from "../../../state/items";
+import {
+  getTrackLayoutHeight,
+  TRACK_DIVIDER_HEIGHT,
+} from "../../../state/items";
 import { TrackType } from "../../../state/types";
 import { PreviewPosition } from "../../drag-preview-provider";
 import { TICKS_HEIGHT } from "../../ticks/constants";
@@ -135,9 +138,11 @@ export const getTrackOffset = ({
     tracksLength: tracks.length,
   });
 
-  const sourceTrackHeight = getTrackHeight({
+  const sourceTrackHeight = getTrackLayoutHeight({
     track: tracks[sourceTrackIndex],
     items: allItems,
+    trackIndex: sourceTrackIndex,
+    tracks,
   });
 
   for (
@@ -145,7 +150,12 @@ export const getTrackOffset = ({
     i !== iterationParams.end;
     i += iterationParams.step
   ) {
-    const trackHeight = getTrackHeight({ track: tracks[i], items: allItems });
+    const trackHeight = getTrackLayoutHeight({
+      track: tracks[i],
+      items: allItems,
+      trackIndex: i,
+      tracks,
+    });
 
     const divider = cumulativeHeight + trackHeight - sourceTrackHeight / 2;
 

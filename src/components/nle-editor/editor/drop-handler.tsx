@@ -23,7 +23,7 @@ import {
   useTimelineContext,
   useFps,
 } from "./utils/use-context";
-import { getTrackHeight, TRACK_DIVIDER_HEIGHT } from "./state/items";
+import { getTrackLayoutHeight, TRACK_DIVIDER_HEIGHT } from "./state/items";
 import { EditorStarterItem } from "./items/item-type";
 import { TICKS_HEIGHT } from "./timeline/ticks/constants";
 import { useTimelineSize } from "./timeline/utils/use-timeline-size";
@@ -38,6 +38,7 @@ import {
   clearDragPreviewMeta,
   getDragPreviewMeta,
 } from "@/lib/drag-preview-meta";
+import { useDragPreviewSetter } from "./timeline/drag-preview-provider";
 import {
   TIMELINE_HORIZONTAL_PADDING,
   TIMELINE_TRACKS_TOP_PADDING,
@@ -103,6 +104,7 @@ export const DropHandler: React.FC<{
   const { timelineWidth } = useTimelineSize();
   const { durationInFrames } = useTimelineContext();
   const { fps } = useFps();
+  const setDragPreview = useDragPreviewSetter();
   const visibleFrames = useMemo(() => {
     return getVisibleFrames({
       fps,
@@ -221,7 +223,12 @@ export const DropHandler: React.FC<{
       }> = [];
       let offset = TIMELINE_TRACKS_TOP_PADDING;
       for (let i = 0; i < tracks.length; i++) {
-        const height = getTrackHeight({ track: tracks[i], items });
+        const height = getTrackLayoutHeight({
+          track: tracks[i],
+          items,
+          trackIndex: i,
+          tracks,
+        });
         const top = offset;
         const bottom = top + height;
         const dividerBottom = bottom + TRACK_DIVIDER_HEIGHT;
@@ -295,12 +302,22 @@ export const DropHandler: React.FC<{
 
         if (!resolved && trackMetrics[mainTrackIndex]) {
           const mainMetric = trackMetrics[mainTrackIndex];
-          trackIndex = mainMetric.index;
-          insertionTrackIndex = mainMetric.index;
-          forceCreateNewTrack = false;
-          isNewTrack = false;
-          trackOffset = mainMetric.top;
-          trackHeight = mainMetric.height;
+
+          if (yWithin >= mainMetric.dividerBottom) {
+            trackIndex = mainMetric.index + 1;
+            insertionTrackIndex = mainMetric.index + 1;
+            forceCreateNewTrack = true;
+            isNewTrack = true;
+            trackOffset = mainMetric.dividerBottom;
+            trackHeight = mainMetric.height;
+          } else {
+            trackIndex = mainMetric.index;
+            insertionTrackIndex = mainMetric.index;
+            forceCreateNewTrack = false;
+            isNewTrack = false;
+            trackOffset = mainMetric.top;
+            trackHeight = mainMetric.height;
+          }
         }
       }
 
@@ -388,6 +405,7 @@ export const DropHandler: React.FC<{
       const metrics = computeTimelineDropMetrics(event);
       if (!metrics) {
         setTimelinePreview(null);
+        setDragPreview(null);
         return;
       }
 
@@ -403,13 +421,45 @@ export const DropHandler: React.FC<{
         trackIndex: metrics.trackIndex,
         isNewTrack: metrics.isNewTrack,
       });
+
+      if (!metrics.isNewTrack || context !== "timeline") {
+        setDragPreview(null);
+        return;
+      }
+
+      const tracks = stateAsRef.current?.undoableState.tracks ?? [];
+      let trackInsertions:
+        | { type: "top"; count: number }
+        | { type: "bottom"; count: number }
+        | { type: "between"; trackIndex: number; count: number }
+        | null = null;
+
+      if (tracks.length === 0 || metrics.insertionTrackIndex <= 0) {
+        trackInsertions = { type: "top", count: 1 };
+      } else if (metrics.insertionTrackIndex >= tracks.length) {
+        trackInsertions = { type: "bottom", count: 1 };
+      } else {
+        trackInsertions = {
+          type: "between",
+          trackIndex: metrics.insertionTrackIndex,
+          count: 1,
+        };
+      }
+
+      setDragPreview({
+        positions: [],
+        trackInsertions,
+        itemsBeingDragged: [],
+        snapPoint: null,
+      });
     },
-    [computeTimelineDropMetrics],
+    [computeTimelineDropMetrics, context, setDragPreview, stateAsRef],
   );
 
   const clearTimelinePreview = useCallback(() => {
     setTimelinePreview(null);
-  }, []);
+    setDragPreview(null);
+  }, [setDragPreview]);
 
   useEffect(() => {
     if (context !== "timeline" || typeof window === "undefined") {
@@ -529,6 +579,22 @@ export const DropHandler: React.FC<{
       const dropMetrics =
         context === "timeline" ? computeTimelineDropMetrics(e) : null;
 
+      const fallbackStartFrame =
+        context === "timeline" && timelineWidth !== null && visibleFrames > 0
+          ? (() => {
+              const rect = timelineRightSide.current?.getBoundingClientRect();
+              const scrollLeft =
+                timelineScrollContainerRef.current?.scrollLeft ?? 0;
+              if (!rect) {
+                return null;
+              }
+
+              const xWithin = e.clientX - rect.left + scrollLeft;
+              const ratio = Math.max(0, Math.min(xWithin / timelineWidth, 1));
+              return Math.round(ratio * visibleFrames);
+            })()
+          : null;
+
       clearTimelinePreview();
       const cleanup = () => {
         clearDragPreviewMeta();
@@ -574,34 +640,12 @@ export const DropHandler: React.FC<{
         dropPosition = { x: dropPositionX, y: dropPositionY };
       } else {
         dropPosition = null;
-        if (dropMetrics) {
+        const targetFrame = dropMetrics?.startFrame ?? fallbackStartFrame;
+        if (typeof targetFrame === "number") {
           try {
-            playerRef.current?.seekTo(dropMetrics.startFrame);
+            playerRef.current?.seekTo(targetFrame);
           } catch {
             // Ignore seek errors and fall back to current playhead
-          }
-        } else {
-          // Map drop X to frame and seek so insertion uses cursor position
-          try {
-            if (timelineWidth !== null) {
-              const rect = timelineRightSide.current?.getBoundingClientRect();
-              const scrollLeft =
-                timelineScrollContainerRef.current?.scrollLeft ?? 0;
-              if (rect) {
-                const xWithin = e.clientX - rect.left + scrollLeft;
-                const visible = getVisibleFrames({
-                  fps,
-                  totalDurationInFrames: durationInFrames,
-                });
-                const frame = Math.max(
-                  0,
-                  Math.round((xWithin / timelineWidth) * visible),
-                );
-                playerRef.current?.seekTo(frame);
-              }
-            }
-          } catch {
-            // Ignore mapping errors and fall back to playhead
           }
         }
       }
@@ -627,13 +671,23 @@ export const DropHandler: React.FC<{
             insertionTrackIndex = tracks.length === 0 ? 0 : tracks.length - 1;
             let acc = TIMELINE_TRACKS_TOP_PADDING;
             for (let i = 0; i < tracks.length; i++) {
-              const h = getTrackHeight({ track: tracks[i], items });
+              const h = getTrackLayoutHeight({
+                track: tracks[i],
+                items,
+                trackIndex: i,
+                tracks,
+              });
               const bandEnd = acc + h + TRACK_DIVIDER_HEIGHT;
               if (yWithin < bandEnd) {
                 insertionTrackIndex = i;
                 break;
               }
               acc = bandEnd;
+            }
+
+            if (yWithin >= acc && tracks.length > 0) {
+              insertionTrackIndex = tracks.length;
+              forceCreateNewTrack = true;
             }
           }
         }
@@ -712,7 +766,10 @@ export const DropHandler: React.FC<{
                 }
 
                 const targetStartFrame =
-                  dropMetrics?.startFrame ?? existingItem.from ?? 0;
+                  dropMetrics?.startFrame ??
+                  fallbackStartFrame ??
+                  existingItem.from ??
+                  0;
 
                 const tracksWithItem = state.undoableState.tracks;
                 const trackIndexContainingItem = tracksWithItem.findIndex((t) =>
@@ -882,6 +939,7 @@ export const DropHandler: React.FC<{
       timelineWriteContext,
       stateAsRef,
       timelineWidth,
+      visibleFrames,
       durationInFrames,
       fps,
       setLastDurationFrames,

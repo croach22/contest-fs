@@ -1,6 +1,6 @@
 import { PlayerRef } from "@remotion/player";
 
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import {
   MAX_AUTOSCROLL_SPEED,
   MIN_TIMELINE_ZOOM,
@@ -29,6 +29,7 @@ import { SnappingShortcut } from "../keyboard-shortcuts/snapping-shortcut";
 import { SpaceToPlayPause } from "../keyboard-shortcuts/space-to-play-pause";
 import { UndoRedo } from "../keyboard-shortcuts/undo-redo";
 import { MarqueeSelection } from "../marquee-selection";
+import { generateRandomId } from "../utils/generate-random-id";
 import { getVisibleFrames } from "../utils/get-visible-frames";
 import { useTimelineMarqueeSelectionAndSeek } from "../utils/marquee-selection/use-timeline-marquee-selection-and-seek";
 import {
@@ -63,6 +64,7 @@ import { remainOriginalTrackHeights } from "./utils/drag/remain-original-track-h
 import { useTimelineSize } from "./utils/use-timeline-size";
 import { useTimelineZoom } from "./utils/use-timeline-zoom";
 import { DotLoader } from "@/components/loader/dotLoader";
+import { TrackType } from "../state/types";
 
 export const Timeline = ({
   playerRef,
@@ -84,6 +86,13 @@ export const Timeline = ({
   });
 
   const previewState = useDragPreview();
+  const externalPreviewTrackIdRef = useRef<string | null>(null);
+  if (externalPreviewTrackIdRef.current === null) {
+    externalPreviewTrackIdRef.current = `external-drop-preview-${generateRandomId()}`;
+  }
+  const isExternalDropPreview = Boolean(
+    previewState && previewState.itemsBeingDragged.length === 0,
+  );
 
   const timelineHeight = useTimelineHeight();
 
@@ -109,11 +118,19 @@ export const Timeline = ({
       return false;
     }
 
+    if (isExternalDropPreview) {
+      return false;
+    }
+
     return previewState.trackInsertions?.type === "between";
-  }, [previewState]);
+  }, [isExternalDropPreview, previewState]);
 
   const { tracks, items } = useMemo(() => {
     if (!previewState) {
+      return { tracks: tracksInState, items: itemsInState };
+    }
+
+    if (isExternalDropPreview) {
       return { tracks: tracksInState, items: itemsInState };
     }
 
@@ -134,17 +151,51 @@ export const Timeline = ({
     tracksInState,
     previewState,
     itemsInState,
+    isExternalDropPreview,
     previewsTrackInsertionInbetween,
   ]);
+
+  const tracksForLayout = useMemo(() => {
+    if (
+      !previewState ||
+      !isExternalDropPreview ||
+      !previewState.trackInsertions
+    ) {
+      return tracks;
+    }
+
+    const placeholderTrack: TrackType = {
+      id: externalPreviewTrackIdRef.current ?? generateRandomId(),
+      items: [],
+      hidden: false,
+      muted: false,
+    };
+
+    const insert = previewState.trackInsertions;
+    if (insert.type === "top") {
+      return [placeholderTrack, ...tracks];
+    }
+
+    if (insert.type === "bottom") {
+      return [...tracks, placeholderTrack];
+    }
+
+    const index = Math.max(0, Math.min(insert.trackIndex, tracks.length));
+    return [
+      ...tracks.slice(0, index),
+      placeholderTrack,
+      ...tracks.slice(index),
+    ];
+  }, [isExternalDropPreview, previewState, tracks]);
 
   const tracksAndLayout = useMemo(() => {
     return remainOriginalTrackHeights({
       originalTracks: tracksInState,
       originalItems: itemsInState,
-      newTracks: tracks,
+      newTracks: tracksForLayout,
       newItems: items,
     });
-  }, [tracks, items, tracksInState, itemsInState]);
+  }, [tracksForLayout, items, tracksInState, itemsInState]);
 
   const tracksHeight = useMemo(() => {
     return getTracksHeight({ tracks: tracksAndLayout });
@@ -183,12 +234,16 @@ export const Timeline = ({
       return null;
     }
 
+    if (isExternalDropPreview) {
+      return null;
+    }
+
     if (previewState.trackInsertions?.type !== "between") {
       return null;
     }
 
     return previewState.trackInsertions.trackIndex;
-  }, [previewState]);
+  }, [isExternalDropPreview, previewState]);
 
   const snapPoint = previewState?.snapPoint ?? activeSnapPoint;
 
