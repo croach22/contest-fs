@@ -14,6 +14,10 @@ import { editTextAction } from "../../state/actions/edit-text";
 import { unmarkTextAsEditing } from "../../state/actions/text-item-editing";
 import { loadFontFromTextItem } from "../../utils/text/load-font-from-text-item";
 import { useWriteContext } from "../../utils/use-context";
+import {
+  resolveTextBackground,
+  resolveTextShadow,
+} from "../../utils/text/text-style";
 import { overrideTextItemWithHoverPreview } from "./override-text-item-with-hover-preview";
 import { TextItem } from "./text-item-type";
 
@@ -130,6 +134,18 @@ export const CanvasTextEditor: React.FC<{
   }, []);
 
   const textareaStyle = useMemo((): React.CSSProperties => {
+    const backgroundColor = resolveTextBackground({
+      color: item.backgroundColor,
+      opacity: item.backgroundOpacity,
+    });
+    const textShadow = resolveTextShadow({
+      color: item.shadowColor,
+      opacity: item.shadowOpacity,
+      blur: item.shadowBlur,
+      offsetX: item.shadowOffsetX,
+      offsetY: item.shadowOffsetY,
+    });
+
     return {
       position: "absolute",
       left: item.left,
@@ -145,7 +161,8 @@ export const CanvasTextEditor: React.FC<{
       resize: "none",
       opacity: item.opacity,
       transform: `rotate(${item.rotation}deg)`,
-      background: "transparent",
+      background: backgroundColor,
+      textShadow,
       padding: "0px",
       outline: `none`,
       boxSizing: "border-box",
@@ -173,6 +190,13 @@ export const CanvasTextEditor: React.FC<{
     editText,
     item.strokeWidth,
     item.strokeColor,
+    item.backgroundColor,
+    item.backgroundOpacity,
+    item.shadowColor,
+    item.shadowOpacity,
+    item.shadowBlur,
+    item.shadowOffsetX,
+    item.shadowOffsetY,
   ]);
 
   // Trigger the native context menu when editing, not the
