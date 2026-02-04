@@ -32,7 +32,8 @@ export const SidePanel: React.FC<{
     () => ({
       minHeight: timelineHeight + TICKS_HEIGHT,
       height: getTracksHeight({ tracks: tracksAndLayout }) + TICKS_HEIGHT,
-      paddingTop: TICKS_HEIGHT + TIMELINE_TRACKS_TOP_PADDING,
+      paddingTop:
+        TICKS_HEIGHT + (tracksAndLayout[0]?.top ?? TIMELINE_TRACKS_TOP_PADDING),
     }),
     [tracksAndLayout, timelineHeight],
   );

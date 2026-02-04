@@ -5,6 +5,7 @@ import {
   calculateTrackHeights,
   TimelineTrackAndLayout,
 } from "./calculate-track-heights";
+import { getTimelineTracksStartOffset } from "../../../utils/track-layout";
 
 export const remainOriginalTrackHeights = ({
   originalTracks,
@@ -34,7 +35,10 @@ export const remainOriginalTrackHeights = ({
     items: newItems,
   });
 
-  let offset = 0;
+  let offset = getTimelineTracksStartOffset({
+    tracks: newTracks,
+    items: newItems,
+  });
 
   return newHeights.map((newHeight): TimelineTrackAndLayout => {
     const originalHeight =

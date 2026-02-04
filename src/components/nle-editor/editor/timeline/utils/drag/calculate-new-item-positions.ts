@@ -37,6 +37,7 @@ export const calculateNewItemPositions = ({
   state,
   setSnappedPositions,
   snapPoints,
+  allowBottomInsertion = false,
 }: {
   clickedItemId: string;
   draggedItems: Array<PreviewPosition>;
@@ -53,14 +54,17 @@ export const calculateNewItemPositions = ({
     | null
     | ((positions: Record<string, number> | null) => void);
   snapPoints: SnapPoint[];
+  allowBottomInsertion?: boolean;
 }): DragPreviewState | null => {
   const makesSenseToInsertTrackAtTop = getMakesSenseToInsertTrackAtTop({
     tracks,
     itemsBeingDragged: draggedItemIds,
   });
-  const makesSenseToInsertTrackAtBottom = getMakesSenseToInsertTrackAtBottom({
-    tracks,
-  });
+  const makesSenseToInsertTrackAtBottom = allowBottomInsertion
+    ? true
+    : getMakesSenseToInsertTrackAtBottom({
+        tracks,
+      });
 
   const clickedItem = draggedItems.find((item) => item.id === clickedItemId);
   if (!clickedItem) {
