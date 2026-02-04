@@ -1,7 +1,7 @@
 import { EditorStarterItem } from "../items/item-type";
-import { TIMELINE_TRACKS_TOP_PADDING } from "../constants";
 import { getTrackLayoutHeight, TRACK_DIVIDER_HEIGHT } from "../state/items";
 import { TrackType } from "../state/types";
+import { getTimelineTracksStartOffset } from "./track-layout";
 
 export const getOffsetOfTrack = ({
   trackIndex,
@@ -12,7 +12,7 @@ export const getOffsetOfTrack = ({
   tracks: TrackType[];
   items: Record<string, EditorStarterItem>;
 }) => {
-  let offset = TIMELINE_TRACKS_TOP_PADDING;
+  let offset = getTimelineTracksStartOffset({ tracks, items });
   for (let i = 0; i < trackIndex; i++) {
     offset +=
       getTrackLayoutHeight({

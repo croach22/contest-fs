@@ -1,6 +1,6 @@
 import { PlayerRef } from "@remotion/player";
 
-import React, { useEffect, useMemo, useRef } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   MAX_AUTOSCROLL_SPEED,
   MIN_TIMELINE_ZOOM,
@@ -29,7 +29,6 @@ import { SnappingShortcut } from "../keyboard-shortcuts/snapping-shortcut";
 import { SpaceToPlayPause } from "../keyboard-shortcuts/space-to-play-pause";
 import { UndoRedo } from "../keyboard-shortcuts/undo-redo";
 import { MarqueeSelection } from "../marquee-selection";
-import { generateRandomId } from "../utils/generate-random-id";
 import { getVisibleFrames } from "../utils/get-visible-frames";
 import { useTimelineMarqueeSelectionAndSeek } from "../utils/marquee-selection/use-timeline-marquee-selection-and-seek";
 import {
@@ -86,13 +85,6 @@ export const Timeline = ({
   });
 
   const previewState = useDragPreview();
-  const externalPreviewTrackIdRef = useRef<string | null>(null);
-  if (externalPreviewTrackIdRef.current === null) {
-    externalPreviewTrackIdRef.current = `external-drop-preview-${generateRandomId()}`;
-  }
-  const isExternalDropPreview = Boolean(
-    previewState && previewState.itemsBeingDragged.length === 0,
-  );
 
   const timelineHeight = useTimelineHeight();
 
@@ -118,23 +110,23 @@ export const Timeline = ({
       return false;
     }
 
-    if (isExternalDropPreview) {
+    return previewState.trackInsertions?.type === "between";
+  }, [previewState]);
+
+  const isExternalPreview = useMemo(() => {
+    if (!previewState) {
       return false;
     }
 
-    return previewState.trackInsertions?.type === "between";
-  }, [isExternalDropPreview, previewState]);
+    return previewState.positions.some((pos) => !itemsInState[pos.id]);
+  }, [previewState, itemsInState]);
 
   const { tracks, items } = useMemo(() => {
     if (!previewState) {
       return { tracks: tracksInState, items: itemsInState };
     }
 
-    if (isExternalDropPreview) {
-      return { tracks: tracksInState, items: itemsInState };
-    }
-
-    if (previewsTrackInsertionInbetween) {
+    if (isExternalPreview || previewsTrackInsertionInbetween) {
       return {
         tracks: tracksInState,
         items: itemsInState,
@@ -151,21 +143,22 @@ export const Timeline = ({
     tracksInState,
     previewState,
     itemsInState,
-    isExternalDropPreview,
+    isExternalPreview,
     previewsTrackInsertionInbetween,
   ]);
 
   const tracksForLayout = useMemo(() => {
     if (
       !previewState ||
-      !isExternalDropPreview ||
-      !previewState.trackInsertions
+      !isExternalPreview ||
+      !previewState.trackInsertions ||
+      previewState.trackInsertions.type === "between"
     ) {
       return tracks;
     }
 
     const placeholderTrack: TrackType = {
-      id: externalPreviewTrackIdRef.current ?? generateRandomId(),
+      id: `external-preview-track-${previewState.itemsBeingDragged[0]}`,
       items: [],
       hidden: false,
       muted: false,
@@ -186,7 +179,7 @@ export const Timeline = ({
       placeholderTrack,
       ...tracks.slice(index),
     ];
-  }, [isExternalDropPreview, previewState, tracks]);
+  }, [isExternalPreview, previewState, tracks]);
 
   const tracksAndLayout = useMemo(() => {
     return remainOriginalTrackHeights({
@@ -234,16 +227,12 @@ export const Timeline = ({
       return null;
     }
 
-    if (isExternalDropPreview) {
-      return null;
-    }
-
     if (previewState.trackInsertions?.type !== "between") {
       return null;
     }
 
     return previewState.trackInsertions.trackIndex;
-  }, [isExternalDropPreview, previewState]);
+  }, [previewState]);
 
   const snapPoint = previewState?.snapPoint ?? activeSnapPoint;
 

@@ -4,6 +4,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { AbsoluteFill } from "remotion";
@@ -32,19 +33,23 @@ import {
   timelineRightSide,
   timelineScrollContainerRef,
 } from "./utils/restore-scroll-after-zoom";
-import { getItemRoundedPosition } from "./utils/position-utils";
-import { getMainTrackIndex } from "./utils/magnetic-timeline";
+import {
+  applyMagneticReorder,
+  getMainTrackIndex,
+} from "./utils/magnetic-timeline";
+import { generateRandomId } from "./utils/generate-random-id";
 import {
   clearDragPreviewMeta,
   getDragPreviewMeta,
 } from "@/lib/drag-preview-meta";
-import { useDragPreviewSetter } from "./timeline/drag-preview-provider";
 import {
-  TIMELINE_HORIZONTAL_PADDING,
-  TIMELINE_TRACKS_TOP_PADDING,
-} from "./constants";
+  DragPreviewState,
+  useDragPreviewSetter,
+} from "./timeline/drag-preview-provider";
+import { getTimelineTracksStartOffset } from "./utils/track-layout";
 
 const DEFAULT_REMOTE_DURATION_SEC = 4;
+const DIVIDER_DROP_ZONE_EXPANSION = 16;
 
 const formatDurationLabel = (duration: number | null) => {
   if (duration === null || !Number.isFinite(duration) || duration <= 0) {
@@ -64,24 +69,64 @@ const formatDurationLabel = (duration: number | null) => {
   return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 };
 
-type TimelinePreviewState = {
-  viewportLeft: number;
-  viewportTop: number;
-  viewportWidth: number;
-  viewportHeight: number;
-  clipLeft: number;
-  clipWidth: number;
-  trackTop: number;
-  trackHeight: number;
-  trackIndex: number;
-  isNewTrack: boolean;
+const buildExternalPreviewFromMetrics = ({
+  dropMetrics,
+  tracksLength,
+  previewId,
+}: {
+  dropMetrics: TimelineDropMetrics | null;
+  tracksLength: number;
+  previewId: string;
+}): DragPreviewState | null => {
+  if (!dropMetrics) {
+    return null;
+  }
+
+  let trackInsertions: DragPreviewState["trackInsertions"] = null;
+  if (dropMetrics.forceCreateNewTrack) {
+    if (tracksLength <= 0 || dropMetrics.insertionTrackIndex <= 0) {
+      trackInsertions = { type: "top", count: 1 };
+    } else if (dropMetrics.insertionTrackIndex >= tracksLength) {
+      trackInsertions = { type: "bottom", count: 1 };
+    } else {
+      trackInsertions = {
+        type: "between",
+        trackIndex: dropMetrics.insertionTrackIndex,
+        count: 1,
+      };
+    }
+  }
+
+  return {
+    positions: [
+      {
+        id: previewId,
+        trackIndex: dropMetrics.insertionTrackIndex,
+        from: dropMetrics.startFrame,
+        durationInFrames: dropMetrics.durationFrames,
+      },
+    ],
+    trackInsertions,
+    itemsBeingDragged: [previewId],
+    snapPoint: null,
+  };
 };
 
-type TimelineDropMetrics = TimelinePreviewState & {
+type TimelineDropMetrics = {
   startFrame: number;
   durationFrames: number;
   insertionTrackIndex: number;
   forceCreateNewTrack: boolean;
+};
+
+type RemotePayload = {
+  url: string;
+  filename: string;
+  databaseId?: number;
+  startTime?: number;
+  endTime?: number;
+  durationSec?: number;
+  trickplayUrl?: string | null;
 };
 
 export const DropHandler: React.FC<{
@@ -112,11 +157,13 @@ export const DropHandler: React.FC<{
     });
   }, [durationInFrames, fps]);
 
-  const [timelinePreview, setTimelinePreview] =
-    useState<TimelinePreviewState | null>(null);
   const [lastDurationFrames, setLastDurationFrames] = useState<number | null>(
     null,
   );
+  const externalPreviewIdRef = useRef<string | null>(null);
+  if (externalPreviewIdRef.current === null) {
+    externalPreviewIdRef.current = `external-preview-${generateRandomId()}`;
+  }
   const [globalDragPointer, setGlobalDragPointer] = useState<{
     x: number;
     y: number;
@@ -128,6 +175,24 @@ export const DropHandler: React.FC<{
   const floatingDurationLabel = useMemo(() => {
     return formatDurationLabel(globalDragDuration);
   }, [globalDragDuration]);
+
+  const parseRemotePayload = useCallback(
+    (dataTransfer: DataTransfer): RemotePayload | null => {
+      const remotePayloadRaw = dataTransfer.getData(
+        "application/x-remotion-remote-asset",
+      );
+      if (!remotePayloadRaw) {
+        return null;
+      }
+
+      try {
+        return JSON.parse(remotePayloadRaw) as RemotePayload;
+      } catch {
+        return null;
+      }
+    },
+    [],
+  );
 
   const computeTimelineDropMetrics = useCallback(
     (event: React.DragEvent): TimelineDropMetrics | null => {
@@ -141,10 +206,8 @@ export const DropHandler: React.FC<{
 
       const scrollContainer = timelineScrollContainerRef.current;
       const timelineRect = timelineRightSide.current?.getBoundingClientRect();
-      const containerNode = event.currentTarget as HTMLElement | null;
-      const containerRect = containerNode?.getBoundingClientRect();
 
-      if (!scrollContainer || !timelineRect || !containerRect) {
+      if (!scrollContainer || !timelineRect) {
         return null;
       }
 
@@ -210,18 +273,19 @@ export const DropHandler: React.FC<{
       const ratio = Math.max(0, Math.min(xWithin / timelineWidth, 1));
       const pointerFrame = Math.round(ratio * visibleFrames);
 
-      const yWithin = event.clientY - timelineRect.top + scrollTop;
+      const yWithin =
+        event.clientY - timelineRect.top + scrollTop - TICKS_HEIGHT;
       const hasTracks = tracks.length > 0;
       const mainTrackIndex = getMainTrackIndex(tracks);
 
       const trackMetrics: Array<{
         index: number;
         top: number;
-        height: number;
         bottom: number;
         dividerBottom: number;
       }> = [];
-      let offset = TIMELINE_TRACKS_TOP_PADDING;
+      const startOffset = getTimelineTracksStartOffset({ tracks, items });
+      let offset = startOffset;
       for (let i = 0; i < tracks.length; i++) {
         const height = getTrackLayoutHeight({
           track: tracks[i],
@@ -235,65 +299,46 @@ export const DropHandler: React.FC<{
         trackMetrics.push({
           index: i,
           top,
-          height,
           bottom,
           dividerBottom,
         });
         offset = dividerBottom;
       }
 
-      let trackIndex = hasTracks ? mainTrackIndex : 0;
-      let insertionTrackIndex = trackIndex;
+      let insertionTrackIndex = hasTracks ? mainTrackIndex : 0;
       let forceCreateNewTrack = !hasTracks;
-      let isNewTrack = !hasTracks;
-      let trackOffset = hasTracks
-        ? (trackMetrics[trackIndex]?.top ?? TIMELINE_TRACKS_TOP_PADDING)
-        : TIMELINE_TRACKS_TOP_PADDING;
-      let trackHeight = hasTracks
-        ? (trackMetrics[trackIndex]?.height ?? 80)
-        : 80;
 
       if (hasTracks) {
         let resolved = false;
-        const firstTrackTop =
-          trackMetrics[0]?.top ?? TIMELINE_TRACKS_TOP_PADDING;
+        const firstTrackTop = trackMetrics[0]?.top ?? startOffset;
 
-        if (yWithin < firstTrackTop) {
-          trackIndex = 0;
+        if (yWithin < firstTrackTop + DIVIDER_DROP_ZONE_EXPANSION) {
           insertionTrackIndex = 0;
           forceCreateNewTrack = true;
-          isNewTrack = true;
-          trackOffset = firstTrackTop;
-          trackHeight = trackMetrics[0]?.height ?? trackHeight;
           resolved = true;
         }
 
         if (!resolved) {
           for (const metric of trackMetrics) {
             if (yWithin >= metric.top && yWithin < metric.bottom) {
-              trackIndex = metric.index;
               insertionTrackIndex = metric.index;
               forceCreateNewTrack = false;
-              isNewTrack = false;
-              trackOffset = metric.top;
-              trackHeight = metric.height;
               resolved = true;
               break;
             }
 
+            const dividerZoneStart =
+              metric.bottom - DIVIDER_DROP_ZONE_EXPANSION;
+            const dividerZoneEnd =
+              metric.dividerBottom + DIVIDER_DROP_ZONE_EXPANSION;
             if (
-              yWithin >= metric.bottom &&
-              yWithin < metric.dividerBottom &&
+              yWithin >= dividerZoneStart &&
+              yWithin < dividerZoneEnd &&
               metric.index < mainTrackIndex
             ) {
               const insertIndex = metric.index + 1;
-              const nextMetric = trackMetrics[insertIndex];
-              trackIndex = insertIndex;
               insertionTrackIndex = insertIndex;
               forceCreateNewTrack = true;
-              isNewTrack = true;
-              trackOffset = nextMetric?.top ?? metric.dividerBottom;
-              trackHeight = nextMetric?.height ?? metric.height;
               resolved = true;
               break;
             }
@@ -301,31 +346,14 @@ export const DropHandler: React.FC<{
         }
 
         if (!resolved && trackMetrics[mainTrackIndex]) {
-          const mainMetric = trackMetrics[mainTrackIndex];
-
-          if (yWithin >= mainMetric.dividerBottom) {
-            trackIndex = mainMetric.index + 1;
-            insertionTrackIndex = mainMetric.index + 1;
-            forceCreateNewTrack = true;
-            isNewTrack = true;
-            trackOffset = mainMetric.dividerBottom;
-            trackHeight = mainMetric.height;
-          } else {
-            trackIndex = mainMetric.index;
-            insertionTrackIndex = mainMetric.index;
-            forceCreateNewTrack = false;
-            isNewTrack = false;
-            trackOffset = mainMetric.top;
-            trackHeight = mainMetric.height;
-          }
+          insertionTrackIndex = trackMetrics[mainTrackIndex].index;
+          forceCreateNewTrack = false;
         }
       }
 
-      const localTrackTop = TICKS_HEIGHT + trackOffset - scrollTop;
-
       let startFrame = pointerFrame;
-      if (!isNewTrack && trackIndex === mainTrackIndex) {
-        const targetTrack = tracks[trackIndex];
+      if (!forceCreateNewTrack && insertionTrackIndex === mainTrackIndex) {
+        const targetTrack = tracks[mainTrackIndex];
         if (targetTrack && targetTrack.items.length > 0) {
           const sortedItems = targetTrack.items
             .map((id) => items[id])
@@ -352,37 +380,7 @@ export const DropHandler: React.FC<{
 
       const boundedFrame = Math.max(0, Math.min(startFrame, visibleFrames));
 
-      const timelineItemLeft =
-        (boundedFrame / Math.max(1, visibleFrames)) * timelineWidth;
-      const timelineItemWidth =
-        (durationFrames / Math.max(1, visibleFrames)) * timelineWidth;
-
-      const { roundedLeft, width: roundedWidth } = getItemRoundedPosition(
-        timelineItemLeft,
-        timelineItemWidth,
-      );
-
-      const leftWithinViewport =
-        roundedLeft + TIMELINE_HORIZONTAL_PADDING - scrollLeft;
-      const trackTopWithinViewport = Math.max(
-        -TICKS_HEIGHT,
-        Math.min(localTrackTop, timelineRect.height),
-      );
-
-      const leftOffset = timelineRect.left - containerRect.left;
-      const topOffset = timelineRect.top - containerRect.top;
-
       return {
-        viewportLeft: leftOffset,
-        viewportTop: topOffset,
-        viewportWidth: timelineRect.width,
-        viewportHeight: timelineRect.height,
-        clipLeft: leftWithinViewport,
-        clipWidth: roundedWidth,
-        trackTop: trackTopWithinViewport,
-        trackHeight,
-        trackIndex,
-        isNewTrack,
         startFrame: boundedFrame,
         durationFrames,
         insertionTrackIndex,
@@ -399,67 +397,6 @@ export const DropHandler: React.FC<{
       visibleFrames,
     ],
   );
-
-  const updateTimelinePreview = useCallback(
-    (event: React.DragEvent) => {
-      const metrics = computeTimelineDropMetrics(event);
-      if (!metrics) {
-        setTimelinePreview(null);
-        setDragPreview(null);
-        return;
-      }
-
-      setTimelinePreview({
-        viewportLeft: metrics.viewportLeft,
-        viewportTop: metrics.viewportTop,
-        viewportWidth: metrics.viewportWidth,
-        viewportHeight: metrics.viewportHeight,
-        clipLeft: metrics.clipLeft,
-        clipWidth: metrics.clipWidth,
-        trackTop: metrics.trackTop,
-        trackHeight: metrics.trackHeight,
-        trackIndex: metrics.trackIndex,
-        isNewTrack: metrics.isNewTrack,
-      });
-
-      if (!metrics.isNewTrack || context !== "timeline") {
-        setDragPreview(null);
-        return;
-      }
-
-      const tracks = stateAsRef.current?.undoableState.tracks ?? [];
-      let trackInsertions:
-        | { type: "top"; count: number }
-        | { type: "bottom"; count: number }
-        | { type: "between"; trackIndex: number; count: number }
-        | null = null;
-
-      if (tracks.length === 0 || metrics.insertionTrackIndex <= 0) {
-        trackInsertions = { type: "top", count: 1 };
-      } else if (metrics.insertionTrackIndex >= tracks.length) {
-        trackInsertions = { type: "bottom", count: 1 };
-      } else {
-        trackInsertions = {
-          type: "between",
-          trackIndex: metrics.insertionTrackIndex,
-          count: 1,
-        };
-      }
-
-      setDragPreview({
-        positions: [],
-        trackInsertions,
-        itemsBeingDragged: [],
-        snapPoint: null,
-      });
-    },
-    [computeTimelineDropMetrics, context, setDragPreview, stateAsRef],
-  );
-
-  const clearTimelinePreview = useCallback(() => {
-    setTimelinePreview(null);
-    setDragPreview(null);
-  }, [setDragPreview]);
 
   useEffect(() => {
     if (context !== "timeline" || typeof window === "undefined") {
@@ -480,6 +417,7 @@ export const DropHandler: React.FC<{
       setGlobalDragPointer(null);
       setGlobalDragDuration(null);
       setIsPointerInsideTimeline(false);
+      setDragPreview(null);
     };
 
     const commitPointerUpdate = (
@@ -550,7 +488,7 @@ export const DropHandler: React.FC<{
       window.removeEventListener("dragend", handleDragEnd);
       window.removeEventListener("drop", handleDragEnd);
     };
-  }, [context]);
+  }, [context, setDragPreview]);
 
   const onDragOver: React.DragEventHandler = useCallback(
     (e) => {
@@ -562,14 +500,64 @@ export const DropHandler: React.FC<{
         return;
       }
 
+      if (context === "timeline") {
+        const remotePayload = parseRemotePayload(e.dataTransfer);
+        const hasExternalMeta = Boolean(remotePayload || getDragPreviewMeta());
+        if (!hasExternalMeta) {
+          setDragPreview(null);
+          return;
+        }
+
+        const timelineRect = timelineRightSide.current?.getBoundingClientRect();
+        if (
+          timelineRect &&
+          (e.clientX < timelineRect.left ||
+            e.clientX > timelineRect.right ||
+            e.clientY < timelineRect.top ||
+            e.clientY > timelineRect.bottom)
+        ) {
+          setDragPreview(null);
+          e.preventDefault();
+          e.stopPropagation();
+          e.dataTransfer.dropEffect = "copy";
+          return;
+        }
+
+        const previewId = externalPreviewIdRef.current ?? "external-preview";
+        const dropMetrics = computeTimelineDropMetrics(e);
+        const tracksLength =
+          stateAsRef.current?.undoableState.tracks.length ?? 0;
+        const preview = buildExternalPreviewFromMetrics({
+          dropMetrics,
+          tracksLength,
+          previewId,
+        });
+        setDragPreview(preview);
+      }
+
       e.preventDefault();
       e.stopPropagation();
       e.dataTransfer.dropEffect = "copy";
-      if (context === "timeline") {
-        updateTimelinePreview(e);
-      }
     },
-    [context, updateTimelinePreview],
+    [
+      context,
+      parseRemotePayload,
+      computeTimelineDropMetrics,
+      setDragPreview,
+      stateAsRef,
+    ],
+  );
+
+  const handleDragLeave: React.DragEventHandler = useCallback(
+    (event) => {
+      const related = event.relatedTarget as Node | null;
+      if (related && event.currentTarget.contains(related)) {
+        return;
+      }
+
+      setDragPreview(null);
+    },
+    [setDragPreview],
   );
 
   const onDrop: React.DragEventHandler = useCallback(
@@ -578,6 +566,7 @@ export const DropHandler: React.FC<{
 
       const dropMetrics =
         context === "timeline" ? computeTimelineDropMetrics(e) : null;
+      const remotePayload = parseRemotePayload(e.dataTransfer);
 
       const fallbackStartFrame =
         context === "timeline" && timelineWidth !== null && visibleFrames > 0
@@ -595,10 +584,10 @@ export const DropHandler: React.FC<{
             })()
           : null;
 
-      clearTimelinePreview();
       const cleanup = () => {
         clearDragPreviewMeta();
         setLastDurationFrames(null);
+        setDragPreview(null);
       };
 
       // Check feature flags for asset drops
@@ -667,9 +656,10 @@ export const DropHandler: React.FC<{
             timelineScrollContainerRef.current?.getBoundingClientRect();
           const scrollTop = timelineScrollContainerRef.current?.scrollTop ?? 0;
           if (scrollRect) {
-            const yWithin = e.clientY - scrollRect.top + scrollTop;
+            const yWithin =
+              e.clientY - scrollRect.top + scrollTop - TICKS_HEIGHT;
             insertionTrackIndex = tracks.length === 0 ? 0 : tracks.length - 1;
-            let acc = TIMELINE_TRACKS_TOP_PADDING;
+            let acc = getTimelineTracksStartOffset({ tracks, items });
             for (let i = 0; i < tracks.length; i++) {
               const h = getTrackLayoutHeight({
                 track: tracks[i],
@@ -684,33 +674,7 @@ export const DropHandler: React.FC<{
               }
               acc = bandEnd;
             }
-
-            if (yWithin >= acc && tracks.length > 0) {
-              insertionTrackIndex = tracks.length;
-              forceCreateNewTrack = true;
-            }
           }
-        }
-      }
-
-      // Support remote asset drops via custom payload (media-tab, storyboard) or URI list
-      const remotePayloadRaw = e.dataTransfer.getData(
-        "application/x-remotion-remote-asset",
-      );
-      let remotePayload: {
-        url: string;
-        filename: string;
-        databaseId?: number;
-        startTime?: number;
-        endTime?: number;
-        durationSec?: number;
-        trickplayUrl?: string | null;
-      } | null = null;
-      if (remotePayloadRaw) {
-        try {
-          remotePayload = JSON.parse(remotePayloadRaw);
-        } catch {
-          remotePayload = null;
         }
       }
 
@@ -771,105 +735,27 @@ export const DropHandler: React.FC<{
                   existingItem.from ??
                   0;
 
-                const tracksWithItem = state.undoableState.tracks;
-                const trackIndexContainingItem = tracksWithItem.findIndex((t) =>
-                  t.items.includes(itemId),
-                );
-
-                if (trackIndexContainingItem === -1) {
-                  return {
-                    ...state,
-                    undoableState: {
-                      ...state.undoableState,
-                      items: {
-                        ...state.undoableState.items,
-                        [itemId]: {
-                          ...updatedItem,
-                          from: targetStartFrame,
-                        },
-                      },
-                    },
-                  };
-                }
-
-                const mainTrackIndex = getMainTrackIndex(tracksWithItem);
-                const originalTrack = tracksWithItem[trackIndexContainingItem];
-                const makeEntry = (id: string) => {
-                  const item = state.undoableState.items[id];
-                  return {
-                    id,
-                    from: item?.from ?? 0,
-                    originalIndex: originalTrack.items.indexOf(id),
-                  };
-                };
-
-                const before = originalTrack.items
-                  .filter((id) => id !== itemId)
-                  .map(makeEntry)
-                  .filter((entry) => entry.from < targetStartFrame)
-                  .sort(
-                    (a, b) =>
-                      a.from - b.from || a.originalIndex - b.originalIndex,
-                  )
-                  .map((entry) => entry.id);
-
-                const after = originalTrack.items
-                  .filter((id) => id !== itemId)
-                  .map(makeEntry)
-                  .filter((entry) => entry.from >= targetStartFrame)
-                  .sort(
-                    (a, b) =>
-                      a.from - b.from || a.originalIndex - b.originalIndex,
-                  )
-                  .map((entry) => entry.id);
-
-                const orderedIds = [...before, itemId, ...after];
-
-                const itemsWithDrop: Record<string, EditorStarterItem> = {
+                const itemsWithUpdate: Record<string, EditorStarterItem> = {
                   ...state.undoableState.items,
                   [itemId]: {
                     ...updatedItem,
                     from: targetStartFrame,
                   },
                 };
-                const updatedTracks = tracksWithItem.map((track, idx) =>
-                  idx === trackIndexContainingItem
-                    ? { ...track, items: orderedIds }
-                    : track,
-                );
 
-                if (trackIndexContainingItem !== mainTrackIndex) {
-                  return {
-                    ...state,
-                    undoableState: {
-                      ...state.undoableState,
-                      tracks: updatedTracks,
-                      items: itemsWithDrop,
-                    },
-                  };
-                }
-
-                const normalizedItems: Record<string, EditorStarterItem> = {
-                  ...itemsWithDrop,
-                };
-                let cursor = 0;
-                for (const id of orderedIds) {
-                  const item = normalizedItems[id];
-                  if (!item) {
-                    continue;
-                  }
-                  normalizedItems[id] = { ...item, from: cursor };
-                  cursor += item.durationInFrames;
-                }
-
-                return {
+                const nextState = {
                   ...state,
                   undoableState: {
                     ...state.undoableState,
-                    tracks: updatedTracks,
-                    items: normalizedItems,
+                    items: itemsWithUpdate,
                   },
+                  selectedItems: [itemId],
                 };
+
+                return applyMagneticReorder({
+                  previousState: state,
+                  nextState,
+                });
               },
               commitToUndoStack: true,
             });
@@ -928,11 +814,11 @@ export const DropHandler: React.FC<{
       cleanup();
     },
     [
-      clearTimelinePreview,
       compositionHeight,
       compositionWidth,
       context,
       computeTimelineDropMetrics,
+      parseRemotePayload,
       playerRef,
       previewSize.size,
       size,
@@ -940,9 +826,8 @@ export const DropHandler: React.FC<{
       stateAsRef,
       timelineWidth,
       visibleFrames,
-      durationInFrames,
-      fps,
       setLastDurationFrames,
+      setDragPreview,
     ],
   );
 
@@ -956,23 +841,6 @@ export const DropHandler: React.FC<{
     return {};
   }, [context]);
 
-  const handleDragLeave: React.DragEventHandler = useCallback(
-    (event) => {
-      if (context !== "timeline") {
-        clearTimelinePreview();
-        return;
-      }
-
-      const related = event.relatedTarget as Node | null;
-      if (related && event.currentTarget.contains(related)) {
-        return;
-      }
-
-      clearTimelinePreview();
-    },
-    [clearTimelinePreview, context],
-  );
-
   return (
     <AbsoluteFill
       onDragOver={onDragOver}
@@ -981,48 +849,6 @@ export const DropHandler: React.FC<{
       style={style}
     >
       {children}
-      {context === "timeline" && timelinePreview ? (
-        <AbsoluteFill style={{ pointerEvents: "none" }}>
-          <div
-            className="absolute overflow-hidden pointer-events-none"
-            style={{
-              left: timelinePreview.viewportLeft,
-              top: timelinePreview.viewportTop,
-              width: timelinePreview.viewportWidth,
-              height: timelinePreview.viewportHeight,
-            }}
-          >
-            <div
-              className={`absolute inset-x-0 rounded-lg ${
-                timelinePreview.isNewTrack
-                  ? "border-dashed border border-sky-300/60 bg-sky-300/10 backdrop-blur-[1px]"
-                  : ""
-              }`}
-              style={{
-                top: timelinePreview.trackTop,
-                height: timelinePreview.trackHeight,
-              }}
-            >
-              {timelinePreview.isNewTrack ? (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.2em] text-sky-50/80">
-                    New track
-                  </span>
-                </div>
-              ) : null}
-            </div>
-            <div
-              className="absolute rounded-md border-2 border-sky-400/80 bg-sky-400/15 shadow-[0_12px_28px_-14px_rgba(56,189,248,0.9)] backdrop-blur-[0.5px]"
-              style={{
-                top: timelinePreview.trackTop + 2,
-                left: timelinePreview.clipLeft,
-                width: Math.max(1, timelinePreview.clipWidth),
-                height: Math.max(4, timelinePreview.trackHeight - 4),
-              }}
-            ></div>
-          </div>
-        </AbsoluteFill>
-      ) : null}
       {context === "timeline" &&
       globalDragPointer &&
       !isPointerInsideTimeline ? (
