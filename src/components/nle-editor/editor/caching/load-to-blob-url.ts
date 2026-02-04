@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { AssetState, EditorStarterAsset } from "../assets/assets";
 import { checkFileExists } from "../utils/assets";
-import { cacheAssetLocally, deleteCachedAsset, getObject } from "./indexeddb";
+import { cacheAssetLocally, getObject } from "./indexeddb";
 
 const opens: Record<string, Promise<string | null>> = {};
 let localUrls: Record<string, string> = {};
@@ -34,14 +34,6 @@ const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
   }
 
   const url = URL.createObjectURL(blob);
-  try {
-    await fetch(url);
-  } catch {
-    await deleteCachedAsset({ assetId: asset.id });
-    URL.revokeObjectURL(url);
-    return null;
-  }
-
   updateLocalUrls(asset.id, url);
 
   return url;
