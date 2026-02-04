@@ -69,6 +69,8 @@ export const FEATURE_CAPTIONS_HIGHLIGHT_COLOR_CONTROL = true;
 export const FEATURE_TEXT_STROKE_WIDTH_CONTROL = true;
 export const FEATURE_TEXT_STROKE_COLOR_CONTROL = true;
 export const FEATURE_TEXT_MAX_LINES_CONTROL = true;
+export const FEATURE_TEXT_BACKGROUND_CONTROL = true;
+export const FEATURE_TEXT_SHADOW_CONTROL = true;
 
 // Playback
 export const FEATURE_JUMP_TO_START_BUTTON = true;

@@ -8,6 +8,10 @@ import { turnFontStyleIntoCss } from "../../inspector/controls/font-style-contro
 import { FontInfoContext } from "../../utils/text/font-info";
 import { loadFontFromTextItem } from "../../utils/text/load-font-from-text-item";
 import {
+  resolveTextBackground,
+  resolveTextShadow,
+} from "../../utils/text/text-style";
+import {
   calculateFadeInOpacity,
   calculateFadeOutOpacity,
 } from "../video/calculate-fade";
@@ -59,6 +63,33 @@ export const TextLayer = ({
     item.fadeOutDurationInSeconds,
   ]);
 
+  const backgroundColor = useMemo(
+    () =>
+      resolveTextBackground({
+        color: item.backgroundColor,
+        opacity: item.backgroundOpacity,
+      }),
+    [item.backgroundColor, item.backgroundOpacity],
+  );
+
+  const textShadow = useMemo(
+    () =>
+      resolveTextShadow({
+        color: item.shadowColor,
+        opacity: item.shadowOpacity,
+        blur: item.shadowBlur,
+        offsetX: item.shadowOffsetX,
+        offsetY: item.shadowOffsetY,
+      }),
+    [
+      item.shadowColor,
+      item.shadowOpacity,
+      item.shadowBlur,
+      item.shadowOffsetX,
+      item.shadowOffsetY,
+    ],
+  );
+
   const context = useContext(FontInfoContext);
   const textItemEditing = useContext(TextItemEditingContext);
 
@@ -97,6 +128,8 @@ export const TextLayer = ({
         textAlign: item.align,
         opacity,
         transform: `rotate(${item.rotation}deg)`,
+        backgroundColor,
+        textShadow,
         WebkitTextStroke: item.strokeWidth
           ? `${item.strokeWidth}px ${item.strokeColor}`
           : "0",

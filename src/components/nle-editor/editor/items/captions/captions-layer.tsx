@@ -142,11 +142,18 @@ export const CaptionsLayer = ({
               lineHeight={item.lineHeight}
               letterSpacing={item.letterSpacing}
               color={item.color}
+              backgroundColor={item.backgroundColor ?? "#000000"}
+              backgroundOpacity={item.backgroundOpacity ?? 0}
               direction={item.direction}
               align={item.align}
               fontSize={item.fontSize}
               highlightColor={item.highlightColor}
               maxLines={item.maxLines}
+              shadowColor={item.shadowColor ?? "#000000"}
+              shadowOpacity={item.shadowOpacity ?? 0}
+              shadowBlur={item.shadowBlur ?? 0}
+              shadowOffsetX={item.shadowOffsetX ?? 0}
+              shadowOffsetY={item.shadowOffsetY ?? 0}
               sequenceStartOffsetMs={sequenceStartOffsetMs}
             />
           </Sequence>
