@@ -13,6 +13,13 @@ export type TextItem = BaseItem &
     type: "text";
     text: string;
     color: string;
+    backgroundColor: string;
+    backgroundOpacity: number;
+    shadowColor: string;
+    shadowOpacity: number;
+    shadowBlur: number;
+    shadowOffsetX: number;
+    shadowOffsetY: number;
     align: TextAlign;
     fontFamily: string;
     fontStyle: FontStyle;

@@ -13,7 +13,14 @@ import { ImageIcon } from "../icons/image";
 import { SolidIcon } from "../icons/solid";
 import { TextIcon } from "../icons/text";
 import { VideoIcon } from "../icons/video";
-import { useCurrentStateAsRef, useWriteContext } from "../utils/use-context";
+import { createTextItem } from "../items/text/create-text-item";
+import { addItem } from "../state/actions/add-item";
+import { markTextAsEditing } from "../state/actions/text-item-editing";
+import {
+  useCurrentStateAsRef,
+  useDimensions,
+  useWriteContext,
+} from "../utils/use-context";
 
 export const ToolSelection: React.FC<{
   playerRef: React.RefObject<PlayerRef | null>;
@@ -29,9 +36,37 @@ export const ToolSelection: React.FC<{
     setEditMode("draw-solid");
   }, [setEditMode]);
 
-  const setCreateTextMode = useCallback(() => {
-    setEditMode("create-text");
-  }, [setEditMode]);
+  const { compositionHeight, compositionWidth } = useDimensions();
+  const addTextOverlay = useCallback(async () => {
+    const text = "Text";
+    const item = await createTextItem({
+      xOnCanvas: compositionWidth / 2,
+      yOnCanvas: compositionHeight / 2,
+      from: playerRef.current?.getCurrentFrame() ?? 0,
+      text,
+      align: "center",
+    });
+
+    timelineWriteContext.setState({
+      update: (state) => {
+        const newState = addItem({
+          state,
+          item,
+          select: true,
+          position: { type: "front" },
+        });
+        return markTextAsEditing({ state: newState, itemId: item.id });
+      },
+      commitToUndoStack: true,
+    });
+    setEditMode("select");
+  }, [
+    compositionHeight,
+    compositionWidth,
+    playerRef,
+    setEditMode,
+    timelineWriteContext,
+  ]);
 
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -112,7 +147,7 @@ export const ToolSelection: React.FC<{
           <>
             <div className="bg-editor-starter-panel w-px"></div>
             <button
-              onClick={setCreateTextMode}
+              onClick={addTextOverlay}
               data-active={editMode === "create-text"}
               className="editor-starter-focus-ring flex h-10 w-10 items-center justify-center text-white transition-colors hover:bg-white/10 data-[active=true]:bg-white/10"
               title="Add Text"

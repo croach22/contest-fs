@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useCallback } from "react";
 import { OffthreadVideo, useCurrentFrame, useVideoConfig } from "remotion";
 import KeyframeTile from "@/components/keyframe-tile";
 import { useSpriteSheets } from "@/hooks/use-sprites";
@@ -7,6 +7,7 @@ import { usePreferredLocalUrl } from "../../utils/find-asset-by-id";
 import { useAssetFromItem } from "../../utils/use-context";
 import { usePlayerScrubContext } from "../../context/player-scrub-context";
 import { volumeFn } from "../../utils/volume-fn";
+import { deleteCachedAsset } from "../../caching/indexeddb";
 import {
   calculateFadeInOpacity,
   calculateFadeOutOpacity,
@@ -45,7 +46,33 @@ export const VideoLayer = ({
 
   const asset = useAssetFromItem(item);
   const src = usePreferredLocalUrl(asset);
+  const isBlob = src.startsWith("blob:");
+
   const playerScrubContext = usePlayerScrubContext();
+
+  // Handle video playback errors - log and clean up corrupted cache for next time
+  const handleVideoError = useCallback(
+    async (error: Error) => {
+      console.error(
+        "Video playback error:",
+        error.message,
+        "for asset:",
+        asset.id,
+      );
+
+      // If this was a blob error, delete cache for next time but don't try to recover now
+      if (isBlob) {
+        console.log("Deleting corrupted blob cache for asset:", asset.id);
+        try {
+          await deleteCachedAsset({ assetId: asset.id });
+          // Don't switch sources mid-playback - let validation handle it on next load
+        } catch (deleteError) {
+          console.error("Failed to delete corrupted cache:", deleteError);
+        }
+      }
+    },
+    [asset.id, isBlob],
+  );
   const isScrubbingThisItem =
     playerScrubContext.overlayState.isVisible &&
     playerScrubContext.overlayState.itemId === item.id &&
@@ -121,7 +148,7 @@ export const VideoLayer = ({
     <div style={outerStyle}>
       <RequireCachedAsset asset={asset}>
         <OffthreadVideo
-          crossOrigin="anonymous"
+          crossOrigin={isBlob ? undefined : "anonymous"}
           pauseWhenBuffering
           useWebAudioApi
           volume={volume}
@@ -130,6 +157,7 @@ export const VideoLayer = ({
           style={innerStyle}
           muted={trackMuted}
           playbackRate={item.playbackRate}
+          onError={handleVideoError}
         />
       </RequireCachedAsset>
     </div>

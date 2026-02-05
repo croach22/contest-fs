@@ -33,6 +33,16 @@ const openIndexedDb = (): Promise<IDBDatabase> => {
     try {
       const db = rq.result;
 
+      // Set up close handler to reset connection state
+      db.onclose = () => {
+        opened = null;
+      };
+
+      // Set up error handler
+      db.onerror = () => {
+        opened = null;
+      };
+
       resolve(db);
     } catch (err) {
       reject(new Error(`Failed to open database: ${err}`));
@@ -41,10 +51,12 @@ const openIndexedDb = (): Promise<IDBDatabase> => {
 
   rq.onerror = () => {
     const error = rq.error?.message ?? "Unknown error";
+    opened = null;
     reject(new Error(`Failed to open IndexedDB: ${error}`));
   };
 
   rq.onblocked = () => {
+    opened = null;
     reject(new Error("Database is blocked by another connection"));
   };
 
@@ -60,25 +72,49 @@ const getIndexedDbInstance = (): Promise<IDBDatabase> => {
   return opened;
 };
 
-const prepareTransaction = async (transactionMode: IDBTransactionMode) => {
-  const db = await getIndexedDbInstance();
-  const { promise, reject, resolve } = Promise.withResolvers<void>();
-  const transaction = db.transaction([DB_OBJECT_STORE_NAME], transactionMode);
+const prepareTransaction = async (
+  transactionMode: IDBTransactionMode,
+  retryCount = 0,
+): Promise<{
+  objectStore: IDBObjectStore;
+  waitForCompletion: () => Promise<void>;
+}> => {
+  try {
+    const db = await getIndexedDbInstance();
+    const { promise, reject, resolve } = Promise.withResolvers<void>();
 
-  transaction.onerror = () => {
-    reject(new Error("Transaction failed"));
-  };
+    // Attempt to create the transaction
+    const transaction = db.transaction([DB_OBJECT_STORE_NAME], transactionMode);
 
-  transaction.onabort = () => {
-    reject(new Error("Transaction aborted"));
-  };
+    transaction.onerror = () => {
+      reject(new Error("Transaction failed"));
+    };
 
-  transaction.oncomplete = () => {
-    resolve();
-  };
+    transaction.onabort = () => {
+      reject(new Error("Transaction aborted"));
+    };
 
-  const objectStore = transaction.objectStore(DB_OBJECT_STORE_NAME);
-  return { objectStore, waitForCompletion: () => promise };
+    transaction.oncomplete = () => {
+      resolve();
+    };
+
+    const objectStore = transaction.objectStore(DB_OBJECT_STORE_NAME);
+    return { objectStore, waitForCompletion: () => promise };
+  } catch (error) {
+    // If the database is closing/closed and we haven't retried too many times, retry
+    if (
+      error instanceof DOMException &&
+      error.name === "InvalidStateError" &&
+      retryCount < 2
+    ) {
+      // Clear the invalid connection and retry
+      opened = null;
+      return prepareTransaction(transactionMode, retryCount + 1);
+    }
+
+    // Re-throw if it's not a retriable error or we've exhausted retries
+    throw error;
+  }
 };
 
 const waitForRequestCompletion = async <T>(transaction: IDBRequest<T>) => {

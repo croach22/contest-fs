@@ -15,9 +15,9 @@ export const TimelineBackground: React.FC<{
     return {
       width: timelineWidth + TIMELINE_HORIZONTAL_PADDING * 2,
       marginLeft: -TIMELINE_HORIZONTAL_PADDING,
-      paddingTop: TIMELINE_TRACKS_TOP_PADDING,
+      paddingTop: tracks[0]?.top ?? TIMELINE_TRACKS_TOP_PADDING,
     };
-  }, [timelineWidth]);
+  }, [timelineWidth, tracks]);
 
   return (
     <div className="absolute" style={style}>

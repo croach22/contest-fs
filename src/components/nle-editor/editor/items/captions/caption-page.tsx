@@ -3,6 +3,10 @@ import { fitTextOnNLines } from "@remotion/layout-utils";
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import { turnFontStyleIntoCss } from "../../inspector/controls/font-style-controls/font-style-controls";
+import {
+  resolveTextBackground,
+  resolveTextShadow,
+} from "../../utils/text/text-style";
 import { FontStyle, TextAlign, TextDirection } from "../text/text-item-type";
 
 export const CaptionPage: React.FC<{
@@ -13,11 +17,18 @@ export const CaptionPage: React.FC<{
   lineHeight: number;
   letterSpacing: number;
   color: string;
+  backgroundColor: string;
+  backgroundOpacity: number;
   highlightColor: string;
   direction: TextDirection;
   align: TextAlign;
   fontSize: number;
   maxLines: number;
+  shadowColor: string;
+  shadowOpacity: number;
+  shadowBlur: number;
+  shadowOffsetX: number;
+  shadowOffsetY: number;
   sequenceStartOffsetMs?: number;
 }> = ({
   page,
@@ -27,11 +38,18 @@ export const CaptionPage: React.FC<{
   lineHeight,
   letterSpacing,
   color,
+  backgroundColor,
+  backgroundOpacity,
   highlightColor,
   direction,
   align,
   fontSize: desiredFontSize,
   maxLines,
+  shadowColor,
+  shadowOpacity,
+  shadowBlur,
+  shadowOffsetX,
+  shadowOffsetY,
   sequenceStartOffsetMs = 0,
 }) => {
   const frame = useCurrentFrame();
@@ -48,6 +66,19 @@ export const CaptionPage: React.FC<{
 
   const fontSize = Math.min(desiredFontSize, fittedText.fontSize);
 
+  const resolvedBackground = resolveTextBackground({
+    color: backgroundColor,
+    opacity: backgroundOpacity,
+  });
+
+  const resolvedShadow = resolveTextShadow({
+    color: shadowColor,
+    opacity: shadowOpacity,
+    blur: shadowBlur,
+    offsetX: shadowOffsetX,
+    offsetY: shadowOffsetY,
+  });
+
   const style: React.CSSProperties = React.useMemo(
     () => ({
       fontSize: fontSize,
@@ -62,14 +93,23 @@ export const CaptionPage: React.FC<{
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
+      textShadow: resolvedShadow,
     }),
-    [fontSize, fontFamily, fontStyle, lineHeight, letterSpacing, align],
+    [
+      fontSize,
+      fontFamily,
+      fontStyle,
+      lineHeight,
+      letterSpacing,
+      align,
+      resolvedShadow,
+    ],
   );
 
   return (
     <AbsoluteFill>
       <div dir={direction} style={style}>
-        <span>
+        <span style={{ backgroundColor: resolvedBackground }}>
           {page.tokens
             // Hide tokens that start strictly before the clipped page start
             .filter((t) => t.fromMs - page.startMs >= sequenceStartOffsetMs)

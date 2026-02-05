@@ -63,6 +63,7 @@ import { remainOriginalTrackHeights } from "./utils/drag/remain-original-track-h
 import { useTimelineSize } from "./utils/use-timeline-size";
 import { useTimelineZoom } from "./utils/use-timeline-zoom";
 import { DotLoader } from "@/components/loader/dotLoader";
+import { TrackType } from "../state/types";
 
 export const Timeline = ({
   playerRef,
@@ -112,12 +113,20 @@ export const Timeline = ({
     return previewState.trackInsertions?.type === "between";
   }, [previewState]);
 
+  const isExternalPreview = useMemo(() => {
+    if (!previewState) {
+      return false;
+    }
+
+    return previewState.positions.some((pos) => !itemsInState[pos.id]);
+  }, [previewState, itemsInState]);
+
   const { tracks, items } = useMemo(() => {
     if (!previewState) {
       return { tracks: tracksInState, items: itemsInState };
     }
 
-    if (previewsTrackInsertionInbetween) {
+    if (isExternalPreview || previewsTrackInsertionInbetween) {
       return {
         tracks: tracksInState,
         items: itemsInState,
@@ -134,17 +143,46 @@ export const Timeline = ({
     tracksInState,
     previewState,
     itemsInState,
+    isExternalPreview,
     previewsTrackInsertionInbetween,
   ]);
+
+  const tracksForLayout = useMemo(() => {
+    if (!previewState || !isExternalPreview || !previewState.trackInsertions) {
+      return tracks;
+    }
+
+    const placeholderTrack: TrackType = {
+      id: `external-preview-track-${previewState.itemsBeingDragged[0]}`,
+      items: [],
+      hidden: false,
+      muted: false,
+    };
+
+    const insert = previewState.trackInsertions;
+    if (insert.type === "between") {
+      return tracks;
+    }
+
+    if (insert.type === "top") {
+      return [placeholderTrack, ...tracks];
+    }
+
+    if (insert.type === "bottom") {
+      return [...tracks, placeholderTrack];
+    }
+
+    return tracks;
+  }, [isExternalPreview, previewState, tracks]);
 
   const tracksAndLayout = useMemo(() => {
     return remainOriginalTrackHeights({
       originalTracks: tracksInState,
       originalItems: itemsInState,
-      newTracks: tracks,
+      newTracks: tracksForLayout,
       newItems: items,
     });
-  }, [tracks, items, tracksInState, itemsInState]);
+  }, [tracksForLayout, items, tracksInState, itemsInState]);
 
   const tracksHeight = useMemo(() => {
     return getTracksHeight({ tracks: tracksAndLayout });

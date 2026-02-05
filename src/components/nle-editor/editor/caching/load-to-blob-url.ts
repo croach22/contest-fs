@@ -27,6 +27,61 @@ const updateProgress = (assetId: string, value: number) => {
   subscribeToDownloadProgressCallbacks.forEach((fn) => fn());
 };
 
+/**
+ * Validates that a blob URL contains valid, playable media.
+ * This catches format errors that would otherwise only surface during playback.
+ */
+const validateBlobPlayability = async (
+  url: string,
+  assetType: EditorStarterAsset["type"],
+): Promise<boolean> => {
+  // Only validate video and audio assets
+  if (assetType !== "video" && assetType !== "audio") {
+    return true;
+  }
+
+  return new Promise<boolean>((resolve) => {
+    const testElement = document.createElement(
+      assetType === "video" ? "video" : "audio",
+    );
+    let resolved = false;
+
+    const cleanup = () => {
+      testElement.src = "";
+      testElement.load();
+      testElement.remove();
+    };
+
+    testElement.onloadedmetadata = () => {
+      if (!resolved) {
+        resolved = true;
+        cleanup();
+        resolve(true);
+      }
+    };
+
+    testElement.onerror = () => {
+      if (!resolved) {
+        resolved = true;
+        cleanup();
+        resolve(false);
+      }
+    };
+
+    // Timeout after 5 seconds
+    setTimeout(() => {
+      if (!resolved) {
+        resolved = true;
+        cleanup();
+        resolve(false);
+      }
+    }, 5000);
+
+    testElement.src = url;
+    testElement.load();
+  });
+};
+
 const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
   const blob = await getObject({ key: asset.id });
   if (!blob) {
@@ -34,9 +89,13 @@ const loadFromAssetToLocalUrl = async (asset: EditorStarterAsset) => {
   }
 
   const url = URL.createObjectURL(blob);
-  try {
-    await fetch(url);
-  } catch {
+
+  // Validate that the blob is actually playable before using it
+  const isValid = await validateBlobPlayability(url, asset.type);
+  if (!isValid) {
+    console.warn(
+      `Blob validation failed for asset ${asset.id}, deleting corrupted cache`,
+    );
     await deleteCachedAsset({ assetId: asset.id });
     URL.revokeObjectURL(url);
     return null;

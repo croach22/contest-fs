@@ -9,11 +9,13 @@ import {
   FEATURE_POSITION_CONTROL,
   FEATURE_ROTATION_CONTROL,
   FEATURE_TEXT_ALIGNMENT_CONTROL,
+  FEATURE_TEXT_BACKGROUND_CONTROL,
   FEATURE_TEXT_DIRECTION_CONTROL,
   FEATURE_TEXT_FONT_SIZE_CONTROL,
   FEATURE_TEXT_LETTER_SPACING_CONTROL,
   FEATURE_TEXT_LINE_HEIGHT_CONTROL,
   FEATURE_TEXT_MAX_LINES_CONTROL,
+  FEATURE_TEXT_SHADOW_CONTROL,
   FEATURE_TEXT_STROKE_COLOR_CONTROL,
   FEATURE_TEXT_STROKE_WIDTH_CONTROL,
   FEATURE_TOKENS_CONTROL,
@@ -26,6 +28,7 @@ import {
   InspectorSection,
 } from "./components/inspector-section";
 import { AlignmentControls } from "./controls/alignment-controls";
+import { BackgroundControls } from "./controls/background-controls";
 import { PageDurationControls } from "./controls/caption-controls/page-duration-controls";
 import { TokensControls } from "./controls/caption-controls/tokens-controls";
 import { FullTextEditor } from "./controls/caption-controls/full-text-editor";
@@ -39,6 +42,7 @@ import { MaxLinesControls } from "./controls/max-lines-controls";
 import { OpacityControls } from "./controls/opacity-controls";
 import { PositionControl } from "./controls/position-control";
 import { RotationControl } from "./controls/rotation-controls";
+import { ShadowControls } from "./controls/shadow-controls";
 import { StrokeWidthControls } from "./controls/stroke-width-controls";
 import { TextAlignmentControls } from "./controls/text-alignment-controls";
 import { TextDirectionControls } from "./controls/text-direction-controls";
@@ -177,6 +181,35 @@ const CaptionsInspectorUnmemoized: React.FC<{
         )}
       </InspectorSection>
       <InspectorDivider />
+      {FEATURE_TEXT_BACKGROUND_CONTROL && (
+        <InspectorSection>
+          <InspectorLabel>Background</InspectorLabel>
+          <BackgroundControls
+            backgroundColor={displayItem.backgroundColor ?? "#000000"}
+            backgroundOpacity={displayItem.backgroundOpacity ?? 0}
+            itemIds={itemIds}
+          />
+        </InspectorSection>
+      )}
+      {FEATURE_TEXT_BACKGROUND_CONTROL && FEATURE_TEXT_SHADOW_CONTROL && (
+        <InspectorDivider />
+      )}
+      {FEATURE_TEXT_SHADOW_CONTROL && (
+        <InspectorSection>
+          <InspectorLabel>Shadow</InspectorLabel>
+          <ShadowControls
+            shadowColor={displayItem.shadowColor ?? "#000000"}
+            shadowOpacity={displayItem.shadowOpacity ?? 0}
+            shadowBlur={displayItem.shadowBlur ?? 0}
+            shadowOffsetX={displayItem.shadowOffsetX ?? 0}
+            shadowOffsetY={displayItem.shadowOffsetY ?? 0}
+            itemIds={itemIds}
+          />
+        </InspectorSection>
+      )}
+      {(FEATURE_TEXT_BACKGROUND_CONTROL || FEATURE_TEXT_SHADOW_CONTROL) && (
+        <InspectorDivider />
+      )}
       <InspectorSection>
         <InspectorLabel>Captions</InspectorLabel>
         {FEATURE_CAPTIONS_PAGE_DURATION_CONTROL && (

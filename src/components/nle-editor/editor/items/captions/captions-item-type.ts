@@ -12,9 +12,16 @@ export type CaptionsItem = BaseItem &
     fontSize: number;
     align: TextAlign;
     color: string;
+    backgroundColor: string;
+    backgroundOpacity: number;
     highlightColor: string;
     strokeWidth: number;
     strokeColor: string;
+    shadowColor: string;
+    shadowOpacity: number;
+    shadowBlur: number;
+    shadowOffsetX: number;
+    shadowOffsetY: number;
     direction: TextDirection;
     pageDurationInMilliseconds: number;
     captionStartInSeconds: number;

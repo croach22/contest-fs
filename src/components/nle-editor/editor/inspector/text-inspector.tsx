@@ -9,10 +9,12 @@ import {
   FEATURE_POSITION_CONTROL,
   FEATURE_ROTATION_CONTROL,
   FEATURE_TEXT_ALIGNMENT_CONTROL,
+  FEATURE_TEXT_BACKGROUND_CONTROL,
   FEATURE_TEXT_DIRECTION_CONTROL,
   FEATURE_TEXT_FONT_SIZE_CONTROL,
   FEATURE_TEXT_LETTER_SPACING_CONTROL,
   FEATURE_TEXT_LINE_HEIGHT_CONTROL,
+  FEATURE_TEXT_SHADOW_CONTROL,
   FEATURE_TEXT_STROKE_COLOR_CONTROL,
   FEATURE_TEXT_STROKE_WIDTH_CONTROL,
   FEATURE_TEXT_VALUE_CONTROL,
@@ -26,6 +28,7 @@ import {
   InspectorSection,
 } from "./components/inspector-section";
 import { AlignmentControls } from "./controls/alignment-controls";
+import { BackgroundControls } from "./controls/background-controls";
 import { DimensionsControls } from "./controls/dimensions-controls";
 import { FadeControls } from "./controls/fade-controls";
 import { FontFamilyControl } from "./controls/font-family-controls/font-family-controls";
@@ -36,6 +39,7 @@ import { LineHeightControls } from "./controls/line-height-controls";
 import { OpacityControls } from "./controls/opacity-controls";
 import { PositionControl } from "./controls/position-control";
 import { RotationControl } from "./controls/rotation-controls";
+import { ShadowControls } from "./controls/shadow-controls";
 import { StrokeWidthControls } from "./controls/stroke-width-controls";
 import { TextAlignmentControls } from "./controls/text-alignment-controls";
 import { TextDirectionControls } from "./controls/text-direction-controls";
@@ -46,6 +50,20 @@ const TextInspectorUnmemoized: React.FC<{
 }> = ({ item }) => {
   return (
     <div>
+      {FEATURE_TEXT_VALUE_CONTROL && (
+        <>
+          <InspectorSection>
+            <InspectorLabel>Text</InspectorLabel>
+            <TextValueControls
+              text={item.text}
+              itemId={item.id}
+              direction={item.direction}
+              align={item.align}
+            />
+          </InspectorSection>
+          <InspectorDivider />
+        </>
+      )}
       <InspectorSection>
         <InspectorLabel>Layout</InspectorLabel>
         {FEATURE_ALIGNMENT_CONTROL && <AlignmentControls itemId={item.id} />}
@@ -94,14 +112,6 @@ const TextInspectorUnmemoized: React.FC<{
             />
           )}
         </div>
-        {FEATURE_TEXT_VALUE_CONTROL && (
-          <TextValueControls
-            text={item.text}
-            itemId={item.id}
-            direction={item.direction}
-            align={item.align}
-          />
-        )}
         <div className="flex flex-row gap-2">
           {FEATURE_TEXT_ALIGNMENT_CONTROL && (
             <TextAlignmentControls align={item.align} itemId={item.id} />
@@ -147,6 +157,35 @@ const TextInspectorUnmemoized: React.FC<{
           />
         )}
       </InspectorSection>
+      {(FEATURE_TEXT_BACKGROUND_CONTROL || FEATURE_TEXT_SHADOW_CONTROL) && (
+        <InspectorDivider />
+      )}
+      {FEATURE_TEXT_BACKGROUND_CONTROL && (
+        <InspectorSection>
+          <InspectorLabel>Background</InspectorLabel>
+          <BackgroundControls
+            backgroundColor={item.backgroundColor ?? "#000000"}
+            backgroundOpacity={item.backgroundOpacity ?? 0}
+            itemId={item.id}
+          />
+        </InspectorSection>
+      )}
+      {FEATURE_TEXT_BACKGROUND_CONTROL && FEATURE_TEXT_SHADOW_CONTROL && (
+        <InspectorDivider />
+      )}
+      {FEATURE_TEXT_SHADOW_CONTROL && (
+        <InspectorSection>
+          <InspectorLabel>Shadow</InspectorLabel>
+          <ShadowControls
+            shadowColor={item.shadowColor ?? "#000000"}
+            shadowOpacity={item.shadowOpacity ?? 0}
+            shadowBlur={item.shadowBlur ?? 0}
+            shadowOffsetX={item.shadowOffsetX ?? 0}
+            shadowOffsetY={item.shadowOffsetY ?? 0}
+            itemId={item.id}
+          />
+        </InspectorSection>
+      )}
       {FEATURE_VISUAL_FADE_CONTROL && (
         <>
           <InspectorDivider />

@@ -88,7 +88,7 @@ const FileUploader = forwardRef<
 
     const { toast } = useToast();
     const { organizationDetails } = useAuthContext();
-    const { trackContentUploaded } = usePostHogTracking();
+    const { trackContentUploadStarted } = usePostHogTracking();
     const fileInputRef = useRef<HTMLInputElement>(null);
     const existingFileNamesSet = useMemo(() => {
       return new Set(existingFileNames ?? []);
@@ -377,6 +377,9 @@ const FileUploader = forwardRef<
         projectId,
       };
 
+      // Track upload started event
+      trackContentUploadStarted(file.name, file.type, file.size, projectId);
+
       const onAddedUploadFinished = (addedAsset: Asset) => {
         setUploadedAsset(() => ({ ...addedAsset }));
       };
@@ -399,12 +402,6 @@ const FileUploader = forwardRef<
 
     useEffect(() => {
       if (uploadedAsset) {
-        trackContentUploaded(
-          uploadedAsset.filename,
-          uploadedAsset.file_type,
-          uploadedAsset.file_size_bytes,
-          projectId,
-        );
         onUpload(uploadedAsset);
       }
       // eslint-disable-next-line react-hooks/exhaustive-deps
