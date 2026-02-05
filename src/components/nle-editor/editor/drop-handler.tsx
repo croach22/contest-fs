@@ -741,7 +741,7 @@ export const DropHandler: React.FC<{
                   existingItem.from ??
                   0;
 
-                const itemsWithUpdate: Record<string, EditorStarterItem> = {
+                let itemsWithUpdate: Record<string, EditorStarterItem> = {
                   ...state.undoableState.items,
                   [itemId]: {
                     ...updatedItem,
@@ -749,7 +749,7 @@ export const DropHandler: React.FC<{
                   },
                 };
 
-                const nextState = {
+                let nextState = {
                   ...state,
                   undoableState: {
                     ...state.undoableState,
@@ -757,6 +757,74 @@ export const DropHandler: React.FC<{
                   },
                   selectedItems: [itemId],
                 };
+
+                const mainTrackIndex = getMainTrackIndex(
+                  state.undoableState.tracks,
+                );
+
+                if (
+                  insertionTrackIndex === mainTrackIndex &&
+                  !forceCreateNewTrack
+                ) {
+                  const primaryTrack =
+                    state.undoableState.tracks[mainTrackIndex] ?? null;
+                  if (primaryTrack) {
+                    const orderedIds = primaryTrack.items
+                      .filter((trackItemId) => trackItemId !== itemId)
+                      .sort(
+                        (a, b) =>
+                          (itemsWithUpdate[a]?.from ?? 0) -
+                          (itemsWithUpdate[b]?.from ?? 0),
+                      );
+
+                    const insertIndex = orderedIds.findIndex((trackItemId) => {
+                      const trackItem = itemsWithUpdate[trackItemId];
+                      return trackItem
+                        ? trackItem.from >= targetStartFrame
+                        : false;
+                    });
+
+                    const nextOrder =
+                      insertIndex === -1
+                        ? [...orderedIds, itemId]
+                        : [
+                            ...orderedIds.slice(0, insertIndex),
+                            itemId,
+                            ...orderedIds.slice(insertIndex),
+                          ];
+
+                    let cursor = 0;
+                    const reflowedItems = { ...itemsWithUpdate };
+                    for (const id of nextOrder) {
+                      const item = reflowedItems[id];
+                      if (!item) {
+                        continue;
+                      }
+                      reflowedItems[id] = {
+                        ...item,
+                        from: cursor,
+                      };
+                      cursor += item.durationInFrames;
+                    }
+
+                    itemsWithUpdate = reflowedItems;
+                    const tracksWithOrder = state.undoableState.tracks.map(
+                      (track, idx) =>
+                        idx === mainTrackIndex
+                          ? { ...track, items: nextOrder }
+                          : track,
+                    );
+
+                    nextState = {
+                      ...nextState,
+                      undoableState: {
+                        ...nextState.undoableState,
+                        items: itemsWithUpdate,
+                        tracks: tracksWithOrder,
+                      },
+                    };
+                  }
+                }
 
                 return applyMagneticReorder({
                   previousState: state,
