@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import { Audio, useVideoConfig } from "remotion";
 import { RequireCachedAsset } from "../../caching/require-cached-asset";
 import { usePreferredLocalUrl } from "../../utils/find-asset-by-id";
@@ -16,7 +16,6 @@ export const AudioLayer = ({
 }) => {
   const { fps } = useVideoConfig();
   const startFromInFrames = item.audioStartFromInSeconds * fps;
-  const [hasBlobError, setHasBlobError] = useState(false);
 
   const volume = useMemo(() => {
     return volumeFn({
@@ -35,14 +34,10 @@ export const AudioLayer = ({
   ]);
 
   const asset = useAssetFromItem(item);
-  const preferredSrc = usePreferredLocalUrl(asset);
-  const isBlob = preferredSrc.startsWith("blob:");
+  const src = usePreferredLocalUrl(asset);
+  const isBlob = src.startsWith("blob:");
 
-  // If blob errored, fall back to remote URL
-  const src =
-    hasBlobError && isBlob && asset.remoteUrl ? asset.remoteUrl : preferredSrc;
-
-  // Handle audio playback errors - if blob is corrupted, delete it and retry with remote URL
+  // Handle audio playback errors - log and clean up corrupted cache for next time
   const handleAudioError = useCallback(
     async (error: Error) => {
       console.error(
@@ -52,18 +47,18 @@ export const AudioLayer = ({
         asset.id,
       );
 
-      // If this was a blob URL error, delete the corrupted cache and retry with remote
-      if (isBlob && !hasBlobError) {
+      // If this was a blob error, delete cache for next time but don't try to recover now
+      if (isBlob) {
         console.log("Deleting corrupted blob cache for asset:", asset.id);
         try {
           await deleteCachedAsset({ assetId: asset.id });
-          setHasBlobError(true); // Trigger re-render with remote URL
+          // Don't switch sources mid-playback - let validation handle it on next load
         } catch (deleteError) {
           console.error("Failed to delete corrupted cache:", deleteError);
         }
       }
     },
-    [asset.id, isBlob, hasBlobError],
+    [asset.id, isBlob],
   );
 
   return (
