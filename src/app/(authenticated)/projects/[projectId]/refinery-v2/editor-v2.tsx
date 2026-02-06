@@ -33,6 +33,7 @@ import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { transcriptionItemsToCaptions } from "@/components/nle-editor/editor/captioning/transcription-items-to-captions";
 import { ExportDropdown } from "./components/export-dropdown";
 import { DownloadProjectAssets } from "./components/download-project-assets";
+import projectsService from "@/services/projects.service";
 
 export default function EditorV2({
   active,
@@ -57,6 +58,24 @@ export default function EditorV2({
   React.useEffect(() => {
     setLastSaveTime(project.modified_time);
   }, [project.modified_time]);
+
+  // Generate rough cut storyboard when project first loads into refinery (if not already generated)
+  React.useEffect(() => {
+    const generateStoryboardIfNeeded = async () => {
+      try {
+        const existingScenes = await projectsService.getProjectScenes(project.id);
+
+        // Only generate if no scenes exist yet
+        if (!existingScenes || existingScenes.scenes.length === 0) {
+          await projectsService.createProjectScenes(project.id);
+        }
+      } catch (error) {
+        console.error("Failed to generate storyboard:", error);
+      }
+    };
+
+    generateStoryboardIfNeeded();
+  }, [project.id]);
 
   const transcriptionMap = useMemo(() => {
     const map = new Map<string, TranscriptionInfo>();
