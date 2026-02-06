@@ -73,7 +73,8 @@ export const getTrackLayoutHeight = ({
     const mainTrack = tracks[mainTrackIndex];
     if (mainTrack) {
       const mainHeight = getTrackHeight({ track: mainTrack, items });
-      return Math.max(baseHeight, mainHeight);
+      const collapsedHeight = Math.round(mainHeight / 3);
+      return Math.max(baseHeight, collapsedHeight);
     }
   }
 
