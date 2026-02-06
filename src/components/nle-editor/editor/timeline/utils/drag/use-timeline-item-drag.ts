@@ -394,7 +394,7 @@ export const useItemDrag = ({
                   shouldRemoveEmptyTracks: true,
                 });
 
-              let baseState = {
+              const baseState = {
                 ...newState,
                 undoableState: {
                   ...newState.undoableState,
