@@ -143,12 +143,7 @@ const TimelineItemInner = memo(
     // This means items won't visually shift during drag, but will update instantly on pointer up
     const prevKeys = Object.keys(prev) as Array<keyof typeof prev>;
     for (const key of prevKeys) {
-      if (
-        key === "from" ||
-        key === "top" ||
-        key === "left" ||
-        key === "isDraggingInTimeline"
-      ) {
+      if (key === "top" || key === "left") {
         continue;
       }
       if (prev[key] !== next[key]) {
