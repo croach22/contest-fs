@@ -21,9 +21,18 @@ const ProjectPage = async (
   const folder = await foldersService.getFolderById(project.folder_id);
   if (!folder) return notFound();
 
+  // Fetch scenes server-side for initial load
+  const scenesResponse = await projectsService.getProjectScenes(
+    Number(properties.params.projectId),
+  );
+
   return (
     <div className="flex-1 flex flex-col overflow-x-hidden h-screen">
-      <V2Client project={project} folder={folder} />
+      <V2Client
+        project={project}
+        folder={folder}
+        initialScenes={scenesResponse?.scenes || []}
+      />
     </div>
   );
 };
