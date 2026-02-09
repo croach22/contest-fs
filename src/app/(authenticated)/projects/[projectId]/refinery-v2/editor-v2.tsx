@@ -63,7 +63,9 @@ export default function EditorV2({
   React.useEffect(() => {
     const generateStoryboardIfNeeded = async () => {
       try {
-        const existingScenes = await projectsService.getProjectScenes(project.id);
+        const existingScenes = await projectsService.getProjectScenes(
+          project.id,
+        );
 
         // Only generate if no scenes exist yet
         if (!existingScenes || existingScenes.scenes.length === 0) {
