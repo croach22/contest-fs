@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useDragOverlay } from "../../../drag-overlay-provider";
 import {
   forceSpecificCursor,
@@ -31,6 +31,7 @@ import {
   useWriteContext,
 } from "../../../utils/use-context";
 import {
+  DragPreviewState,
   PreviewPosition,
   useDragPreviewSetter,
 } from "../../drag-preview-provider";
@@ -116,6 +117,7 @@ export const useItemDrag = ({
   }
 
   const setDragPreview = useDragPreviewSetter();
+  const lastPreviewRef = useRef<DragPreviewState | null>(null);
 
   const {
     startDrag: startDragOverlay,
@@ -189,6 +191,7 @@ export const useItemDrag = ({
       });
 
       if (allowDrag) {
+        lastPreviewRef.current = null;
         const visibleFrames = getVisibleFrames({
           fps,
           totalDurationInFrames: durationInFrames,
@@ -311,6 +314,7 @@ export const useItemDrag = ({
           });
           forceSpecificCursor(previewPositions ? "grabbing" : "not-allowed");
 
+          lastPreviewRef.current = previewPositions;
           setDragPreview(previewPositions);
         };
 
@@ -363,6 +367,8 @@ export const useItemDrag = ({
             setSnappedPositions: null,
             snapPoints,
           });
+          const resolvedPositions = lastPreviewRef.current ?? newPositions;
+          lastPreviewRef.current = null;
 
           setState({
             update: (prevState: EditorState) => {
@@ -376,14 +382,14 @@ export const useItemDrag = ({
                 snapPoint: null,
               });
 
-              if (!newPositions) {
+              if (!resolvedPositions) {
                 return newState;
               }
 
               const { tracks: newTracks, items: newItems } =
                 applyNewPositionsToState({
                   prevTracks: newState.undoableState.tracks,
-                  dragPreview: newPositions,
+                  dragPreview: resolvedPositions,
                   prevItems: newState.undoableState.items,
                   shouldRemoveEmptyTracks: true,
                 });

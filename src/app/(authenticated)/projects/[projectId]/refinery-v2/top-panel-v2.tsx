@@ -18,6 +18,7 @@ import {
 import { isLeftClick } from "@/components/nle-editor/editor/utils/is-left-click";
 import type { Album } from "@/types/album";
 import type { Project, ProjectClip } from "@/types/project";
+import type { ProjectScene } from "@/types/scene";
 import {
   SparkleIcon,
   SearchIcon,
@@ -52,6 +53,10 @@ export default function TopPanelV2({
   folder,
   setFolder,
   project,
+  scenes,
+  setScenes,
+  isProjectScenesRefreshing,
+  setIsProjectScenesRefreshing,
   isRefreshing,
   setIsRefreshing,
   assistantInput,
@@ -63,6 +68,10 @@ export default function TopPanelV2({
   folder: Album;
   setFolder: (folder: Album) => void;
   project: Project;
+  scenes: ProjectScene[];
+  setScenes: (scenes: ProjectScene[]) => void;
+  isProjectScenesRefreshing: boolean;
+  setIsProjectScenesRefreshing: (value: boolean) => void;
   isRefreshing: boolean;
   setIsRefreshing: (value: boolean) => void;
   assistantInput: string;
@@ -228,6 +237,8 @@ export default function TopPanelV2({
             selectedClip={null as unknown as ProjectClip | null}
             onClipSelection={() => {}}
             setPlaybackState={() => {}}
+            setScenes={setScenes}
+            setIsProjectScenesRefreshing={setIsProjectScenesRefreshing}
           />
         </div>
       );
@@ -252,7 +263,10 @@ export default function TopPanelV2({
     if (active === "storyboard") {
       return (
         <div className="flex-1 w-full overflow-auto custom-scroll bg-editor-starter-bg">
-          <ProjectScenes projectId={project.id} />
+          <ProjectScenes
+            scenes={scenes}
+            isRefreshing={isProjectScenesRefreshing}
+          />
         </div>
       );
     }
@@ -262,13 +276,17 @@ export default function TopPanelV2({
     active,
     assistantInput,
     isRefreshing,
+    isProjectScenesRefreshing,
     folder,
     setFolder,
     onChange,
     playerRef,
     project,
+    scenes,
     setAssistantInput,
     setIsRefreshing,
+    setIsProjectScenesRefreshing,
+    setScenes,
   ]);
 
   const canResizeSidePanel = Boolean(activePanel);

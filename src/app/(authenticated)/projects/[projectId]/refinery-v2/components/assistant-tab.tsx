@@ -239,7 +239,8 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
                     // Check if message has remotion_metadata or is a video_outline
                     const hasRemotionMetadata = !!message.remotion_metadata;
                     const hasVideoOutline =
-                      message.message_type === "video_outline";
+                      message.message_type === "video_outline" ||
+                      message.message_type === "video_state_update";
 
                     if (hasRemotionMetadata || hasVideoOutline) {
                       await handleRefinery(message);
@@ -345,7 +346,9 @@ const AssistantTab: React.FC<AssistantTabProps> = ({
 
         // Check if response has remotion_metadata or is a video_outline
         const hasRemotionMetadata = !!response.remotion_metadata;
-        const hasVideoOutline = response.message_type === "video_outline";
+        const hasVideoOutline =
+          response.message_type === "video_outline" ||
+          response.message_type === "video_state_update";
 
         if (hasRemotionMetadata || hasVideoOutline) {
           await handleRefinery(response);

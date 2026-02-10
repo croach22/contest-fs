@@ -2,6 +2,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import type { Project } from "@/types/project";
 import type { Album } from "@/types/album";
+import type { ProjectScene } from "@/types/scene";
 import EditorV2 from "./editor-v2";
 import type { V2Tab } from "./top-panel-v2";
 import { hydrateRemotionStateWithRemoteUrls } from "./hydrate-remotion";
@@ -16,12 +17,15 @@ import { ChevronLeft } from "lucide-react";
 export default function V2Client({
   project: initialProject,
   folder: initialFolder,
+  initialScenes,
 }: {
   project: Project;
   folder: Album;
+  initialScenes: ProjectScene[];
 }) {
   const [project, setProject] = useState<Project>(initialProject);
   const [folder, setFolder] = useState<Album>(initialFolder);
+  const [scenes, setScenes] = useState<ProjectScene[]>(initialScenes);
   const [bootstrapped, setBootstrapped] = useState(false);
   const [active, setActive] = useState<V2Tab>("assistant");
 
@@ -107,6 +111,8 @@ export default function V2Client({
       folder={folder}
       setFolder={setFolder}
       project={project}
+      scenes={scenes}
+      setScenes={setScenes}
     />
   ) : null;
 }

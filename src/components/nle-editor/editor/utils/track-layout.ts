@@ -1,6 +1,6 @@
 import { TIMELINE_TRACKS_TOP_PADDING } from "../constants";
 import { EditorStarterItem } from "../items/item-type";
-import { getTrackLayoutHeight, TRACK_DIVIDER_HEIGHT } from "../state/items";
+import { getTrackHeight, TRACK_DIVIDER_HEIGHT } from "../state/items";
 import { TrackType } from "../state/types";
 
 export const getGhostTrackHeight = ({
@@ -14,12 +14,12 @@ export const getGhostTrackHeight = ({
     return 0;
   }
 
-  return getTrackLayoutHeight({
-    track: tracks[0],
+  const mainHeight = getTrackHeight({ track: tracks[0], items });
+  const minHeight = getTrackHeight({
+    track: { ...tracks[0], items: [] },
     items,
-    trackIndex: 0,
-    tracks,
   });
+  return Math.max(Math.round(mainHeight / 3), minHeight);
 };
 
 export const getGhostTrackSpacer = ({
