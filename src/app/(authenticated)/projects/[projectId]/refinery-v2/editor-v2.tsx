@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import type { PlayerRef } from "@remotion/player";
 import { Toaster } from "sonner";
 import { ActionRow } from "@/components/nle-editor/editor/action-row/action-row";
@@ -24,6 +24,7 @@ import ClikLogo from "@/components/icon/clicklogo";
 import { ChevronLeft } from "lucide-react";
 import type { Album } from "@/types/album";
 import type { Project } from "@/types/project";
+import type { ProjectScene } from "@/types/scene";
 import {
   TranscriptionMapContext,
   type TranscriptItem,
@@ -33,6 +34,7 @@ import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
 import { transcriptionItemsToCaptions } from "@/components/nle-editor/editor/captioning/transcription-items-to-captions";
 import { ExportDropdown } from "./components/export-dropdown";
 import { DownloadProjectAssets } from "./components/download-project-assets";
+import projectsService from "@/services/projects.service";
 
 export default function EditorV2({
   active,
@@ -40,23 +42,68 @@ export default function EditorV2({
   folder,
   setFolder,
   project,
+  scenes,
+  setScenes,
 }: {
   active: V2Tab;
   onChange: (t: V2Tab) => void;
   folder: Album;
   setFolder: (folder: Album) => void;
   project: Project;
+  scenes: ProjectScene[];
+  setScenes: (scenes: ProjectScene[]) => void;
 }) {
   const playerRef = useRef<PlayerRef | null>(null);
-  const [isRefreshing, setIsRefreshing] = React.useState(false);
-  const [assistantInput, setAssistantInput] = React.useState("");
-  const [lastSaveTime, setLastSaveTime] = React.useState<string>(
+  const hasGeneratedScenesRef = useRef(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isProjectScenesRefreshing, setIsProjectScenesRefreshing] =
+    useState(false);
+  const [assistantInput, setAssistantInput] = useState("");
+  const [lastSaveTime, setLastSaveTime] = useState<string>(
     project.modified_time,
   );
 
-  React.useEffect(() => {
+  useEffect(() => {
     setLastSaveTime(project.modified_time);
   }, [project.modified_time]);
+
+  useEffect(() => {
+    const generateStoryboardIfNeeded = async () => {
+      // Only generate once, if no scenes exist yet, and if we haven't already started
+      if (
+        hasGeneratedScenesRef.current ||
+        isProjectScenesRefreshing ||
+        (scenes && scenes.length > 0)
+      ) {
+        return;
+      }
+
+      hasGeneratedScenesRef.current = true;
+
+      try {
+        setIsProjectScenesRefreshing(true);
+        const scenesResponse = await projectsService.createProjectScenes(
+          project.id,
+        );
+        if (scenesResponse?.scenes) {
+          setScenes(scenesResponse.scenes);
+        }
+      } catch (error) {
+        console.error("Failed to generate storyboard:", error);
+        hasGeneratedScenesRef.current = false; // Reset on error to allow retry
+      } finally {
+        setIsProjectScenesRefreshing(false);
+      }
+    };
+
+    generateStoryboardIfNeeded();
+  }, [
+    project.id,
+    scenes,
+    setScenes,
+    setIsProjectScenesRefreshing,
+    isProjectScenesRefreshing,
+  ]);
 
   const transcriptionMap = useMemo(() => {
     const map = new Map<string, TranscriptionInfo>();
@@ -125,6 +172,10 @@ export default function EditorV2({
                     folder={folder}
                     setFolder={setFolder}
                     project={project}
+                    scenes={scenes}
+                    setScenes={setScenes}
+                    isProjectScenesRefreshing={isProjectScenesRefreshing}
+                    setIsProjectScenesRefreshing={setIsProjectScenesRefreshing}
                     isRefreshing={isRefreshing}
                     setIsRefreshing={setIsRefreshing}
                     assistantInput={assistantInput}

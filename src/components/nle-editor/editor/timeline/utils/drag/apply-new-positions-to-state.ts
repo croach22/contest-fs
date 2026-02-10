@@ -1,5 +1,6 @@
 import { EditorStarterItem } from "../../../items/item-type";
 import { TrackType } from "../../../state/types";
+import { getMainTrackIndex } from "../../../utils/magnetic-timeline";
 import { removeEmptyTracks } from "../../../utils/remove-empty-tracks";
 import { DragPreviewState, PreviewPosition } from "../../drag-preview-provider";
 import { insertNewTracks } from "./insert-new-tracks";
@@ -121,12 +122,14 @@ const rebuildTracksFromMap = ({
   newItems,
   prevItems,
   itemsBeingDragged,
+  primaryTrackId,
 }: {
   expandedTracks: TrackType[];
   trackItemsMap: Map<number, string[]>;
   newItems: Record<string, EditorStarterItem>;
   prevItems: Record<string, EditorStarterItem>;
   itemsBeingDragged: string[];
+  primaryTrackId: string | null;
 }): TrackType[] => {
   const draggedItems = new Set(itemsBeingDragged);
   const dragDirections = new Map<string, number>();
@@ -148,6 +151,69 @@ const rebuildTracksFromMap = ({
       throw new Error(
         `Track items not found for index: ${idx}, expandedTracks length: ${expandedTracks.length}`,
       );
+    }
+
+    const isPrimaryTrack =
+      primaryTrackId !== null && track.id === primaryTrackId;
+    const draggedOnTrack = isPrimaryTrack
+      ? trackItems.filter((id) => draggedItems.has(id))
+      : [];
+
+    if (isPrimaryTrack && draggedOnTrack.length > 0) {
+      const nonDragged = trackItems
+        .filter((id) => !draggedItems.has(id))
+        .sort((a, b) => (newItems[a]?.from ?? 0) - (newItems[b]?.from ?? 0));
+      const draggedOrdered = draggedOnTrack
+        .slice()
+        .sort((a, b) => (newItems[a]?.from ?? 0) - (newItems[b]?.from ?? 0));
+      const groupStart = Math.min(
+        ...draggedOrdered.map((id) => newItems[id]?.from ?? 0),
+      );
+      const groupDirection = (() => {
+        let sum = 0;
+        for (const id of draggedOnTrack) {
+          sum += dragDirections.get(id) ?? 0;
+        }
+        return sum === 0 ? 0 : sum > 0 ? 1 : -1;
+      })();
+
+      let insertIndex = -1;
+      if (groupDirection > 0) {
+        for (let i = 0; i < nonDragged.length; i++) {
+          const item = newItems[nonDragged[i]];
+          if (!item) {
+            continue;
+          }
+          if (item.from < groupStart) {
+            insertIndex = i;
+            continue;
+          }
+          break;
+        }
+        insertIndex = insertIndex + 1;
+      } else {
+        insertIndex = nonDragged.findIndex((id) => {
+          const item = newItems[id];
+          if (!item) {
+            return false;
+          }
+          return item.from + item.durationInFrames > groupStart;
+        });
+        if (insertIndex === -1) {
+          insertIndex = nonDragged.length;
+        }
+      }
+
+      const nextOrder = [
+        ...nonDragged.slice(0, insertIndex),
+        ...draggedOrdered,
+        ...nonDragged.slice(insertIndex),
+      ];
+
+      return {
+        ...track,
+        items: nextOrder,
+      };
     }
 
     trackItems.sort((a, b) => {
@@ -192,6 +258,8 @@ export const applyNewPositionsToState = ({
   prevItems: Record<string, EditorStarterItem>;
   shouldRemoveEmptyTracks: boolean;
 }): { tracks: TrackType[]; items: Record<string, EditorStarterItem> } => {
+  const primaryTrackId = prevTracks[getMainTrackIndex(prevTracks)]?.id ?? null;
+
   const expandedTracks = insertNewTracks({
     tracks: prevTracks,
     trackInsertions: dragPreview.trackInsertions,
@@ -216,6 +284,7 @@ export const applyNewPositionsToState = ({
     newItems,
     prevItems,
     itemsBeingDragged: dragPreview.itemsBeingDragged,
+    primaryTrackId,
   });
 
   const finalTracks = shouldRemoveEmptyTracks

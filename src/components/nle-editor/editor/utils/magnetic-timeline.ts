@@ -450,11 +450,13 @@ export const reflowPrimaryTrack = ({
   previousState,
   primaryTrackIndex,
   skipLinkedItemIds,
+  orderedPrimaryIds,
 }: {
   workingState: EditorState;
   previousState: EditorState;
   primaryTrackIndex: number;
   skipLinkedItemIds?: Set<string>;
+  orderedPrimaryIds?: string[];
 }): EditorState => {
   const primaryTrack = workingState.undoableState.tracks[primaryTrackIndex];
   if (!primaryTrack) {
@@ -464,7 +466,10 @@ export const reflowPrimaryTrack = ({
   const items = workingState.undoableState.items;
   const previousItems = previousState.undoableState.items;
 
-  const orderedPrimary = sortIdsByFromStable(items, primaryTrack.items);
+  const orderedPrimary =
+    orderedPrimaryIds && orderedPrimaryIds.length > 0
+      ? mergePreferredOrder(primaryTrack, orderedPrimaryIds)
+      : sortIdsByFromStable(items, primaryTrack.items);
 
   let cursor = 0;
   let updatedState = workingState;
@@ -1039,6 +1044,26 @@ export const applyMagneticReorder = ({
   nextState: EditorState;
   primaryTrackIndex?: number;
 }): EditorState => {
+  const preferredPrimaryOrder = (() => {
+    if (nextState.undoableState.tracks.length === 0) {
+      return undefined;
+    }
+    const preferredPrimaryId =
+      typeof primaryTrackIndex === "number"
+        ? (nextState.undoableState.tracks[primaryTrackIndex]?.id ?? null)
+        : (nextState.undoableState.tracks[
+            getMainTrackIndex(nextState.undoableState.tracks)
+          ]?.id ?? null);
+    if (!preferredPrimaryId) {
+      return undefined;
+    }
+    return (
+      nextState.undoableState.tracks.find(
+        (track) => track.id === preferredPrimaryId,
+      )?.items ?? undefined
+    );
+  })();
+
   const workingState = sortTracksByFrom(nextState);
   const previousPrimaryTrackIndex =
     typeof primaryTrackIndex === "number"
@@ -1093,6 +1118,7 @@ export const applyMagneticReorder = ({
     previousState,
     primaryTrackIndex: primaryIndex,
     skipLinkedItemIds: movedOffPrimaryIds,
+    orderedPrimaryIds: preferredPrimaryOrder,
   });
 
   const finalState = ensureNoTrackCollisions(sortTracksByFrom(reflowed));

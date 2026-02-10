@@ -8,11 +8,13 @@ export const hasNoOverlaps = ({
   draggedItemIds,
   tracks,
   allItems,
+  primaryTrackIndex,
 }: {
   tentativePositions: Array<PreviewPosition>;
   draggedItemIds: string[];
   tracks: TrackType[];
   allItems: Record<string, EditorStarterItem>;
+  primaryTrackIndex?: number;
 }): boolean => {
   const positionsByTrack = new Map<number, typeof tentativePositions>();
 
@@ -23,6 +25,18 @@ export const hasNoOverlaps = ({
   }
 
   for (const [trackIndex, trackTentativePositions] of positionsByTrack) {
+    const tentativeIds = new Set<string>();
+    for (const pos of trackTentativePositions) {
+      if (tentativeIds.has(pos.id)) {
+        return false; // Duplicate item on same track
+      }
+      tentativeIds.add(pos.id);
+    }
+
+    if (trackIndex === primaryTrackIndex) {
+      continue;
+    }
+
     // No conflict on tracks that don't exist yet
     if (!tracks[trackIndex]) {
       continue;
@@ -51,14 +65,6 @@ export const hasNoOverlaps = ({
       if (current.from + current.durationInFrames > next.from) {
         return false; // Overlap detected
       }
-    }
-
-    const tentativeIds = new Set<string>();
-    for (const pos of trackTentativePositions) {
-      if (tentativeIds.has(pos.id)) {
-        return false; // Duplicate item on same track
-      }
-      tentativeIds.add(pos.id);
     }
   }
 

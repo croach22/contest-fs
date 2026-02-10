@@ -1,5 +1,6 @@
 import { EditorStarterItem } from "../../../../items/item-type";
 import { TrackType } from "../../../../state/types";
+import { getMainTrackIndex } from "../../../../utils/magnetic-timeline";
 import {
   DragPreviewState,
   PreviewPosition,
@@ -38,11 +39,13 @@ export const calculateNewPositionsForMoveWithMultipleItems = ({
     });
   });
 
+  const primaryTrackIndex = getMainTrackIndex(tracks);
   const isValid = hasNoOverlaps({
     tentativePositions,
     draggedItemIds,
     tracks,
     allItems,
+    primaryTrackIndex,
   });
 
   // if there are overlaps, try to find an alternative position for the group
