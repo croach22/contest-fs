@@ -7,7 +7,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Icon } from "@iconify/react";
 import { SmallSidebar } from "./small-sidebar";
 import {
   Dispatch,
@@ -105,8 +104,7 @@ export default function ContentSelectionDialog({
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" className="text-white">
-          <Icon icon="icon-park-outline:upload-two" />
-          <span className="hidden md:block">Browse Files</span>
+          Open Library
         </Button>
       </DialogTrigger>
       <DialogContent className="flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
@@ -125,7 +123,7 @@ export default function ContentSelectionDialog({
             />
           </div>
         </SmallSidebar>
-        <div className="p-4 bg-neutral-900 w-full h-16 flex justify-between items-center rounded-b-md">
+        <div className="p-4 bg-neutral-800 w-full h-16 flex justify-between items-center rounded-b-md">
           <div className="flex items-center gap-3">
             <div className="text-white text-sm font-medium underline">
               {selectedAssets.length} items selected
