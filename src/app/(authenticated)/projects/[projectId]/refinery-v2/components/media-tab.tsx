@@ -30,6 +30,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { Label } from "@/components/ui/label";
 
 const PAGE_SIZE = 25;
 const ALBUM_REFRESH_INTERVAL = 30_000;
@@ -80,6 +81,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
   const [isLoadingAlbums, setIsLoadingAlbums] = useState(false);
   const [selectedAlbumDetails, setSelectedAlbumDetails] =
     useState<Album | null>(null);
+  const [skipDuplicates, setSkipDuplicates] = useState(true);
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
@@ -171,6 +173,21 @@ const MediaTab: FC<VideoLibraryProps> = ({
   const assetsIds = useMemo(() => {
     return filteredVideos.map((a) => a.id);
   }, [filteredVideos]);
+
+  const existingFileNames = useMemo(() => {
+    const names = new Set<string>();
+    project.project_assets?.forEach((projectAsset) => {
+      if (projectAsset.photos?.filename) {
+        names.add(projectAsset.photos.filename);
+      }
+    });
+    folder.photos?.forEach((photo) => {
+      if (photo.filename) {
+        names.add(photo.filename);
+      }
+    });
+    return Array.from(names);
+  }, [project.project_assets, folder.photos]);
 
   const checkIfUploadsComplete = (folder: Album) => {
     return folder.photos?.every(
@@ -522,14 +539,30 @@ const MediaTab: FC<VideoLibraryProps> = ({
           </Button>
         </div>
 
-        <div className="ml-auto">
+        <div className="ml-auto flex flex-col items-end gap-1">
           <FileUploader
             folder={folder}
             onUpload={onUpload}
             dialogTrigger={renderFileUploadTrigger}
             projectId={project.id}
-            skipDuplicates={true}
+            skipDuplicates={skipDuplicates}
+            existingFileNames={existingFileNames}
           />
+          <div className="flex items-center gap-2 text-xs text-neutral-300">
+            <input
+              id="skip-duplicates-refinery-upload"
+              type="checkbox"
+              checked={skipDuplicates}
+              onChange={(event) => setSkipDuplicates(event.target.checked)}
+              className="h-3.5 w-3.5 rounded border-neutral-600 bg-neutral-800 text-white focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-neutral-900"
+            />
+            <Label
+              htmlFor="skip-duplicates-refinery-upload"
+              className="cursor-pointer"
+            >
+              Skip duplicates
+            </Label>
+          </div>
         </div>
       </div>
 
