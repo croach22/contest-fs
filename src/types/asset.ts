@@ -15,6 +15,8 @@ export interface Asset {
     p480?: VideoVariantWithDuration;
     p720?: VideoVariantWithDuration;
     p1080?: VideoVariantWithDuration;
+    image?: ImageVariant;
+    audio?: AudioVariant;
     hls?: {
       master: VideoVariant;
       full: VideoVariant;
@@ -42,6 +44,20 @@ interface VideoVariant {
 interface VideoVariantWithDuration extends VideoVariant {
   s3_uri: string;
   thumbnail_url: string;
+  duration_in_ms?: number | any;
+}
+
+interface ImageVariant {
+  image_url?: string;
+  thumbnail_url?: string;
+  s3_uri?: string;
+  width?: number;
+  height?: number;
+}
+
+interface AudioVariant {
+  audio_url?: string;
+  s3_uri?: string;
   duration_in_ms?: number | any;
 }
 

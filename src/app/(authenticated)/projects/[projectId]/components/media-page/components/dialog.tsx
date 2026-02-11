@@ -22,6 +22,7 @@ import Content from "./content-dashboard";
 import projectsService from "@/services/projects.service";
 import { Project } from "@/types/project";
 import { useAuthContext } from "@/context/auth.context";
+import AssetDetailsModal from "@/components/asset-details/asset-details-modal";
 
 interface ContentSelectionDialogProps {
   project: Project;
@@ -38,6 +39,9 @@ export default function ContentSelectionDialog({
   const [selectedAssets, setSelectedAssets] = useState<number[]>(
     project.project_assets?.map((asset) => asset.asset_id) ?? [],
   );
+  const [isAssetInfoOpen, setIsAssetInfoOpen] = useState(false);
+  const selectedAssetIdForInfo =
+    selectedAssets.length === 1 ? selectedAssets[0] : null;
 
   const sortAlbumsByNewest = useCallback((albums: Album[]): Album[] => {
     return [...albums]
@@ -122,8 +126,19 @@ export default function ContentSelectionDialog({
           </div>
         </SmallSidebar>
         <div className="p-4 bg-neutral-900 w-full h-16 flex justify-between items-center rounded-b-md">
-          <div className="text-white text-sm font-medium underline">
-            {selectedAssets.length} items selected
+          <div className="flex items-center gap-3">
+            <div className="text-white text-sm font-medium underline">
+              {selectedAssets.length} items selected
+            </div>
+            <Button
+              className="border text-white rounded-full font-bold"
+              variant="outline"
+              type="button"
+              disabled={selectedAssetIdForInfo == null}
+              onClick={() => setIsAssetInfoOpen(true)}
+            >
+              View Info / View More
+            </Button>
           </div>
           <DialogClose className="flex gap-3">
             <Button
@@ -144,6 +159,11 @@ export default function ContentSelectionDialog({
           </DialogClose>
         </div>
       </DialogContent>
+      <AssetDetailsModal
+        assetId={selectedAssetIdForInfo}
+        open={isAssetInfoOpen}
+        onOpenChange={setIsAssetInfoOpen}
+      />
     </Dialog>
   );
 }

@@ -29,6 +29,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
+import { getAssetDurationSeconds } from "@/lib/media-asset";
 
 const PAGE_SIZE = 25;
 const ALBUM_REFRESH_INTERVAL = 30_000;
@@ -140,7 +141,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
     fetchSelectedAlbumDetails();
   }, [searchScope]);
 
-  const filteredVideos = useMemo(() => {
+  const filteredAssets = useMemo(() => {
     // If an album is selected in search scope, use its photos
     if (searchScope.type === "album" && selectedAlbumDetails) {
       return (selectedAlbumDetails.photos ?? []) as Asset[];
@@ -152,10 +153,10 @@ const MediaTab: FC<VideoLibraryProps> = ({
       ...(folder.photos ?? []),
     ].filter((v) => v);
     // remove duplicates
-    const uniqueVideos = Array.from(
+    const uniqueAssets = Array.from(
       new Set(filtered.map((video) => video?.id)),
     ).map((id) => filtered.find((video) => video?.id === id));
-    return uniqueVideos.filter((video) => video !== undefined) as Asset[];
+    return uniqueAssets.filter((video) => video !== undefined) as Asset[];
   }, [
     project?.project_assets,
     folder.photos,
@@ -164,8 +165,8 @@ const MediaTab: FC<VideoLibraryProps> = ({
   ]);
 
   const assetsIds = useMemo(() => {
-    return filteredVideos.map((a) => a.id);
-  }, [filteredVideos]);
+    return filteredAssets.map((a) => a.id);
+  }, [filteredAssets]);
 
   const checkIfUploadsComplete = (folder: Album) => {
     return folder.photos?.every(
@@ -207,7 +208,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
   // Polling effect to check for assets that are still processing
   useEffect(() => {
     pollingIntervalRef.current = setInterval(() => {
-      const pendingAssets = filteredVideos.filter((asset) =>
+      const pendingAssets = filteredAssets.filter((asset) =>
         [
           "FILE_SAVED",
           "META_DATA_SAVED",
@@ -230,7 +231,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
         clearInterval(pollingIntervalRef.current);
       }
     };
-  }, [filteredVideos, refreshAlbum]);
+  }, [filteredAssets, refreshAlbum]);
 
   const handleSearchModeChange = (mode: SearchMode) => {
     setSearchMode(mode);
@@ -317,7 +318,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
           </>
         ) : (
           <>
-            {filteredVideos.map(
+            {filteredAssets.map(
               (video, index) =>
                 video && (
                   <ClipSearchCard
@@ -325,13 +326,12 @@ const MediaTab: FC<VideoLibraryProps> = ({
                     assetId={video.id}
                     title={video.display_name ?? video.filename}
                     startTime={0}
-                    endTime={
-                      (video.variants?.p1080?.duration_in_ms ?? 0) / 1000
-                    }
+                    endTime={getAssetDurationSeconds(video)}
                     overview={video.filename}
                     searchMode={searchMode}
                     className="w-44"
                     variants={video.variants}
+                    fileType={video.file_type}
                     isProcessing={
                       video.upload_status != ASSET_UPLOAD_STATUS.COMPLETED
                     }
