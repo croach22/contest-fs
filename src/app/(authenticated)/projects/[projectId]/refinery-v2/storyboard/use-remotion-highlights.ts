@@ -35,7 +35,9 @@ export function useRemotionHighlights(scenes: ProjectScene[]) {
     const sceneHighlights = new Map(
       scenes.map((scene) => {
         const uniquePhotoIds = new Set(
-          scene.scene_video_segments.map((svs) => svs.video_segments.photo_id),
+          (scene.scene_video_segments || []).map(
+            (svs) => svs.video_segments.photo_id,
+          ),
         );
 
         const matchingVideoItems = Array.from(uniquePhotoIds).flatMap(

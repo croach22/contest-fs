@@ -12,6 +12,7 @@ import { useUser } from "@clerk/nextjs";
 import { FileDetails } from "@/types/fileUploader";
 import FileUploadingProgress from "@/components/file-uploading-progress";
 import { useAuthContext } from "./auth.context";
+import { usePostHogTracking } from "./posthog.context";
 
 const SPEED_UPDATE_INTERVAL = 1000; // ms
 const SPEED_UPDATE_UPLOAD_THRESHOLD = 10_000_000; // bytes
@@ -60,6 +61,7 @@ export default function UploadProvider({
   children: React.ReactNode;
 }>) {
   const { organizationDetails } = useAuthContext();
+  const { trackContentUploaded } = usePostHogTracking();
 
   const [uploads, setUploads] = useState<FileDetails[]>([]);
   const [hiddenUploadIds, setHiddenUploadIds] = useState<string[]>([]);
@@ -179,6 +181,15 @@ export default function UploadProvider({
 
     fileDetails.uploader.onFinished(() => {
       setUploads((prevFiles) => setUploadsOnFinish(prevFiles, fileDetails));
+
+      // Track upload completion
+      trackContentUploaded(
+        fileDetails.fileMetadata.name,
+        fileDetails.fileMetadata.type,
+        fileDetails.fileMetadata.size,
+        fileDetails.projectId,
+      );
+
       if (onFinished) onFinished();
     });
   };

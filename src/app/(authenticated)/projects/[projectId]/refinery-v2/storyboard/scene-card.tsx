@@ -25,7 +25,7 @@ function SceneCard({ scene, sceneNumber, videoItems = [] }: SceneCardProps) {
 
   // Merge consecutive segments with the same photo ID and calculate proportional widths
   const { mergedSegments, totalDuration } = useMemo(() => {
-    const segments = scene.scene_video_segments.map(
+    const segments = (scene.scene_video_segments || []).map(
       (svs) => svs.video_segments,
     );
     const merged: VideoSegment[] = [];

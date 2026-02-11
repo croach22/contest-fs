@@ -16,7 +16,12 @@ export type ConversationMessage = {
   id?: string;
   role: "user" | "assistant";
   content: string;
-  message_type: "user_message" | "video_outline" | "question_answer" | "error";
+  message_type:
+    | "user_message"
+    | "video_outline"
+    | "video_state_update"
+    | "question_answer"
+    | "error";
   created_time?: string;
   remotion_metadata?: UndoableState;
 };

@@ -63,12 +63,13 @@ const ImageItemUnmemoized: React.FC<{
   }, [innerStyle, item.left, item.top, item.rotation, opacity]);
 
   const src = usePreferredLocalUrl(asset);
+  const isBlob = src.startsWith("blob:");
 
   return (
     <div style={outerStyle}>
       <RequireCachedAsset asset={asset}>
         <Img
-          crossOrigin="anonymous"
+          crossOrigin={isBlob ? undefined : "anonymous"}
           pauseWhenLoading
           style={innerStyle}
           src={src}

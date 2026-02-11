@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { Asset } from "@/types/asset";
 import { Project, ProjectClip } from "@/types/project";
+import { ProjectScene } from "@/types/scene";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { Album } from "@/types/album";
 import { Icon } from "@iconify/react";
@@ -48,6 +49,8 @@ interface VideoLibraryProps {
   selectedClip: ProjectClip | null;
   onClipSelection: (clip: ProjectClip | null) => void;
   setPlaybackState: (state: boolean) => void;
+  setScenes: (scenes: ProjectScene[]) => void;
+  setIsProjectScenesRefreshing: (value: boolean) => void;
 }
 
 const MediaTab: FC<VideoLibraryProps> = ({
@@ -55,6 +58,8 @@ const MediaTab: FC<VideoLibraryProps> = ({
   folder,
   setFolder,
   setPlaybackState,
+  setScenes,
+  setIsProjectScenesRefreshing,
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -185,8 +190,17 @@ const MediaTab: FC<VideoLibraryProps> = ({
           if (updatedFolder) {
             setFolder(updatedFolder);
             if (checkIfUploadsComplete(updatedFolder)) {
-              // Once all uploads are complete, regenerate the storyboard
-              projectsService.createProjectScenes(project.id);
+              try {
+                // Once all uploads are complete, regenerate the storyboard
+                setIsProjectScenesRefreshing(true);
+                const scenesResponse =
+                  await projectsService.createProjectScenes(project.id);
+                if (scenesResponse?.scenes) {
+                  setScenes(scenesResponse.scenes);
+                }
+              } finally {
+                setIsProjectScenesRefreshing(false);
+              }
             }
           }
         } catch (error) {
@@ -197,7 +211,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
         }
       }, timeout);
     },
-    [folder, setFolder, project.id],
+    [folder, setFolder, project.id, setScenes, setIsProjectScenesRefreshing],
   );
 
   const onUpload = () => {

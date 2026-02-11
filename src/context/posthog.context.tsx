@@ -71,6 +71,20 @@ export const usePostHogTracking = () => {
     });
   };
 
+  const trackContentUploadStarted = (
+    fileName: string,
+    fileType: string,
+    fileSize: number,
+    projectId?: number,
+  ) => {
+    posthog.capture("content_upload_started", {
+      file_name: fileName,
+      file_type: fileType,
+      file_size: fileSize,
+      ...(projectId && { project_id: projectId }),
+    });
+  };
+
   const trackContentUploaded = (
     fileName: string,
     fileType: string,
@@ -118,6 +132,7 @@ export const usePostHogTracking = () => {
 
   return {
     trackProjectCreated,
+    trackContentUploadStarted,
     trackContentUploaded,
     trackPromptSent,
     trackExportStarted,
