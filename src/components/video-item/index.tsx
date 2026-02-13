@@ -300,7 +300,7 @@ const VideoItem = observer(
                   </span>
                 </div>
               )}
-              {durationSec > 0 && (
+              {durationSec > 0 && mediaKind !== "image" && (
                 <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
                   {formatTime(durationSec * 1000)}
                 </div>

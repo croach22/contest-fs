@@ -7,6 +7,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Icon } from "@iconify/react";
 import { SmallSidebar } from "./small-sidebar";
 import {
   Dispatch,
@@ -107,7 +108,16 @@ export default function ContentSelectionDialog({
           Open Library
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
+      <DialogContent className="relative flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
+        <DialogClose asChild>
+          <button
+            type="button"
+            className="absolute right-3 top-3 z-20 rounded-full bg-black/40 p-1 text-neutral-200 hover:bg-black/70 hover:text-white"
+            aria-label="Close asset library"
+          >
+            <Icon icon="mdi:close" className="size-4" />
+          </button>
+        </DialogClose>
         <DialogTitle hidden>Select Content</DialogTitle>
         <SmallSidebar
           folders={folders}
