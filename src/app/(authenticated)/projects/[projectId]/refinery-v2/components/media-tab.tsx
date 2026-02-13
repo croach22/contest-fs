@@ -172,6 +172,21 @@ const MediaTab: FC<VideoLibraryProps> = ({
     return filteredVideos.map((a) => a.id);
   }, [filteredVideos]);
 
+  const existingFileNames = useMemo(() => {
+    const names = new Set<string>();
+    project.project_assets?.forEach((projectAsset) => {
+      if (projectAsset.photos?.filename) {
+        names.add(projectAsset.photos.filename);
+      }
+    });
+    folder.photos?.forEach((photo) => {
+      if (photo.filename) {
+        names.add(photo.filename);
+      }
+    });
+    return Array.from(names);
+  }, [project.project_assets, folder.photos]);
+
   const checkIfUploadsComplete = (folder: Album) => {
     return folder.photos?.every(
       (photo) => photo.upload_status === ASSET_UPLOAD_STATUS.COMPLETED,
@@ -529,6 +544,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
             dialogTrigger={renderFileUploadTrigger}
             projectId={project.id}
             skipDuplicates={true}
+            existingFileNames={existingFileNames}
           />
         </div>
       </div>
