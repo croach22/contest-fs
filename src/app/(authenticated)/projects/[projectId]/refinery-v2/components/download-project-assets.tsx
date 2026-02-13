@@ -7,29 +7,25 @@ import { EditorStarterAsset } from "@/components/nle-editor/editor/assets/assets
 import { FEATURE_CACHE_ASSETS_LOCALLY } from "@/components/nle-editor/editor/flags";
 import { Asset } from "@/types/asset";
 import { Project } from "@/types/project";
+import {
+  getAssetDurationSeconds,
+  getAssetMediaKind,
+  getPreferredMediaUrl,
+} from "@/lib/media-asset";
 
 const pickDownloadUrl = (asset: Asset): string | null => {
-  const variants = asset.variants ?? {};
-  return (
-    variants.p720?.video_url ||
-    variants.full?.video_url ||
-    variants.p1080?.video_url ||
-    null
-  );
+  const mediaKind = getAssetMediaKind(asset.file_type, asset.variants);
+  if (mediaKind === "image") {
+    return getPreferredMediaUrl(asset.variants, "image");
+  }
+  if (mediaKind === "audio") {
+    return getPreferredMediaUrl(asset.variants, "audio");
+  }
+  return getPreferredMediaUrl(asset.variants, "video");
 };
 
 const getDurationInSeconds = (asset: Asset): number => {
-  const durationMs =
-    asset.variants?.p720?.duration_in_ms ??
-    asset.variants?.p1080?.duration_in_ms ??
-    asset.variants?.p480?.duration_in_ms ??
-    asset.video_duration_ms ??
-    null;
-
-  if (!durationMs) return 0;
-
-  const parsed = Number(durationMs);
-  return Number.isFinite(parsed) ? parsed / 1000 : 0;
+  return getAssetDurationSeconds(asset);
 };
 
 const toEditorAsset = (asset: Asset): EditorStarterAsset | null => {
@@ -45,14 +41,30 @@ const toEditorAsset = (asset: Asset): EditorStarterAsset | null => {
   const trickplayUrl = asset.variants?.hls?.trickplay?.video_url ?? null;
   const highResUrl = asset.variants?.p1080?.video_url ?? null;
 
-  if (mimeType.startsWith("audio/")) {
+  const mediaKind = getAssetMediaKind(mimeType, asset.variants);
+
+  if (mediaKind === "image") {
     return {
       id: cacheId,
       filename,
       size,
       remoteUrl,
       remoteFileKey: "external",
-      mimeType,
+      mimeType: mimeType || "image/jpeg",
+      type: "image",
+      width: asset.variants?.image?.width ?? 1080,
+      height: asset.variants?.image?.height ?? 1920,
+    };
+  }
+
+  if (mediaKind === "audio") {
+    return {
+      id: cacheId,
+      filename,
+      size,
+      remoteUrl,
+      remoteFileKey: "external",
+      mimeType: mimeType || "audio/mpeg",
       type: "audio",
       durationInSeconds,
       waveformIndex,
