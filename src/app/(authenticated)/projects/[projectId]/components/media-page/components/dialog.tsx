@@ -145,7 +145,7 @@ export default function ContentSelectionDialog({
               disabled={selectedAssetIdForInfo == null}
               onClick={() => setIsAssetInfoOpen(true)}
             >
-              View Info / View More
+              View Info
             </Button>
           </div>
           <DialogClose className="flex gap-3">
