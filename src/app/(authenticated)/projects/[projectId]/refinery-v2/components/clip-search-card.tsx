@@ -236,6 +236,25 @@ export default function ClipSearchCard({
     setProgress(0);
   };
 
+  const renderCardFooter = ({
+    titleText,
+    metaText,
+  }: {
+    titleText: string;
+    metaText?: string;
+  }) => {
+    return (
+      <div className="absolute bottom-0 left-0 right-0 min-h-[58px] bg-neutral-950/80 backdrop-blur-sm px-2 py-2 z-20 rounded-b-md border-t border-white/10">
+        <div className="text-[11px] leading-4 text-neutral-300 min-h-4">
+          {metaText ?? ""}
+        </div>
+        <h3 className="text-white font-medium text-sm leading-5 line-clamp-1">
+          {titleText}
+        </h3>
+      </div>
+    );
+  };
+
   const renderVideoContent = (containerClass = "") => (
     <div
       className={cn(
@@ -273,16 +292,10 @@ export default function ClipSearchCard({
       )}
       {!isViewing && (
         <>
-          <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
-            <span className="text-white text-xs">
-              {`${formatTimeSecond(startTime)} - ${formatTimeSecond(endTime)}`}
-            </span>
-            {title && (
-              <h3 className="text-white font-medium text-xs line-clamp-1">
-                {title.length > 12 ? `${title.slice(0, 10)}...` : title}
-              </h3>
-            )}
-          </div>
+          {renderCardFooter({
+            titleText: title || `asset-${assetId}`,
+            metaText: `${formatTimeSecond(startTime)} - ${formatTimeSecond(endTime)}`,
+          })}
           {isHover && (
             <div
               className="absolute top-0 bottom-0 w-[2px] bg-blue-300/50 pointer-events-none"
@@ -354,18 +367,16 @@ export default function ClipSearchCard({
   const renderImageOrAudioContent = () => {
     if (mediaKind === "audio") {
       return (
-        <div className="relative w-full aspect-[9/16] bg-gradient-to-b from-neutral-800 to-neutral-950 rounded-md flex flex-col justify-between p-3">
-          <div className="flex items-center justify-center flex-1">
+        <div className="relative w-full aspect-[9/16] bg-gradient-to-b from-neutral-800 to-neutral-950 rounded-md flex items-center justify-center p-3">
+          <div className="flex items-center justify-center">
             <div className="size-16 rounded-full bg-neutral-700/80 flex items-center justify-center">
               <Music2Icon className="size-8 text-neutral-100" />
             </div>
           </div>
-          <div className="rounded-md bg-black/50 p-2 text-xs text-neutral-200">
-            <div className="font-medium text-white line-clamp-1">
-              {title.length > 30 ? `${title.slice(0, 28)}...` : title}
-            </div>
-            <div>{formatTimeSecond(clipDuration)}</div>
-          </div>
+          {renderCardFooter({
+            titleText: title || `asset-${assetId}`,
+            metaText: formatTimeSecond(clipDuration),
+          })}
         </div>
       );
     }
@@ -373,26 +384,33 @@ export default function ClipSearchCard({
     return (
       <div className="relative w-full aspect-[9/16] rounded-md overflow-hidden bg-neutral-900">
         {thumbnailUrl ? (
-          <NextImage
-            src={thumbnailUrl}
-            alt={title}
-            fill
-            className="h-full w-full object-cover"
-            sizes="(max-width: 640px) 100vw, 176px"
-          />
+          <>
+            <NextImage
+              src={thumbnailUrl}
+              alt=""
+              aria-hidden
+              fill
+              className="h-full w-full object-cover scale-110 blur-xl opacity-35"
+              sizes="(max-width: 640px) 100vw, 176px"
+            />
+            <div className="absolute inset-0 bg-black/35" />
+            <NextImage
+              src={thumbnailUrl}
+              alt={title}
+              fill
+              className="h-full w-full object-contain p-2"
+              sizes="(max-width: 640px) 100vw, 176px"
+            />
+          </>
         ) : (
           <div className="h-full w-full flex items-center justify-center">
             <ImageIcon className="size-8 text-neutral-300" />
           </div>
         )}
-        <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
-          <span className="text-white text-xs">
-            {`${formatTimeSecond(0)} - ${formatTimeSecond(clipDuration)}`}
-          </span>
-          <h3 className="text-white font-medium text-xs line-clamp-1">
-            {title.length > 20 ? `${title.slice(0, 18)}...` : title}
-          </h3>
-        </div>
+        {renderCardFooter({
+          titleText: title || `asset-${assetId}`,
+          metaText: "Image",
+        })}
       </div>
     );
   };

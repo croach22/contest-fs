@@ -1,12 +1,15 @@
 import React, { ComponentProps, PropsWithChildren, useMemo } from "react";
 import KeyframeTile from "@/components/keyframe-tile";
 import { useSpriteSheets } from "@/hooks/use-sprites";
+import NextImage from "next/image";
 import { ITEM_COLORS } from "../../constants";
 import { EditorStarterItem } from "../../items/item-type";
 import { SolidItem } from "../../items/solid/solid-item-type";
 import { CaptionsItem } from "../../items/captions/captions-item-type";
+import { ImageItem } from "../../items/image/image-item-type";
 import { VideoItem } from "../../items/video/video-item-type";
 import { useAssetFromItem, useFps } from "../../utils/use-context";
+import { usePreferredLocalUrl } from "../../utils/find-asset-by-id";
 
 export const SimplePreview = ({ children, style }: ComponentProps<"div">) => {
   return (
@@ -68,9 +71,37 @@ const TextItemPreview: React.FC<{
   );
 };
 
-const ImageItemPreview: React.FC = () => {
+const ImageItemPreview: React.FC<{ item: ImageItem }> = ({ item }) => {
+  const asset = useAssetFromItem(item);
+
+  if (asset.type !== "image") {
+    throw new Error("Expected image asset");
+  }
+
+  const imageUrl = usePreferredLocalUrl(asset);
+  const imageName = asset.filename?.trim() || "Image";
+
   return (
-    <SimplePreview style={{ background: ITEM_COLORS.image }}></SimplePreview>
+    <div
+      className="relative h-full w-full overflow-hidden"
+      style={{ background: ITEM_COLORS.image }}
+    >
+      <NextImage
+        src={imageUrl}
+        alt=""
+        aria-hidden
+        fill
+        unoptimized
+        className="h-full w-full object-cover opacity-45"
+        sizes="240px"
+      />
+      <div className="absolute inset-0 bg-black/25" />
+      <div className="absolute inset-y-0 left-0 right-0 flex items-center px-2">
+        <span className="truncate text-[11px] font-medium text-white">
+          {imageName}
+        </span>
+      </div>
+    </div>
   );
 };
 
@@ -175,7 +206,7 @@ export const TimelineItemPreview: React.FC<{
   }
 
   if (item.type === "image") {
-    return <ImageItemPreview />;
+    return <ImageItemPreview item={item} />;
   }
 
   if (item.type === "video") {
