@@ -1,60 +1,66 @@
 import React, { memo } from "react";
 import { getAssetFromItem } from "../../assets/utils";
 import { Link } from "../../icons/link";
+import { EditorStarterItem } from "../../items/item-type";
 import { changeItem } from "../../state/actions/change-item";
+import { changeItems } from "../../state/actions/change-items";
 import { updateItemHeight } from "../../state/actions/update-item-dimensions";
-import {
-  getKeepAspectRatio,
-  getOriginalAspectRatio,
-} from "../../utils/aspect-ratio";
+import { getOriginalAspectRatio } from "../../utils/aspect-ratio";
 import { clsx } from "../../utils/clsx";
 import { useWriteContext } from "../../utils/use-context";
 import { InspectorIconButton } from "../components/inspector-icon-button";
 
 const KeepAspectRatioControlsUnmemoized = ({
   keepAspectRatio,
-  itemId,
+  itemIds,
 }: {
   keepAspectRatio: boolean;
-  itemId: string;
+  itemIds: string[];
 }) => {
   const { setState } = useWriteContext();
 
   const onKeepAspectRatioChange = React.useCallback(() => {
+    const newKeepAspectRatio = !keepAspectRatio;
+
     setState({
       update: (state) => {
-        return changeItem(state, itemId, (item) => {
-          const newKeepAspectRatio = !getKeepAspectRatio(item);
+        const updater = (item: EditorStarterItem): EditorStarterItem => {
+          if (!("keepAspectRatio" in item)) {
+            return item;
+          }
+
           if (!newKeepAspectRatio) {
             return {
               ...item,
-              keepAspectRatio: newKeepAspectRatio,
-            } as typeof item;
+              keepAspectRatio: false,
+            };
           }
 
           // Enabling aspect ratio - adjust dimensions to match original aspect ratio
           const asset = getAssetFromItem({
-            item: item,
+            item,
             assets: state.undoableState.assets,
           });
-          const aspectRatio = getOriginalAspectRatio({ item: item, asset });
+          const aspectRatio = getOriginalAspectRatio({ item, asset });
           const newHeight = Math.round(item.width / aspectRatio);
 
-          // Update both keepAspectRatio and height
-          const updatedItem = updateItemHeight({
+          return updateItemHeight({
             item: {
               ...item,
-              keepAspectRatio: newKeepAspectRatio,
-            } as typeof item,
+              keepAspectRatio: true,
+            },
             height: newHeight,
             stopTextEditing: true,
           });
-          return updatedItem;
-        });
+        };
+
+        return itemIds.length === 1
+          ? changeItem(state, itemIds[0], updater)
+          : changeItems(state, itemIds, updater);
       },
       commitToUndoStack: true,
     });
-  }, [setState, itemId]);
+  }, [setState, itemIds, keepAspectRatio]);
 
   return (
     <div
