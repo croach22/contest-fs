@@ -47,8 +47,9 @@ import {
   useDragPreviewSetter,
 } from "./timeline/drag-preview-provider";
 import { getTimelineTracksStartOffset } from "./utils/track-layout";
+import { DEFAULT_IMAGE_DURATION_SEC } from "@/lib/media-asset";
 
-const DEFAULT_REMOTE_DURATION_SEC = 4;
+const DEFAULT_REMOTE_DURATION_SEC = DEFAULT_IMAGE_DURATION_SEC;
 const DIVIDER_DROP_ZONE_EXPANSION = 16;
 
 const formatDurationLabel = (duration: number | null) => {

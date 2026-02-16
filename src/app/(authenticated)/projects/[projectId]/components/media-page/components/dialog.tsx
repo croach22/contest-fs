@@ -22,6 +22,7 @@ import Content from "./content-dashboard";
 import projectsService from "@/services/projects.service";
 import { Project } from "@/types/project";
 import { useAuthContext } from "@/context/auth.context";
+import AssetDetailsModal from "@/components/asset-details/asset-details-modal";
 
 interface ContentSelectionDialogProps {
   project: Project;
@@ -38,6 +39,9 @@ export default function ContentSelectionDialog({
   const [selectedAssets, setSelectedAssets] = useState<number[]>(
     project.project_assets?.map((asset) => asset.asset_id) ?? [],
   );
+  const [isAssetInfoOpen, setIsAssetInfoOpen] = useState(false);
+  const selectedAssetIdForInfo =
+    selectedAssets.length === 1 ? selectedAssets[0] : null;
 
   const sortAlbumsByNewest = useCallback((albums: Album[]): Album[] => {
     return [...albums]
@@ -101,11 +105,19 @@ export default function ContentSelectionDialog({
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" className="text-white">
-          <Icon icon="icon-park-outline:upload-two" />
-          <span className="hidden md:block">Browse Files</span>
+          Open Library
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
+      <DialogContent className="relative flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
+        <DialogClose asChild>
+          <button
+            type="button"
+            className="absolute right-3 top-3 z-20 rounded-full bg-black/40 p-1 text-neutral-200 hover:bg-black/70 hover:text-white"
+            aria-label="Close asset library"
+          >
+            <Icon icon="mdi:close" className="size-4" />
+          </button>
+        </DialogClose>
         <DialogTitle hidden>Select Content</DialogTitle>
         <SmallSidebar
           folders={folders}
@@ -121,9 +133,20 @@ export default function ContentSelectionDialog({
             />
           </div>
         </SmallSidebar>
-        <div className="p-4 bg-neutral-900 w-full h-16 flex justify-between items-center rounded-b-md">
-          <div className="text-white text-sm font-medium underline">
-            {selectedAssets.length} items selected
+        <div className="p-4 bg-neutral-800 w-full h-16 flex justify-between items-center rounded-b-md">
+          <div className="flex items-center gap-3">
+            <div className="text-white text-sm font-medium underline">
+              {selectedAssets.length} items selected
+            </div>
+            <Button
+              className="border text-white rounded-full font-bold"
+              variant="outline"
+              type="button"
+              disabled={selectedAssetIdForInfo == null}
+              onClick={() => setIsAssetInfoOpen(true)}
+            >
+              View Info
+            </Button>
           </div>
           <DialogClose className="flex gap-3">
             <Button
@@ -144,6 +167,11 @@ export default function ContentSelectionDialog({
           </DialogClose>
         </div>
       </DialogContent>
+      <AssetDetailsModal
+        assetId={selectedAssetIdForInfo}
+        open={isAssetInfoOpen}
+        onOpenChange={setIsAssetInfoOpen}
+      />
     </Dialog>
   );
 }

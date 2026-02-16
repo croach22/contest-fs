@@ -84,12 +84,16 @@ export class GoogleDrivePicker {
 
     // Extract app ID from client ID (numeric portion before .apps.googleusercontent.com)
     const appId = this.clientId.split("-")[0];
+    const mediaView = new google.picker.DocsView(google.picker.ViewId.DOCS)
+      .setSelectFolderEnabled(false)
+      .setIncludeFolders(false)
+      .setMimeTypes(["video/*", "image/*", "audio/*"].join(","));
 
     const picker = new google.picker.PickerBuilder()
       .setAppId(appId)
       .setOAuthToken(this.accessToken)
       .setDeveloperKey(this.developerKey)
-      .addView(google.picker.ViewId.DOCS_VIDEOS)
+      .addView(mediaView)
       .enableFeature(google.picker.Feature.MULTISELECT_ENABLED)
       .setCallback((data) => {
         if (

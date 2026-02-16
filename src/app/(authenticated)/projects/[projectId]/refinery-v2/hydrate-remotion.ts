@@ -6,27 +6,10 @@ import type {
 } from "@/components/nle-editor/editor/state/types";
 import type { EditorStarterAsset } from "@/components/nle-editor/editor/assets/assets";
 import { assetKeyFor } from "@/components/nle-editor/remotion/asset-key";
-
-const progressiveOrder: (keyof NonNullable<Asset["variants"]>)[] = [
-  "p720",
-  "p480",
-  "p360",
-  "full",
-  "p1080",
-  "p240",
-];
-
-const pickProgressiveUrl = (a: Asset): string | null => {
-  const v = a.variants || {};
-  for (const k of progressiveOrder) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyVar = (v as any)[k];
-    if (anyVar && typeof anyVar.video_url === "string" && anyVar.video_url) {
-      return anyVar.video_url as string;
-    }
-  }
-  return null;
-};
+import {
+  getAssetDurationSeconds,
+  getPreferredMediaUrl,
+} from "@/lib/media-asset";
 
 const pick1080pUrl = (a: Asset): string | null => {
   const p1080 = a.variants?.p1080;
@@ -34,6 +17,19 @@ const pick1080pUrl = (a: Asset): string | null => {
     return p1080.video_url;
   }
   return null;
+};
+
+const pickTimelineAssetUrl = (
+  source: Asset,
+  timelineAsset: EditorStarterAsset,
+): string | null => {
+  if (timelineAsset.type === "image") {
+    return getPreferredMediaUrl(source.variants, "image");
+  }
+  if (timelineAsset.type === "audio") {
+    return getPreferredMediaUrl(source.variants, "audio");
+  }
+  return getPreferredMediaUrl(source.variants, "video");
 };
 
 const maybeGetFixedMetadata = (
@@ -54,15 +50,10 @@ const maybeGetFixedMetadata = (
     meta.filename = source.filename;
   }
 
-  const durationMs =
-    source.variants?.p1080?.duration_in_ms ??
-    source.variants?.p720?.duration_in_ms ??
-    source.variants?.p480?.duration_in_ms ??
-    null;
-
-  if (durationMs && durationMs > 0 && "durationInSeconds" in timelineAsset) {
+  const durationSec = getAssetDurationSeconds(source);
+  if (durationSec > 0 && "durationInSeconds" in timelineAsset) {
     (meta as Partial<Record<"durationInSeconds", number>>).durationInSeconds =
-      durationMs / 1000;
+      durationSec;
   }
 
   return Object.keys(meta).length > 0 ? meta : null;
@@ -129,7 +120,9 @@ export const hydrateRemotionStateWithRemoteUrls = (
     }
 
     const remoteUrl =
-      pickProgressiveUrl(source) ?? timelineAsset.remoteUrl ?? null;
+      pickTimelineAssetUrl(source, timelineAsset) ??
+      timelineAsset.remoteUrl ??
+      null;
     const trickplayUrl = source.variants?.hls?.trickplay?.video_url ?? null;
     const highResUrl = pick1080pUrl(source);
     const metadataFix = maybeGetFixedMetadata(source, timelineAsset);
