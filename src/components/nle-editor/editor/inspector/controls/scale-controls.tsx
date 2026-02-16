@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef } from "react";
+import React, { memo, useCallback, useEffect } from "react";
 import { EditorStarterItem } from "../../items/item-type";
 import { Slider } from "../../slider";
 import { changeItem } from "../../state/actions/change-item";
@@ -14,6 +14,8 @@ type BaseSize = {
   height: number;
 };
 
+const sessionBaseSizes: Record<string, BaseSize> = {};
+
 const ScaleControlsUnmemoized: React.FC<{
   itemIds: string[];
   width: number;
@@ -21,28 +23,24 @@ const ScaleControlsUnmemoized: React.FC<{
 }> = ({ itemIds, width, height }) => {
   const { setState } = useWriteContext();
   const { items } = useAllItems();
-  const baseSizesRef = useRef<Record<string, BaseSize>>({});
-  const lastIdsKeyRef = useRef<string>("");
-  const idsKey = useMemo(() => itemIds.join("|"), [itemIds]);
 
   useEffect(() => {
-    if (lastIdsKeyRef.current === idsKey) {
-      return;
-    }
-
-    lastIdsKeyRef.current = idsKey;
-    const next: Record<string, BaseSize> = {};
-    for (const id of itemIds) {
-      const item = items[id];
-      if (item) {
-        next[id] = { width: item.width, height: item.height };
+    for (const id of Object.keys(sessionBaseSizes)) {
+      if (!items[id]) {
+        delete sessionBaseSizes[id];
       }
     }
-    baseSizesRef.current = next;
-  }, [idsKey, itemIds, items]);
+
+    for (const id of itemIds) {
+      const item = items[id];
+      if (item && !sessionBaseSizes[id]) {
+        sessionBaseSizes[id] = { width: item.width, height: item.height };
+      }
+    }
+  }, [itemIds, items]);
 
   const primaryItemId = itemIds[0];
-  const baseSize = baseSizesRef.current[primaryItemId];
+  const baseSize = sessionBaseSizes[primaryItemId];
   const rawScalePercent =
     baseSize?.width && baseSize.height
       ? Math.round(
@@ -61,7 +59,7 @@ const ScaleControlsUnmemoized: React.FC<{
       setState({
         update: (state) => {
           const updateItem = (item: EditorStarterItem) => {
-            const base = baseSizesRef.current[item.id] ?? {
+            const base = sessionBaseSizes[item.id] ?? {
               width: item.width,
               height: item.height,
             };
