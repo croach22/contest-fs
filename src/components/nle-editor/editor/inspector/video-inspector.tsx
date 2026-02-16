@@ -47,9 +47,14 @@ const VideoInspectorUnmemoized: React.FC<{
       {FEATURE_SOURCE_CONTROL && <SourceControls item={item} />}
       <InspectorSection>
         <InspectorLabel>Layout</InspectorLabel>
-        {FEATURE_ALIGNMENT_CONTROL && <AlignmentControls itemId={item.id} />}
+        {FEATURE_ALIGNMENT_CONTROL && <AlignmentControls itemIds={itemIds} />}
         {FEATURE_POSITION_CONTROL && (
-          <PositionControl left={item.left} top={item.top} itemId={item.id} />
+          <PositionControl
+            left={item.left}
+            top={item.top}
+            itemId={item.id}
+            itemIds={itemIds}
+          />
         )}
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
