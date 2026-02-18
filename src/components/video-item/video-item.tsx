@@ -34,6 +34,7 @@ export default function NewVideoItem({
 }: Readonly<Props>) {
   const mediaKind = getAssetMediaKind(asset.file_type, asset.variants);
   const isVideo = mediaKind === "video";
+  const showDurationBadge = mediaKind === "video" || mediaKind === "audio";
   const durationSec = getAssetDurationSeconds(asset);
   const thumbnailUrl = getPreferredThumbnailUrl(asset.variants) || placeholder;
 
@@ -149,7 +150,7 @@ export default function NewVideoItem({
           </div>
         )}
 
-        {durationSec > 0 && (
+        {showDurationBadge && durationSec > 0 && (
           <span className="absolute right-2 bottom-2 z-10 rounded bg-black/60 px-2 py-1 text-[11px] text-white">
             {formatTimeSecond(durationSec)}
           </span>

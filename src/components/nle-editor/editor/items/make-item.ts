@@ -2,6 +2,7 @@ import {
   IsAnImageError,
   parseMediaOnWebWorker,
 } from "@remotion/media-parser/worker";
+import { Dimensions } from "@remotion/layout-utils";
 import { PlayerRef } from "@remotion/player";
 import { DropPosition } from "../assets/add-asset";
 import { EditorStarterAsset } from "../assets/assets";
@@ -14,6 +15,7 @@ import { makeGifItem } from "./gif/make-gif-item";
 import { makeImageItem } from "./image/make-image-item";
 import { EditorStarterItem } from "./item-type";
 import { makeVideoItem } from "./video/make-video-item";
+import { AssetMediaKind } from "@/lib/media-asset";
 
 export const makeItem = async ({
   file,
@@ -28,6 +30,8 @@ export const makeItem = async ({
   overrideAssetId,
   skipCache = false,
   trickplayUrl,
+  preferredImageDimensions = null,
+  preferredMediaKind = null,
 }: {
   file: Blob;
   playerRef: React.RefObject<PlayerRef | null>;
@@ -41,6 +45,8 @@ export const makeItem = async ({
   overrideAssetId?: string;
   skipCache?: boolean;
   trickplayUrl?: string | null;
+  preferredImageDimensions?: Dimensions | null;
+  preferredMediaKind?: AssetMediaKind | null;
 }): Promise<{ item: EditorStarterItem; asset: EditorStarterAsset }> => {
   const assetId = overrideAssetId ?? generateRandomId();
   const url = URL.createObjectURL(file);
@@ -55,6 +61,12 @@ export const makeItem = async ({
   }
 
   try {
+    const normalizedMimeType = (file.type ?? "").toLowerCase();
+    const shouldTreatAsImage =
+      preferredMediaKind === "image" ||
+      normalizedMimeType.startsWith("image/") ||
+      Boolean(preferredImageDimensions);
+
     const metadata = await parseMediaOnWebWorker({
       src: file,
       fields: {
@@ -66,7 +78,11 @@ export const makeItem = async ({
       acknowledgeRemotionLicense: true,
     });
 
-    if (metadata.videoCodec === null && metadata.audioCodec) {
+    if (
+      metadata.videoCodec === null &&
+      metadata.audioCodec &&
+      !shouldTreatAsImage
+    ) {
       const { item, asset } = makeAudioItem({
         file,
         fps,
@@ -124,7 +140,9 @@ export const makeItem = async ({
         return { item, asset };
       }
 
-      if (!error.dimensions) {
+      const imageDimensions = preferredImageDimensions ?? error.dimensions;
+
+      if (!imageDimensions) {
         throw new Error("Could not get dimensions for image");
       }
 
@@ -139,7 +157,7 @@ export const makeItem = async ({
         filename,
         remoteUrl,
         remoteFileKey,
-        dimensions: error.dimensions,
+        dimensions: imageDimensions,
       });
 
       return { item, asset };
@@ -158,6 +176,24 @@ export const makeItem = async ({
         currentFrame: playerRef.current?.getCurrentFrame() ?? 0,
         dropPosition,
         dimensions,
+        assetId,
+        filename,
+        remoteUrl,
+        remoteFileKey,
+      });
+
+      return { item, asset };
+    }
+
+    if (preferredImageDimensions && file.type !== "image/gif") {
+      const { item, asset } = await makeImageItem({
+        file,
+        fps,
+        compositionWidth,
+        compositionHeight,
+        currentFrame: playerRef.current?.getCurrentFrame() ?? 0,
+        dropPosition,
+        dimensions: preferredImageDimensions,
         assetId,
         filename,
         remoteUrl,

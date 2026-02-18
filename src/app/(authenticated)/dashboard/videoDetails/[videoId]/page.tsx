@@ -10,7 +10,7 @@ export default function VideoDetailsPage() {
   const resolvedAssetId = Number.isFinite(assetId) ? assetId : null;
 
   return (
-    <div className="min-h-screen bg-neutral-950">
+    <div className="min-h-screen bg-neutral-900">
       <AssetDetailsModal
         assetId={resolvedAssetId}
         open={true}

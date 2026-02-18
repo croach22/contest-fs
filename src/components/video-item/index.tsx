@@ -77,6 +77,7 @@ const VideoItem = observer(
         asset?.variants?.full?.video_url ??
         "";
       const durationSec = getAssetDurationSeconds(asset);
+      const showDurationBadge = mediaKind === "video" || mediaKind === "audio";
 
       const handleDeleteClick = async (e: React.MouseEvent) => {
         setContextMenuOpen(false);
@@ -281,7 +282,7 @@ const VideoItem = observer(
                 sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
               />
               {mediaKind === "audio" && (
-                <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                <div className="absolute inset-0 flex items-center justify-center bg-black/45 rounded-t-md">
                   <Icon icon="ph:waveform" className="text-white text-3xl" />
                 </div>
               )}
@@ -300,7 +301,7 @@ const VideoItem = observer(
                   </span>
                 </div>
               )}
-              {durationSec > 0 && mediaKind !== "image" && (
+              {showDurationBadge && durationSec > 0 && (
                 <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
                   {formatTime(durationSec * 1000)}
                 </div>

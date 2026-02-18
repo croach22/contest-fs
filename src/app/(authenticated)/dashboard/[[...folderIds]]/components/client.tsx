@@ -329,7 +329,7 @@ export const DashboardClient: React.FC<DashboardClientProps> = observer(
 
     if (!folder) return null;
     return (
-      <div className="container mx-auto bg-black">
+      <div className="container mx-auto h-full p-4 pb-12 overflow-y-auto segments-scrollbar">
         <div className="flex justify-between items-center mb-9">
           <CustomDragLayer />
           <div className="flex gap-4 items-center">
