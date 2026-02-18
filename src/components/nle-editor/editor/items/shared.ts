@@ -6,6 +6,8 @@ export type BaseItem = {
   left: number;
   width: number;
   height: number;
+  scaleBaseWidth?: number;
+  scaleBaseHeight?: number;
   opacity: number;
   isDraggingInTimeline: boolean;
 };

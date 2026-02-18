@@ -1,9 +1,17 @@
-import React, { memo, useCallback, useEffect } from "react";
+import React, { memo, useCallback } from "react";
+import { EditorStarterAsset } from "../../assets/assets";
+import { getAssetFromItem } from "../../assets/utils";
 import { EditorStarterItem } from "../../items/item-type";
 import { Slider } from "../../slider";
 import { changeItem } from "../../state/actions/change-item";
 import { changeItems } from "../../state/actions/change-items";
-import { useAllItems, useWriteContext } from "../../utils/use-context";
+import { calculateMediaDimensionsForCanvas } from "../../utils/dimension-utils";
+import {
+  useAllItems,
+  useAssets,
+  useDimensions,
+  useWriteContext,
+} from "../../utils/use-context";
 import { InspectorSubLabel } from "../components/inspector-label";
 
 const SCALE_MIN = 1;
@@ -14,7 +22,85 @@ type BaseSize = {
   height: number;
 };
 
-const sessionBaseSizes: Record<string, BaseSize> = {};
+type ItemWithScaleBase = EditorStarterItem & {
+  scaleBaseWidth: number;
+  scaleBaseHeight: number;
+};
+
+const hasScaleBase = (item: EditorStarterItem): item is ItemWithScaleBase => {
+  return (
+    typeof item.scaleBaseWidth === "number" &&
+    item.scaleBaseWidth > 0 &&
+    typeof item.scaleBaseHeight === "number" &&
+    item.scaleBaseHeight > 0
+  );
+};
+
+const getDefaultBaseSize = ({
+  item,
+  assets,
+  compositionWidth,
+  compositionHeight,
+}: {
+  item: EditorStarterItem;
+  assets: Record<string, EditorStarterAsset>;
+  compositionWidth: number;
+  compositionHeight: number;
+}): BaseSize => {
+  const asset = getAssetFromItem({
+    item,
+    assets,
+  });
+
+  if (
+    !asset ||
+    (asset.type !== "image" && asset.type !== "video" && asset.type !== "gif")
+  ) {
+    return {
+      width: item.width,
+      height: item.height,
+    };
+  }
+
+  const fit = calculateMediaDimensionsForCanvas({
+    mediaWidth: asset.width,
+    mediaHeight: asset.height,
+    containerWidth: compositionWidth,
+    containerHeight: compositionHeight,
+    dropPosition: null,
+  });
+
+  return {
+    width: fit.width,
+    height: fit.height,
+  };
+};
+
+const getScaleBaseSize = ({
+  item,
+  assets,
+  compositionWidth,
+  compositionHeight,
+}: {
+  item: EditorStarterItem;
+  assets: Record<string, EditorStarterAsset>;
+  compositionWidth: number;
+  compositionHeight: number;
+}): BaseSize => {
+  if (hasScaleBase(item)) {
+    return {
+      width: item.scaleBaseWidth,
+      height: item.scaleBaseHeight,
+    };
+  }
+
+  return getDefaultBaseSize({
+    item,
+    assets,
+    compositionWidth,
+    compositionHeight,
+  });
+};
 
 const ScaleControlsUnmemoized: React.FC<{
   itemIds: string[];
@@ -22,25 +108,21 @@ const ScaleControlsUnmemoized: React.FC<{
   height: number;
 }> = ({ itemIds, width, height }) => {
   const { setState } = useWriteContext();
+  const { assets } = useAssets();
+  const { compositionWidth, compositionHeight } = useDimensions();
   const { items } = useAllItems();
 
-  useEffect(() => {
-    for (const id of Object.keys(sessionBaseSizes)) {
-      if (!items[id]) {
-        delete sessionBaseSizes[id];
-      }
-    }
-
-    for (const id of itemIds) {
-      const item = items[id];
-      if (item && !sessionBaseSizes[id]) {
-        sessionBaseSizes[id] = { width: item.width, height: item.height };
-      }
-    }
-  }, [itemIds, items]);
-
   const primaryItemId = itemIds[0];
-  const baseSize = sessionBaseSizes[primaryItemId];
+  const primaryItem = items[primaryItemId] ?? null;
+  const baseSize =
+    primaryItem === null
+      ? null
+      : getScaleBaseSize({
+          item: primaryItem,
+          assets,
+          compositionWidth,
+          compositionHeight,
+        });
   const rawScalePercent =
     baseSize?.width && baseSize.height
       ? Math.round(
@@ -59,10 +141,12 @@ const ScaleControlsUnmemoized: React.FC<{
       setState({
         update: (state) => {
           const updateItem = (item: EditorStarterItem) => {
-            const base = sessionBaseSizes[item.id] ?? {
-              width: item.width,
-              height: item.height,
-            };
+            const base = getScaleBaseSize({
+              item,
+              assets: state.undoableState.assets,
+              compositionWidth: state.undoableState.compositionWidth,
+              compositionHeight: state.undoableState.compositionHeight,
+            });
             const nextWidth = Math.max(1, Math.round(base.width * scale));
             const nextHeight = Math.max(1, Math.round(base.height * scale));
 
@@ -81,6 +165,8 @@ const ScaleControlsUnmemoized: React.FC<{
               height: nextHeight,
               left: nextLeft,
               top: nextTop,
+              scaleBaseWidth: base.width,
+              scaleBaseHeight: base.height,
               ...(item.type === "text" ? { resizeOnEdit: false } : {}),
             };
           };
