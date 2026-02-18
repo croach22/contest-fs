@@ -7,7 +7,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Icon } from "@iconify/react";
 import { SmallSidebar } from "./small-sidebar";
 import {
   Dispatch,
@@ -108,23 +107,14 @@ export default function ContentSelectionDialog({
           Open Library
         </Button>
       </DialogTrigger>
-      <DialogContent className="relative flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
-        <DialogClose asChild>
-          <button
-            type="button"
-            className="absolute right-3 top-3 z-20 rounded-full bg-black/40 p-1 text-neutral-200 hover:bg-black/70 hover:text-white"
-            aria-label="Close asset library"
-          >
-            <Icon icon="mdi:close" className="size-4" />
-          </button>
-        </DialogClose>
+      <DialogContent className="fixed inset-0 z-[60] m-auto flex h-[min(85dvh,760px)] w-[min(96vw,1100px)] max-w-none min-h-[520px] translate-x-0 translate-y-0 flex-col overflow-hidden border-neutral-800 bg-neutral-900 text-white space-y-0 gap-0 p-0 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0">
         <DialogTitle hidden>Select Content</DialogTitle>
         <SmallSidebar
           folders={folders}
           selectedFolder={selectedFolder}
           setSelectedFolder={selectFolder}
         >
-          <div className="flex flex-col h-full">
+          <div className="flex min-h-0 flex-col h-full">
             <Content
               folder={selectedFolder ?? folders[0]}
               setFolder={selectFolder}
@@ -133,7 +123,7 @@ export default function ContentSelectionDialog({
             />
           </div>
         </SmallSidebar>
-        <div className="p-4 bg-neutral-800 w-full h-16 flex justify-between items-center rounded-b-md">
+        <div className="shrink-0 p-4 bg-neutral-900 w-full h-16 flex justify-between items-center border-t border-neutral-800">
           <div className="flex items-center gap-3">
             <div className="text-white text-sm font-medium underline">
               {selectedAssets.length} items selected

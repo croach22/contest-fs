@@ -115,7 +115,7 @@ export default function ContentDashboard({
 
   if (!folder) return null;
   return (
-    <div className="container mx-auto h-full bg-neutral-800 p-4 pb-12 overflow-y-auto segments-scrollbar">
+    <div className="container mx-auto h-full bg-neutral-900 p-4 pb-12 overflow-y-auto segments-scrollbar">
       <div className="flex flex-col gap-4 lg:flex-row justify-between items-start lg:items-center mb-9">
         <div className="flex gap-4 items-center">
           {folder.parent_album_id && (

@@ -5,6 +5,7 @@ import ReactPlayer from "react-player";
 import Image from "next/image";
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -19,7 +20,7 @@ import {
   getPreferredMediaUrl,
   getPreferredThumbnailUrl,
 } from "@/lib/media-asset";
-import { ImageIcon, Music2Icon } from "lucide-react";
+import { ImageIcon, Music2Icon, X } from "lucide-react";
 import Loader from "@/components/loader";
 
 interface AssetDetailsModalProps {
@@ -83,12 +84,22 @@ export default function AssetDetailsModal({
   const durationInSeconds = useMemo(() => {
     return getAssetDurationSeconds(asset);
   }, [asset]);
+  const shouldShowDuration = mediaKind === "video" || mediaKind === "audio";
 
   const transcriptText = useMemo(() => getTranscript(asset), [asset]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="bg-neutral-950 border-neutral-800 text-white max-w-3xl p-0 overflow-hidden">
+        <DialogClose asChild>
+          <button
+            type="button"
+            className="absolute right-3 top-3 z-20 rounded-full bg-black/40 p-1 text-neutral-200 hover:bg-black/70 hover:text-white"
+            aria-label="Close asset details"
+          >
+            <X className="size-4" />
+          </button>
+        </DialogClose>
         <DialogHeader className="px-6 py-4 border-b border-neutral-800">
           <DialogTitle className="text-base md:text-lg">
             {asset?.display_name ?? asset?.filename ?? "Asset details"}
@@ -167,16 +178,18 @@ export default function AssetDetailsModal({
                     {asset ? formatDate(asset.created_time) : "-"}
                   </p>
                 </div>
-                <div className="rounded-md border border-neutral-800 bg-neutral-900 p-3">
-                  <p className="text-xs uppercase tracking-wide text-neutral-400">
-                    Duration
-                  </p>
-                  <p className="mt-1 text-white">
-                    {durationInSeconds > 0
-                      ? formatTime(durationInSeconds * 1000)
-                      : "-"}
-                  </p>
-                </div>
+                {shouldShowDuration ? (
+                  <div className="rounded-md border border-neutral-800 bg-neutral-900 p-3">
+                    <p className="text-xs uppercase tracking-wide text-neutral-400">
+                      Duration
+                    </p>
+                    <p className="mt-1 text-white">
+                      {durationInSeconds > 0
+                        ? formatTime(durationInSeconds * 1000)
+                        : "-"}
+                    </p>
+                  </div>
+                ) : null}
               </div>
 
               <div className="rounded-md border border-neutral-800 bg-neutral-900 p-3">
