@@ -6,6 +6,7 @@ import { byDefaultKeepAspectRatioMap } from "../../utils/aspect-ratio";
 import { calculateMediaDimensionsForCanvas } from "../../utils/dimension-utils";
 import { generateRandomId } from "../../utils/generate-random-id";
 import { ImageItem } from "./image-item-type";
+import { DEFAULT_IMAGE_DURATION_SEC } from "@/lib/media-asset";
 
 export const makeImageItem = async ({
   file,
@@ -33,7 +34,10 @@ export const makeImageItem = async ({
   dimensions: Dimensions;
 }): Promise<{ item: ImageItem; asset: ImageAsset }> => {
   const id = generateRandomId();
-  const durationInFrames = fps * 2;
+  const durationInFrames = Math.max(
+    1,
+    Math.round(fps * DEFAULT_IMAGE_DURATION_SEC),
+  );
   await cacheAssetLocally({
     assetId: id,
     value: file,
