@@ -7,11 +7,14 @@ import { isTimelineEmpty } from "../utils/is-timeline-empty";
 import { finishUpload } from "../state/actions/finish-upload";
 import { TrackType } from "../state/types";
 import { getObject } from "../caching/indexeddb";
+import { AssetImageDimensions, AssetMediaKind } from "@/lib/media-asset";
 
 export type RemoteDropInput = {
   url: string;
   filename: string;
   databaseId?: number;
+  mediaKind?: AssetMediaKind;
+  imageDimensions?: AssetImageDimensions | null;
   trickplayUrl?: string | null;
 };
 
@@ -84,6 +87,8 @@ export const addRemoteAsset = async ({
     overrideAssetId,
     skipCache: wasCached, // Don't re-cache if we just loaded from cache
     trickplayUrl: remote.trickplayUrl,
+    preferredImageDimensions: remote.imageDimensions ?? null,
+    preferredMediaKind: remote.mediaKind ?? null,
   });
 
   const isEmpty = isTimelineEmpty(tracks);

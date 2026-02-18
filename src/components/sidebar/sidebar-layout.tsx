@@ -197,7 +197,7 @@ const SidebarFooter = () => {
             </motion.span>
           </div>
         </DialogTrigger>
-        <DialogContent className="max-w-sm bg-black text-white rounded-lg p-6 shadow-lg">
+        <DialogContent className="max-w-sm text-white rounded-lg p-6 shadow-lg">
           <DialogHeader>
             <DialogTitle className="text-xl font-semibold mb-4">
               Confirm Logout

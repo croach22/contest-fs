@@ -32,6 +32,7 @@ import {
   DEFAULT_IMAGE_DURATION_SEC,
   getAssetDurationSeconds,
   getAssetMediaKind,
+  getPreferredImageDimensions,
   getPreferredMediaUrl,
   getPreferredThumbnailUrl,
 } from "@/lib/media-asset";
@@ -109,6 +110,9 @@ export default function ClipSearchCard({
       (mediaKind === "image" ? getPreferredMediaUrl(variants, "image") : null)
     );
   }, [mediaKind, variants]);
+  const imageDimensions = useMemo(() => {
+    return mediaKind === "image" ? getPreferredImageDimensions(variants) : null;
+  }, [mediaKind, variants]);
 
   const [{ isDragging }, dragRef, preview] = useDrag(() => ({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
@@ -153,6 +157,8 @@ export default function ClipSearchCard({
         startTime,
         endTime,
         durationSec: clipDuration,
+        mediaKind,
+        imageDimensions,
         trickplayUrl: isVideo
           ? (variants?.hls?.trickplay?.video_url ?? null)
           : null,

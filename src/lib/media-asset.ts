@@ -51,17 +51,24 @@ export const MEDIA_UPLOAD_DROPBOX_EXTENSIONS = [
 ] as const;
 
 export type AssetMediaKind = "video" | "image" | "audio" | "unknown";
+export type AssetImageDimensions = {
+  width: number;
+  height: number;
+};
 
 export const isVideoMimeType = (fileType: string | null | undefined) => {
-  return (fileType ?? "").toLowerCase().startsWith("video/");
+  const normalized = (fileType ?? "").toLowerCase().trim();
+  return normalized.startsWith("video/") || normalized === "video";
 };
 
 export const isImageMimeType = (fileType: string | null | undefined) => {
-  return (fileType ?? "").toLowerCase().startsWith("image/");
+  const normalized = (fileType ?? "").toLowerCase().trim();
+  return normalized.startsWith("image/") || normalized === "image";
 };
 
 export const isAudioMimeType = (fileType: string | null | undefined) => {
-  return (fileType ?? "").toLowerCase().startsWith("audio/");
+  const normalized = (fileType ?? "").toLowerCase().trim();
+  return normalized.startsWith("audio/") || normalized === "audio";
 };
 
 export const getAssetMediaKind = (
@@ -79,6 +86,33 @@ export const getAssetMediaKind = (
   }
 
   const safeVariants = variants ?? {};
+  const possibleMediaUrls = [
+    safeVariants.image?.image_url,
+    safeVariants.image?.thumbnail_url,
+    safeVariants.audio?.audio_url,
+    safeVariants.p1080?.video_url,
+    safeVariants.p720?.video_url,
+    safeVariants.p480?.video_url,
+    safeVariants.p360?.video_url,
+    safeVariants.p240?.video_url,
+    safeVariants.full?.video_url,
+    safeVariants.hls?.p720?.video_url,
+  ].filter((url): url is string => typeof url === "string" && url.length > 0);
+
+  const looksLikeImageByUrl = possibleMediaUrls.some((url) =>
+    /\.(avif|bmp|gif|heic|heif|jpe?g|png|tiff?|webp)(?:[?#].*)?$/i.test(url),
+  );
+  if (looksLikeImageByUrl) {
+    return "image";
+  }
+
+  const looksLikeAudioByUrl = possibleMediaUrls.some((url) =>
+    /\.(aac|flac|m4a|mp3|ogg|wav|webm)(?:[?#].*)?$/i.test(url),
+  );
+  if (looksLikeAudioByUrl) {
+    return "audio";
+  }
+
   if (safeVariants.image?.image_url || safeVariants.image?.thumbnail_url) {
     return "image";
   }
@@ -97,6 +131,24 @@ export const getAssetMediaKind = (
     return "audio";
   }
   return "unknown";
+};
+
+export const getPreferredImageDimensions = (
+  variants?: Asset["variants"] | null,
+): AssetImageDimensions | null => {
+  const safeVariants = variants ?? {};
+  const width = Number(safeVariants.image?.width);
+  const height = Number(safeVariants.image?.height);
+
+  if (!Number.isFinite(width) || !Number.isFinite(height)) {
+    return null;
+  }
+
+  if (width <= 0 || height <= 0) {
+    return null;
+  }
+
+  return { width, height };
 };
 
 export const getPreferredThumbnailUrl = (

@@ -91,7 +91,7 @@ export const Header: React.FC<HeaderProps> = observer(({ isHidden }) => {
   };
 
   return (
-    <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-black">
+    <div className="border-b border-opacity-30 border-[#F9F7F1] sticky top-0 z-10 bg-neutral-900">
       <div
         className={`container flex items-center justify-between mx-auto lg:p-0 p-4 gap-3 md:hidden ${
           isHidden() ? "md:px-[112px] px-8" : ""

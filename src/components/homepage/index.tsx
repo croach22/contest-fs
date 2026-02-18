@@ -21,11 +21,11 @@ const HomePageLayout = ({
   };
   return (
     <SidebarLayout folders={folders} hidden={isHidden()} mobile={false}>
-      <div className={`flex h-screen bg-black`}>
+      <div className={`flex h-screen bg-neutral-900`}>
         <div className="flex-1 flex flex-col overflow-hidden">
           <Header isHidden={isHidden} />
           <main
-            className={`flex-1 overflow-y-auto w-full p-4 bg-black main-content ${
+            className={`flex-1 overflow-y-auto w-full p-4 bg-neutral-900 main-content ${
               isHidden() ? "md:px-[112px] px-[32px]" : ""
             }`}
           >
