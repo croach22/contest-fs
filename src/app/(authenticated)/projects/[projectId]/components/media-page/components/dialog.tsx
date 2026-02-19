@@ -7,7 +7,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Icon } from "@iconify/react";
 import { SmallSidebar } from "./small-sidebar";
 import {
   Dispatch,
@@ -22,6 +21,7 @@ import Content from "./content-dashboard";
 import projectsService from "@/services/projects.service";
 import { Project } from "@/types/project";
 import { useAuthContext } from "@/context/auth.context";
+import AssetDetailsModal from "@/components/asset-details/asset-details-modal";
 
 interface ContentSelectionDialogProps {
   project: Project;
@@ -38,6 +38,9 @@ export default function ContentSelectionDialog({
   const [selectedAssets, setSelectedAssets] = useState<number[]>(
     project.project_assets?.map((asset) => asset.asset_id) ?? [],
   );
+  const [isAssetInfoOpen, setIsAssetInfoOpen] = useState(false);
+  const selectedAssetIdForInfo =
+    selectedAssets.length === 1 ? selectedAssets[0] : null;
 
   const sortAlbumsByNewest = useCallback((albums: Album[]): Album[] => {
     return [...albums]
@@ -101,18 +104,17 @@ export default function ContentSelectionDialog({
     <Dialog>
       <DialogTrigger asChild>
         <Button variant="outline" className="text-white">
-          <Icon icon="icon-park-outline:upload-two" />
-          <span className="hidden md:block">Browse Files</span>
+          Open Library
         </Button>
       </DialogTrigger>
-      <DialogContent className="flex flex-col max-h-[600px] h-full max-w-5xl text-white  space-y-0  gap-0 p-0">
+      <DialogContent className="fixed inset-0 z-[60] m-auto flex h-[min(85dvh,760px)] w-[min(96vw,1100px)] max-w-none min-h-[520px] translate-x-0 translate-y-0 flex-col overflow-hidden border-neutral-800 bg-neutral-900 text-white space-y-0 gap-0 p-0 data-[state=closed]:slide-out-to-left-0 data-[state=closed]:slide-out-to-top-0 data-[state=open]:slide-in-from-left-0 data-[state=open]:slide-in-from-top-0">
         <DialogTitle hidden>Select Content</DialogTitle>
         <SmallSidebar
           folders={folders}
           selectedFolder={selectedFolder}
           setSelectedFolder={selectFolder}
         >
-          <div className="flex flex-col h-full">
+          <div className="flex min-h-0 flex-col h-full">
             <Content
               folder={selectedFolder ?? folders[0]}
               setFolder={selectFolder}
@@ -121,9 +123,20 @@ export default function ContentSelectionDialog({
             />
           </div>
         </SmallSidebar>
-        <div className="p-4 bg-neutral-900 w-full h-16 flex justify-between items-center rounded-b-md">
-          <div className="text-white text-sm font-medium underline">
-            {selectedAssets.length} items selected
+        <div className="shrink-0 p-4 bg-neutral-900 w-full h-16 flex justify-between items-center border-t border-neutral-800">
+          <div className="flex items-center gap-3">
+            <div className="text-white text-sm font-medium underline">
+              {selectedAssets.length} items selected
+            </div>
+            <Button
+              className="border text-white rounded-full font-bold"
+              variant="outline"
+              type="button"
+              disabled={selectedAssetIdForInfo == null}
+              onClick={() => setIsAssetInfoOpen(true)}
+            >
+              View Info
+            </Button>
           </div>
           <DialogClose className="flex gap-3">
             <Button
@@ -144,6 +157,11 @@ export default function ContentSelectionDialog({
           </DialogClose>
         </div>
       </DialogContent>
+      <AssetDetailsModal
+        assetId={selectedAssetIdForInfo}
+        open={isAssetInfoOpen}
+        onOpenChange={setIsAssetInfoOpen}
+      />
     </Dialog>
   );
 }

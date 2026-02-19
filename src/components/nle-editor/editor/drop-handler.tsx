@@ -47,8 +47,13 @@ import {
   useDragPreviewSetter,
 } from "./timeline/drag-preview-provider";
 import { getTimelineTracksStartOffset } from "./utils/track-layout";
+import {
+  AssetImageDimensions,
+  AssetMediaKind,
+  DEFAULT_IMAGE_DURATION_SEC,
+} from "@/lib/media-asset";
 
-const DEFAULT_REMOTE_DURATION_SEC = 4;
+const DEFAULT_REMOTE_DURATION_SEC = DEFAULT_IMAGE_DURATION_SEC;
 const DIVIDER_DROP_ZONE_EXPANSION = 16;
 
 const formatDurationLabel = (duration: number | null) => {
@@ -126,6 +131,8 @@ type RemotePayload = {
   startTime?: number;
   endTime?: number;
   durationSec?: number;
+  mediaKind?: AssetMediaKind;
+  imageDimensions?: AssetImageDimensions | null;
   trickplayUrl?: string | null;
 };
 
@@ -693,6 +700,8 @@ export const DropHandler: React.FC<{
                 url: remotePayload.url,
                 filename: remotePayload.filename,
                 databaseId: remotePayload.databaseId,
+                mediaKind: remotePayload.mediaKind,
+                imageDimensions: remotePayload.imageDimensions ?? null,
                 trickplayUrl: remotePayload.trickplayUrl,
               },
               timelineWriteContext: timelineWriteContext,
@@ -711,27 +720,76 @@ export const DropHandler: React.FC<{
               update: (state) => {
                 const itemsInState = state.undoableState.items;
                 const existingItem = itemsInState[itemId];
-                if (!existingItem || existingItem.type !== "video") {
+                if (!existingItem) {
                   return state;
                 }
 
                 let updatedItem = existingItem;
-
-                if (
+                const payloadDurationSec =
+                  typeof remotePayload?.durationSec === "number" &&
+                  Number.isFinite(remotePayload.durationSec) &&
+                  remotePayload.durationSec > 0
+                    ? remotePayload.durationSec
+                    : null;
+                const payloadStartSec =
                   typeof remotePayload?.startTime === "number" &&
-                  typeof remotePayload?.endTime === "number"
+                  Number.isFinite(remotePayload.startTime) &&
+                  remotePayload.startTime >= 0
+                    ? remotePayload.startTime
+                    : null;
+                const payloadEndSec =
+                  typeof remotePayload?.endTime === "number" &&
+                  Number.isFinite(remotePayload.endTime) &&
+                  remotePayload.endTime > 0
+                    ? remotePayload.endTime
+                    : null;
+
+                if (existingItem.type === "video") {
+                  const resolvedDurationSec =
+                    payloadStartSec !== null &&
+                    payloadEndSec !== null &&
+                    payloadEndSec > payloadStartSec
+                      ? payloadEndSec - payloadStartSec
+                      : payloadDurationSec;
+
+                  if (resolvedDurationSec !== null) {
+                    updatedItem = {
+                      ...existingItem,
+                      videoStartFromInSeconds: payloadStartSec ?? 0,
+                      durationInFrames: Math.max(
+                        1,
+                        Math.round(resolvedDurationSec * fpsState),
+                      ),
+                    };
+                  }
+                } else if (existingItem.type === "audio") {
+                  const resolvedDurationSec =
+                    payloadStartSec !== null &&
+                    payloadEndSec !== null &&
+                    payloadEndSec > payloadStartSec
+                      ? payloadEndSec - payloadStartSec
+                      : payloadDurationSec;
+
+                  if (resolvedDurationSec !== null) {
+                    updatedItem = {
+                      ...existingItem,
+                      audioStartFromInSeconds: payloadStartSec ?? 0,
+                      durationInFrames: Math.max(
+                        1,
+                        Math.round(resolvedDurationSec * fpsState),
+                      ),
+                    };
+                  }
+                } else if (
+                  existingItem.type === "image" &&
+                  payloadDurationSec !== null
                 ) {
-                  const clampedDuration = Math.max(
-                    1,
-                    Math.round(
-                      (remotePayload.endTime - remotePayload.startTime) *
-                        fpsState,
-                    ),
-                  );
                   updatedItem = {
                     ...existingItem,
-                    videoStartFromInSeconds: remotePayload.startTime,
-                    durationInFrames: clampedDuration,
+                    durationInFrames: Math.max(
+                      1,
+                      Math.round(payloadDurationSec * fpsState),
+                    ),
                   };
                 }
 
@@ -748,6 +806,16 @@ export const DropHandler: React.FC<{
                     from: targetStartFrame,
                   },
                 };
+                const updatedAssetId =
+                  "assetId" in existingItem ? existingItem.assetId : null;
+                const nextAssetStatus = updatedAssetId
+                  ? {
+                      ...state.assetStatus,
+                      [updatedAssetId]: {
+                        type: "uploaded" as const,
+                      },
+                    }
+                  : state.assetStatus;
 
                 let nextState = {
                   ...state,
@@ -755,6 +823,7 @@ export const DropHandler: React.FC<{
                     ...state.undoableState,
                     items: itemsWithUpdate,
                   },
+                  assetStatus: nextAssetStatus,
                   selectedItems: [itemId],
                 };
 

@@ -5,7 +5,7 @@ export default function NoAccess({
   text = "You do not have access to this folder",
 }: Readonly<{ text?: string }>) {
   return (
-    <div className="flex flex-col gap-2 justify-center items-center h-full text-white bg-black">
+    <div className="flex flex-col gap-2 justify-center items-center h-full text-white bg-neutral-900">
       {text}
       <SignOutButton>
         <Button

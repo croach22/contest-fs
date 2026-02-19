@@ -12,7 +12,14 @@ import { cn, formatTimeSecond } from "@/lib/utils";
 import { useDrag } from "react-dnd";
 import type { Asset } from "@/types/asset";
 import { Button } from "@/components/ui/button";
-import { PauseIcon, PlayIcon, XIcon } from "lucide-react";
+import NextImage from "next/image";
+import {
+  ImageIcon,
+  Music2Icon,
+  PauseIcon,
+  PlayIcon,
+  XIcon,
+} from "lucide-react";
 import { sheetForTime } from "@/utils/trickplay";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { SearchMode } from "@/types/search";
@@ -21,6 +28,14 @@ import {
   clearDragPreviewMeta,
   setDragPreviewMeta,
 } from "@/lib/drag-preview-meta";
+import {
+  DEFAULT_IMAGE_DURATION_SEC,
+  getAssetDurationSeconds,
+  getAssetMediaKind,
+  getPreferredImageDimensions,
+  getPreferredMediaUrl,
+  getPreferredThumbnailUrl,
+} from "@/lib/media-asset";
 
 const DRAG_TYPE_CLIP_SEARCH_CARD = "DRAG_TYPE_CLIP_SEARCH_CARD";
 
@@ -35,6 +50,7 @@ interface ClipSearchCardProps {
   className?: string;
   onReplace?: () => void;
   variants: Asset["variants"];
+  fileType?: string;
   isViewing: boolean;
   setIsViewing: (playing: boolean) => void;
   draggable?: boolean;
@@ -52,13 +68,52 @@ export default function ClipSearchCard({
   className,
   onReplace,
   variants,
+  fileType,
   isViewing,
   setIsViewing,
   draggable = true,
   isProcessing = false,
 }: Readonly<ClipSearchCardProps>) {
-  /* dnd */
-  const clipDuration = endTime - startTime;
+  const mediaKind = useMemo(
+    () => getAssetMediaKind(fileType, variants),
+    [fileType, variants],
+  );
+  const isVideo = mediaKind === "video" || mediaKind === "unknown";
+  const fallbackDuration = useMemo(() => {
+    const derivedDuration = getAssetDurationSeconds({
+      variants,
+      file_type: fileType ?? "",
+      video_duration_ms: null,
+    });
+    if (derivedDuration > 0) {
+      return derivedDuration;
+    }
+    return mediaKind === "image" ? DEFAULT_IMAGE_DURATION_SEC : 4;
+  }, [fileType, mediaKind, variants]);
+  const clipDuration = useMemo(() => {
+    const explicitDuration = endTime - startTime;
+    if (explicitDuration > 0) {
+      return explicitDuration;
+    }
+    return fallbackDuration;
+  }, [endTime, fallbackDuration, startTime]);
+
+  const dropUrl = useMemo(() => {
+    if (mediaKind === "image" || mediaKind === "audio") {
+      return getPreferredMediaUrl(variants, mediaKind) ?? "";
+    }
+    return getPreferredMediaUrl(variants, "video") ?? "";
+  }, [mediaKind, variants]);
+  const thumbnailUrl = useMemo(() => {
+    return (
+      getPreferredThumbnailUrl(variants) ??
+      (mediaKind === "image" ? getPreferredMediaUrl(variants, "image") : null)
+    );
+  }, [mediaKind, variants]);
+  const imageDimensions = useMemo(() => {
+    return mediaKind === "image" ? getPreferredImageDimensions(variants) : null;
+  }, [mediaKind, variants]);
+
   const [{ isDragging }, dragRef, preview] = useDrag(() => ({
     type: DRAG_TYPE_CLIP_SEARCH_CARD,
     item: {
@@ -70,21 +125,19 @@ export default function ClipSearchCard({
       overview,
       searchMode,
     },
-    collect: (m) => ({ isDragging: m.isDragging() }),
-    canDrag: () => draggable && !isProcessing,
+    collect: (monitor) => ({ isDragging: monitor.isDragging() }),
+    canDrag: () => draggable && !isProcessing && Boolean(dropUrl),
   }));
 
   useEffect(() => {
     preview(getEmptyImage(), { captureDraggingState: true });
   }, [preview]);
 
-  /* multi-sheet meta */
   const { data: sheets } = useSpriteSheets(
-    variants?.hls?.trickplay?.video_url ?? "",
+    isVideo ? (variants?.hls?.trickplay?.video_url ?? "") : "",
   );
 
-  // component state
-  const [hoverPct, setHoverPct] = useState(0); // 0-1 across card
+  const [hoverPct, setHoverPct] = useState(0);
   const [isHover, setIsHover] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -93,17 +146,7 @@ export default function ClipSearchCard({
 
   const opacity = isDragging ? 0.5 : 1;
 
-  // Prefer progressive URL for native drag/drop into the NLE timeline
-  const dropUrl = useMemo(() => {
-    const order = ["p720", "p480", "p360", "full", "p1080", "p240"] as const;
-    for (const key of order) {
-      const v = variants?.[key];
-      if (v?.video_url) return v.video_url as string;
-    }
-    return ""; // do not fall back to HLS for drag into NLE
-  }, [variants]);
-
-  const onNativeDragStart = (e: React.DragEvent<HTMLDivElement>) => {
+  const onNativeDragStart = (event: React.DragEvent<HTMLDivElement>) => {
     if (!dropUrl) return;
     try {
       setDragPreviewMeta({ durationSec: clipDuration });
@@ -114,29 +157,37 @@ export default function ClipSearchCard({
         startTime,
         endTime,
         durationSec: clipDuration,
-        trickplayUrl: variants?.hls?.trickplay?.video_url ?? null,
+        mediaKind,
+        imageDimensions,
+        trickplayUrl: isVideo
+          ? (variants?.hls?.trickplay?.video_url ?? null)
+          : null,
       });
 
-      e.dataTransfer.setData("application/x-remotion-remote-asset", payload);
-      e.dataTransfer.effectAllowed = "copy";
-      if (e.dataTransfer.setDragImage) {
+      event.dataTransfer.setData(
+        "application/x-remotion-remote-asset",
+        payload,
+      );
+      event.dataTransfer.effectAllowed = "copy";
+      if (event.dataTransfer.setDragImage) {
         const transparent = new Image();
         transparent.src =
           "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==";
-        e.dataTransfer.setDragImage(transparent, 0, 0);
+        event.dataTransfer.setDragImage(transparent, 0, 0);
       }
-    } catch {}
+    } catch {
+      // noop
+    }
   };
 
   const onNativeDragEnd = () => {
     clearDragPreviewMeta();
   };
 
-  // helper: compute bg-style for a given time (s)
   const bgStyleForTime = useCallback(
-    (t: number) => {
+    (timeInSeconds: number) => {
       if (!sheets) return {};
-      const { sheet, idx } = sheetForTime(t, sheets);
+      const { sheet, idx } = sheetForTime(timeInSeconds, sheets);
       const col = idx % sheet.cols;
       const row = Math.floor(idx / sheet.cols);
       const stepX = 100 / (sheet.cols - 1);
@@ -153,15 +204,13 @@ export default function ClipSearchCard({
     [sheets],
   );
 
-  // derived styles
   const baseTime = isHover ? startTime + hoverPct * clipDuration : startTime;
   const spriteStyle = sheets ? bgStyleForTime(baseTime) : {};
 
-  // hover handler
-  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (!sheets) return;
-    const { left, width } = e.currentTarget.getBoundingClientRect();
-    const pct = Math.min(Math.max((e.clientX - left) / width, 0), 1);
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const pct = Math.min(Math.max((event.clientX - left) / width, 0), 1);
     setHoverPct(pct);
   };
 
@@ -169,20 +218,20 @@ export default function ClipSearchCard({
     if (!isViewing) return;
     const pct = ((playedSeconds - startTime) / clipDuration) * 100;
     setProgress(Math.max(0, Math.min(100, pct)));
-    if (progress >= 100) {
+    if (pct >= 100) {
       onEnded();
     }
   };
 
-  const onPlayPause = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setIsPlaying((p) => !p);
+  const onPlayPause = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    setIsPlaying((playing) => !playing);
   };
 
-  const onSeekBar = (e: React.MouseEvent<HTMLDivElement>) => {
+  const onSeekBar = (event: React.MouseEvent<HTMLDivElement>) => {
     if (!playerRef.current) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const pct = (e.clientX - rect.left) / rect.width;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const pct = (event.clientX - rect.left) / rect.width;
     playerRef.current.seekTo(startTime + pct * clipDuration, "seconds");
     setProgress(pct * 100);
   };
@@ -193,7 +242,25 @@ export default function ClipSearchCard({
     setProgress(0);
   };
 
-  // Extracted video content for reuse
+  const renderCardFooter = ({
+    titleText,
+    metaText,
+  }: {
+    titleText: string;
+    metaText?: string;
+  }) => {
+    return (
+      <div className="absolute bottom-0 left-0 right-0 min-h-[58px] bg-neutral-950/80 backdrop-blur-sm px-2 py-2 z-20 rounded-b-md border-t border-white/10">
+        <div className="text-[11px] leading-4 text-neutral-300 min-h-4">
+          {metaText ?? ""}
+        </div>
+        <h3 className="text-white font-medium text-sm leading-5 line-clamp-1">
+          {titleText}
+        </h3>
+      </div>
+    );
+  };
+
   const renderVideoContent = (containerClass = "") => (
     <div
       className={cn(
@@ -203,19 +270,17 @@ export default function ClipSearchCard({
       onPointerEnter={() => setIsHover(true)}
       onPointerLeave={() => setIsHover(false)}
       onPointerMove={onPointerMove}
-      onClick={(e) => {
-        e.stopPropagation();
+      onClick={(event) => {
+        event.stopPropagation();
         setIsViewing(true);
         setIsPlaying(true);
       }}
     >
-      {/* thumbnail & hover scrub */}
       {!isViewing && <div className="w-full rounded-md" style={spriteStyle} />}
-      {/* full-view player */}
       {isViewing && (
         <ReactPlayer
           ref={playerRef}
-          url={variants.hls?.p720?.video_url}
+          url={variants.hls?.p720?.video_url ?? dropUrl}
           playing={isPlaying}
           muted={false}
           width="100%"
@@ -231,20 +296,12 @@ export default function ClipSearchCard({
           onEnded={onEnded}
         />
       )}
-      {/* title + time code */}
       {!isViewing && (
         <>
-          <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
-            <span className="text-white text-xs">
-              {`${formatTimeSecond(startTime)} – ${formatTimeSecond(endTime)}`}
-            </span>
-            {title && (
-              <h3 className="text-white font-medium text-xs line-clamp-1">
-                {title.length > 12 ? `${title.slice(0, 10)}…` : title}
-              </h3>
-            )}
-          </div>
-          {/* blue cursor line */}
+          {renderCardFooter({
+            titleText: title || `asset-${assetId}`,
+            metaText: `${formatTimeSecond(startTime)} - ${formatTimeSecond(endTime)}`,
+          })}
           {isHover && (
             <div
               className="absolute top-0 bottom-0 w-[2px] bg-blue-300/50 pointer-events-none"
@@ -253,7 +310,6 @@ export default function ClipSearchCard({
           )}
         </>
       )}
-      {/* full-view controls */}
       {isViewing && (
         <>
           <div className="absolute bottom-0 left-0 right-0 bg-neutral-900/60 backdrop-blur-sm p-2 z-20 rounded-b-md">
@@ -272,8 +328,8 @@ export default function ClipSearchCard({
               <Button
                 size="sm"
                 className="absolute top-2 right-2 z-10 bg-white text-black hover:bg-white/80 h-8"
-                onClick={(e) => {
-                  e.stopPropagation();
+                onClick={(event) => {
+                  event.stopPropagation();
                   onReplace();
                 }}
               >
@@ -298,12 +354,11 @@ export default function ClipSearchCard({
               <span>{formatTimeSecond(endTime)}</span>
             </div>
           </div>
-          {/* close button */}
           <Button
             variant="ghost"
             className="absolute top-2 left-0 z-10 text-white"
-            onClick={(e) => {
-              e.stopPropagation();
+            onClick={(event) => {
+              event.stopPropagation();
               setIsViewing(false);
               setIsPlaying(false);
             }}
@@ -315,14 +370,65 @@ export default function ClipSearchCard({
     </div>
   );
 
+  const renderImageOrAudioContent = () => {
+    if (mediaKind === "audio") {
+      return (
+        <div className="relative w-full aspect-[9/16] bg-gradient-to-b from-neutral-800 to-neutral-950 rounded-md flex items-center justify-center p-3">
+          <div className="flex items-center justify-center">
+            <div className="size-16 rounded-full bg-neutral-700/80 flex items-center justify-center">
+              <Music2Icon className="size-8 text-neutral-100" />
+            </div>
+          </div>
+          {renderCardFooter({
+            titleText: title || `asset-${assetId}`,
+            metaText: formatTimeSecond(clipDuration),
+          })}
+        </div>
+      );
+    }
+
+    return (
+      <div className="relative w-full aspect-[9/16] rounded-md overflow-hidden bg-neutral-900">
+        {thumbnailUrl ? (
+          <>
+            <NextImage
+              src={thumbnailUrl}
+              alt=""
+              aria-hidden
+              fill
+              className="h-full w-full object-cover scale-110 blur-xl opacity-35"
+              sizes="(max-width: 640px) 100vw, 176px"
+            />
+            <div className="absolute inset-0 bg-black/35" />
+            <NextImage
+              src={thumbnailUrl}
+              alt={title}
+              fill
+              className="h-full w-full object-contain p-2"
+              sizes="(max-width: 640px) 100vw, 176px"
+            />
+          </>
+        ) : (
+          <div className="h-full w-full flex items-center justify-center">
+            <ImageIcon className="size-8 text-neutral-300" />
+          </div>
+        )}
+        {renderCardFooter({
+          titleText: title || `asset-${assetId}`,
+          metaText: "Image",
+        })}
+      </div>
+    );
+  };
+
   return (
     <div
       ref={dragRef as unknown as React.RefObject<HTMLDivElement>}
       className={cn(
-        `bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 relative`,
+        "bg-neutral-800 rounded-md overflow-hidden hover:bg-neutral-700/50 transition-colors border border-neutral-700 relative",
         className ?? "",
       )}
-      draggable={Boolean(dropUrl)}
+      draggable={Boolean(dropUrl) && !isProcessing}
       onDragStart={onNativeDragStart}
       onDragEnd={onNativeDragEnd}
       style={{ opacity }}
@@ -335,13 +441,11 @@ export default function ClipSearchCard({
         </div>
       ) : searchMode === "conversation" &&
         transcript &&
-        transcript.length > 0 ? (
+        transcript.length > 0 &&
+        isVideo ? (
         <div className="flex flex-row items-stretch">
-          {/* Left: Video content */}
           <div className="flex-shrink-0 w-44">{renderVideoContent()}</div>
-          {/* Divider */}
           <div className="w-px bg-neutral-600 self-stretch" />
-          {/* Right: Transcript */}
           <div className="flex-1 min-w-0 bg-neutral-600">
             <div className="flex h-full px-2 py-2 overflow-y-auto items-center text-white text-small">
               <span className="whitespace-pre-line">
@@ -350,8 +454,10 @@ export default function ClipSearchCard({
             </div>
           </div>
         </div>
-      ) : (
+      ) : isVideo ? (
         renderVideoContent()
+      ) : (
+        renderImageOrAudioContent()
       )}
     </div>
   );

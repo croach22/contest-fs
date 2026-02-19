@@ -1,11 +1,17 @@
 "use client";
 import React, { useRef, useState, useCallback } from "react";
 import Image from "next/image";
-import { cn, formatDate, formatFileSize } from "@/lib/utils";
+import { cn, formatDate, formatFileSize, formatTimeSecond } from "@/lib/utils";
 import placeholder from "../../app/assets/images/PlaceHolder-image.svg";
 import type { Asset } from "@/types/asset";
 import { useSpriteSheets } from "@/hooks/use-sprites";
 import { sheetForTime } from "@/utils/trickplay";
+import {
+  getAssetDurationSeconds,
+  getAssetMediaKind,
+  getPreferredThumbnailUrl,
+} from "@/lib/media-asset";
+import { ImageIcon, Music2Icon } from "lucide-react";
 
 /* sizes for the card container */
 export const sizes = ["small", "medium", "large"] as const;
@@ -26,9 +32,17 @@ export default function NewVideoItem({
   children,
   useScrub = false,
 }: Readonly<Props>) {
+  const mediaKind = getAssetMediaKind(asset.file_type, asset.variants);
+  const isVideo = mediaKind === "video";
+  const showDurationBadge = mediaKind === "video" || mediaKind === "audio";
+  const durationSec = getAssetDurationSeconds(asset);
+  const thumbnailUrl = getPreferredThumbnailUrl(asset.variants) || placeholder;
+
   // Only use sprite sheets if scrubbing is enabled
   const { data: sheets } = useSpriteSheets(
-    useScrub ? asset?.variants?.hls?.trickplay?.video_url : "",
+    useScrub && isVideo
+      ? (asset?.variants?.hls?.trickplay?.video_url ?? "")
+      : "",
   );
 
   // State
@@ -42,9 +56,7 @@ export default function NewVideoItem({
     size === "small" ? "h-28" : size === "medium" ? "h-36" : "h-64";
 
   /* total seconds covered by sprite sheets */
-  const totalSec =
-    (asset?.variants?.p1080?.duration_in_ms ?? 0) / 1000 ||
-    (sheets ? sheets.at(-1)!.end : 1);
+  const totalSec = durationSec || (sheets ? sheets.at(-1)!.end : 1);
 
   /* background style for any second */
   const bgStyle = useCallback(
@@ -85,9 +97,9 @@ export default function NewVideoItem({
       ref={containerRef}
       className={cn("relative shadow-xl h-fit", widthCls)}
       onClick={onClick}
-      onPointerEnter={() => useScrub && setHover(true)}
-      onPointerLeave={() => useScrub && setHover(false)}
-      onPointerMove={useScrub ? onMove : undefined}
+      onPointerEnter={() => useScrub && isVideo && setHover(true)}
+      onPointerLeave={() => useScrub && isVideo && setHover(false)}
+      onPointerMove={useScrub && isVideo ? onMove : undefined}
     >
       {/* thumbnail / scrub wrapper */}
       <div
@@ -100,9 +112,9 @@ export default function NewVideoItem({
         <div className="absolute inset-0 bg-black z-0" />
 
         {/* Static thumbnail */}
-        {!hover && (
+        {!hover && mediaKind !== "audio" && (
           <Image
-            src={asset.variants?.p1080?.thumbnail_url || placeholder}
+            src={thumbnailUrl}
             alt={asset.display_name ?? asset.filename}
             fill
             className="object-cover rounded-t-md"
@@ -111,7 +123,7 @@ export default function NewVideoItem({
         )}
 
         {/* Sprite sheets for scrubbing */}
-        {hover && sheets && (
+        {hover && sheets && isVideo && (
           <div
             className="absolute inset-0 transition-opacity duration-75"
             style={bgStyle(totalSec * cursorPct)}
@@ -119,11 +131,29 @@ export default function NewVideoItem({
         )}
 
         {/* Hover scrub line */}
-        {hover && sheets && (
+        {hover && sheets && isVideo && (
           <div
             className="absolute top-0 bottom-0 w-[2px] bg-sky-500 pointer-events-none"
             style={{ left: `${cursorPct * 100}%` }}
           />
+        )}
+
+        {mediaKind === "audio" && (
+          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-neutral-700/90 to-neutral-900/90">
+            <Music2Icon className="size-8 text-white" />
+          </div>
+        )}
+
+        {mediaKind === "image" && !thumbnailUrl && (
+          <div className="absolute inset-0 flex items-center justify-center bg-neutral-800">
+            <ImageIcon className="size-8 text-neutral-300" />
+          </div>
+        )}
+
+        {showDurationBadge && durationSec > 0 && (
+          <span className="absolute right-2 bottom-2 z-10 rounded bg-black/60 px-2 py-1 text-[11px] text-white">
+            {formatTimeSecond(durationSec)}
+          </span>
         )}
       </div>
 

@@ -24,7 +24,7 @@ export const makeAudioItem = ({
   remoteFileKey: string | null;
 }): { item: AudioItem; asset: AudioAsset } => {
   const id = generateRandomId();
-  const durationInFrames = Math.floor(durationInSeconds * fps);
+  const durationInFrames = Math.max(1, Math.floor(durationInSeconds * fps));
 
   const asset: AudioAsset = {
     id: assetId,
