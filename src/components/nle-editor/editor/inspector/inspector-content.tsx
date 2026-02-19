@@ -16,7 +16,10 @@ export const InspectorContent: React.FC<{
   const selectedItemIds = selectedItems.length ? selectedItems : [itemId];
 
   if (item.type === "image") {
-    return <ImgInspector item={item} />;
+    const selectedImageItemIds = selectedItemIds.filter(
+      (selectedId) => items.items[selectedId]?.type === "image",
+    );
+    return <ImgInspector item={item} selectedItemIds={selectedImageItemIds} />;
   }
 
   if (item.type === "captions") {
@@ -49,11 +52,19 @@ export const InspectorContent: React.FC<{
   }
 
   if (item.type === "solid") {
-    return <SolidInspector item={item} />;
+    const selectedSolidItemIds = selectedItemIds.filter(
+      (selectedId) => items.items[selectedId]?.type === "solid",
+    );
+    return (
+      <SolidInspector item={item} selectedItemIds={selectedSolidItemIds} />
+    );
   }
 
   if (item.type === "gif") {
-    return <GifInspector item={item} />;
+    const selectedGifItemIds = selectedItemIds.filter(
+      (selectedId) => items.items[selectedId]?.type === "gif",
+    );
+    return <GifInspector item={item} selectedItemIds={selectedGifItemIds} />;
   }
 
   throw new Error(`Unknown item type: ${JSON.stringify(item satisfies never)}`);

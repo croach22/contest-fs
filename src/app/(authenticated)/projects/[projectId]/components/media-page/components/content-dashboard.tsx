@@ -115,7 +115,7 @@ export default function ContentDashboard({
 
   if (!folder) return null;
   return (
-    <div className="container mx-auto h-full bg-neutral-950 p-4 pb-12 overflow-y-auto segments-scrollbar">
+    <div className="container mx-auto h-full bg-neutral-900 p-4 pb-12 overflow-y-auto segments-scrollbar">
       <div className="flex flex-col gap-4 lg:flex-row justify-between items-start lg:items-center mb-9">
         <div className="flex gap-4 items-center">
           {folder.parent_album_id && (
@@ -160,11 +160,11 @@ export default function ContentDashboard({
               </DropdownMenuCheckboxItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <div className="flex items-center gap-2 rounded-full bg-neutral-800 px-1 py-1">
+          <div className="flex items-center gap-2 rounded-full bg-neutral-700 px-1 py-1">
             <Button
               variant="ghost"
               size="icon"
-              className={`h-9 w-9 rounded-full ${viewMode === "list" ? "bg-neutral-700" : ""}`}
+              className={`h-9 w-9 rounded-full ${viewMode === "list" ? "bg-neutral-600" : ""}`}
               onClick={() => setViewMode("list")}
               title="List view"
             >
@@ -173,7 +173,7 @@ export default function ContentDashboard({
             <Button
               variant="ghost"
               size="icon"
-              className={`h-9 w-9 rounded-full ${viewMode === "grid" ? "bg-neutral-700" : ""}`}
+              className={`h-9 w-9 rounded-full ${viewMode === "grid" ? "bg-neutral-600" : ""}`}
               onClick={() => setViewMode("grid")}
               title="Grid view"
             >
@@ -225,20 +225,20 @@ export default function ContentDashboard({
           })}
         </div>
       ) : (
-        <div className="border border-neutral-800 rounded-md overflow-hidden">
-          <div className="grid grid-cols-[48px,1fr,160px,140px] px-4 py-2 text-xs uppercase tracking-wide text-neutral-400 bg-neutral-900">
+        <div className="border border-neutral-700 rounded-md overflow-hidden">
+          <div className="grid grid-cols-[48px,1fr,160px,140px] px-4 py-2 text-xs uppercase tracking-wide text-neutral-400 bg-neutral-800">
             <span></span>
             <span>Name</span>
             <span>Created</span>
             <span>Size</span>
           </div>
-          <div className="divide-y divide-neutral-800">
+          <div className="divide-y divide-neutral-700">
             {sortedAssets.map((asset, index) => {
               const isSelected = selectedAssets.includes(asset.id);
               return (
                 <button
                   key={asset.id}
-                  className={`grid grid-cols-[48px,1fr,160px,140px] w-full text-left px-4 py-3 hover:bg-neutral-800 focus-visible:outline-none ${isSelected ? "bg-neutral-800" : "bg-neutral-900"}`}
+                  className={`grid grid-cols-[48px,1fr,160px,140px] w-full text-left px-4 py-3 hover:bg-neutral-700 focus-visible:outline-none ${isSelected ? "bg-neutral-700" : "bg-neutral-800"}`}
                   onClick={(event) => handleSelectAsset(asset.id, index, event)}
                 >
                   <span

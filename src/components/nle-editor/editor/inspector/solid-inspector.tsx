@@ -26,24 +26,32 @@ import { RotationControl } from "./controls/rotation-controls";
 
 const SolidInspectorUnmemoized: React.FC<{
   item: SolidItem;
-}> = ({ item }) => {
+  selectedItemIds?: string[];
+}> = ({ item, selectedItemIds }) => {
+  const itemIds = selectedItemIds?.length ? selectedItemIds : [item.id];
+
   return (
     <div>
       <InspectorSection>
         <InspectorLabel>Layout</InspectorLabel>
-        {FEATURE_ALIGNMENT_CONTROL && <AlignmentControls itemId={item.id} />}
+        {FEATURE_ALIGNMENT_CONTROL && <AlignmentControls itemIds={itemIds} />}
         {FEATURE_POSITION_CONTROL && (
-          <PositionControl left={item.left} top={item.top} itemId={item.id} />
+          <PositionControl
+            left={item.left}
+            top={item.top}
+            itemId={item.id}
+            itemIds={itemIds}
+          />
         )}
         {FEATURE_DIMENSIONS_CONTROL && (
           <DimensionsControls
-            itemIds={[item.id]}
+            itemIds={itemIds}
             height={item.height}
             width={item.width}
           />
         )}
         {FEATURE_ROTATION_CONTROL && (
-          <RotationControl rotation={item.rotation} itemIds={[item.id]} />
+          <RotationControl rotation={item.rotation} itemIds={itemIds} />
         )}
       </InspectorSection>
       <InspectorDivider />

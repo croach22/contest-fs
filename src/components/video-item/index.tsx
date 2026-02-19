@@ -23,6 +23,12 @@ import { observer } from "mobx-react-lite";
 import FileRenameModal from "../action-modal/file-rename-modal";
 import { headerDataStore } from "@/store/HeaderDataStore";
 import ConfirmDeleteDialog from "@/components/ui/confirm-delete-dialog";
+import {
+  getAssetDurationSeconds,
+  getAssetMediaKind,
+  getPreferredMediaUrl,
+  getPreferredThumbnailUrl,
+} from "@/lib/media-asset";
 
 interface VideoItemProps {
   asset: Asset;
@@ -60,6 +66,18 @@ const VideoItem = observer(
       const router = useRouter();
       const { toast } = useToast();
       const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+      const mediaKind = getAssetMediaKind(asset.file_type, asset.variants);
+      const thumbnailUrl =
+        getPreferredThumbnailUrl(asset.variants) ?? placeholderVideoImage;
+      const downloadUrl =
+        getPreferredMediaUrl(
+          asset.variants,
+          mediaKind === "unknown" ? "video" : mediaKind,
+        ) ??
+        asset?.variants?.full?.video_url ??
+        "";
+      const durationSec = getAssetDurationSeconds(asset);
+      const showDurationBadge = mediaKind === "video" || mediaKind === "audio";
 
       const handleDeleteClick = async (e: React.MouseEvent) => {
         setContextMenuOpen(false);
@@ -138,11 +156,11 @@ const VideoItem = observer(
       };
 
       const downloadVideo = async () => {
-        if (!asset?.variants?.full?.video_url) {
+        if (!downloadUrl) {
           toast({
             variant: "destructive",
             title: "Download Error",
-            description: "The video URL is not available.",
+            description: "The asset URL is not available.",
           });
           return;
         }
@@ -151,11 +169,10 @@ const VideoItem = observer(
         setContextMenuOpen(false);
 
         try {
-          const videoUrl = asset?.variants?.full?.video_url;
           const link = document.createElement("a");
 
           link.style.display = "none";
-          link.href = videoUrl;
+          link.href = downloadUrl;
           link.download = asset.display_name ?? asset.filename;
           link.click();
 
@@ -258,14 +275,17 @@ const VideoItem = observer(
             )}
             <div className="h-[150px] w-full -z-10">
               <Image
-                src={
-                  asset?.variants?.p1080?.thumbnail_url ?? placeholderVideoImage
-                }
+                src={thumbnailUrl}
                 alt={asset.display_name ? asset.display_name : asset.filename}
                 className="object-cover rounded-t-md"
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw"
               />
+              {mediaKind === "audio" && (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/45 rounded-t-md">
+                  <Icon icon="ph:waveform" className="text-white text-3xl" />
+                </div>
+              )}
               {asset?.upload_status !== "COMPLETED" && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-neutral-300 z-[10] bg-opacity-50 bg-black gap-2 text-xs">
                   <SmallLoader />
@@ -281,9 +301,9 @@ const VideoItem = observer(
                   </span>
                 </div>
               )}
-              {asset?.variants?.p240?.duration_in_ms && (
+              {showDurationBadge && durationSec > 0 && (
                 <div className="absolute bottom-[1.6px] right-2 bg-opacity-50 text-white text-sm">
-                  {formatTime(asset?.variants?.p240?.duration_in_ms)}
+                  {formatTime(durationSec * 1000)}
                 </div>
               )}
             </div>

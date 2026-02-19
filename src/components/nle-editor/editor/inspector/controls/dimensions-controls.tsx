@@ -143,7 +143,7 @@ const DimensionsControlsUnmemoized: React.FC<{
         canKeepAspectRatioMap[item.type] ? (
           <KeepAspectRatioControls
             keepAspectRatio={getKeepAspectRatio(item)}
-            itemId={primaryItemId}
+            itemIds={itemIds}
           />
         ) : (
           <ControlsPadding />

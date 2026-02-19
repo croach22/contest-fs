@@ -28,6 +28,10 @@ import DropboxChooser from "react-dropbox-chooser";
 import { FileData } from "@/types/fileUploader";
 import FileUploader from "@/components/file-uploader/fileUploader";
 import { useUploadContext } from "@/context/upload.context";
+import {
+  MEDIA_UPLOAD_CONTENT_TYPES,
+  MEDIA_UPLOAD_DROPBOX_EXTENSIONS,
+} from "@/lib/media-asset";
 
 interface ProjectsPageProps {
   organizationId: string;
@@ -68,19 +72,6 @@ const learningArticles = [
     icon: Smartphone,
     href: "https://www.clik.vision/mobile-upload",
   },
-];
-
-const ALLOWED_CONTENT_TYPES = [
-  "video/mp4",
-  "video/x-msvideo",
-  "video/quicktime",
-  "video/mpeg",
-  "video/webm",
-  "video/ogg",
-  "video/x-matroska",
-  "video/mov",
-  "video/heic",
-  "video/hevc",
 ];
 
 const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
@@ -347,7 +338,7 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
                   linkType="direct"
                   cancel={() => console.log("Picker closed without selection")}
                   multiselect={true}
-                  extensions={[".mp4", ".mov", ".avi"]}
+                  extensions={[...MEDIA_UPLOAD_DROPBOX_EXTENSIONS]}
                 >
                   <div className="flex items-center gap-2">
                     <Icon icon="logos:dropbox" className="text-lg" />
@@ -373,7 +364,7 @@ const ProjectsEmptyContent = ({ organizationId }: ProjectsPageProps) => {
           style={{ display: "none" }}
           onChange={handleFileChange}
           multiple={true}
-          accept={ALLOWED_CONTENT_TYPES.join(", ")}
+          accept={MEDIA_UPLOAD_CONTENT_TYPES.join(", ")}
         />
 
         {/* Hidden FileUploader component for managing uploads */}

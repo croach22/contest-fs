@@ -1,6 +1,7 @@
 "use client";
 import React, {
   forwardRef,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -34,24 +35,19 @@ import { useUploadContext } from "@/context/upload.context";
 import { Album } from "@/types/album";
 import { useToast } from "@/hooks/use-toast";
 import { generateVideoThumbnail } from "@/lib/generateVideoThumbnail";
+import { generateImageThumbnail } from "@/lib/generateImageThumbnail";
 import { useAuthContext } from "@/context/auth.context";
 import { usePostHogTracking } from "@/context/posthog.context";
+import {
+  isAudioMimeType,
+  isImageMimeType,
+  isVideoMimeType,
+  MEDIA_UPLOAD_CONTENT_TYPES,
+  MEDIA_UPLOAD_DROPBOX_EXTENSIONS,
+} from "@/lib/media-asset";
 
 const MAX_FILE_SIZE = 50 * 1024 * 1024 * 1024;
 const MAX_FILE_SIZE_PROVIDER = 2 * 1024 * 1024 * 1024;
-
-const ALLOWED_CONTENT_TYPES = [
-  "video/mp4",
-  "video/x-msvideo",
-  "video/quicktime",
-  "video/mpeg",
-  "video/webm",
-  "video/ogg",
-  "video/x-matroska",
-  "video/mov",
-  "video/heic",
-  "video/hevc",
-];
 
 interface FileUploaderProps {
   folder: Album;
@@ -315,9 +311,11 @@ const FileUploader = forwardRef<
                 },
               );
 
+              const thumbnailUrl = await getThumbnailForFile(downloadedFile);
+
               await uploadFileAndTrackProgress(
                 downloadedFile,
-                "",
+                thumbnailUrl,
                 FILE_UPLOAD_STATUS.SCHEDULED,
                 "",
                 newFileDetails,
@@ -400,6 +398,33 @@ const FileUploader = forwardRef<
       );
     };
 
+    const getThumbnailForFile = useCallback(
+      async (file: File, fallbackThumbnailUrl = ""): Promise<string> => {
+        const mimeType = file.type?.toLowerCase() ?? "";
+        if (isVideoMimeType(mimeType)) {
+          try {
+            return await generateVideoThumbnail(file, 1);
+          } catch (error) {
+            console.error("Error generating video thumbnail:", error);
+            return fallbackThumbnailUrl;
+          }
+        }
+        if (isImageMimeType(mimeType)) {
+          try {
+            return await generateImageThumbnail(file);
+          } catch (error) {
+            console.error("Error generating image thumbnail:", error);
+            return fallbackThumbnailUrl;
+          }
+        }
+        if (isAudioMimeType(mimeType)) {
+          return fallbackThumbnailUrl;
+        }
+        return fallbackThumbnailUrl;
+      },
+      [],
+    );
+
     useEffect(() => {
       if (uploadedAsset) {
         onUpload(uploadedAsset);
@@ -424,13 +449,7 @@ const FileUploader = forwardRef<
         status = FILE_UPLOAD_STATUS.FAILED;
         errorMessage = `File size cannot be greater than ${formatFileSize(MAX_FILE_SIZE)}`;
       }
-      let thumbnailUrl = "";
-      try {
-        thumbnailUrl = await generateVideoThumbnail(file, 1);
-      } catch (error) {
-        console.error("Error generating thumbnail:", error);
-        thumbnailUrl = "";
-      }
+      const thumbnailUrl = await getThumbnailForFile(file);
       await uploadFileAndTrackProgress(
         file,
         thumbnailUrl,
@@ -519,9 +538,14 @@ const FileUploader = forwardRef<
             },
           );
 
-          await uploadFileAndTrackProgress(
+          const thumbnailUrl = await getThumbnailForFile(
             downloadedFile,
             dropboxFileData.thumbnailLink,
+          );
+
+          await uploadFileAndTrackProgress(
+            downloadedFile,
+            thumbnailUrl,
             FILE_UPLOAD_STATUS.SCHEDULED,
             "",
             newFileDetails,
@@ -658,7 +682,7 @@ const FileUploader = forwardRef<
                         console.log("Picker closed without selection")
                       }
                       multiselect={true}
-                      extensions={[".mp4", ".mov", ".avi"]}
+                      extensions={[...MEDIA_UPLOAD_DROPBOX_EXTENSIONS]}
                     >
                       <div className="flex gap-2">
                         <Icon icon="logos:dropbox" className="text-lg" />
@@ -677,7 +701,7 @@ const FileUploader = forwardRef<
           style={{ display: "none" }}
           onChange={handleFileChange}
           multiple={true}
-          accept={ALLOWED_CONTENT_TYPES.join(", ")}
+          accept={MEDIA_UPLOAD_CONTENT_TYPES.join(", ")}
         />
       </div>
     );
