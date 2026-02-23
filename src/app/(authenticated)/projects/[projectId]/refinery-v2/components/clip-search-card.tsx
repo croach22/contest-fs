@@ -292,7 +292,9 @@ export default function ClipSearchCard({
       }}
     >
       {!isViewing &&
-        (useVideoHoverScrubFallback ? (
+        (sheets ? (
+          <div className="w-full rounded-md" style={spriteStyle} />
+        ) : useVideoHoverScrubFallback ? (
           <ReactPlayer
             ref={playerRef}
             url={dropUrl}
