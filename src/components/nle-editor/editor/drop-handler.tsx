@@ -17,6 +17,7 @@ import {
   FEATURE_DROP_ASSETS_ON_TIMELINE,
 } from "./flags";
 import { PreviewSizeContext } from "./preview-size";
+import { TIMELINE_HORIZONTAL_PADDING } from "./constants";
 import { calculateScale } from "./utils/calculate-canvas-transformation";
 import {
   useCurrentStateAsRef,
@@ -211,10 +212,9 @@ export const DropHandler: React.FC<{
         return null;
       }
 
-      const scrollContainer = timelineScrollContainerRef.current;
       const timelineRect = timelineRightSide.current?.getBoundingClientRect();
 
-      if (!scrollContainer || !timelineRect) {
+      if (!timelineRect) {
         return null;
       }
 
@@ -273,15 +273,12 @@ export const DropHandler: React.FC<{
         setLastDurationFrames(durationFrames);
       }
 
-      const scrollLeft = scrollContainer.scrollLeft ?? 0;
-      const scrollTop = scrollContainer.scrollTop ?? 0;
-
-      const xWithin = event.clientX - timelineRect.left + scrollLeft;
+      const xWithin =
+        event.clientX - timelineRect.left - TIMELINE_HORIZONTAL_PADDING;
       const ratio = Math.max(0, Math.min(xWithin / timelineWidth, 1));
       const pointerFrame = Math.round(ratio * visibleFrames);
 
-      const yWithin =
-        event.clientY - timelineRect.top + scrollTop - TICKS_HEIGHT;
+      const yWithin = event.clientY - timelineRect.top - TICKS_HEIGHT;
       const hasTracks = tracks.length > 0;
       const mainTrackIndex = getMainTrackIndex(tracks);
 
@@ -585,13 +582,12 @@ export const DropHandler: React.FC<{
         context === "timeline" && timelineWidth !== null && visibleFrames > 0
           ? (() => {
               const rect = timelineRightSide.current?.getBoundingClientRect();
-              const scrollLeft =
-                timelineScrollContainerRef.current?.scrollLeft ?? 0;
               if (!rect) {
                 return null;
               }
 
-              const xWithin = e.clientX - rect.left + scrollLeft;
+              const xWithin =
+                e.clientX - rect.left - TIMELINE_HORIZONTAL_PADDING;
               const ratio = Math.max(0, Math.min(xWithin / timelineWidth, 1));
               return Math.round(ratio * visibleFrames);
             })()
