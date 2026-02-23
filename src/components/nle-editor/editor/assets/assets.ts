@@ -83,6 +83,7 @@ export type VideoAsset = BaseAsset & {
   width: number;
   height: number;
   trickplayUrl?: string | null;
+  thumbnailUrl?: string | null;
   highResUrl?: string | null;
   waveformIndex?: WaveformIndex | null;
 };

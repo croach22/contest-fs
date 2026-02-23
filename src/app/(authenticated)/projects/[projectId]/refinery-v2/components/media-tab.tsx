@@ -17,6 +17,7 @@ import searchService, {
   ClipResult,
   ClipSearchResponse,
 } from "@/services/search.service";
+import storyblocksService from "@/services/storyblocks.service";
 import { useAuthContext } from "@/context/auth.context";
 import { Input } from "@/components/ui/input";
 import { SearchIcon, ChevronDown, Check, Eye, Speech } from "lucide-react";
@@ -31,6 +32,11 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { getAssetDurationSeconds } from "@/lib/media-asset";
+import type {
+  StoryblocksMediaType,
+  StoryblocksSearchResultItem,
+} from "@/types/stock-media";
+import StoryblocksSearchCard from "./storyblocks-search-card";
 
 const PAGE_SIZE = 25;
 const ALBUM_REFRESH_INTERVAL = 30_000;
@@ -41,6 +47,13 @@ interface SearchScopeOption {
   label: string;
   type: "current" | "global" | "album";
 }
+
+type MediaSource = "library" | "storyblocks";
+type FileUploaderHandle = {
+  uploadFile: (file: File) => Promise<void>;
+  handleGoogleDriveUpload: () => Promise<void>;
+  handleDropBoxUpload: (files: unknown[]) => Promise<void>;
+};
 
 interface VideoLibraryProps {
   project: Project;
@@ -65,6 +78,24 @@ const MediaTab: FC<VideoLibraryProps> = ({
   const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState<ClipResult[]>([]);
   const [showSearchResults, setShowSearchResults] = useState(false);
+  const [mediaSource, setMediaSource] = useState<MediaSource>("library");
+  const [storyblocksMediaType, setStoryblocksMediaType] =
+    useState<StoryblocksMediaType>("video");
+  const [storyblocksResults, setStoryblocksResults] = useState<
+    StoryblocksSearchResultItem[]
+  >([]);
+  const [isStoryblocksLoading, setIsStoryblocksLoading] = useState(false);
+  const [storyblocksError, setStoryblocksError] = useState<string | null>(null);
+  const [hasStoryblocksSearch, setHasStoryblocksSearch] = useState(false);
+  const [importingStoryblocksIds, setImportingStoryblocksIds] = useState<
+    Record<string, boolean>
+  >({});
+  const [storyblocksImportErrors, setStoryblocksImportErrors] = useState<
+    Record<string, string>
+  >({});
+  const [addedStoryblocksIds, setAddedStoryblocksIds] = useState<
+    Record<string, boolean>
+  >({});
   const { organizationDetails } = useAuthContext();
   const [playingIndex, setPlayingIndex] = useState<string | null | number>(
     null,
@@ -84,6 +115,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
 
   const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const storyblocksUploaderRef = useRef<FileUploaderHandle | null>(null);
 
   const filteredAlbums = useMemo(() => {
     return albums
@@ -264,7 +296,7 @@ const MediaTab: FC<VideoLibraryProps> = ({
 
   const handleSearchModeChange = (mode: SearchMode) => {
     setSearchMode(mode);
-    if (searchTerm.length > 0) {
+    if (mediaSource === "library" && searchTerm.length > 0) {
       handleSearch(mode);
     }
   };
@@ -299,11 +331,100 @@ const MediaTab: FC<VideoLibraryProps> = ({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
-      handleSearch(searchMode);
+      if (mediaSource === "storyblocks") {
+        void handleStoryblocksSearch();
+      } else {
+        void handleSearch(searchMode);
+      }
     }
   };
 
-  const renderContent = () => {
+  const runStoryblocksSearch = async (mediaType: StoryblocksMediaType) => {
+    if (!searchTerm.trim()) {
+      setStoryblocksResults([]);
+      setStoryblocksError(null);
+      setHasStoryblocksSearch(false);
+      return;
+    }
+
+    setIsStoryblocksLoading(true);
+    setStoryblocksError(null);
+    setHasStoryblocksSearch(true);
+    try {
+      const response = await storyblocksService.search({
+        query: searchTerm.trim(),
+        mediaType,
+        projectId: project.id,
+        page: 1,
+        pageSize: PAGE_SIZE,
+      });
+      setStoryblocksResults(response.results ?? []);
+    } catch (error) {
+      console.error("Error fetching Storyblocks search results:", error);
+      setStoryblocksResults([]);
+      setStoryblocksError(
+        error instanceof Error ? error.message : "Failed to search Storyblocks",
+      );
+    } finally {
+      setIsStoryblocksLoading(false);
+    }
+  };
+
+  const handleStoryblocksSearch = async () => {
+    await runStoryblocksSearch(storyblocksMediaType);
+  };
+
+  const storyblocksItemKey = (item: StoryblocksSearchResultItem) =>
+    `${item.mediaType}:${item.id}`;
+
+  const handleAddStoryblocksToProject = async (
+    item: StoryblocksSearchResultItem,
+  ) => {
+    const key = storyblocksItemKey(item);
+    if (addedStoryblocksIds[key]) {
+      return;
+    }
+
+    setImportingStoryblocksIds((prev) => ({ ...prev, [key]: true }));
+    setStoryblocksImportErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+
+    try {
+      const file = await storyblocksService.downloadForImport({
+        assetId: item.id,
+        mediaType: item.mediaType,
+        projectId: project.id,
+        title: item.title,
+      });
+
+      if (!storyblocksUploaderRef.current) {
+        throw new Error("Uploader is not ready");
+      }
+
+      await storyblocksUploaderRef.current.uploadFile(file);
+      setAddedStoryblocksIds((prev) => ({ ...prev, [key]: true }));
+    } catch (error) {
+      console.error("Error adding Storyblocks asset to project:", error);
+      setStoryblocksImportErrors((prev) => ({
+        ...prev,
+        [key]:
+          error instanceof Error
+            ? error.message
+            : "Failed to add asset to project",
+      }));
+    } finally {
+      setImportingStoryblocksIds((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+  };
+
+  const renderLibraryContent = () => {
     return (
       <div className="flex gap-4 flex-wrap">
         {showSearchResults ? (
@@ -378,6 +499,69 @@ const MediaTab: FC<VideoLibraryProps> = ({
             )}
           </>
         )}
+      </div>
+    );
+  };
+
+  const renderStoryblocksContent = () => {
+    if (storyblocksError) {
+      return (
+        <div className="flex flex-col items-center justify-center w-full text-center text-red-300 py-8">
+          <p>{storyblocksError}</p>
+          <p className="text-sm mt-2 text-neutral-400">
+            Check Storyblocks API configuration and try again.
+          </p>
+        </div>
+      );
+    }
+
+    if (!hasStoryblocksSearch) {
+      return (
+        <div className="flex flex-col items-center justify-center w-full text-center text-neutral-400 py-8">
+          <p>Search Storyblocks to add stock media</p>
+          <p className="text-sm mt-2">
+            Drag any result directly to the timeline or canvas.
+          </p>
+        </div>
+      );
+    }
+
+    if (storyblocksResults.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center w-full text-center text-neutral-400 py-8">
+          <p>No Storyblocks results found</p>
+          <p className="text-sm mt-2">
+            Try a different query or media type.
+          </p>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex gap-4 flex-wrap">
+        {storyblocksResults.map((item, index) => {
+          const key = storyblocksItemKey(item);
+          return (
+            <StoryblocksSearchCard
+              key={`storyblocks-${item.mediaType}-${item.id}-${index}`}
+              item={item}
+              className="w-44 min-w-44"
+              isAddingToProject={Boolean(importingStoryblocksIds[key])}
+              addError={storyblocksImportErrors[key] ?? null}
+              wasAddedToProject={Boolean(addedStoryblocksIds[key])}
+              onAddToProject={() => void handleAddStoryblocksToProject(item)}
+              isViewing={playingIndex === `storyblocks-${item.id}`}
+              setIsViewing={(isPlaying) => {
+                if (isPlaying) {
+                  setPlayingIndex(`storyblocks-${item.id}`);
+                  setPlaybackState(false);
+                } else {
+                  setPlayingIndex(null);
+                }
+              }}
+            />
+          );
+        })}
       </div>
     );
   };
@@ -502,68 +686,150 @@ const MediaTab: FC<VideoLibraryProps> = ({
     </Popover>
   );
 
+  const renderMediaSourceToggle = () => (
+    <div className="flex bg-neutral-800 rounded-md p-0.5 border border-neutral-700 h-10">
+      <Button
+        onClick={() => setMediaSource("library")}
+        className={`px-4 h-full rounded transition-colors text-xs font-medium ${
+          mediaSource === "library"
+            ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+            : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+        }`}
+      >
+        My Media
+      </Button>
+      <Button
+        onClick={() => setMediaSource("storyblocks")}
+        className={`px-4 h-full rounded transition-colors text-xs font-medium ${
+          mediaSource === "storyblocks"
+            ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+            : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+        }`}
+      >
+        Storyblocks
+      </Button>
+    </div>
+  );
+
+  const renderStoryblocksTypeToggle = () => (
+    <div className="flex bg-neutral-800 rounded-md p-0.5 border border-neutral-700 h-10">
+      {(
+        [
+          ["video", "Video"],
+          ["image", "Images"],
+          ["music", "Music"],
+          ["sfx", "SFX"],
+        ] as const
+      ).map(([type, label]) => (
+        <Button
+          key={type}
+          onClick={() => {
+            setStoryblocksMediaType(type);
+            if (mediaSource === "storyblocks" && searchTerm.trim()) {
+              void runStoryblocksSearch(type);
+            }
+          }}
+          className={`px-3 h-full rounded transition-colors text-xs font-medium ${
+            storyblocksMediaType === type
+              ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+              : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+          }`}
+        >
+          {label}
+        </Button>
+      ))}
+    </div>
+  );
+
   return (
     <div className="p-4 h-full flex flex-col">
       {/* Controls Row: Search In, Dropdown, Toggle, and Upload Button */}
       <div className="flex items-center gap-3 mb-3">
-        <label className="text-xs text-neutral-400 whitespace-nowrap">
-          Search In
-        </label>
-        {renderSearchScopeDropdown()}
+        {renderMediaSourceToggle()}
 
-        {/* Visual/Dialogue Toggle - Segmented Control Style */}
-        <div className="flex bg-neutral-800 rounded-md p-0.5 border border-neutral-700 h-10">
-          <Button
-            onClick={() => handleSearchModeChange("visual")}
-            className={`flex items-center justify-center gap-1 px-4 h-full rounded transition-colors text-xs font-medium ${
-              searchMode === "visual"
-                ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
-                : "bg-transparent hover:bg-neutral-700 text-neutral-300"
-            }`}
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>Visual</span>
-          </Button>
-          <Button
-            onClick={() => handleSearchModeChange("conversation")}
-            className={`flex items-center justify-center gap-1 px-4 h-full rounded transition-colors text-xs font-medium ${
-              searchMode === "conversation"
-                ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
-                : "bg-transparent hover:bg-neutral-700 text-neutral-300"
-            }`}
-          >
-            <Speech className="h-3.5 w-3.5" />
-            <span>Dialogue</span>
-          </Button>
-        </div>
+        {mediaSource === "library" ? (
+          <>
+            <label className="text-xs text-neutral-400 whitespace-nowrap">
+              Search In
+            </label>
+            {renderSearchScopeDropdown()}
 
-        <div className="ml-auto">
-          <FileUploader
-            folder={folder}
-            onUpload={onUpload}
-            dialogTrigger={renderFileUploadTrigger}
-            projectId={project.id}
-            skipDuplicates={true}
-            existingFileNames={existingFileNames}
-          />
-        </div>
+            {/* Visual/Dialogue Toggle - Segmented Control Style */}
+            <div className="flex bg-neutral-800 rounded-md p-0.5 border border-neutral-700 h-10">
+              <Button
+                onClick={() => handleSearchModeChange("visual")}
+                className={`flex items-center justify-center gap-1 px-4 h-full rounded transition-colors text-xs font-medium ${
+                  searchMode === "visual"
+                    ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                    : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+                }`}
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>Visual</span>
+              </Button>
+              <Button
+                onClick={() => handleSearchModeChange("conversation")}
+                className={`flex items-center justify-center gap-1 px-4 h-full rounded transition-colors text-xs font-medium ${
+                  searchMode === "conversation"
+                    ? "bg-blue-600 hover:bg-blue-700 text-white shadow-sm"
+                    : "bg-transparent hover:bg-neutral-700 text-neutral-300"
+                }`}
+              >
+                <Speech className="h-3.5 w-3.5" />
+                <span>Dialogue</span>
+              </Button>
+            </div>
+
+            <div className="ml-auto">
+              <FileUploader
+                ref={storyblocksUploaderRef}
+                folder={folder}
+                onUpload={onUpload}
+                dialogTrigger={renderFileUploadTrigger}
+                projectId={project.id}
+                skipDuplicates={true}
+                existingFileNames={existingFileNames}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <label className="text-xs text-neutral-400 whitespace-nowrap">
+              Type
+            </label>
+            {renderStoryblocksTypeToggle()}
+          </>
+        )}
       </div>
 
       {/* Search Bar */}
       <div className="relative mb-3">
         <Input
           type="text"
-          placeholder="describe the moment you are looking for"
+          placeholder={
+            mediaSource === "storyblocks"
+              ? "search Storyblocks stock media"
+              : "describe the moment you are looking for"
+          }
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           onKeyDown={handleKeyDown}
           className="w-full h-10 pl-4 pr-12 border border-neutral-700 text-white bg-neutral-900 rounded-md text-sm placeholder:text-neutral-500"
         />
         <Button
-          onClick={() => handleSearch(searchMode)}
+          onClick={() => {
+            if (mediaSource === "storyblocks") {
+              void handleStoryblocksSearch();
+              return;
+            }
+            void handleSearch(searchMode);
+          }}
           className="absolute right-2 top-1/2 -translate-y-1/2 bg-transparent hover:bg-neutral-800 p-1.5 h-auto text-neutral-400 hover:text-white transition-colors disabled:opacity-50"
           aria-label="Search"
-          disabled={!searchTerm || isLoading}
+          disabled={
+            !searchTerm ||
+            (mediaSource === "storyblocks" ? isStoryblocksLoading : isLoading)
+          }
         >
           <SearchIcon className="h-4 w-4" />
         </Button>
@@ -571,12 +837,12 @@ const MediaTab: FC<VideoLibraryProps> = ({
 
       {/* Content area */}
       <div className="overflow-y-auto flex-1 custom-scroll">
-        {isLoading ? (
+        {(mediaSource === "storyblocks" ? isStoryblocksLoading : isLoading) ? (
           <div className="flex justify-center items-center h-32">
             <div className="animate-spin h-8 w-8 border-2 border-neutral-400 rounded-full border-t-transparent"></div>
           </div>
         ) : (
-          <>{renderContent()}</>
+          <>{mediaSource === "storyblocks" ? renderStoryblocksContent() : renderLibraryContent()}</>
         )}
       </div>
     </div>

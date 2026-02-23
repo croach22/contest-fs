@@ -9,6 +9,7 @@ const nextConfig = {
       "project-one-thumbnail.s3.us-west-2.amazonaws.com",
       "img.clerk.com",
       "mixpeek-api.s3.amazonaws.com",
+      "dm0qx8t0i9gc9.cloudfront.net",
     ],
   },
   async headers() {

@@ -55,6 +55,7 @@ interface ClipSearchCardProps {
   setIsViewing: (playing: boolean) => void;
   draggable?: boolean;
   isProcessing?: boolean;
+  dragDatabaseId?: number | null;
 }
 
 export default function ClipSearchCard({
@@ -73,6 +74,7 @@ export default function ClipSearchCard({
   setIsViewing,
   draggable = true,
   isProcessing = false,
+  dragDatabaseId,
 }: Readonly<ClipSearchCardProps>) {
   const mediaKind = useMemo(
     () => getAssetMediaKind(fileType, variants),
@@ -153,12 +155,15 @@ export default function ClipSearchCard({
       const payload = JSON.stringify({
         url: dropUrl,
         filename: title || `asset-${assetId}`,
-        databaseId: assetId,
+        ...(typeof (dragDatabaseId ?? assetId) === "number"
+          ? { databaseId: dragDatabaseId ?? assetId }
+          : {}),
         startTime,
         endTime,
         durationSec: clipDuration,
         mediaKind,
         imageDimensions,
+        thumbnailUrl,
         trickplayUrl: isVideo
           ? (variants?.hls?.trickplay?.video_url ?? null)
           : null,
@@ -206,12 +211,22 @@ export default function ClipSearchCard({
 
   const baseTime = isHover ? startTime + hoverPct * clipDuration : startTime;
   const spriteStyle = sheets ? bgStyleForTime(baseTime) : {};
+  const useVideoHoverScrubFallback =
+    isVideo && !isViewing && isHover && !sheets && Boolean(dropUrl);
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (!sheets) return;
     const { left, width } = event.currentTarget.getBoundingClientRect();
     const pct = Math.min(Math.max((event.clientX - left) / width, 0), 1);
     setHoverPct(pct);
+    if (!sheets && !isViewing && playerRef.current) {
+      try {
+        playerRef.current.seekTo(startTime + pct * clipDuration, "seconds");
+      } catch {
+        // ignore seek errors for remote previews
+      }
+      return;
+    }
+    if (!sheets) return;
   };
 
   const onProgress = ({ playedSeconds }: { playedSeconds: number }) => {
@@ -276,7 +291,41 @@ export default function ClipSearchCard({
         setIsPlaying(true);
       }}
     >
-      {!isViewing && <div className="w-full rounded-md" style={spriteStyle} />}
+      {!isViewing &&
+        (useVideoHoverScrubFallback ? (
+          <ReactPlayer
+            ref={playerRef}
+            url={dropUrl}
+            playing={false}
+            muted={true}
+            width="100%"
+            height="100%"
+            className="absolute inset-0 object-cover rounded-md"
+            config={{
+              file: { attributes: { preload: "metadata", playsInline: true } },
+            }}
+            onReady={(player) => {
+              try {
+                player.seekTo(startTime, "seconds");
+              } catch {
+                // ignore
+              }
+            }}
+          />
+        ) : thumbnailUrl ? (
+          <div className="relative h-full w-full rounded-md overflow-hidden">
+            <NextImage
+              src={thumbnailUrl}
+              alt=""
+              aria-hidden
+              fill
+              className="h-full w-full object-cover"
+              sizes="(max-width: 640px) 100vw, 176px"
+            />
+          </div>
+        ) : (
+          <div className="w-full rounded-md" style={spriteStyle} />
+        ))}
       {isViewing && (
         <ReactPlayer
           ref={playerRef}

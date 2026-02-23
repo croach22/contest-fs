@@ -30,6 +30,7 @@ export const makeItem = async ({
   overrideAssetId,
   skipCache = false,
   trickplayUrl,
+  thumbnailUrl,
   preferredImageDimensions = null,
   preferredMediaKind = null,
 }: {
@@ -45,6 +46,7 @@ export const makeItem = async ({
   overrideAssetId?: string;
   skipCache?: boolean;
   trickplayUrl?: string | null;
+  thumbnailUrl?: string | null;
   preferredImageDimensions?: Dimensions | null;
   preferredMediaKind?: AssetMediaKind | null;
 }): Promise<{ item: EditorStarterItem; asset: EditorStarterAsset }> => {
@@ -117,6 +119,7 @@ export const makeItem = async ({
       remoteUrl,
       remoteFileKey,
       trickplayUrl,
+      thumbnailUrl,
     });
 
     return { item, asset };

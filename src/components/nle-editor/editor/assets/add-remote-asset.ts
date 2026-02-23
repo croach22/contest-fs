@@ -15,6 +15,7 @@ export type RemoteDropInput = {
   databaseId?: number;
   mediaKind?: AssetMediaKind;
   imageDimensions?: AssetImageDimensions | null;
+  thumbnailUrl?: string | null;
   trickplayUrl?: string | null;
 };
 
@@ -87,6 +88,7 @@ export const addRemoteAsset = async ({
     overrideAssetId,
     skipCache: wasCached, // Don't re-cache if we just loaded from cache
     trickplayUrl: remote.trickplayUrl,
+    thumbnailUrl: remote.thumbnailUrl,
     preferredImageDimensions: remote.imageDimensions ?? null,
     preferredMediaKind: remote.mediaKind ?? null,
   });

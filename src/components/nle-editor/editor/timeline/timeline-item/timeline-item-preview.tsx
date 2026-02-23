@@ -117,6 +117,8 @@ const VideoItemPreview: React.FC<{ item: VideoItem }> = ({ item }) => {
   const normalizedFps = fps === 0 ? 1 : fps;
   const trickplayUrl =
     asset && asset.type === "video" ? asset.trickplayUrl : null;
+  const fallbackThumbnailUrl =
+    asset && asset.type === "video" ? (asset.thumbnailUrl ?? null) : null;
   const { data: sheets } = useSpriteSheets(trickplayUrl || undefined);
 
   const previewTime = useMemo(() => {
@@ -142,6 +144,22 @@ const VideoItemPreview: React.FC<{ item: VideoItem }> = ({ item }) => {
   }, [thumbnailAspectRatio, asset, item.height, item.width]);
 
   if (!trickplayUrl || !sheets) {
+    if (fallbackThumbnailUrl) {
+      return (
+        <div className="relative h-full w-full overflow-hidden bg-black">
+          <NextImage
+            src={fallbackThumbnailUrl}
+            alt=""
+            aria-hidden
+            fill
+            unoptimized
+            className="h-full w-full object-cover opacity-75"
+            sizes="240px"
+          />
+          <div className="absolute inset-0 bg-black/20" />
+        </div>
+      );
+    }
     return (
       <SimplePreview
         style={{ background: "var(--color-editor-starter-panel)" }}
