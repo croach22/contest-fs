@@ -5,7 +5,7 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 
-const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)"]);
+const isPublicRoute = createRouteMatcher(["/sign-in(.*)", "/sign-up(.*)", "/projects/(.*)/brief-mockup"]);
 
 export default clerkMiddleware(async (auth, req) => {
   const { userId, orgId, redirectToSignIn } = await auth();
