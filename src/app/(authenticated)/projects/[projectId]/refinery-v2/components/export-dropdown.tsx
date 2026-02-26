@@ -21,7 +21,13 @@ import { triggerLambdaRender } from "@/components/nle-editor/editor/rendering/re
 import { useXmlExport } from "@/components/nle-editor/editor/rendering/use-xml-export";
 import { usePostHogTracking } from "@/context/posthog.context";
 
-export const ExportDropdown = ({ project }: { project: Project }) => {
+export const ExportDropdown = ({
+  project,
+  compact = false,
+}: {
+  project: Project;
+  compact?: boolean;
+}) => {
   const [exportSelectOpen, setExportSelectOpen] = useState(false);
   const [isVideoExporting, setIsVideoExporting] = useState(false);
   const { setState } = useWriteContext();
@@ -119,6 +125,7 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
           size="sm"
           className="bg-white text-black px-3 py-1 rounded-full text-sm font-semibold flex items-center gap-1 hover:bg-neutral-100 transition-colors disabled:cursor-not-allowed disabled:opacity-70"
           disabled={isAnyExporting}
+          title={compact ? (isAnyExporting ? "Exporting..." : "Export") : undefined}
         >
           <Icon
             icon={
@@ -126,8 +133,8 @@ export const ExportDropdown = ({ project }: { project: Project }) => {
             }
             className={`size-4 ${isAnyExporting ? "animate-spin" : ""}`}
           />
-          {isAnyExporting ? "Exporting..." : "Export"}
-          <ChevronDown className="size-4" />
+          {!compact && (isAnyExporting ? "Exporting..." : "Export")}
+          {!compact && <ChevronDown className="size-4" />}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent className="bg-neutral-900 border-neutral-800 text-white">

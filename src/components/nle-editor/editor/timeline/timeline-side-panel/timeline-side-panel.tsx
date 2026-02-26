@@ -20,7 +20,6 @@ export const SidePanel: React.FC<{
 }> = memo(({ tracks: tracksAndLayout, inbetweenTrackDropTrackIndex }) => {
   const sidePanelStyle = useMemo(
     () => ({
-      minWidth: SIDE_PANEL_WIDTH,
       zIndex: Z_INDEX_SIDE_PANEL,
     }),
     [],
@@ -41,7 +40,6 @@ export const SidePanel: React.FC<{
   const patchStyle = useMemo(() => {
     return {
       height: TICKS_HEIGHT,
-      width: SIDE_PANEL_WIDTH - 1,
       zIndex: Z_INDEX_SIDE_PANEL,
     };
   }, []);
@@ -59,7 +57,7 @@ export const SidePanel: React.FC<{
     <>
       <div
         ref={sidePanelRef}
-        className="bg-editor-starter-bg sticky left-0 flex h-full flex-col"
+        className="bg-editor-starter-bg sticky left-0 flex h-full flex-col w-16 md:w-[110px]"
         style={sidePanelStyle}
       >
         <div
@@ -90,7 +88,7 @@ export const SidePanel: React.FC<{
       </div>
       <div
         style={patchStyle}
-        className="bg-editor-starter-panel absolute top-0 left-0"
+        className="bg-editor-starter-panel absolute top-0 left-0 w-16 md:w-[109px]"
       />
     </>
   );

@@ -19,6 +19,8 @@ import { WaitForInitialized } from "@/components/nle-editor/editor/wait-for-init
 import { AutoSave } from "@/components/nle-editor/editor/auto-save";
 import "@/components/nle-editor/editor/editor-starter.css";
 import TopPanelV2, { type V2Tab } from "./top-panel-v2";
+import { MobileEditor } from "./mobile-editor";
+import { useIsMobile } from "@/hooks/use-is-mobile";
 import Link from "next/link";
 import ClikLogo from "@/components/icon/clicklogo";
 import { ChevronLeft } from "lucide-react";
@@ -53,6 +55,7 @@ export default function EditorV2({
   scenes: ProjectScene[];
   setScenes: (scenes: ProjectScene[]) => void;
 }) {
+  const isMobile = useIsMobile();
   const playerRef = useRef<PlayerRef | null>(null);
   const hasGeneratedScenesRef = useRef(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -148,51 +151,64 @@ export default function EditorV2({
               <div className="flex items-center justify-between bg-editor-starter-panel w-full p-3">
                 <Link className="flex items-baseline gap-2" href={"/projects"}>
                   <ChevronLeft className="size-5 text-neutral-100" />
-                  <ClikLogo className="h-7 w-20" />
+                  <ClikLogo className="h-5 w-14 md:h-7 md:w-20" />
                 </Link>
                 <div className="flex items-center gap-4 min-w-0">
                   <ActionRow playerRef={playerRef} />
                   <div className="text-xs text-neutral-400 hidden md:block">
                     Auto saved on {new Date(lastSaveTime).toLocaleString()}
                   </div>
-                  <h3 className="font-semibold text-white truncate max-w-[40vw]">
+                  <h3 className="font-semibold text-white truncate max-w-[40vw] hidden md:block">
                     {project.name}
                   </h3>
-                  <div className="hidden lg:flex flex-col items-start gap-2">
-                    <ExportDropdown project={project} />
+                  <div className="flex flex-col items-start gap-2">
+                    <ExportDropdown project={project} compact={isMobile} />
                   </div>
                 </div>
               </div>
               <DragOverlayProvider playerRef={playerRef}>
                 <PlayerScrubProvider playerRef={playerRef}>
-                  <TopPanelV2
-                    playerRef={playerRef}
-                    active={active}
-                    onChange={onChange}
-                    folder={folder}
-                    setFolder={setFolder}
-                    project={project}
-                    scenes={scenes}
-                    setScenes={setScenes}
-                    isProjectScenesRefreshing={isProjectScenesRefreshing}
-                    setIsProjectScenesRefreshing={setIsProjectScenesRefreshing}
-                    isRefreshing={isRefreshing}
-                    setIsRefreshing={setIsRefreshing}
-                    assistantInput={assistantInput}
-                    setAssistantInput={setAssistantInput}
-                  />
-                  <PlaybackControls playerRef={playerRef} />
-                  {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+                  {isMobile ? (
+                    <MobileEditor
+                      playerRef={playerRef}
+                      project={project}
+                      isRefreshing={isRefreshing}
+                      setIsRefreshing={setIsRefreshing}
+                      assistantInput={assistantInput}
+                      setAssistantInput={setAssistantInput}
+                    />
+                  ) : (
+                    <>
+                      <TopPanelV2
+                        playerRef={playerRef}
+                        active={active}
+                        onChange={onChange}
+                        folder={folder}
+                        setFolder={setFolder}
+                        project={project}
+                        scenes={scenes}
+                        setScenes={setScenes}
+                        isProjectScenesRefreshing={isProjectScenesRefreshing}
+                        setIsProjectScenesRefreshing={setIsProjectScenesRefreshing}
+                        isRefreshing={isRefreshing}
+                        setIsRefreshing={setIsRefreshing}
+                        assistantInput={assistantInput}
+                        setAssistantInput={setAssistantInput}
+                      />
+                      <PlaybackControls playerRef={playerRef} />
+                      {FEATURE_RESIZE_TIMELINE_PANEL && <TimelineResizer />}
+                      <TimelineContainer playerRef={playerRef}>
+                        <Timeline
+                          playerRef={playerRef}
+                          isRefreshing={isRefreshing}
+                        />
+                      </TimelineContainer>
+                    </>
+                  )}
                   <AutoSave
                     delay={1500}
                     onSave={(modifiedTime) => setLastSaveTime(modifiedTime)}
                   />
-                  <TimelineContainer playerRef={playerRef}>
-                    <Timeline
-                      playerRef={playerRef}
-                      isRefreshing={isRefreshing}
-                    />
-                  </TimelineContainer>
                 </PlayerScrubProvider>
               </DragOverlayProvider>
             </PreviewSizeProvider>

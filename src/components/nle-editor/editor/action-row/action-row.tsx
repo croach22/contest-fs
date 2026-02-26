@@ -44,7 +44,11 @@ export const ActionRow: React.FC<{
       </div>
       <TasksIndicator />
       <div className="flex-1"></div>
-      {FEATURE_CANVAS_ZOOM_CONTROLS ? <CanvasZoomControls /> : null}
+      {FEATURE_CANVAS_ZOOM_CONTROLS ? (
+        <div className="hidden md:block">
+          <CanvasZoomControls />
+        </div>
+      ) : null}
     </div>
   );
 };

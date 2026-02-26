@@ -25,7 +25,7 @@ export const TrackHeader = ({
       style={style}
     >
       <div
-        className="w-12 text-left"
+        className="hidden md:block w-12 text-left"
         data-main={isMain}
         data-testid={isMain ? "main-track-label" : undefined}
       >
